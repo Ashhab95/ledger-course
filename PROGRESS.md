@@ -57,7 +57,14 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ⏸ PAUSED BY USER (2026-11-08 ~21:45) — RESUME HERE
+- User asked to stop gracefully (usage limit). Both background agents (course-app builder, Angular-phase builder) were stopped; their partial work is in course/** (uncommitted files may exist — run `git status`) and the worktree reference-angular/ (branch angular-phase; inspect `git -C reference-angular log --oneline`).
+- Reference answer key: lessons 01–11 tagged and verified on `reference` main (lesson-11-solution is HEAD). Next lesson to build: **L12 Transfers** (see CURRICULUM.md v2), then L13, L14; then cherry-pick the Angular branch (L15–L22) onto lesson-14-solution and tag.
+- Pending from the last turn (not applied because the run was stopped): (1) CLAUDE.md "UI DESIGN addendum" + DECISIONS D-014 for the user's new instruction — the course UI must have an Apple "liquid glass" feel (Apple system fonts, glass surfaces with backdrop blur, Apple-style easing/animations); (2) fix `Object.keys(...)` ordering in scripts/verify-all.sh and scripts/ref-tag.sh by adding `.sort()` (integer-like keys like "10" sort before "01"); (3) tell the course-app builder about the liquid-glass direction when it is relaunched.
+- To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
+
 ## Log (newest first)
+- 2026-11-08 21:45 — PAUSED by user before usage limit. L01–L11 done and tagged; agents stopped.
 - 2026-11-08 21:20 — Phase 1 done (L01–L08). Angular-phase builder (Fable) launched on worktree branch `angular-phase`; course-app builder notified of policy changes. Working on L09–L14.
 - 2026-11-08 20:50 — Critic review applied; CURRICULUM v2 (42 lessons), curriculum.json, CLAUDE/ARCHITECTURE updated; surefire-ran guard added. Next: rebuild L01–L05 history, then L06+.
 - 2026-11-08 20:20 — User added TEACHING/LESSON/DIAGRAM STYLE sections mid-run; copied verbatim into CLAUDE.md with observed note conventions + palette; diagram kit planned (D-010, D-011). Critic (opus) and course-app builder (Fable) launched; reference scaffold running. Wrote scripts/check.mjs, scripts/verify-all.sh, L01 checks.

@@ -73,3 +73,18 @@ Each entry: the question I would have asked, the choice, and why. Read with PROG
 
 ## D-P3-05 Shiki dual-theme highlighting (`one-dark-pro` / `one-light`), `defaultColor: false`
 - Code is highlighted once on the server with both themes emitted as `--shiki-dark` / `--shiki-light` CSS variables; the UI picks one via `html[data-theme]`. No re-render on theme toggle, no client-side highlighter bundle.
+
+## D-P3-06 Start-lesson delta policy and first-run pre-warm (orchestrator contract update, 2026-11-08)
+- `startLesson(NN)` classifies each path of `git diff --name-status lesson-(NN-1)-solution lesson-NN-start`: **check files** (`src/test/**`, `*.spec.ts`, `checks/**`, e2e specs) are course-owned and always overwritten with the course's version; other added files are copied; other modified files go through `git apply --3way`, falling back to overwrite + `.orig`. The response lists `checkFiles` separately so the UI can say what was refreshed.
+- Pre-warm after first-run `npm install`: only `npx --no-install playwright install chromium` (cached under `~/Library/Caches/ms-playwright`, needed by lesson 40), run in the background and streamed through `/api/setup/status.prewarm`. Nothing Maven-related is pre-warmed: at lesson 01 there is no POM yet and the wrapper is created by the learner, so there is nothing to warm without touching the answer key.
+- `curriculum.json` is re-read whenever its mtime/size changes (42 lessons now); nothing in the server or UI hardcodes ids or slugs. The Ledger map's per-node lesson lists were renumbered to CURRICULUM v2.
+
+## D-P2A-01 L15: the hard-coded accounts array lives in `App` and flows into `AccountList` through `input.required<Account[]>()`
+- **Context:** CURRICULUM.md says "`AccountList` rendering a hard-coded array". If the array lived inside `AccountList`, L16 (store) would have to rewrite the component *and* the L15 check spec.
+- **Choice:** `AccountList` is presentational from day one (`accounts = input.required<Account[]>()`, `@for … track account.id`, `@empty`); `App` owns the demo array in L15, `AccountsPage` + `AccountsStore` own it from L16, the API from L17. `account-list.lesson-15.spec.ts` sets the input and never changes again. Both L15 components therefore teach `input.required`.
+
+## D-P2A-02 Angular check timeouts: 300 s for the focused `nx test --include` run, 600 s for the workspace-wide `nx run-many -t test`
+- The workspace-wide run (binding policy) also executes `ledger-api:test` (Maven, ~5 s warm, up to a minute cold). 600 s leaves headroom on a cold `~/.m2`; the focused run only builds ledger-web (~3 s). `@angular/build:unit-test` accepts `--include='**/*.lesson-NN.spec.ts'` (verified: the option is an array of globs relative to the project source root; Nx passes it through).
+
+## D-P2A-03 L15 start deletes the Nx starter `app.spec.ts`; the L15 solution deletes `nx-welcome.ts`
+- `app.spec.ts` asserted the "Welcome ledger-web" heading of the generated `NxWelcome` component, which the lesson removes. The check-file policy allows a start delta to remove/replace check files; App is covered again from L18 by the routes harness spec. The L15 structural check does **not** require `nx-welcome.ts` to be gone (the curriculum never asks for it), it only forbids `*ngIf/*ngFor` and `.component.ts`-style names.

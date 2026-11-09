@@ -1,0 +1,46 @@
+import { Component, OnInit, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { CourseStore } from '../core/course.store';
+import { Diagram } from '../shared/diagram';
+import type { BoxNode } from '../../../../diagrams/src/index';
+
+@Component({
+  selector: 'app-dashboard',
+  imports: [RouterLink, Diagram],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.css',
+})
+export class Dashboard implements OnInit {
+  protected readonly store = inject(CourseStore);
+  private readonly router = inject(Router);
+
+  protected readonly progress = computed(() => this.store.progress());
+  protected readonly map = computed(() => this.store.progress()?.map);
+  protected readonly builtCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'built').length ?? 0);
+  protected readonly activeCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'active').length ?? 0);
+  protected readonly continueLabel = computed(() => {
+    const p = this.store.progress();
+    if (!p) return 'Continue';
+    return p.passed === 0 && p.started === 0 ? 'Start lesson 01' : 'Continue';
+  });
+
+  ngOnInit(): void {
+    this.store.activeLesson.set(undefined);
+    void this.store.refresh();
+  }
+
+  /** Clicking a node on the map opens the first lesson of that part that is not passed yet. */
+  onNodeClick(id: string): void {
+    const node = this.map()?.nodes.find((n: BoxNode) => n.id === id);
+    const lessons = node?.lessons ?? [];
+    if (!lessons.length) return;
+    const target = lessons.find((l) => this.store.lessonById(l)?.status !== 'passed') ?? lessons[0];
+    void this.router.navigate(['/lesson', target]);
+  }
+
+  phaseState(p: { passed: number; total: number; lessons: Array<{ status: string }> }): 'done' | 'active' | 'todo' {
+    if (p.total && p.passed === p.total) return 'done';
+    if (p.lessons.some((l) => l.status !== 'not-started')) return 'active';
+    return 'todo';
+  }
+}

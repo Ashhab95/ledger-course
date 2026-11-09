@@ -39,7 +39,7 @@ ledger/                               Nx 24 workspace (integrated style: project
   - `users(id, username UNIQUE, password_hash, display_name, roles)` — roles comma-separated (`USER`, `ADMIN`).
   - `accounts(id, owner_name, owner_user_id FK→users, balance NUMERIC(19,4), opened_at, version)`.
   - `transactions(id, account_id FK, type ENUM-as-VARCHAR [DEPOSIT, TRANSFER_IN, TRANSFER_OUT], amount NUMERIC(19,4), balance_after NUMERIC(19,4), occurred_at, reference)` + index `(account_id, occurred_at DESC)`.
-- **Money:** `BigDecimal`, scale 4, `HALF_EVEN`; on the wire a JSON **string** (`"100.00"`) via a Jackson 3 `JsonMapperBuilderCustomizer` (L11); the contract declares `type: string, format: number` so openapi-generator emits `BigDecimal` (Java) and `string` (TS).
+- **Money:** `BigDecimal`, scale 4, `HALF_EVEN`; on the wire a JSON **string** (`"100.00"`) via a Jackson 3 `@JacksonComponent` `ValueSerializer<BigDecimal>` (L11); the contract declares `type: string, format: number` so openapi-generator emits `BigDecimal` (Java) and `string` (TS).
 - **Transactions & locking:** service methods are `@Transactional`; transfers lock both accounts `PESSIMISTIC_WRITE` in ascending id order; `@Version` on accounts for optimistic detection elsewhere.
 - **API surface (all under `/api`, JSON, ProblemDetail errors):**
   | Method & path | Lesson | Auth |

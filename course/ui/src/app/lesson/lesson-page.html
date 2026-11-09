@@ -1,0 +1,87 @@
+@if (lesson(); as l) {
+  <div class="split" #split [class.split--ide-hidden]="ideHidden()" [style.--left.%]="splitPct()">
+    <section class="pane pane--lesson scroll" #lessonCol aria-label="Lesson">
+      <article class="lesson">
+        <header class="lesson__head">
+          <div class="lesson__meta">
+            @if (l.id !== 'sample') {
+              <span class="chip chip--accent">Phase {{ l.phase }} · Lesson {{ l.id }}</span>
+            } @else {
+              <span class="chip chip--warning">Development sample</span>
+            }
+            @if (l.minutes) { <span class="chip">~{{ l.minutes }} min</span> }
+            @switch (l.status) {
+              @case ('passed') { <span class="chip chip--success">Passed</span> }
+              @case ('started') { <span class="chip chip--accent">In progress</span> }
+              @default { <span class="chip">Not started</span> }
+            }
+            @if (l.quizRecord; as q) { <span class="chip" [class.chip--success]="q.score === q.total">Quiz {{ q.score }}/{{ q.total }}</span> }
+          </div>
+          <h1 class="lesson__title">{{ l.title }}</h1>
+          <p class="lesson__phase">{{ l.phaseTitle }}</p>
+          @if (l.concepts.length) {
+            <ul class="concepts" aria-label="Official docs for this lesson">
+              @for (c of l.concepts; track c.url) {
+                <li><a [href]="c.url" target="_blank" rel="noopener noreferrer">{{ c.name }} ↗</a></li>
+              }
+            </ul>
+          }
+        </header>
+
+        @if (l.diagramErrors.length) {
+          <div class="dk-error" role="alert"><strong>{{ l.diagramErrors.length }} diagram problem(s) in this lesson</strong><ul>@for (e of l.diagramErrors; track $index) {<li>{{ e }}</li>}</ul></div>
+        }
+
+        <app-lesson-article [lesson]="l" />
+
+        @if (l.available && l.quiz.length) {
+          <app-quiz [lessonId]="l.id" [questions]="l.quiz" [record]="l.quizRecord" (graded)="refreshLesson()" />
+        }
+
+        <footer class="lesson__footer">
+          @if (l.prev; as p) {
+            <a class="navcard" [routerLink]="['/lesson', p.id]"><span class="navcard__label">← Previous</span><span class="navcard__title"><span class="num">{{ p.id }}</span> {{ p.title }}</span></a>
+          } @else { <span></span> }
+          @if (l.next; as n) {
+            <a class="navcard navcard--next" [routerLink]="['/lesson', n.id]"><span class="navcard__label">Next →</span><span class="navcard__title"><span class="num">{{ n.id }}</span> {{ n.title }}</span></a>
+          } @else if (l.id !== 'sample') {
+            <span class="navcard navcard--end">You reached the end of the course.</span>
+          }
+        </footer>
+      </article>
+    </section>
+
+    <div class="handle" role="separator" aria-orientation="vertical" aria-label="Resize lesson and IDE panes" tabindex="0" [attr.aria-valuenow]="splitPct()" aria-valuemin="25" aria-valuemax="75" (pointerdown)="startDrag($event)" (keydown)="onHandleKey($event)" (dblclick)="resetSplit()" title="Drag to resize · double-click to reset"></div>
+
+    <section class="pane pane--ide" aria-label="Workbench">
+      <header class="ide-bar">
+        <span class="ide-bar__title">
+          <span class="ide-dot" [class.ide-dot--ok]="store.ide()?.ready" [class.ide-dot--warn]="store.ide() && !store.ide()?.ready"></span>
+          practice/
+          <span class="ide-bar__sub">{{ store.ide()?.ready ? 'code-server' : store.preparing() ? 'preparing' : store.ide() ? 'starting…' : 'connecting…' }}</span>
+        </span>
+        <div class="ide-bar__actions">
+          <button class="btn btn--sm" type="button" (click)="toggleDrawer()" [attr.aria-pressed]="drawerOpen()" title="Toggle the build drawer (⌘⇧B)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 9.5h12"/></svg>
+            Build
+          </button>
+          <button class="btn btn--ghost btn--sm btn--icon" type="button" (click)="toggleIde()" [title]="ideHidden() ? 'Show the IDE' : 'Hide the IDE (lesson full width)'" [attr.aria-label]="ideHidden() ? 'Show the IDE' : 'Hide the IDE'">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M9.5 3v10"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="ide-stack" [class.ide-stack--drawer]="drawerOpen()">
+        <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="ideHidden()" />
+        <app-build-drawer class="ide-stack__drawer" [lesson]="l" [practiceReady]="practiceReady()" [hidden]="!drawerOpen()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" />
+      </div>
+    </section>
+  </div>
+} @else if (loading()) {
+  <div class="state"><span class="spinner"></span><p>Loading lesson…</p></div>
+} @else {
+  <div class="state state--error">
+    <p><strong>Could not load this lesson.</strong></p>
+    <p class="muted">{{ error() }}</p>
+    <a class="btn" routerLink="/">Back to the dashboard</a>
+  </div>
+}

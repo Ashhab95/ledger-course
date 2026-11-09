@@ -1,0 +1,65 @@
+.shell {
+  display: grid;
+  grid-template-rows: var(--topbar-h) 1fr;
+  grid-template-columns: 0 1fr;
+  height: 100vh;
+  height: 100dvh;
+  transition: grid-template-columns 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.shell--sidebar { grid-template-columns: var(--sidebar-w) 1fr; }
+.shell__top { grid-row: 1; grid-column: 1 / -1; }
+.shell__side { grid-row: 2; grid-column: 1; min-width: 0; overflow: hidden; }
+.shell__main {
+  grid-row: 2;
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  flex: none;
+}
+.banner--accent { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.banner--danger { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.banner__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
+.banner__log {
+  margin-left: auto;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.banner .btn { margin-left: auto; }
+.banner__log + .btn { margin-left: 0; }
+
+/* Narrow viewports: the curriculum sidebar becomes an overlay drawer so the split pane keeps its minimum widths. */
+@media (max-width: 1180px) {
+  .shell--sidebar { grid-template-columns: 0 1fr; }
+  .shell__side {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: var(--sidebar-w);
+    transform: translateX(-100%);
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms;
+    overflow: visible;
+  }
+  .shell--sidebar .shell__side { transform: none; box-shadow: var(--shadow); }
+  .shell__scrim { position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 39; background: rgba(5, 7, 12, 0.35); }
+}
+@media (min-width: 1181px) { .shell__scrim { display: none; } }

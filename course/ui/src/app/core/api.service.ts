@@ -1,0 +1,97 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import type { BoxesSpec } from '../../../../diagrams/src/index';
+
+export type LessonStatus = 'not-started' | 'started' | 'passed';
+
+export interface CurriculumLesson { id: string; title: string; slug: string; status: LessonStatus; available: boolean; hasChecks?: boolean; quiz?: { score: number; total: number } }
+export interface CurriculumPhase { id: number; slug: string; title: string; lessons: CurriculumLesson[] }
+export interface Curriculum { title: string; phases: CurriculumPhase[]; currentLesson: string; firstRunDone: boolean; sample: boolean }
+
+export interface PhaseProgress extends CurriculumPhase { passed: number; total: number; percent: number }
+export interface ProgressSummary {
+  title: string; total: number; passed: number; started: number; percent: number;
+  currentLesson: string; currentTitle: string; firstRunDone: boolean; phases: PhaseProgress[]; map: BoxesSpec; updatedAt?: string;
+}
+
+export interface TocEntry { id: string; text: string; depth: number }
+export interface QuizQuestion { id: string; question: string; options: Array<{ text: string }>; multiple: boolean }
+export interface Lesson {
+  id: string; slug: string; title: string; phase: number; phaseTitle: string; index: number;
+  available: boolean; placeholder?: string; minutes?: number;
+  concepts: Array<{ name: string; url: string }>; files: string[]; prereqs: string[];
+  html: string; toc: TocEntry[]; diagrams: number; diagramErrors: string[];
+  quiz: QuizQuestion[]; hintsCount: number; checks: Array<{ id: string; title: string }>;
+  status: LessonStatus; hintsUsed: number; quizRecord?: { score: number; total: number };
+  lastCheck?: { at: string; passed: number; total: number };
+  prev?: { id: string; title: string }; next?: { id: string; title: string };
+  practicePresent: boolean; referencePresent: boolean;
+}
+
+export interface GradedQuestion { id: string; correctIndex: number; chosen: number | null; correct: boolean; options: Array<{ text: string; correct: boolean; explanation: string }> }
+export interface QuizResult { score: number; total: number; results: GradedQuestion[] }
+export interface Hint { level: number; text: string; total: number }
+
+export interface DiffLine { kind: 'add' | 'del' | 'ctx' | 'meta'; oldNo: number | null; newNo: number | null; text: string; html: string }
+export interface DiffHunk { header: string; lines: DiffLine[] }
+export interface DiffFile { oldPath: string; newPath: string; status: 'added' | 'deleted' | 'modified' | 'renamed'; binary: boolean; additions: number; deletions: number; lang: string; hunks: DiffHunk[] }
+export interface DiffResponse { lesson: string; raw: string; files: DiffFile[]; from?: string; to?: string; sample?: boolean }
+
+export interface StartResult { lesson: string; added: string[]; patched: string[]; overwritten: string[]; checkFiles?: string[]; deleted: string[]; alreadyStarted: boolean; commit?: string; sample?: boolean }
+export interface IdeStatus { enabled: boolean; installed: boolean; running: boolean; ready: boolean; url: string; folder: string; pid?: number; restarts: number; lastError?: string; openMethod: 'cli' | 'url' | 'none'; embedUrl: string }
+export interface SetupStatus { state: 'idle' | 'preparing' | 'ready' | 'missing-reference' | 'error'; step: string; log: string[]; error?: string; referencePresent: boolean; practicePresent: boolean }
+export interface ApiError { error: string; message: string; detail?: string }
+
+export interface CheckResult { id: string; title: string; status: 'pass' | 'fail' | 'timeout'; exitCode: number | null; durationMs: number; output: string }
+export type CheckEvent =
+  | { type: 'note'; repoDir: string; total: number; checks: Array<{ id: string; title: string }> }
+  | { type: 'start'; id: string; title: string }
+  | ({ type: 'result' } & CheckResult)
+  | { type: 'done'; lesson: string; passed: number; failed: number; total: number; results: CheckResult[] }
+  | { type: 'error'; message: string };
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+
+  curriculum() { return firstValueFrom(this.http.get<Curriculum>('/api/curriculum')); }
+  progress() { return firstValueFrom(this.http.get<ProgressSummary>('/api/progress')); }
+  lesson(id: string) { return firstValueFrom(this.http.get<Lesson>(`/api/lessons/${encodeURIComponent(id)}`)); }
+  startLesson(id: string) { return firstValueFrom(this.http.post<StartResult>(`/api/lessons/${id}/start`, {})); }
+  hint(id: string, level: number) { return firstValueFrom(this.http.get<Hint>(`/api/lessons/${id}/hints/${level}`)); }
+  diff(id: string) { return firstValueFrom(this.http.get<DiffResponse>(`/api/lessons/${id}/diff`)); }
+  applySolution(id: string) { return firstValueFrom(this.http.post<{ lesson: string; files: string[]; deleted: string[]; commit?: string }>(`/api/lessons/${id}/solution/apply`, { confirm: true })); }
+  reset(id: string) { return firstValueFrom(this.http.post<{ lesson: string; head: string }>(`/api/lessons/${id}/reset`, { confirm: true })); }
+  quiz(id: string, answers: Record<string, number>) { return firstValueFrom(this.http.post<QuizResult>(`/api/quiz/${id}`, { answers })); }
+  ideStatus() { return firstValueFrom(this.http.get<IdeStatus>('/api/ide/status')); }
+  ideStart() { return firstValueFrom(this.http.post<IdeStatus>('/api/ide/start', {})); }
+  ideOpen(path: string, line?: number) { return firstValueFrom(this.http.post<{ ok: boolean; method: 'cli' | 'url'; url: string; exists: boolean; message?: string }>('/api/ide/open', { path, line })); }
+  ideOpenDesktop() { return firstValueFrom(this.http.post<{ ok: boolean; message?: string }>('/api/ide/open-desktop', {})); }
+  setupStatus() { return firstValueFrom(this.http.get<SetupStatus>('/api/setup/status')); }
+  setupPrepare() { return firstValueFrom(this.http.post<SetupStatus>('/api/setup/prepare', {})); }
+
+  /** Streams check events over SSE; returns a function that aborts the stream. */
+  streamChecks(id: string, onEvent: (e: CheckEvent) => void, onClose: () => void): () => void {
+    const es = new EventSource(`/api/lessons/${id}/check`);
+    const handle = (type: CheckEvent['type']) => (ev: MessageEvent) => {
+      try { onEvent({ ...(JSON.parse(ev.data) as object), type } as CheckEvent); } catch { /* ignore malformed */ }
+      if (type === 'done') { es.close(); onClose(); }
+    };
+    for (const t of ['note', 'start', 'result', 'done', 'error'] as const) es.addEventListener(t, handle(t));
+    es.onerror = () => { es.close(); onClose(); };
+    return () => { es.close(); };
+  }
+}
+
+export function errorMessage(e: unknown): string {
+  if (e && typeof e === 'object' && 'error' in e) {
+    const body = (e as { error: unknown }).error;
+    if (body && typeof body === 'object' && 'message' in body) {
+      const b = body as ApiError;
+      return b.detail ? `${b.message}\n${b.detail}` : b.message;
+    }
+  }
+  if (e instanceof Error) return e.message;
+  return String(e);
+}

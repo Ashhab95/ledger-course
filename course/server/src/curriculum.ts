@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { PATHS, SAMPLE_ID } from './config.js';
 
@@ -20,17 +20,25 @@ export interface LessonMeta {
   dir: string;
 }
 
-let cache: { mtime: number; data: Curriculum } | undefined;
+let cache: { mtimeMs: number; size: number; data: Curriculum } | undefined;
 
 export function loadCurriculum(): Curriculum {
+  const st = statSync(PATHS.curriculum);
   const raw = readFileSync(PATHS.curriculum, 'utf8');
   const data = JSON.parse(raw) as Curriculum;
-  cache = { mtime: Date.now(), data };
+  cache = { mtimeMs: st.mtimeMs, size: st.size, data };
   return data;
 }
 
+/** curriculum.json is the source of truth and may change while the server runs: re-read whenever its mtime/size changes. */
 export function curriculum(): Curriculum {
-  return cache?.data ?? loadCurriculum();
+  try {
+    const st = statSync(PATHS.curriculum);
+    if (cache && cache.mtimeMs === st.mtimeMs && cache.size === st.size) return cache.data;
+  } catch {
+    if (cache) return cache.data;
+  }
+  return loadCurriculum();
 }
 
 export function normalizeId(id: string): string {

@@ -1,6 +1,6 @@
 /** code-server process management: spawn on practice/, write default settings, health-check, restart on crash (max 3). */
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, writeFileSync, type WriteStream } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync, type WriteStream } from 'node:fs';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, childEnv, pickJavaHome } from './config.js';
 
@@ -77,12 +77,34 @@ const DEFAULT_SETTINGS = {
   'files.exclude': { '**/.git': true, '**/node_modules': true, '**/target': true, '**/.nx': true },
   'workbench.tips.enabled': false,
   'workbench.welcomePage.walkthroughs.openOnInstall': false,
+  // keep the workbench focused on code: no AI chat side bar in the embedded pane
+  'chat.disableAIFeatures': true,
+  'chat.commandCenter.enabled': false,
+  'workbench.secondarySideBar.defaultVisibility': 'hidden',
+  'workbench.activityBar.location': 'default',
+  'window.commandCenter': false,
+  'workbench.layoutControl.enabled': false,
+  'editor.minimap.enabled': false,
+  'explorer.compactFolders': false,
+  'extensions.ignoreRecommendations': true,
 };
 
+/** Write settings.json on first start; afterwards only ADD keys that are missing (never override the learner's choices). */
 export function ensureSettings(): void {
   mkdirSync(path.dirname(IDE.settingsFile), { recursive: true });
   if (!existsSync(IDE.settingsFile)) {
     writeFileSync(IDE.settingsFile, JSON.stringify(DEFAULT_SETTINGS, null, 2));
+    return;
+  }
+  try {
+    const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
+    let changed = false;
+    for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+      if (!(k in current)) { current[k] = v; changed = true; }
+    }
+    if (changed) writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
+  } catch {
+    /* unparsable (comments/trailing commas) — leave the learner's file alone */
   }
 }
 

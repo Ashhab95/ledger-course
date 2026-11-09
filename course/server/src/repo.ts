@@ -116,6 +116,12 @@ async function copyFromRef(ref: string, file: string): Promise<void> {
   }
 }
 
+/** Check files are course-owned (CLAUDE.md "Check-file policy"): tests, specs and lesson check scripts. */
+export function isCheckFile(file: string): boolean {
+  const f = file.replace(/\\/g, '/');
+  return /(^|\/)src\/test\//.test(f) || /\.spec\.(ts|mts|js|mjs)$/.test(f) || /(^|\/)checks\//.test(f) || /(^|\/)e2e\/.*\.(spec|test)\.(ts|js)$/.test(f);
+}
+
 let busy = false;
 async function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   if (busy) throw new RepoError('busy', 'Another repository operation is still running. Try again in a moment.');
@@ -132,15 +138,18 @@ export interface StartResult {
   added: string[];
   patched: string[];
   overwritten: string[];
+  /** Course-owned check files written over whatever was there (no .orig). */
+  checkFiles: string[];
   deleted: string[];
   alreadyStarted: boolean;
   commit?: string;
 }
 
 /**
- * Start lesson NN in practice/: bring in the lesson's start delta from reference
- * (NEW files copied; MODIFIED files patched with `git apply --3way`, falling back to overwrite + .orig backup),
- * then commit and tag lesson-NN-start.
+ * Start lesson NN in practice/: apply the `lesson-(NN-1)-solution → lesson-NN-start` delta from reference.
+ * Check files (src/test/**, *.spec.ts, checks/**) are course-owned → always overwritten; other NEW files are copied;
+ * other MODIFIED files are patched with `git apply --3way`, falling back to overwrite + .orig backup.
+ * Then commit and tag lesson-NN-start in practice.
  */
 export async function startLesson(nn: string): Promise<StartResult> {
   requireReference();
@@ -148,7 +157,7 @@ export async function startLesson(nn: string): Promise<StartResult> {
   const start = tagStart(nn);
   await requireTag(PATHS.reference, start);
   return exclusive(async () => {
-    const result: StartResult = { lesson: nn, added: [], patched: [], overwritten: [], deleted: [], alreadyStarted: false };
+    const result: StartResult = { lesson: nn, added: [], patched: [], overwritten: [], checkFiles: [], deleted: [], alreadyStarted: false };
     if (await tagExists(PATHS.practice, start)) {
       result.alreadyStarted = true;
       return result;
@@ -156,7 +165,11 @@ export async function startLesson(nn: string): Promise<StartResult> {
     const base = prevSolution(nn);
     const files = await changedFiles(PATHS.reference, base, start);
     for (const f of files) {
-      if (f.status === 'A') {
+      if (f.status !== 'D' && isCheckFile(f.path)) {
+        // check files are course-owned: always take the course's version
+        await copyFromRef(start, f.path);
+        result.checkFiles.push(f.path);
+      } else if (f.status === 'A') {
         await copyFromRef(start, f.path);
         result.added.push(f.path);
       } else if (f.status === 'D') {
@@ -252,11 +265,11 @@ export interface SetupStatus {
 
 const setup: SetupStatus = { state: 'idle', step: '', log: [], referencePresent: referencePresent(), practicePresent: practicePresent() };
 
-export function setupStatus(): SetupStatus {
+export function setupStatus(): SetupStatus & { prewarm: typeof prewarmStatus } {
   setup.referencePresent = referencePresent();
   setup.practicePresent = practicePresent();
   if (setup.state === 'idle' || setup.state === 'ready') setup.state = setup.practicePresent ? 'ready' : setup.referencePresent ? 'idle' : 'missing-reference';
-  return { ...setup, log: setup.log.slice(-60) };
+  return { ...setup, log: setup.log.slice(-60), prewarm: { ...prewarmStatus, log: prewarmStatus.log.slice(-20) } };
 }
 
 function log(line: string) {
@@ -309,9 +322,11 @@ export function ensurePractice(): Promise<void> {
         const code = await streamed('npm', ['install', '--no-audit', '--no-fund', '--loglevel=info'], PATHS.practice);
         if (code !== 0) log(`! npm install exited with ${code} — you can re-run it from the IDE terminal`);
       }
+      setup.state = 'ready';
       setup.step = 'Ready';
       log('✔ practice repository ready');
-      setup.state = 'ready';
+      // pre-warm in the background (never blocks the dashboard): Playwright's Chromium for the e2e phase.
+      void prewarm();
     } catch (e) {
       setup.state = 'error';
       setup.error = e instanceof Error ? e.message : String(e);
@@ -322,6 +337,25 @@ export function ensurePractice(): Promise<void> {
     }
   })();
   return preparing;
+}
+
+export const prewarmStatus: { state: 'idle' | 'running' | 'done' | 'error'; items: string[]; log: string[] } = { state: 'idle', items: [], log: [] };
+
+/** Background warm-ups after the practice repo exists. Kept deliberately small (see DECISIONS.md D-P3-06). */
+async function prewarm(): Promise<void> {
+  if (prewarmStatus.state !== 'idle') return;
+  prewarmStatus.state = 'running';
+  const plog = (l: string) => { prewarmStatus.log.push(l); log(`[pre-warm] ${l}`); };
+  try {
+    plog('Installing Playwright Chromium (one-time, cached in ~/Library/Caches/ms-playwright)');
+    const code = await streamed('npx', ['--no-install', 'playwright', 'install', 'chromium'], PATHS.root);
+    if (code === 0) { prewarmStatus.items.push('playwright-chromium'); plog('✔ Playwright Chromium ready'); }
+    else plog(`! playwright install exited with ${code} (lesson 40 will install it on demand)`);
+    prewarmStatus.state = 'done';
+  } catch (e) {
+    prewarmStatus.state = 'error';
+    plog(`! ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 export function readPracticeFile(rel: string): string | undefined {

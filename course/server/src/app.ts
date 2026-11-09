@@ -191,6 +191,16 @@ export function createApp(): express.Express {
     res.json({ ...r, exists, url: abs ? openFileUrl(abs, line) : r.url });
   }));
 
+  app.post('/api/ide/open-desktop', wrap(async (_req, res) => {
+    const { execFile } = await import('node:child_process');
+    const dir = practicePresent() ? PATHS.practice : PATHS.root;
+    await new Promise<void>((resolve) => execFile('open', ['-a', 'Visual Studio Code', dir], (err) => {
+      if (err) res.json({ ok: false, message: `Could not open Visual Studio Code: ${err.message}` });
+      else res.json({ ok: true, dir });
+      resolve();
+    }));
+  }));
+
   // ---------------------------------------------------------------- dev helpers
   app.get('/dev/diagrams', wrap((req, res) => {
     const theme = req.query['theme'] === 'light' ? 'light' : 'dark';
