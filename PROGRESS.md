@@ -24,7 +24,9 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 
 ## P2 — Answer key (reference/)
 - [x] Scaffold reference/ Nx workspace (Nx 24.0.5, Angular 22.2, vitest-angular) + ledger-api project.json → lesson-01-start
-- [x] Lessons 01–05 built and tagged (to be rebuilt once for the v2 changes: wrapper step, enforcer, prototype bean, conditional bean)
+- [x] Lessons 01–05 rebuilt for v2 (wrapper step, enforcer, prototype bean, conditional bean) — history rewritten, tags verified
+- [x] Phase 1 complete: lessons 01–08 tagged and verified (start fails / solution passes / earlier pass)
+- [ ] Phase 2 (09–14) in progress on main; Angular phase (15–22) DELEGATED to a Fable subagent on worktree reference-angular (branch angular-phase) — started 21:15
 - [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
 - [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
 - [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
@@ -56,6 +58,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
 ## Log (newest first)
+- 2026-11-08 21:20 — Phase 1 done (L01–L08). Angular-phase builder (Fable) launched on worktree branch `angular-phase`; course-app builder notified of policy changes. Working on L09–L14.
 - 2026-11-08 20:50 — Critic review applied; CURRICULUM v2 (42 lessons), curriculum.json, CLAUDE/ARCHITECTURE updated; surefire-ran guard added. Next: rebuild L01–L05 history, then L06+.
 - 2026-11-08 20:20 — User added TEACHING/LESSON/DIAGRAM STYLE sections mid-run; copied verbatim into CLAUDE.md with observed note conventions + palette; diagram kit planned (D-010, D-011). Critic (opus) and course-app builder (Fable) launched; reference scaffold running. Wrote scripts/check.mjs, scripts/verify-all.sh, L01 checks.
 - 2026-11-08 19:55 — P0 gate passed. User added operating rule 7 (subagent models) mid-run; copied into CLAUDE.md. Starting P1 (CURRICULUM.md, ARCHITECTURE.md, then opus critic).

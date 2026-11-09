@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-16",
+      "title": "Lesson 16 specs pass (accounts-store, money-pipe, accounts-page .lesson-16.spec.ts)",
+      "cwd": ".",
+      "cmd": "npx nx test ledger-web --include='**/*.lesson-16.spec.ts' --output-style=static",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "signals-shape",
+      "title": "Signals & DI shape: providedIn root store with signal/computed, inject() not constructor params, output() on the card, money pipe",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/signals-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

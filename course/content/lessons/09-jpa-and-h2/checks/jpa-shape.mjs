@@ -34,7 +34,8 @@ const pom = read(path.join(core, 'pom.xml'));
 /<artifactId>h2<\/artifactId>\s*<scope>runtime<\/scope>/.test(pom) ? ok('h2 is runtime-scoped (code never imports it)') : bad('add com.h2database:h2 with <scope>runtime</scope>');
 /<artifactId>spring-boot-starter-data-jpa-test<\/artifactId>\s*<scope>test<\/scope>/.test(pom) ? ok('spring-boot-starter-data-jpa-test present (Boot 4: @DataJpaTest lives there)') : bad('add spring-boot-starter-data-jpa-test (test scope)');
 
-const tree = execFileSync('./mvnw', ['-q','-B','-ntp','-pl','ledger-core','dependency:tree','-DoutputFile=target/deptree.txt'], { cwd: apiDir, encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }) && read(path.join(core, 'target/deptree.txt'));
+execFileSync('./mvnw', ['-q','-B','-ntp','-pl','ledger-core','dependency:tree','-DoutputFile=target/deptree.txt'], { cwd: apiDir, encoding: 'utf8', stdio: ['ignore','pipe','ignore'] });
+const tree = read(path.join(core, 'target/deptree.txt'));
 /com\.h2database:h2:jar:[\d.]+:runtime/.test(tree) ? ok('dependency:tree confirms h2 resolves at runtime scope') : bad('dependency:tree should show com.h2database:h2:jar:…:runtime');
 
 const appYaml = read(path.join(apiDir, 'ledger-app/src/main/resources/application.yaml'));

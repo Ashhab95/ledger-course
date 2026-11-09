@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-15",
+      "title": "Lesson 15 specs pass (account-card + account-list .lesson-15.spec.ts)",
+      "cwd": ".",
+      "cmd": "npx nx test ledger-web --include='**/*.lesson-15.spec.ts' --output-style=static",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "component-shape",
+      "title": "Component shape: Account interface, input.required, @if/@for with track, style-guide file names",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/component-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

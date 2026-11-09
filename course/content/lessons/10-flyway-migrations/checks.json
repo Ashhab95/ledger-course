@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "junit-lesson-10", "title": "FlywayMigrationTest passes (V1 + V2 applied, schema matches, seeds present, Hibernate only validates)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-10 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
+    { "id": "flyway-shape", "title": "Flyway starter, versioned migration files, ddl-auto=validate, demo loader removed", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/flyway-shape.mjs\" \"$PWD\"", "timeoutSec": 60 },
+    { "id": "slice-tests-still-pass", "title": "Lesson 09's @DataJpaTest still passes with Flyway owning the schema", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -pl ledger-core test -Dgroups=lesson-09 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" ledger-core 1", "timeoutSec": 900 }
+  ]
+}
