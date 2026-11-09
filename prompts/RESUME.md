@@ -1,0 +1,1 @@
+Resume the autonomous build. Read prompts/PROMPT.md for the full mission, then read PROGRESS.md, CLAUDE.md, and DECISIONS.md, and continue from the next unchecked item, following all the original operating rules, until the definition of done is met. Never stop to ask me anything. Follow operating rule 7 in prompts/PROMPT.md about which model each subagent uses.

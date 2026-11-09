@@ -1,0 +1,60 @@
+# PROGRESS — Ledger full-stack course (autonomous build)
+
+Source of truth for the autonomous run. Read this, CLAUDE.md, and DECISIONS.md first on every start/resume,
+then continue from the first unchecked item. Full mission: prompts/PROMPT.md.
+
+Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
+
+## P0 — Setup & research
+- [x] Inventory machine (Node 23.11 via Homebrew, nvm present, Java 23 default + Homebrew JDK 25.0.2, Maven 3.9.15, git 2.39, brew 7, Python 3.14, 18 GB RAM, 92 GB free, arm64 macOS 27.2)
+- [x] Verify / install Node LTS via nvm; record versions (Node 24.22.2 installed, nvm default=24; Homebrew Node 23 still first on PATH in fresh shells → scripts/env.sh guard)
+- [x] Verify live current versions (Angular 22.2.5, Nx 24.0.5, Spring Boot 4.1.2, JDK 25.0.2/target 21, openapi-generator 7.27.0, springdoc 3.2.0, Flyway 12.4.0, H2 2.4.240) — recorded in CLAUDE.md
+- [x] Fetch doc-site navigation: angular.dev (llms.txt), docs.spring.io/spring-boot 4.1.2, spring-framework 7.0.10 core, maven.apache.org guides, nx.dev (llms.txt + maven/angular/express pages), openapi-generator.tech (plugins, spring, typescript-angular), springdoc.org, spring-security 7.1.2, expressjs 5
+- [x] Check Nx support for Maven: official `@nx/maven` 24.0.5 exists but is EXPERIMENTAL (needs root pom.xml) → run-commands primary, plugin as add-on lesson (D-007)
+- [x] Evaluate code-server vs openvscode-server → code-server 4.145.2 (openvscode has no macOS build); installed to ~/.local/share/ledger-course/ide with 7 extensions; no X-Frame-Options → iframe OK (D-004)
+- [x] Write CLAUDE.md (learner profile, 8 operating rules incl. rule 7 subagent models, architecture summary, versions, pointer to prompts/PROMPT.md)
+- [x] Write DECISIONS.md (D-001…D-009), BLOCKERS.md (initial); root git repo initialised
+- [x] GATE P0 PASSED (2026-11-08 19:55): node24/npm/java25/mvn 3.9.15 resolve Boot 4.1.2; wrapper plugin OK; code-server runs; versions in CLAUDE.md
+
+## P1 — Plan
+- [x] Write CURRICULUM.md (37 lessons / 8 phases, with lesson template + per-lesson diagram plan)
+- [x] Write ARCHITECTURE.md (app + course platform + diagram kit)
+- [ ] Critic subagent (opus) reviews curriculum — RUNNING since 20:20; apply feedback when it returns
+- [ ] GATE P1: every WHAT-TO-TEACH topic maps to ≥1 lesson
+
+## P2 — Answer key (reference/)
+- [ ] Scaffold reference/ Nx workspace (create-nx-workspace running in background) + wrapper + project.json → tag lesson-01-start
+- [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
+- [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
+- [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
+
+## P3 — Course app
+- [ ] Course app build DELEGATED to a Fable subagent (owns course/**, scripts/start.mjs, root package.json) — started 20:20
+- [ ] Helper server (Node/Express): progress JSON, checks (streamed), hints, diffs, IDE process mgmt, reset
+- [ ] Course UI (Angular): dashboard, lesson view, split pane, build drawer, sidebar, top bar, quiz, themes, shortcuts
+- [ ] Embedded IDE (code-server or openvscode-server) on practice/ with Java + Angular extensions
+- [ ] Playwright screenshots (dashboard, passing checks, failing checks, diff, quiz) × dark/light × 1440/1024
+- [ ] Design-review subagent vs UI DESIGN + angular.dev polish; iterate until no major issues
+- [ ] GATE P3: `npm start` launches everything; design reviewer approves
+
+## P4 — Lessons
+- [ ] One subagent per curriculum phase writes lesson content from real diffs + checks + docs
+- [ ] Content validator (schema, quiz validity, no placeholders/TODOs, doc links work)
+- [ ] GATE P4: validator passes for all lessons
+
+## P5 — Learner test + fact-check
+- [ ] Fresh learner subagent completes every lesson from lesson-01-start using only lesson text + hints
+- [ ] Fact-checker subagents verify each phase against official docs
+- [ ] Fix all findings; re-run scripts/verify-all.sh
+- [ ] GATE P5: learner completes every lesson; no unresolved fact-check errors
+
+## P6 — Polish
+- [ ] README.md (prerequisites, `npm start`, how the course works, troubleshooting)
+- [ ] Final full screenshot pass → screenshots/
+- [ ] MORNING_REPORT.md
+- [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
+
+## Log (newest first)
+- 2026-11-08 20:20 — User added TEACHING/LESSON/DIAGRAM STYLE sections mid-run; copied verbatim into CLAUDE.md with observed note conventions + palette; diagram kit planned (D-010, D-011). Critic (opus) and course-app builder (Fable) launched; reference scaffold running. Wrote scripts/check.mjs, scripts/verify-all.sh, L01 checks.
+- 2026-11-08 19:55 — P0 gate passed. User added operating rule 7 (subagent models) mid-run; copied into CLAUDE.md. Starting P1 (CURRICULUM.md, ARCHITECTURE.md, then opus critic).
+- 2026-11-08 19:35 — Run started; machine inventoried.

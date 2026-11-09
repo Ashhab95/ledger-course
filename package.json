@@ -1,0 +1,13 @@
+{
+  "name": "ledger-course",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ledger — a local, project-based full-stack course (Angular 22 · Spring Boot 4 · Maven · Nx 24 · OpenAPI · Express 5)",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "check": "node scripts/check.mjs",
+    "verify-all": "bash scripts/verify-all.sh"
+  },
+  "engines": { "node": ">=22.22.0" }
+}

@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "pom-files-exist", "title": "Parent POM and ledger-app module POM exist", "cwd": "apps/ledger-api", "cmd": "test -f pom.xml && test -f ledger-app/pom.xml", "timeoutSec": 10 },
+    { "id": "mvn-validate", "title": "./mvnw validate succeeds for the reactor", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B validate", "timeoutSec": 600 },
+    { "id": "pom-structure", "title": "Coordinates, parent, module list and Java release are right (effective POM)", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/pom-structure.mjs\" \"$PWD\"", "timeoutSec": 600 }
+  ]
+}

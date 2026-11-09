@@ -1,0 +1,50 @@
+# DECISIONS — choices made autonomously (newest at the bottom)
+
+Each entry: the question I would have asked, the choice, and why. Read with PROGRESS.md and CLAUDE.md on resume.
+
+## D-001 Node runtime: install Node 24 LTS via nvm (keep Homebrew Node 23 untouched)
+- **Context:** machine had Node 23.11 (Homebrew; odd-numbered, non-LTS). Angular CLI 22.2.6 declares `engines.node: ^22.22.3 || ^24.15.0 || >=26.0.0`, so Node 23 is unsupported. The user's own START_HERE.md says "want Node LTS".
+- **Choice:** `nvm install 24` (v24.22.2, "Krypton" LTS) and `nvm alias default 24`. Homebrew's node is left installed. All course scripts carry a guard that re-execs under nvm's Node 24 if an unsupported Node is detected, so `npm start` works even if Homebrew's node wins the PATH race in a fresh shell.
+- **Why not Node 26:** nvm lists v26.13.0 as "Latest LTS: Lithium" but Nx/Angular tooling ecosystems typically lag a new LTS by months; 24 is the safe, fully supported line.
+
+## D-002 Java: compile for release 21, run on Homebrew OpenJDK 25.0.2 (no sudo, no new install)
+- **Context:** `/usr/bin/java` resolves to Oracle OpenJDK 23.0.1 (non-LTS). Homebrew has OpenJDK 25.0.2 (LTS) at /opt/homebrew/opt/openjdk@25 but it is not linked into /Library/Java/JavaVirtualMachines (that needs sudo). Spring Boot 4.1.2 requires Java 17+ and is compatible up to 27.
+- **Choice:** `<java.version>21</java.version>` in the parent POM (records, pattern matching, virtual threads all available; compiles on both JDK 23 and 25). Scripts export `JAVA_HOME` to Homebrew JDK 25 when present (fallback: whatever `java` is on PATH, must be ≥21). VS Code's Java extension is pointed at the same JDK via `java.jdt.ls.java.home` / `java.configuration.runtimes` in practice/.vscode/settings.json.
+- **Why not SDKMAN:** a second JDK download adds nothing; Homebrew already provides an LTS JDK.
+
+## D-003 Framework versions (verified live 2026-11-08)
+- Angular 22.2.5 (latest; `@angular/cli` 22.2.6). Nx 24.0.5. Spring Boot **4.1.2** (current stable; 4.2.0-RC2 is preview, so not used). Spring Framework 7.0.x, Spring Security 7.1.x (managed by Boot). springdoc-openapi 3.2.0 (Boot 4 line). openapi-generator 7.27.0 (Maven plugin + CLI 2.42.0). Flyway 12.4.0 and H2 2.4.240 as managed by Boot 4.1.2 (not the newer standalone releases, so the BOM stays authoritative — this is itself a Maven lesson). Express 5.3.0. Playwright 1.65.0. Maven 3.9.15 via wrapper. Java 21 release target.
+
+## D-004 Embedded IDE: code-server (standalone macOS arm64 tarball), not openvscode-server
+- **Context:** openvscode-server's latest release (v1.109.5, Feb 2026) ships Linux builds only (linux-x64/arm64/armhf). code-server 4.145.2 (released 2026-11-07, VS Code 1.145.2) ships `code-server-4.145.2-macos-arm64.tar.gz`.
+- **Choice:** code-server, downloaded into `~/.local/share/ledger-course/ide/` (user-level, no sudo), run with `--auth none` bound to 127.0.0.1 with its own `--user-data-dir`/`--extensions-dir` so it never touches the user's desktop VS Code profile. Extensions from Open VSX: redhat.java, vscjava.vscode-java-debug/-test/-maven/-dependency, angular.ng-template, dbaeumer.vscode-eslint.
+- **Why not `npm i code-server`:** the npm install compiles native modules and is the slower, flakier path; the release tarball is prebuilt.
+
+## D-005 Nx ↔ Maven integration: official `@nx/maven` plugin, with run-commands as the taught fallback
+- **Context:** Nx 24 ships an official `@nx/maven` plugin (nx.dev/docs/technologies/java/maven). Verified it exists in the plugin registry (updated 2026-11-06).
+- **Choice:** evaluate `@nx/maven` during P2 scaffolding; if it infers targets reliably on this machine, use it and teach it. Keep an explicit `run-commands` target for codegen/custom flows either way, since run-commands is a core Nx concept the course must teach. If `@nx/maven` misbehaves, fall back to run-commands for everything and log it in BLOCKERS.md.
+
+## D-006 Layout: one root git repo for the course, with reference/ and practice/ as independent, git-ignored repos
+- **Choice:** the project root (`sb-angular/`) is a git repo holding the course app, content, scripts and docs. `reference/` and `practice/` are separate git repos living inside the folder but listed in the root `.gitignore`, so no repo is nested *in git terms* and each has its own clean history and tags. `prompts/` is tracked read-only.
+- **Why:** the learner gets one folder and one `npm start`; the answer key keeps linear `lesson-NN-start/solution` tags without polluting the learner's history; the course app and docs are still recoverable through commits (rule 4).
+
+## D-007 Nx ↔ Maven: run-commands targets are the primary, taught mechanism; `@nx/maven` is an experimental add-on lesson
+- **Context:** nx.dev marks `@nx/maven` 24.0.5 "Experimental Plugin — features and APIs may change" and it requires a root `pom.xml` at the workspace root.
+- **Choice:** `apps/ledger-api/project.json` defines explicit `run-commands` targets (`build`, `test`, `serve`, `package`) wrapping `./mvnw`, with declared `inputs`/`outputs` so caching and `affected` are taught explicitly. The Nx deep-dive phase adds an optional lesson that installs `@nx/maven` with a thin root aggregator POM and compares inferred targets with the hand-written ones. If the plugin fails on this machine during P2, that lesson becomes "read-only" (explained, not required) and the fact is logged in BLOCKERS.md.
+
+## D-008 Lesson checks are files in the repo, selected by tag/name
+- JUnit: `@Tag("lesson-NN")` + Surefire `-Dgroups=lesson-NN`. Angular: Vitest spec files `*.lesson-NN.spec.ts` selected by path filter. Structural checks (file exists / POM contains dependency / spec validates) are small Node scripts in `course/content/lessons/NN/checks/`.
+- "Start lesson NN" in practice/ copies the lesson's check files from `reference@lesson-NN-start` (new files only) and commits them as `lesson-NN-start`; "reset" is `git reset --hard lesson-NN-start`; "apply solution" copies `reference@lesson-NN-solution` files for that lesson's touched paths.
+- **Why:** tests that live next to the code compile against the learner's real classes (no external test harness for Java), the learner sees failing tests first (NeetCode style), and the same files make `verify-all.sh` trivially reproducible on the reference tags.
+
+## D-009 Course UI is itself an Angular 22 app, prebuilt and served by the helper server
+- **Why:** one process (`course/server`, Express 5) serves the built UI, the JSON API, SSE check streams and proxies nothing else; the learner sees the framework they are learning used for real; no second dev server to start. Markdown is rendered server-side (marked + shiki) so code highlighting matches the editor.
+
+## D-010 Lesson prose follows the learner's own study-note style (mid-run instruction 2026-11-08 ~20:05)
+- **Context:** the user replaced the formatting list with TEACHING STYLE + LESSON STYLE sections modelled on their COMP 310 notes and asked that they be copied into CLAUDE.md. Done verbatim; observed conventions (opening "one thing to remember", KEY IDEA/INTUITION/JARGON box density, "Look at …" after figures, scaled-time tables) were added as concrete targets.
+- **Consequence:** `lesson.md` body is no longer "Why → Concept → Code → Task"; it is per-concept flow (question → INTUITION → step-by-step → diagram → annotated code → gotchas), with fixed callouts (KEY IDEA, INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED EXAMPLE, FROM THE DOCS) expressed as Markdown directives `:::keyidea … :::`. Each phase's first lesson opens with a refresher + Ledger map figure. P5 reviewers get a style checklist and must flag violations.
+
+## D-011 Diagrams: a declarative JSON → SVG kit instead of hand-written SVG or Mermaid
+- **Context:** DIAGRAM STYLE asks for hand-built inline SVG in the style of the user's TikZ figures, one consistent set, theme-aware, at least one per lesson, with legends, numbered captions and a "Look at …" paragraph. Six opus writers producing raw SVG by hand would never look like one set.
+- **Choice:** `course/diagrams/` is a small TypeScript kit (types: boxes, stack, timeline, panels, tree, compare; primitives: node, labelled edge, group, note, legend, caption). Writers put a JSON spec in a ```` ```diagram ```` fence; the helper server renders it to SVG at lesson-render time; the Angular dashboard imports the same module for the live Ledger architecture map (highlighting built parts). Palette = the notes' light and dark palettes as CSS variables; role→fill mapping is fixed course-wide (blue frontend, green backend, violet build tooling, grey infra, red failure, crimson = the one taught thing).
+- **Why JSON specs:** deterministic layout and styling, validator can check `figure/caption/look/legend/≤1 accent`, Playwright can render-check every figure, and a writer can describe a 10-box diagram in 20 lines.

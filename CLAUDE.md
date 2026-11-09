@@ -1,0 +1,137 @@
+# CLAUDE.md — Ledger full-stack course (read me first)
+
+This folder is an autonomously built, local, project-based course that teaches full-stack development by building
+ONE bank app ("Ledger"). The full mission statement is **prompts/PROMPT.md** (never modify anything in prompts/).
+State files: **PROGRESS.md** (checklist, source of truth), **DECISIONS.md** (choices + reasons), **BLOCKERS.md**.
+On any start/resume: read PROGRESS.md → CLAUDE.md → DECISIONS.md, then continue from the first unchecked item.
+
+## Learner profile
+Recent McGill CS grad. Strong CS fundamentals, OOP, Python; some Java from school; limited TypeScript; **no** Angular,
+Nx, Spring, or Maven. Do not teach programming basics. Teach concepts and the *why*, with Python comparisons where
+they help (e.g. `pip`/`pyproject` ↔ Maven, decorators ↔ annotations, FastAPI ↔ Spring MVC, Pydantic ↔ Bean Validation).
+
+## Operating rules (from prompts/PROMPT.md, binding for every agent)
+1. PROGRESS.md is the source of truth; update it after every meaningful step.
+2. Never ask the user anything. Make the most reasonable choice, log it in DECISIONS.md, keep going.
+3. If something truly cannot be done, log it in BLOCKERS.md with what was tried, build the best workaround, move on.
+4. Commit early and often in every repo with clear messages.
+5. Use subagents for parallelizable work; each gets a self-contained brief that says "read CLAUDE.md first".
+   Never let two agents write the same file.
+6. Ground everything in official docs fetched live. Never guess APIs. Mark anything unverified as such.
+7. **Subagent models.** Use Fable only for planning (P1), building the answer key (P2), and the course app/UI build (P3).
+   Launch all other subagents with model **"opus"**: the curriculum critic, design reviewer, lesson-writing agents (P4),
+   the learner test (P5), fact-checkers, validator fixes, and screenshot passes. Use model **"sonnet"** for purely
+   mechanical tasks (running commands, renaming, formatting). If a cheaper model's output fails a gate twice, retry
+   that task with Fable.
+8. Never declare a phase done before its gate passes. Fix and re-run. Never weaken or delete tests to pass a gate.
+
+## Verified toolchain (checked live on 2026-11-08; see DECISIONS.md D-001…D-005)
+| Tool | Version | Notes |
+|---|---|---|
+| Node | **24.22.2** (nvm, LTS) | Homebrew Node 23.11 is first on PATH in fresh shells → launcher re-execs under nvm Node 24 |
+| npm | 10.9.2 | |
+| Java (runtime) | **OpenJDK 25.0.2** (Homebrew, `/opt/homebrew/opt/openjdk@25`) | `/usr/bin/java` is Oracle OpenJDK 23; scripts export JAVA_HOME to JDK 25 |
+| Java (release target) | **21** | `<java.version>21</java.version>` in parent POM |
+| Maven | 3.9.15 (system) → project uses **Maven Wrapper** | `mvn wrapper:wrapper` (maven-wrapper-plugin 3.3.4, type `only-script`) |
+| Angular | **22.2.5** (`@angular/cli` 22.2.6, `@angular/build` 22.2.6) | TypeScript **>=6.0 <6.1**; zoneless + Vitest are defaults since v21; Signal Forms stable in v22 |
+| Nx | **24.0.5** (`@nx/angular`, `@nx/express`, `@nx/node`, `@nx/playwright`, `@nx/vite`, `@nx/eslint`, `@nx/js`) | `@nx/maven` 24.0.5 exists but is **experimental**; infers targets from Maven phases; needs a root pom.xml |
+| Spring Boot | **4.1.2** (Spring Framework 7.0.x, Spring Security 7.1.x, Spring Data 2026.0) | Boot 4 modularized starters: `spring-boot-starter-webmvc`, `-data-jpa`, `-flyway`, `-validation`, `-security`, `-security-oauth2-resource-server`, `-restclient`, `-test`, `-webmvc-test`, `-data-jpa-test`; Jackson **3** (`tools.jackson`); `@MockitoBean` replaces `@MockBean` |
+| springdoc-openapi | **3.2.0** (`springdoc-openapi-starter-webmvc-ui`) | Swagger UI at `/swagger-ui.html`, spec at `/v3/api-docs` |
+| openapi-generator | **7.27.0** (Maven plugin `org.openapitools:openapi-generator-maven-plugin`), CLI `@openapitools/openapi-generator-cli` 2.42.0 | `spring` generator has `useSpringBoot4`; `typescript-angular` supports `ngVersion` up to 22.x |
+| Flyway / H2 | 12.4.0 / 2.4.240 (versions managed by Boot's BOM) | H2 in PostgreSQL mode: `jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH` |
+| JWT | Spring Security `NimbusJwtEncoder.withSecretKey(...)` (since 7.0) + `NimbusJwtDecoder.withSecretKey(...)` | No extra JWT library |
+| Express | **5.3.0** | Node ≥18; async handlers auto-forward rejections |
+| Playwright | 1.65.0 | screenshots + e2e |
+| Embedded IDE | **code-server 4.145.2** (VS Code 1.145.2), macOS arm64 tarball in `~/.local/share/ledger-course/ide/` | `--auth none`, own `--user-data-dir`/`--extensions-dir`; no X-Frame-Options → iframe OK. Extensions (Open VSX): redhat.java, vscjava.vscode-java-debug/-test/-maven/-dependency, angular.ng-template, dbaeumer.vscode-eslint |
+
+## Repository layout (see DECISIONS.md D-006)
+```
+sb-angular/                 ← git repo "course" (tracks everything EXCEPT reference/ and practice/)
+  prompts/                  ← mission (read-only)
+  CLAUDE.md PROGRESS.md DECISIONS.md BLOCKERS.md CURRICULUM.md ARCHITECTURE.md README.md MORNING_REPORT.md
+  package.json              ← `npm start` launches the whole course (scripts/start.mjs)
+  scripts/                  ← start.mjs, env.sh (JAVA_HOME/Node guards), verify-all.sh, check.mjs
+  course/                   ← course app: Angular UI (course/ui), helper server (course/server), lesson content (course/content)
+  reference/                ← ANSWER KEY: separate git repo, the Ledger Nx workspace, tags lesson-NN-start / lesson-NN-solution
+  practice/                 ← LEARNER REPO: separate git repo, starts as a copy of reference @ lesson-01-start
+  screenshots/              ← final Playwright screenshots
+  .course-state/            ← progress.json, logs (git-ignored)
+```
+
+## Architecture summary of Ledger (the app the learner builds)
+- `apps/ledger-web` — Angular 22 standalone app (zoneless, signals, Vitest). Talks to the API via dev-server proxy `/api → :8080`, `/notify → :3001`.
+- `apps/ledger-api` — Maven multi-module Spring Boot 4.1 backend with parent POM: `ledger-contract` (OpenAPI-generated interfaces),
+  `ledger-core` (domain, JPA entities, services, Flyway), `ledger-app` (controllers, security, main). H2 in PostgreSQL mode (in-memory for dev/test, file for prod profile). Money is `BigDecimal(19,4)`.
+- `libs/api-contract` — the OpenAPI 3 spec (`ledger-api.yaml`), the single source of truth; generates Spring interfaces (Maven plugin) and the Angular client (`libs/api-client`, Nx run-commands target).
+- `apps/notifications` — Express 5 service (TypeScript) the backend calls after a transfer commits; stores notifications/statements in memory.
+- Features by phase: accounts → deposits → transfers → history → contract-first → auth (JWT) → Nx libraries → notifications/statements → e2e + packaging.
+
+## Course mechanics (shared contract for all agents)
+- Lessons live in `course/content/lessons/NN-slug/` with: `lesson.md` (YAML frontmatter: id, slug, title, phase, minutes,
+  concepts[{name,url}], files[], prereqs[]; body sections: Why → Concept → Annotated code → Your task → Common mistakes → Docs),
+  `quiz.json` (3–5 questions; EVERY option has an explanation), `hints.json` (levels 1–3, progressive), `checks.json`
+  (ordered shell checks run in practice/: {id,title,cwd,cmd,timeoutSec}). `course/content/curriculum.json` orders phases/lessons.
+- Reference repo tags: `lesson-NN-start` = previous solution + this lesson's check files (tests) + stubs; `lesson-NN-solution` = completed step.
+  Start deltas add NEW files only wherever possible (so they apply cleanly to the learner's repo).
+- JUnit tests for a lesson are tagged `@Tag("lesson-NN")`; Angular specs are named `*.lesson-NN.spec.ts`; checks select them.
+- `npm run check -- NN` (root) runs lesson NN's checks against reference/ (or `--repo practice`). `scripts/verify-all.sh` proves each lesson FAILS at start and PASSES at solution.
+- Learner commands (CLI + UI): start lesson, check, hint (3 levels), show solution diff, apply solution, reset to lesson start.
+
+## Environment quirks every script must handle
+- `source scripts/env.sh` sets `JAVA_HOME` (JDK 25 via Homebrew, fallback `/usr/libexec/java_home`), prepends nvm Node 24 to PATH, sets `CI=true` for non-interactive test runs.
+- No Docker, no sudo, no cloud. Maven Central and npm are the only network dependencies (both verified reachable).
+- Ports: course UI+helper **4300**, code-server **4310**, Angular dev server 4200, Spring Boot 8080, Express 3001.
+
+## Teaching, lesson and diagram style (copied verbatim from prompts/PROMPT.md — binding for every lesson-writing agent; P5 reviewers must flag any lesson that breaks them)
+
+TEACHING STYLE (important): I learn best from intuitive examples. Every concept should start with a concrete, everyday analogy or mental model before any jargon (e.g., the Spring application context as a restaurant kitchen that hires and hands out the staff, dependency injection as being handed your tools instead of building them, a parent POM as a family recipe card that children inherit and tweak, Nx affected as only re-testing the rooms you renovated). Tie analogies back to the Ledger bank app wherever possible. Show the idea in a small runnable example first, then the real code. Use diagrams (see DIAGRAM STYLE) for flows like the request lifecycle, DI, the Maven lifecycle, and the project graph. Prefer "here's what happens step by step when you click Send Money" walkthroughs over abstract definitions.
+LESSON STYLE — modelled on my own study notes (see ../COMP 310/LaTeX/3. Processes.tex for a sample; read it once for tone):
+- Flow per concept: the question this section answers (one line) → an INTUITION box (bold one-line takeaway first, then the everyday analogy) → how it works, step by step → a diagram → annotated code → gotchas. Analogy before formalism, always.
+- Scale abstract numbers to human terms (e.g., "if one method call took 1 second, an HTTP round trip to the backend would take about a week"). Check the arithmetic of every scaled analogy before it ships.
+- Use a fixed, consistent set of callout boxes across the whole course, each visually distinct: KEY IDEA (the load-bearing claim; sparingly, ~3–5 per phase), INTUITION (the analogy), JARGON (defines a term from nothing, assuming zero prior vocabulary), DEFINITION, GOTCHA (easy to get wrong; the bug you'd actually hit), RECIPE (a reusable step-by-step method, e.g. "adding a new endpoint end to end"), WORKED EXAMPLE (a trace on one concrete input showing intermediate state), FROM THE DOCS (a short verbatim quote from official docs, linked).
+- Diagrams: never describe a flow in prose when it can be drawn. After every diagram, one short paragraph naming the ONE thing to look at.
+- Explain every new term, annotation, decorator, and CLI flag where it first appears. Never drop a symbol without saying what it means.
+- One consistent naming scheme and notation for the whole course (same entity names, variable names, terms as the official docs use). If two sources name something differently, use the official docs' term and mention the other once.
+- Deep detail belongs at the point of use, not in an up-front digression. When several sections are different angles on ONE thing (e.g., one Send Money request travelling Angular → HTTP → controller → service → DB), open with a stage table (stage / layer / section) so they don't read as unrelated topics.
+- Each phase opens with a short refresher that links back to what came before, plus a map figure of the Ledger architecture showing where this phase fits. Link everything together.
+- Prefer bullets and tables over long prose; split long paragraphs. Dense and focused beats exhaustive.
+- Real output beats assertion: where useful, show actual command/test output in one compact line ("Checked: mvn dependency:tree shows ..."), not big log dumps.
+- Quizzes: write the question out in full before each answer, so I can cover the answer and test myself.
+- Where official docs, diagrams, or tutorials compress or contradict something (e.g., a diagram that hides a step), flag it in a GOTCHA rather than silently picking one.
+- No fluff: no "in this lesson we will" intros, no logistics, no filler recaps. Start with the idea.
+
+DIAGRAM STYLE — lots of diagrams, in the style of my COMP 310/330 TikZ figures (see the figures in ../COMP 310/LaTeX/3. Processes.tex and 5. CPU Scheduling.tex; read the TikZ source for the look):
+- Every lesson has at least one diagram; any flow, lifecycle, structure, or comparison gets drawn, never only described.
+- Hand-built inline SVG (or a small reusable SVG diagram component kit), NOT default-themed Mermaid. Every diagram in the course must look like part of one set.
+- Look: flat and clean. Thin dark outlines (~1px), soft pale fills that encode a ROLE consistently across the whole course (e.g., pale blue = frontend/Angular, pale green = backend/Spring, pale violet = Nx/build tooling, pale grey = database/infra, pale red = errors/failure path). One strong accent colour (a crimson-like red) reserved for the single thing that matters in that figure (the new piece, the bug, the path being taught). Muted slate grey for annotations and secondary arrows. Small sans-serif labels; monospace for code identifiers. Theme-aware: define the palette as CSS variables so it works in both dark and light mode.
+- Arrows are labelled with what travels along them (e.g., "POST /transfers + JWT", "returns Observable<Account>", "selects, does not call").
+- Diagram types to reuse throughout: layered stacks (Angular → HTTP → controller → service → repository → DB); step-by-step snapshot panels (the same picture at t=1,2,3, e.g., the DI container wiring beans, or the Maven lifecycle advancing phase by phase); timelines/Gantt-style rows (request lifecycle, Nx task pipeline, caching hits vs misses); before/after pairs (monolith vs Nx libraries, unrefactored vs refactored); trees/graphs (POM inheritance, Nx project graph, Angular component tree, route tree); and side-by-side comparisons.
+- Include a small legend whenever colour or line style carries meaning.
+- Every diagram has a numbered caption (Figure N.M) whose sentence is the punchline, followed by one short paragraph starting with a bold "Look at …" that names the ONE thing to notice — often something absent (a missing arrow, a call that never happens, a box that doesn't change).
+- When a diagram from official docs is worth using, redraw it in this style and keep its own labels and code exactly; if you simplify it, say what you simplified.
+- Render-check every diagram (Playwright screenshot in both themes): no overlapping labels, no crossing arrows where avoidable, readable at the lesson column width.
+
+
+### What the sample notes (../COMP 310/LaTeX/3. Processes.tex, 5. CPU Scheduling.tex) actually look like — observed, so writers can match them
+- **Opening:** a one-paragraph "The one thing to remember" before any section, then a KEY IDEA box with a single bold sentence. A short "questions this lesson answers" list, answered at the end.
+- **Voice:** direct, second person, short declaratives; bold the load-bearing phrase inside a paragraph; `\term{}`-style first mentions of a term are bold + accent-coloured; cross-links everywhere ("see §…"). Humour is dry and rare.
+- **Scaled analogies** are presented as a small 3-column table (operation / really / scaled), with the punchline row called out in the sentence after the table.
+- **Figures:** every figure is followed by a paragraph that starts with a bold "**Look at …**" naming one thing (often an absence). Captions are full sentences and often say what was redrawn ("Redrawn from the deck").
+- **Callout boxes** have a small uppercase title tab on the top-left border; KEY IDEA and GOTCHA-class boxes use the crimson accent, INTUITION uses ink, JARGON/FROM THE DOCS use slate. Box density in the sample: ~12 KEY IDEA, 7 JARGON, 6 INTUITION per 10-figure lecture — our lessons are shorter, so aim for 1–2 KEY IDEA, 1–3 INTUITION, 1–3 JARGON, ≥1 GOTCHA per lesson.
+- **Palette (from the notes' preamble, light theme):** crimson `#C8102E`, ink `#15181D`, slate `#5A6472`, pale blue `#CFE4F2`, pale green `#7DE8AC`, pale violet `#A6A6F5`, pale red `#FF8A8A`, pale grey `#D9D9D9`, box grey `#F3F4F6`, rule grey `#D0D4DA`.
+  **Dark theme (from "9. … (Dark).tex"):** crimson `#FF5A6A`, ink `#E8E8E8`, slate `#A3ACB9`, pale blue `#173A52`, pale green `#164A2E`, pale violet `#2E2A66`, pale red `#5C1C24`, pale grey `#2B2E33`, box grey `#121417`, rule grey `#3A3F47`, body text `#E6E6E6`.
+- **Role → fill mapping for the whole course:** pale blue = frontend/Angular · pale green = backend/Spring · pale violet = Nx/build tooling (Maven, Nx, generators) · pale grey = database/infra/files · pale red = errors/failure paths · crimson = the ONE thing being taught in that figure · slate = annotations and secondary arrows.
+
+### The diagram kit (course/diagrams) — how lessons draw
+- Lesson Markdown embeds diagrams as fenced blocks: ```` ```diagram ```` containing a JSON spec. The helper server renders the spec to inline SVG with the kit at render time (same TypeScript module powers the Angular dashboard's architecture diagram). Writers never hand-position raw SVG.
+- Spec shape (validated by the P4 content validator):
+  `{ "figure": "3.2", "caption": "…punchline sentence…", "look": "Look at … (one short paragraph)", "type": "boxes|stack|timeline|panels|tree|compare", "width": 640, "legend": [{"role":"frontend","label":"Angular"}], ... type-specific fields ... }`
+  - `boxes`: `nodes:[{id,label,role,x,y,w,h,mono?,accent?}]`, `edges:[{from,to,label,style:"primary|muted|accent|dashed",dir:"fwd|both|none", via?}]`, `groups:[{label,nodes:[…],role?}]`, `notes:[{x,y,text}]`
+  - `stack`: `layers:[{label,role,sub?}]` (top→bottom), `arrows:[{from,to,label,style}]`, `side:[{layer,text}]`
+  - `timeline`: `rows:[{label,segments:[{from,to,label,role}]}]`, `ticks:[…]`, `markers:[{t,label,accent?}]`
+  - `panels`: `panels:[{title,spec:<boxes|stack>}]` (snapshots t=1,2,3 or before/after)
+  - `tree`: `root:{label,role,children:[…]}`, `direction:"down|right"`
+  - `compare`: `left:{title,spec}`, `right:{title,spec}`, `verdict?`
+- Every spec must have `figure`, `caption`, `look`; if colour or line style carries meaning it must have `legend`. At most ONE `accent` element per figure (the thing being taught).
+- Rendering rules: 1px ink outlines, role fills from CSS variables (`--dk-fill-frontend` …), labels in the UI sans at 12–13px, identifiers in monospace, arrow labels on a background pill so they never collide with lines, captions as "Figure N.M — sentence", followed by the "Look at …" paragraph. Theme-aware via `[data-theme]` on `<html>`.
+- Render-check: a Playwright script screenshots every diagram in dark and light at the 70ch column width and fails on overflow (viewBox vs text extents) — part of the P4 validator.
