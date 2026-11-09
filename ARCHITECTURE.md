@@ -14,54 +14,54 @@
 
 ### 1.1 Nx workspace layout (final state, lesson 37)
 ```
-ledger/                               Nx 24 workspace (npm workspaces, TypeScript project references)
-├── nx.json · package.json · tsconfig.base.json · eslint.config.mjs · pom.xml (root aggregator, L32)
+ledger/                               Nx 24 workspace (integrated style: project.json per project, tsconfig.base.json path aliases)
+├── nx.json · package.json · tsconfig.base.json · eslint.config.mjs · openapitools.json · pom.xml (root aggregator, L36)
 ├── apps/
 │   ├── ledger-web/                   Angular 22, zoneless, standalone, Vitest; thin shell + routes
-│   ├── ledger-web-e2e/               Playwright (L36)
-│   ├── notifications/                Express 5 + TypeScript (esbuild via @nx/express) (L33–L35)
+│   ├── ledger-web-e2e/               Playwright (L40)
+│   ├── notifications/                Express 5 + TypeScript (esbuild via @nx/express) (L37–L39)
 │   └── ledger-api/                   Maven reactor (parent POM) — run-commands targets in project.json
 │       ├── pom.xml                   parent: spring-boot-starter-parent 4.1.2, java.version 21, modules below
-│       ├── ledger-contract/          openapi-generator-maven-plugin → dev.ledger.api.* interfaces + models (L22)
+│       ├── ledger-contract/          openapi-generator-maven-plugin → dev.ledger.api.* interfaces + models (L24)
 │       ├── ledger-core/              domain, JPA entities, repositories, services, Flyway migrations, properties
 │       └── ledger-app/               LedgerApplication, controllers (implement generated interfaces), security, springdoc, SPA static
 └── libs/
-    ├── api-contract/                 ledger-api.yaml + `validate` target (L21)
-    ├── api-client/                   `generate` target → src/generated (typescript-angular) (L23)
-    └── web/                          (L30) ui · data-access · feature-accounts · feature-auth
+    ├── api-contract/                 ledger-api.yaml + `validate` target (L23)
+    ├── api-client/                   `generate` target → src/generated (typescript-angular) (L26)
+    └── web/                          (L33–L34) ui · data-access · feature-accounts · feature-auth
 ```
 
 ### 1.2 Backend (Spring Boot 4.1.2, Java 21)
 - **Modules & dependency direction:** `ledger-app → ledger-core`, `ledger-app → ledger-contract`. `ledger-core` has no web dependency (domain + persistence only). Reactor order: contract, core, app.
-- **Packages (`dev.ledger`):** `account` (entity, repository, service, web DTO mapping), `transaction`, `transfer`, `money`, `user`, `security`, `notifications`, `bank`, `admin`, `config`, `web` (exception handler, SPA forward).
-- **Persistence:** H2 2.4 in PostgreSQL compatibility mode. Dev/test: `jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH`. Prod profile: `jdbc:h2:file:./data/ledger;…`. Hibernate 7.4 with `ddl-auto=validate` once Flyway arrives (L09). Flyway 12.4 migrations `V1…V8` in `ledger-core/src/main/resources/db/migration`.
+- **Packages (`dev.ledger`), flat feature packages:** `account` (entity, repository, service, controller, DTOs until L25), `transaction`, `transfer`, `money`, `user`, `security`, `notifications`, `bank`, `admin`, `config`, `support` (ReferenceGenerator), `web` (exception handler, SPA forward). Core vs app placement is given per lesson in CURRICULUM.md.
+- **Persistence:** H2 2.4 in PostgreSQL compatibility mode. Dev/test: `jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH`. Prod profile: `jdbc:h2:file:./data/ledger;…`. Hibernate 7.4 with `ddl-auto=validate` once Flyway arrives (L10). Flyway 12.4 migrations `V1…V7` in `ledger-core/src/main/resources/db/migration`: V1 accounts, V2 seed, V3 transactions, V4 account version, V5 transactions index, V6 users (with roles), V7 accounts.owner_user_id.
 - **Data model:**
   - `users(id, username UNIQUE, password_hash, display_name, roles)` — roles comma-separated (`USER`, `ADMIN`).
   - `accounts(id, owner_name, owner_user_id FK→users, balance NUMERIC(19,4), opened_at, version)`.
   - `transactions(id, account_id FK, type ENUM-as-VARCHAR [DEPOSIT, TRANSFER_IN, TRANSFER_OUT], amount NUMERIC(19,4), balance_after NUMERIC(19,4), occurred_at, reference)` + index `(account_id, occurred_at DESC)`.
-- **Money:** `BigDecimal`, scale 4, `HALF_EVEN`; JSON as `string` with `format: decimal` (never floating point on the wire).
+- **Money:** `BigDecimal`, scale 4, `HALF_EVEN`; on the wire a JSON **string** (`"100.00"`) via a Jackson 3 `JsonMapperBuilderCustomizer` (L11); the contract declares `type: string, format: number` so openapi-generator emits `BigDecimal` (Java) and `string` (TS).
 - **Transactions & locking:** service methods are `@Transactional`; transfers lock both accounts `PESSIMISTIC_WRITE` in ascending id order; `@Version` on accounts for optimistic detection elsewhere.
 - **API surface (all under `/api`, JSON, ProblemDetail errors):**
   | Method & path | Lesson | Auth |
   |---|---|---|
-  | `GET /api/bank` | L05 | public |
-  | `GET /api/accounts` · `POST /api/accounts` · `GET /api/accounts/{id}` | L04 (L28 scopes to owner) | bearer |
-  | `POST /api/accounts/{id}/deposits` | L10 | bearer, owner |
-  | `GET /api/accounts/{id}/transactions?page&size&from&to` | L12 | bearer, owner |
-  | `POST /api/transfers` | L11 | bearer, owner of source |
-  | `POST /api/auth/login` | L26 | public |
-  | `GET /api/admin/accounts` | L28 | `ROLE_ADMIN` |
-  | `GET /swagger-ui.html`, `/v3/api-docs`, `/openapi/ledger-api.yaml` | L24 | public |
+  | `GET /api/bank` | L05 | public (in the permit list) |
+  | `GET /api/accounts` · `POST /api/accounts` · `GET /api/accounts/{id}` | L04 (L31 scopes to owner) | bearer |
+  | `POST /api/accounts/{id}/deposits` | L11 | bearer, owner |
+  | `GET /api/accounts/{id}/transactions?page&size&from&to` | L14 | bearer, owner |
+  | `POST /api/transfers` | L12 (L13 adds locking) | bearer, owner of source |
+  | `POST /api/auth/login` | L29 | public |
+  | `GET /api/admin/accounts` | L31 | `ROLE_ADMIN` |
+  | `GET /swagger-ui.html`, `/v3/api-docs`, `/openapi/ledger-api.yaml` | L27 | public |
 - **Errors:** `spring.mvc.problemdetails.enabled=true`; `ApiExceptionHandler extends ResponseEntityExceptionHandler`; problem `type` URIs under `https://ledger.dev/problems/<slug>`; validation problems carry `errors: [{field, message}]`.
-- **Security:** stateless; `SecurityFilterChain` (lambda DSL); password login → HS256 JWT minted with `NimbusJwtEncoder.withSecretKey` (secret from `ledger.security.jwt-secret`, TTL 1h); resource server validates with `NimbusJwtDecoder.withSecretKey`; `roles` claim → `ROLE_*` authorities; `@EnableMethodSecurity`.
-- **Outbound:** `TransferCompletedEvent` → `@TransactionalEventListener(AFTER_COMMIT)` → `NotificationsClient` (HTTP interface, `spring-boot-starter-restclient`) → Express. Failures are logged, never propagated.
-- **Testing:** JUnit 6 (Jupiter) via `spring-boot-starter-test`; slices `@WebMvcTest` (`spring-boot-starter-webmvc-test`), `@DataJpaTest` (`spring-boot-starter-data-jpa-test`), `@RestClientTest`; `@SpringBootTest(RANDOM_PORT)` + `RestTestClient` for flows; `spring-security-test` for `@WithMockUser` / `jwt()`. Every lesson's tests carry `@Tag("lesson-NN")`; Surefire runs them with `-Dgroups=lesson-NN`.
+- **Security:** stateless; `SecurityFilterChain` (lambda DSL) with `httpBasic()` in L28 (so anonymous → 401), replaced by the JWT resource server in L29; password login → HS256 JWT minted with `NimbusJwtEncoder.withSecretKey` (secret from `ledger.security.jwt-secret`, TTL 1h); resource server validates with `NimbusJwtDecoder.withSecretKey`; `roles` claim → `ROLE_*` authorities; `@EnableMethodSecurity`.
+- **Outbound:** `TransferCompletedEvent` → `@TransactionalEventListener(AFTER_COMMIT)` → `NotificationsClient` (`@HttpExchange` interface registered with `@ImportHttpServices(group = "notifications")`, base URL `spring.http.serviceclient.notifications.base-url`, `spring-boot-starter-restclient`) → Express. Failures are logged, never propagated.
+- **Testing:** JUnit 6 (Jupiter) via `spring-boot-starter-test`; slices `@WebMvcTest` (`spring-boot-starter-webmvc-test`), `@DataJpaTest` (`spring-boot-starter-data-jpa-test`, `@AutoConfigureTestDatabase(replace = NONE)` to keep PostgreSQL mode; `ledger-core` has a test-only `CoreTestApplication`), `@RestClientTest` (`spring-boot-starter-restclient-test`); `@SpringBootTest(RANDOM_PORT)` + `@AutoConfigureRestTestClient` + `RestTestClient` for flows; `spring-security-test` for `@WithMockUser` / `jwt()`. Test contexts use `jdbc:h2:mem:ledger-${random.uuid}` for isolation. Every lesson's tests carry `@Tag("lesson-NN")`; Surefire runs them with `-Dgroups=lesson-NN` followed by `scripts/surefire-ran.mjs`.
 
 ### 1.3 Frontend (Angular 22.2, zoneless, signals)
 - **Bootstrap:** `bootstrapApplication(App, appConfig)` with `provideRouter(routes, withComponentInputBinding())`, `provideHttpClient(withFetch(), withInterceptors([authInterceptor]))`, generated API providers with base path `''` (proxied).
 - **State:** small signal stores (`AccountsStore`, `AuthStore`) in `libs/web/data-access`; server data via generated services (Observables) and `httpResource` for read views.
-- **Routes:** `/login`, `/accounts`, `/accounts/:id` (detail + deposit form + notifications panel), `/accounts/:id/transactions`, `/transfer`, `**`. Guard `authGuard` on everything but `/login`.
-- **Libraries (L30):** `web-ui` (AccountCard, money pipe, layout), `web-data-access` (stores, auth interceptor/guard, API wiring), `web-feature-accounts` (pages, deposit/transfer forms, transactions, notifications panel), `web-feature-auth` (login page). Tags: `type:ui|data-access|feature`, `scope:web`.
+- **Routes:** `/login`, `/accounts`, `/accounts/:id` (detail + deposit form + notifications panel), `/accounts/:id/transactions`, `/transfer`, `**`. `authGuard` on every route except `/login` (L30).
+- **Libraries (L33–L34, buildable, `vitest-angular`):** `web-ui` (AccountCard, money formatting), `web-data-access` (stores, auth interceptor/guard, API adapters over the generated client), `web-feature-accounts` (pages, deposit/transfer forms, transactions, notifications panel), `web-feature-auth` (login page). Tags: `type:ui|data-access|feature`, `scope:web`. `AccountsApi`/`TransfersApi` stay as adapters delegating to generated services (so earlier specs survive).
 - **Dev proxy:** `apps/ledger-web/proxy.conf.json`: `/api → http://localhost:8080`, `/notify → http://localhost:3001` (path rewrite `^/notify` → ``).
 - **Testing:** Vitest + jsdom (`@angular/build:unit-test`), `TestBed`, `provideHttpClientTesting`, `RouterTestingHarness`. Lesson check specs are `*.lesson-NN.spec.ts`.
 
@@ -75,7 +75,7 @@ libs/api-contract/openapi/ledger-api.yaml
    └─ nx run api-client:generate          (run-commands, cached; inputs = the spec; outputs = libs/api-client/src/generated)
           openapi-generator-cli generate -g typescript-angular, ngVersion=22.2.5, providedIn=root, withInterfaces, fileNaming=kebab-case
 ```
-`ledger-web` targets `dependsOn: ["api-client:generate"]`; `ledger-api` has `implicitDependencies: ["api-contract"]` so `nx affected` sees the polyglot edge.
+`ledger-web` targets `dependsOn: [{"projects": ["api-client"], "target": "generate"}]`; `api-client` and `ledger-api` declare `implicitDependencies: ["api-contract"]` so `nx affected` sees the polyglot edges. The `generate` target has `cache: true`, `inputs: ["{workspaceRoot}/libs/api-contract/openapi/**/*"]`, `outputs: ["{projectRoot}/src/generated"]`.
 
 ### 1.5 Notifications service (Express 5, TypeScript)
 - `apps/notifications/src/main.ts` (listen 3001) · `app.ts` (JSON body parsing, routers, 404 + error middleware emitting `application/problem+json`) · `routes/notifications.ts` (`POST /notifications`, `GET /notifications?accountId=`) · `routes/statements.ts` (`GET /statements/:accountId?month=`) · `store.ts` (in-memory array, id counter).
@@ -103,7 +103,7 @@ libs/api-contract/openapi/ledger-api.yaml
 ```
 
 ### 2.1 Repos and state
-- `reference/` — answer key, independent git repo; tags `lesson-NN-start` / `lesson-NN-solution` (37 × 2). `scripts/verify-all.sh` walks the tags in git worktrees and asserts fail@start / pass@solution / earlier lessons still pass.
+- `reference/` — answer key, independent git repo; tags `lesson-NN-start` / `lesson-NN-solution` (42 × 2). `scripts/verify-all.sh` walks the tags in git worktrees and asserts fail@start / pass@solution / earlier lessons still pass.
 - `practice/` — learner's repo, created on first start as a copy of `reference@lesson-01-start` with fresh history (`lesson-01-start` tag). The helper server never rewrites learner commits; it adds tags and check files.
 - `.course-state/progress.json` — `{ currentLesson, lessons: { "NN": { status: "not-started|started|passed", startedAt, passedAt, quiz: { score, answers } , hintsUsed: n } } }`.
 
@@ -112,7 +112,7 @@ libs/api-contract/openapi/ledger-api.yaml
 |---|---|
 | `GET /api/curriculum` | phases, lessons, titles, status |
 | `GET /api/lessons/:id` | rendered lesson HTML (marked + shiki, dark/light themes), frontmatter, files, quiz (without answers) |
-| `POST /api/lessons/:id/start` | copies `reference@lesson-NN-start` check files into practice/, commits, tags `lesson-NN-start`, sets status |
+| `POST /api/lessons/:id/start` | applies the `lesson-(NN-1)-solution → lesson-NN-start` delta from reference into practice/: check files (tests, specs, `checks/`) are overwritten, other files 3-way merged; commits, tags `lesson-NN-start`, sets status |
 | `GET /api/lessons/:id/check` (SSE) | runs `checks.json` sequentially in practice/ with `scripts/env.sh`; streams `{check, status, output}`; marks lesson passed |
 | `GET /api/lessons/:id/hints/:level` | progressive hints 1–3 (records usage) |
 | `GET /api/lessons/:id/diff` | `git diff lesson-NN-start lesson-NN-solution` from reference, as structured hunks |

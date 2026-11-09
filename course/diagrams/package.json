@@ -1,0 +1,7 @@
+{
+  "name": "@ledger-course/diagrams",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./palette.css": "./palette.css" }
+}

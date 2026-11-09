@@ -1,0 +1,233 @@
+/** Express 5 app: JSON API (ARCHITECTURE.md §2.2), SSE check streams, dev diagram page, static course UI. */
+import express, { type NextFunction, type Request, type Response } from 'express';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { IDE, PATHS, PORTS, SAMPLE_ID } from './config.js';
+import { streamChecks } from './checks.js';
+import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson } from './curriculum.js';
+import { devDiagramsHtml } from './dev-diagrams.js';
+import { parseUnifiedDiff } from './diff.js';
+import { ideStatus, openInIde, openFileUrl, resolvePracticePath, startIde } from './ide.js';
+import { getHint, getLesson, gradeQuiz, hasChecks } from './lessons.js';
+import { lessonProgress, markStarted, readProgress, recordHint, recordQuiz, setCurrent } from './progress.js';
+import { RepoError, applySolution, ensurePractice, practicePresent, referencePresent, resetLesson, setupStatus, solutionDiff, startLesson, tagExists, tagStart } from './repo.js';
+import type { BoxesSpec, NodeState } from '../../diagrams/src/index.js';
+
+type Handler = (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown;
+const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => Promise.resolve(fn(req, res, next)).catch(next);
+
+function requireLesson(req: Request, res: Response) {
+  const meta = lessonMeta(String(req.params['id']));
+  if (!meta) { res.status(404).json({ error: 'unknown-lesson', message: `Unknown lesson "${req.params['id']}"` }); return undefined; }
+  return meta;
+}
+
+/** Status of each Ledger-map node from progress: built (all lessons passed) / active (some progress) / muted. */
+export function ledgerMapWithState(): BoxesSpec {
+  const map = readJson<BoxesSpec>(PATHS.ledgerMap, { type: 'boxes', figure: '0.1', caption: '', look: '', nodes: [] });
+  const progress = readProgress();
+  map.nodes = map.nodes.map((n) => {
+    const lessons = n.lessons ?? [];
+    const statuses = lessons.map((id) => lessonProgress(progress, id).status);
+    let state: NodeState = 'muted';
+    if (lessons.length && statuses.every((s) => s === 'passed')) state = 'built';
+    else if (statuses.some((s) => s !== 'not-started')) state = 'active';
+    return { ...n, state };
+  });
+  return map;
+}
+
+export function progressSummary() {
+  const cur = curriculum();
+  const progress = readProgress();
+  const all = orderedLessons();
+  const byId = (id: string) => lessonProgress(progress, id);
+  const phases = cur.phases.map((p) => {
+    const lessons = p.lessons.map((id) => {
+      const meta = all.find((l) => l.id === id);
+      const lp = byId(id);
+      return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
+    });
+    const passed = lessons.filter((l) => l.status === 'passed').length;
+    return { id: p.id, slug: p.slug, title: p.title, lessons, passed, total: lessons.length, percent: lessons.length ? Math.round((passed / lessons.length) * 100) : 0 };
+  });
+  const total = all.length;
+  const passed = all.filter((l) => byId(l.id).status === 'passed').length;
+  const started = all.filter((l) => byId(l.id).status === 'started').length;
+  // "Continue" = current lesson if not passed, else the first lesson that is not passed
+  const current = progress.currentLesson && byId(progress.currentLesson).status !== 'passed' ? progress.currentLesson : all.find((l) => byId(l.id).status !== 'passed')?.id ?? all.at(-1)?.id ?? '01';
+  const currentMeta = all.find((l) => l.id === current);
+  return {
+    title: cur.title,
+    total,
+    passed,
+    started,
+    percent: total ? Math.round((passed / total) * 100) : 0,
+    currentLesson: current,
+    currentTitle: currentMeta?.title ?? '',
+    firstRunDone: !!progress.firstRunDone,
+    phases,
+    map: ledgerMapWithState(),
+    updatedAt: progress.updatedAt,
+  };
+}
+
+export function createApp(): express.Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('etag', false);
+  app.use(express.json({ limit: '1mb' }));
+  app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
+  // ---------------------------------------------------------------- curriculum + progress
+  app.get('/api/curriculum', wrap((_req, res) => {
+    const cur = curriculum();
+    const progress = readProgress();
+    const phases = cur.phases.map((p) => ({
+      ...p,
+      lessons: p.lessons.map((id) => {
+        const meta = lessonMeta(id);
+        const lp = lessonProgress(progress, id);
+        return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, available: meta ? lessonAvailable(meta) : false, hasChecks: meta ? hasChecks(meta) : false };
+      }),
+    }));
+    res.json({ title: cur.title, phases, currentLesson: progress.currentLesson, firstRunDone: !!progress.firstRunDone, sample: lessonAvailable(lessonMeta(SAMPLE_ID)!) });
+  }));
+
+  app.get('/api/progress', wrap((_req, res) => res.json(progressSummary())));
+
+  app.get('/api/map', wrap((_req, res) => res.json(ledgerMapWithState())));
+
+  app.get('/api/setup/status', wrap((_req, res) => res.json(setupStatus())));
+  app.post('/api/setup/prepare', wrap(async (_req, res) => {
+    void ensurePractice();
+    await new Promise((r) => setTimeout(r, 50));
+    res.json(setupStatus());
+  }));
+
+  app.get('/api/repo/status', wrap(async (_req, res) => {
+    const ref = referencePresent();
+    const prac = practicePresent();
+    res.json({ referencePresent: ref, practicePresent: prac, practicePath: PATHS.practice, referencePath: PATHS.reference });
+  }));
+
+  // ---------------------------------------------------------------- lessons
+  app.get('/api/lessons/:id', wrap((req, res) => {
+    const lesson = getLesson(String(req.params['id']));
+    if (!lesson) return res.status(404).json({ error: 'unknown-lesson', message: `Unknown lesson "${req.params['id']}"` });
+    if (lesson.id !== SAMPLE_ID) setCurrent(lesson.id);
+    const practiceStarted = practicePresent();
+    res.json({ ...lesson, practicePresent: practiceStarted, referencePresent: referencePresent() });
+  }));
+
+  app.post('/api/lessons/:id/start', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (meta.id === SAMPLE_ID) {
+      markStarted(meta.id);
+      return res.json({ lesson: meta.id, added: [], patched: [], overwritten: [], deleted: [], alreadyStarted: true, sample: true });
+    }
+    const r = await startLesson(meta.id);
+    markStarted(meta.id);
+    setCurrent(meta.id);
+    res.json(r);
+  }));
+
+  app.get('/api/lessons/:id/check', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    await streamChecks(req, res, meta);
+  }));
+
+  app.get('/api/lessons/:id/hints/:level', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    const level = Math.max(1, Math.min(3, Number(req.params['level']) || 1));
+    const hint = getHint(meta, level);
+    if (!hint) return res.status(404).json({ error: 'no-hint', message: `No hint ${level} for lesson ${meta.id}` });
+    recordHint(meta.id, level);
+    res.json(hint);
+  }));
+
+  app.get('/api/lessons/:id/diff', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (meta.id === SAMPLE_ID) {
+      const raw = readFileSync(path.join(PATHS.sample, 'sample.diff'), 'utf8');
+      return res.json({ lesson: meta.id, raw, files: parseUnifiedDiff(raw), sample: true });
+    }
+    const raw = await solutionDiff(meta.id);
+    res.json({ lesson: meta.id, raw, files: parseUnifiedDiff(raw), from: tagStart(meta.id), to: `lesson-${meta.id}-solution` });
+  }));
+
+  app.post('/api/lessons/:id/solution/apply', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to overwrite your files with the solution.' });
+    if (meta.id === SAMPLE_ID) return res.json({ lesson: meta.id, files: [], deleted: [], sample: true });
+    res.json(await applySolution(meta.id));
+  }));
+
+  app.post('/api/lessons/:id/reset', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to discard your changes since the lesson start.' });
+    if (meta.id === SAMPLE_ID) return res.json({ lesson: meta.id, head: 'sample', sample: true });
+    res.json(await resetLesson(meta.id));
+  }));
+
+  app.post('/api/quiz/:id', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    const answers = (req.body?.answers ?? {}) as Record<string, number>;
+    const graded = gradeQuiz(meta, answers);
+    recordQuiz(meta.id, { score: graded.score, total: graded.total, answers, at: new Date().toISOString() });
+    res.json(graded);
+  }));
+
+  // ---------------------------------------------------------------- IDE
+  app.get('/api/ide/status', wrap((_req, res) => res.json(ideStatus())));
+  app.post('/api/ide/start', wrap(async (_req, res) => res.json(await startIde(practicePresent() ? PATHS.practice : PATHS.root))));
+  app.post('/api/ide/open', wrap(async (req, res) => {
+    const file = String(req.body?.path ?? '');
+    const line = typeof req.body?.line === 'number' ? (req.body.line as number) : undefined;
+    if (!file) return res.status(400).json({ error: 'bad-request', message: 'path is required' });
+    const abs = resolvePracticePath(file);
+    const exists = abs ? existsSync(abs) : false;
+    const r = await openInIde(file, line);
+    res.json({ ...r, exists, url: abs ? openFileUrl(abs, line) : r.url });
+  }));
+
+  // ---------------------------------------------------------------- dev helpers
+  app.get('/dev/diagrams', wrap((req, res) => {
+    const theme = req.query['theme'] === 'light' ? 'light' : 'dark';
+    const lesson = typeof req.query['lesson'] === 'string' ? normalizeId(req.query['lesson']) : undefined;
+    res.type('html').send(devDiagramsHtml(lesson, theme));
+  }));
+  app.get('/dev/palette.css', (_req, res) => res.type('css').send(readFileSync(PATHS.diagramsCss, 'utf8')));
+  app.get('/api/health', (_req, res) => res.json({ ok: true, port: PORTS.server, ide: IDE.url, uiBuilt: existsSync(path.join(PATHS.uiDist, 'index.html')) }));
+
+  // ---------------------------------------------------------------- static UI (SPA fallback)
+  const index = path.join(PATHS.uiDist, 'index.html');
+  app.use(express.static(PATHS.uiDist, { index: false, maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('index.html')) res.setHeader('Cache-Control', 'no-store'); } }));
+  app.get(/^\/(?!api\/|dev\/).*/, (_req, res) => {
+    if (existsSync(index)) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.sendFile(index);
+    }
+    res.status(503).type('html').send(`<!doctype html><meta charset="utf-8"><title>Ledger course</title>
+<body style="font:15px/1.6 system-ui;background:#0b0d12;color:#e6e6e6;padding:48px;max-width:60ch;margin:auto">
+<h1 style="font-size:20px">The course UI has not been built yet</h1>
+<p>Run <code>npm start</code> from the project root — it builds <code>course/ui</code> on first run — or build it by hand:</p>
+<pre style="background:#121417;padding:12px;border-radius:6px">cd course/ui &amp;&amp; npm install &amp;&amp; npx ng build</pre>
+<p>The API is up: <a style="color:#8ab4f8" href="/api/health">/api/health</a> · <a style="color:#8ab4f8" href="/dev/diagrams">/dev/diagrams</a></p></body>`);
+  });
+
+  // ---------------------------------------------------------------- errors
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof RepoError) {
+      const status = err.kind === 'busy' ? 409 : err.kind === 'bad-request' ? 400 : err.kind === 'git-failed' ? 500 : 409;
+      return res.status(status).json({ error: err.kind, message: err.message, detail: err.detail });
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('[course] error:', err);
+    res.status(500).json({ error: 'internal', message });
+  });
+
+  return app;
+}
+
+export { tagExists };

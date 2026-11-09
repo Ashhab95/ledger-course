@@ -67,14 +67,16 @@ sb-angular/                 ← git repo "course" (tracks everything EXCEPT refe
 - Features by phase: accounts → deposits → transfers → history → contract-first → auth (JWT) → Nx libraries → notifications/statements → e2e + packaging.
 
 ## Course mechanics (shared contract for all agents)
-- Lessons live in `course/content/lessons/NN-slug/` with: `lesson.md` (YAML frontmatter: id, slug, title, phase, minutes,
-  concepts[{name,url}], files[], prereqs[]; body sections: Why → Concept → Annotated code → Your task → Common mistakes → Docs),
+- 42 lessons in 8 phases (CURRICULUM.md v2). Lessons live in `course/content/lessons/NN-slug/` with: `lesson.md` (YAML frontmatter: id, slug, title, phase, minutes,
+  concepts[{name,url}], files[], prereqs[], figures; body per LESSON STYLE: "The one thing to remember" → per-concept flow (question → :::intuition → steps → ```diagram → code → :::gotcha) → "Your task" :::recipe → quiz),
   `quiz.json` (3–5 questions; EVERY option has an explanation), `hints.json` (levels 1–3, progressive), `checks.json`
-  (ordered shell checks run in practice/: {id,title,cwd,cmd,timeoutSec}). `course/content/curriculum.json` orders phases/lessons.
+  (ordered shell checks run in practice/: {id,title,cwd,cmd,timeoutSec}). `course/content/curriculum.json` orders phases/lessons (slugs are the source of truth).
+- **Check-file policy:** check files are course-owned; the learner never edits them; a later `lesson-NN-start` delta may overwrite or move earlier check files (the course app overwrites check files on "start lesson" and 3-way-merges other files). Backend checks run reactor-wide from `apps/ledger-api` and end with `node $LEDGER_ROOT/scripts/surefire-ran.mjs . 1` so a `-Dgroups` filter cannot pass vacuously. Angular checks run `npx nx run-many -t test` workspace-wide. Controller tests assert JSON only. Money is a JSON string (`"100.00"`) from L11; the contract declares it `type: string, format: number`.
+- **Package layout (backend):** flat feature packages `dev.ledger.{account,transaction,transfer,money,user,security,notifications,bank,admin,config,support,web}`; modules `ledger-contract` (generated), `ledger-core` (domain, persistence, services, migrations), `ledger-app` (controllers, security, main). Run the app with `./mvnw -pl ledger-app -am spring-boot:run` (library modules set `spring-boot.run.skip`).
 - Reference repo tags: `lesson-NN-start` = previous solution + this lesson's check files (tests) + stubs; `lesson-NN-solution` = completed step.
   Start deltas add NEW files only wherever possible (so they apply cleanly to the learner's repo).
 - JUnit tests for a lesson are tagged `@Tag("lesson-NN")`; Angular specs are named `*.lesson-NN.spec.ts`; checks select them.
-- `npm run check -- NN` (root) runs lesson NN's checks against reference/ (or `--repo practice`). `scripts/verify-all.sh` proves each lesson FAILS at start and PASSES at solution.
+- `npm run check -- NN` (root) runs lesson NN's checks against reference/ (or `--repo practice`). `scripts/verify-all.sh` proves each lesson FAILS at start and PASSES at solution. `scripts/ref-tag.sh start|solution NN "msg"` commits + verifies + tags while building the answer key.
 - Learner commands (CLI + UI): start lesson, check, hint (3 levels), show solution diff, apply solution, reset to lesson start.
 
 ## Environment quirks every script must handle

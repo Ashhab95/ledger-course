@@ -1,0 +1,5 @@
+[
+  { "level": 1, "text": "The checks only look for files at the practice root. Start with `ls` to see what is already there." },
+  { "level": 2, "text": "Create the first file with `touch exists.txt` from the practice root (the IDE terminal opens there)." },
+  { "level": 3, "text": "Run `touch exists.txt also-exists.txt` — both files must exist for all three checks to pass. Nothing else is required." }
+]

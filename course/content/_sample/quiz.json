@@ -1,0 +1,35 @@
+[
+  {
+    "id": "q1",
+    "question": "In the layered request lifecycle, which layer is the only one that ever issues SQL against H2?",
+    "multiple": false,
+    "options": [
+      { "text": "The controller, because it receives the HTTP request and must load the data it returns.", "correct": false, "explanation": "The controller only validates input and maps it to a command. If it touched SQL, every controller would need to know the schema." },
+      { "text": "The service, because it owns the transaction.", "correct": false, "explanation": "The service owns the transaction boundary (@Transactional) but delegates all data access to repositories; it never writes SQL." },
+      { "text": "The repository, through Spring Data JPA and Hibernate.", "correct": true, "explanation": "Correct. Repositories are the single place that talks to the database, which is why they know nothing about HTTP." },
+      { "text": "Any layer, as long as it has a DataSource injected.", "correct": false, "explanation": "Technically possible, but it destroys the point of layering: each layer should only know the one directly beneath it." }
+    ]
+  },
+  {
+    "id": "q2",
+    "question": "Scaled so that one method call takes one second, roughly how long does one localhost HTTP round trip take?",
+    "multiple": false,
+    "options": [
+      { "text": "About a minute.", "correct": false, "explanation": "Far too short: 1 ms is a million times longer than 1 ns, and a million seconds is about 12 days." },
+      { "text": "About 14 hours.", "correct": false, "explanation": "That is the scaled cost of an in-memory H2 query (~50 µs), not of a network round trip." },
+      { "text": "About 12 days.", "correct": true, "explanation": "Correct. 1 ms / 1 ns = 1,000,000; a million seconds is roughly 11.6 days." },
+      { "text": "About a year.", "correct": false, "explanation": "Too long: a year of seconds is ~31.5 million, which would correspond to ~31 ms, a slow internet round trip rather than localhost." }
+    ]
+  },
+  {
+    "id": "q3",
+    "question": "Why does a method on a @Transactional service calling another @Transactional method on `this` not start a second transaction?",
+    "multiple": false,
+    "options": [
+      { "text": "Because Spring forbids nested transactions.", "correct": false, "explanation": "Spring supports propagation settings like REQUIRES_NEW; nesting is allowed when the call goes through the proxy." },
+      { "text": "Because the call bypasses the proxy that applies the transactional advice.", "correct": true, "explanation": "Correct. The annotation is honoured by a proxy wrapping the bean; a self-invocation on `this` never passes through that proxy." },
+      { "text": "Because @Transactional only works on public static methods.", "correct": false, "explanation": "Static methods cannot be proxied at all; @Transactional applies to public instance methods called from outside the bean." },
+      { "text": "Because H2 does not support transactions in PostgreSQL mode.", "correct": false, "explanation": "H2 fully supports transactions; the compatibility mode only changes SQL dialect details." }
+    ]
+  }
+]

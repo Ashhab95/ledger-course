@@ -1,0 +1,60 @@
+diff --git a/apps/ledger-api/pom.xml b/apps/ledger-api/pom.xml
+index 1111111..2222222 100644
+--- a/apps/ledger-api/pom.xml
++++ b/apps/ledger-api/pom.xml
+@@ -1,6 +1,14 @@
+ <project>
+   <modelVersion>4.0.0</modelVersion>
++  <parent>
++    <groupId>org.springframework.boot</groupId>
++    <artifactId>spring-boot-starter-parent</artifactId>
++    <version>4.1.2</version>
++  </parent>
+   <groupId>dev.ledger</groupId>
+   <artifactId>ledger-api</artifactId>
+   <version>0.0.1-SNAPSHOT</version>
++  <properties>
++    <java.version>21</java.version>
++  </properties>
+ </project>
+diff --git a/apps/ledger-api/ledger-app/src/main/java/dev/ledger/LedgerApplication.java b/apps/ledger-api/ledger-app/src/main/java/dev/ledger/LedgerApplication.java
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/apps/ledger-api/ledger-app/src/main/java/dev/ledger/LedgerApplication.java
+@@ -0,0 +1,13 @@
++package dev.ledger;
++
++import org.springframework.boot.SpringApplication;
++import org.springframework.boot.autoconfigure.SpringBootApplication;
++
++@SpringBootApplication
++public class LedgerApplication {
++
++    public static void main(String[] args) {
++        SpringApplication.run(LedgerApplication.class, args);
++    }
++
++}
+diff --git a/apps/ledger-web/src/app/app.ts b/apps/ledger-web/src/app/app.ts
+index 4444444..5555555 100644
+--- a/apps/ledger-web/src/app/app.ts
++++ b/apps/ledger-web/src/app/app.ts
+@@ -1,9 +1,12 @@
+-import { Component } from '@angular/core';
++import { Component, signal } from '@angular/core';
++import { RouterOutlet } from '@angular/router';
+ 
+ @Component({
+   selector: 'app-root',
+-  template: `<h1>Ledger</h1>`,
++  imports: [RouterOutlet],
++  template: `<h1>{{ title() }}</h1><router-outlet />`,
+ })
+ export class App {
+-  title = 'Ledger';
++  readonly title = signal('Ledger');
+ }
+diff --git a/exists.txt b/exists.txt
+new file mode 100644
+index 0000000..e69de29

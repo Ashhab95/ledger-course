@@ -1,0 +1,91 @@
+/* Diagram kit palette — the learner's TikZ note palettes as CSS variables (CLAUDE.md "Palette").
+   Dark is the default; <html data-theme="light"> switches. Role → fill mapping is fixed course-wide:
+   frontend = pale blue · backend = pale green · build/tooling = pale violet · infra/db = pale grey ·
+   failure = pale red · accent (crimson) = the ONE thing being taught · slate = annotations. */
+
+:root,
+html[data-theme="dark"] {
+  --dk-accent: #FF5A6A;
+  --dk-ink: #E8E8E8;
+  --dk-slate: #A3ACB9;
+  --dk-text: #E6E6E6;
+  --dk-fill-frontend: #173A52;
+  --dk-fill-backend: #164A2E;
+  --dk-fill-build: #2E2A66;
+  --dk-fill-infra: #2B2E33;
+  --dk-fill-failure: #5C1C24;
+  --dk-fill-box: #121417;
+  --dk-rule: #3A3F47;
+  /* background behind the figure: arrow-label pills are filled with this so they "cut" the line */
+  --dk-bg: var(--surface-figure, #0b0d12);
+  --dk-font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dk-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-theme="light"] {
+  --dk-accent: #C8102E;
+  --dk-ink: #15181D;
+  --dk-slate: #5A6472;
+  --dk-text: #15181D;
+  --dk-fill-frontend: #CFE4F2;
+  --dk-fill-backend: #7DE8AC;
+  --dk-fill-build: #A6A6F5;
+  --dk-fill-infra: #D9D9D9;
+  --dk-fill-failure: #FF8A8A;
+  --dk-fill-box: #F3F4F6;
+  --dk-rule: #D0D4DA;
+  --dk-bg: var(--surface-figure, #ffffff);
+}
+
+/* Figure chrome (the renderer emits <figure class="dk-figure">) */
+.dk-figure {
+  margin: 1.75rem 0 2rem;
+  padding: 0;
+  color: var(--dk-text);
+}
+.dk-figure .dk-svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  background: var(--dk-bg);
+  border-radius: 6px;
+}
+.dk-figure .dk-caption {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--dk-slate);
+}
+.dk-figure .dk-figno {
+  font-weight: 600;
+  color: var(--dk-text);
+  letter-spacing: 0.01em;
+}
+.dk-figure .dk-look {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.dk-figure .dk-look strong {
+  color: var(--dk-accent);
+  font-weight: 600;
+}
+.dk-svg text {
+  user-select: text;
+}
+.dk-node--muted text { opacity: 0.85; }
+
+/* Visible error box for an invalid spec */
+.dk-error {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dk-accent);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--dk-fill-failure);
+  color: var(--dk-text);
+  font-size: 0.875rem;
+}
+.dk-error ul { margin: 0.4rem 0 0 1.1rem; padding: 0; }
+.dk-error li { font-family: var(--dk-font-mono); font-size: 0.8125rem; }

@@ -19,11 +19,12 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 ## P1 — Plan
 - [x] Write CURRICULUM.md (37 lessons / 8 phases, with lesson template + per-lesson diagram plan)
 - [x] Write ARCHITECTURE.md (app + course platform + diagram kit)
-- [ ] Critic subagent (opus) reviews curriculum — RUNNING since 20:20; apply feedback when it returns
-- [ ] GATE P1: every WHAT-TO-TEACH topic maps to ≥1 lesson
+- [x] Critic subagent (opus) reviewed curriculum (16 must-fix, 14 should-fix); feedback applied → CURRICULUM.md v2 with 42 lessons (D-013)
+- [x] GATE P1 PASSED (20:50): coverage map in CURRICULUM.md maps every WHAT-TO-TEACH sub-topic to ≥1 lesson with a step and a check
 
 ## P2 — Answer key (reference/)
-- [ ] Scaffold reference/ Nx workspace (create-nx-workspace running in background) + wrapper + project.json → tag lesson-01-start
+- [x] Scaffold reference/ Nx workspace (Nx 24.0.5, Angular 22.2, vitest-angular) + ledger-api project.json → lesson-01-start
+- [x] Lessons 01–05 built and tagged (to be rebuilt once for the v2 changes: wrapper step, enforcer, prototype bean, conditional bean)
 - [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
 - [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
 - [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
@@ -55,6 +56,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
 ## Log (newest first)
+- 2026-11-08 20:50 — Critic review applied; CURRICULUM v2 (42 lessons), curriculum.json, CLAUDE/ARCHITECTURE updated; surefire-ran guard added. Next: rebuild L01–L05 history, then L06+.
 - 2026-11-08 20:20 — User added TEACHING/LESSON/DIAGRAM STYLE sections mid-run; copied verbatim into CLAUDE.md with observed note conventions + palette; diagram kit planned (D-010, D-011). Critic (opus) and course-app builder (Fable) launched; reference scaffold running. Wrote scripts/check.mjs, scripts/verify-all.sh, L01 checks.
 - 2026-11-08 19:55 — P0 gate passed. User added operating rule 7 (subagent models) mid-run; copied into CLAUDE.md. Starting P1 (CURRICULUM.md, ARCHITECTURE.md, then opus critic).
 - 2026-11-08 19:35 — Run started; machine inventoried.

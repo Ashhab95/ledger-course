@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "package-json", "title": "package.json exists at the repo root", "cwd": ".", "cmd": "test -f package.json", "timeoutSec": 10 },
+    { "id": "exists-txt", "title": "exists.txt was created", "cwd": ".", "cmd": "test -f exists.txt || { echo 'exists.txt not found in' \"$(pwd)\"; ls -1; exit 1; }", "timeoutSec": 10 },
+    { "id": "also-exists", "title": "also-exists.txt was created (slow check)", "cwd": ".", "cmd": "sleep 1; test -f also-exists.txt || { echo 'also-exists.txt is missing — see hint 3'; exit 1; }", "timeoutSec": 10 }
+  ]
+}

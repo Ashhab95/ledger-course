@@ -1,0 +1,79 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Project root (the folder containing package.json, course/, scripts/). */
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+export const PATHS = {
+  root: ROOT,
+  content: path.join(ROOT, 'course', 'content'),
+  lessons: path.join(ROOT, 'course', 'content', 'lessons'),
+  sample: path.join(ROOT, 'course', 'content', '_sample'),
+  curriculum: path.join(ROOT, 'course', 'content', 'curriculum.json'),
+  ledgerMap: path.join(ROOT, 'course', 'content', 'ledger-map.json'),
+  reference: process.env['LEDGER_REFERENCE_DIR'] ? path.resolve(process.env['LEDGER_REFERENCE_DIR']) : path.join(ROOT, 'reference'),
+  practice: process.env['LEDGER_PRACTICE_DIR'] ? path.resolve(process.env['LEDGER_PRACTICE_DIR']) : path.join(ROOT, 'practice'),
+  state: path.join(ROOT, '.course-state'),
+  progress: path.join(ROOT, '.course-state', 'progress.json'),
+  logs: path.join(ROOT, '.course-state', 'logs'),
+  uiDist: path.join(ROOT, 'course', 'ui', 'dist', 'ui', 'browser'),
+  scripts: path.join(ROOT, 'scripts'),
+  checkScript: path.join(ROOT, 'scripts', 'check.mjs'),
+  diagramsCss: path.join(ROOT, 'course', 'diagrams', 'palette.css'),
+};
+
+export const PORTS = {
+  server: Number(process.env['LEDGER_PORT'] ?? 4300),
+  ide: Number(process.env['LEDGER_IDE_PORT'] ?? 4310),
+};
+
+export const HOST = '127.0.0.1';
+
+const ideHome = process.env['LEDGER_IDE_HOME'] ?? path.join(homedir(), '.local', 'share', 'ledger-course', 'ide');
+export const IDE = {
+  home: ideHome,
+  bin: path.join(ideHome, 'code-server-4.145.2-macos-arm64', 'bin', 'code-server'),
+  userDataDir: path.join(ideHome, 'user'),
+  extensionsDir: path.join(ideHome, 'ext'),
+  settingsFile: path.join(ideHome, 'user', 'User', 'settings.json'),
+  url: `http://${HOST}:${PORTS.ide}`,
+  disabled: process.env['LEDGER_NO_IDE'] === '1',
+};
+
+/** Same selection order as scripts/env.sh. */
+export function pickJavaHome(): string | undefined {
+  if (process.env['JAVA_HOME'] && existsSync(path.join(process.env['JAVA_HOME'], 'bin', 'java'))) return process.env['JAVA_HOME'];
+  const candidates = [
+    '/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home',
+    '/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home',
+    '/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home',
+  ];
+  return candidates.find((c) => existsSync(path.join(c, 'bin', 'java')));
+}
+
+/** nvm Node 24 bin dir if present (Homebrew Node 23 wins the PATH race in fresh shells; see DECISIONS.md D-001). */
+export function nvmNodeBin(): string | undefined {
+  const base = path.join(homedir(), '.nvm', 'versions', 'node');
+  if (!existsSync(base)) return undefined;
+  const v24 = readdirSync(base).filter((d) => d.startsWith('v24.')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const pick = v24.at(-1);
+  return pick ? path.join(base, pick, 'bin') : undefined;
+}
+
+/** Environment for child processes (git, npm, code-server): nvm Node first, JAVA_HOME set, non-interactive. */
+export function childEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, CI: 'true', NX_DAEMON: process.env['NX_DAEMON'] ?? 'false', FORCE_COLOR: '0', NO_COLOR: '1', ...extra };
+  const java = pickJavaHome();
+  if (java) {
+    env['JAVA_HOME'] = java;
+    env['PATH'] = `${path.join(java, 'bin')}:${env['PATH'] ?? ''}`;
+  }
+  const nodeBin = nvmNodeBin();
+  if (nodeBin) env['PATH'] = `${nodeBin}:${env['PATH'] ?? ''}`;
+  env['LEDGER_ROOT'] = ROOT;
+  return env;
+}
+
+export const SAMPLE_ID = 'sample';

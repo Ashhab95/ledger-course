@@ -1,0 +1,212 @@
+/** code-server process management: spawn on practice/, write default settings, health-check, restart on crash (max 3). */
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { createWriteStream, existsSync, mkdirSync, writeFileSync, type WriteStream } from 'node:fs';
+import path from 'node:path';
+import { IDE, PATHS, PORTS, childEnv, pickJavaHome } from './config.js';
+
+export interface IdeStatus {
+  enabled: boolean;
+  installed: boolean;
+  running: boolean;
+  ready: boolean;
+  url: string;
+  folder: string;
+  pid?: number;
+  restarts: number;
+  lastError?: string;
+  /** How "open file" is delivered: 'cli' (code-server -r) or 'url' (iframe payload). */
+  openMethod: 'cli' | 'url' | 'none';
+  embedUrl: string;
+}
+
+const MAX_RESTARTS = 3;
+let child: ChildProcess | undefined;
+let ready = false;
+let restarts = 0;
+let lastError: string | undefined;
+let stopping = false;
+let folder = PATHS.practice;
+let logStream: WriteStream | undefined;
+let openMethod: IdeStatus['openMethod'] = 'cli';
+
+export function ideInstalled(): boolean {
+  return existsSync(IDE.bin);
+}
+
+export function embedUrl(dir = folder): string {
+  return `${IDE.url}/?folder=${encodeURIComponent(dir)}`;
+}
+
+export function ideStatus(): IdeStatus {
+  return {
+    enabled: !IDE.disabled,
+    installed: ideInstalled(),
+    running: !!child && child.exitCode === null,
+    ready,
+    url: IDE.url,
+    folder,
+    pid: child?.pid,
+    restarts,
+    lastError,
+    openMethod: ideInstalled() ? openMethod : 'none',
+    embedUrl: embedUrl(),
+  };
+}
+
+const JAVA_HOME = pickJavaHome() ?? '/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home';
+
+const DEFAULT_SETTINGS = {
+  'workbench.startupEditor': 'none',
+  'workbench.colorTheme': 'Default Dark Modern',
+  'telemetry.telemetryLevel': 'off',
+  'security.workspace.trust.enabled': false,
+  'update.mode': 'none',
+  'extensions.autoUpdate': false,
+  'extensions.autoCheckUpdates': false,
+  'editor.fontFamily': "'JetBrains Mono', 'JetBrains Mono Variable', Menlo, Monaco, 'Courier New', monospace",
+  'editor.fontSize': 13,
+  'editor.fontLigatures': true,
+  'terminal.integrated.fontFamily': "'JetBrains Mono', Menlo, monospace",
+  'terminal.integrated.defaultProfile.osx': 'zsh',
+  'terminal.integrated.env.osx': { JAVA_HOME },
+  'java.jdt.ls.java.home': JAVA_HOME,
+  'java.configuration.runtimes': [{ name: 'JavaSE-21', path: JAVA_HOME, default: true }],
+  'java.import.maven.enabled': true,
+  'java.configuration.updateBuildConfiguration': 'automatic',
+  'java.compile.nullAnalysis.mode': 'disabled',
+  'files.exclude': { '**/.git': true, '**/node_modules': true, '**/target': true, '**/.nx': true },
+  'workbench.tips.enabled': false,
+  'workbench.welcomePage.walkthroughs.openOnInstall': false,
+};
+
+export function ensureSettings(): void {
+  mkdirSync(path.dirname(IDE.settingsFile), { recursive: true });
+  if (!existsSync(IDE.settingsFile)) {
+    writeFileSync(IDE.settingsFile, JSON.stringify(DEFAULT_SETTINGS, null, 2));
+  }
+}
+
+async function healthy(): Promise<boolean> {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 1500);
+    const r = await fetch(`${IDE.url}/healthz`, { signal: ctrl.signal });
+    clearTimeout(t);
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function waitHealthy(timeoutMs = 60000): Promise<boolean> {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await healthy()) return true;
+    if (child && child.exitCode !== null) return false;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return false;
+}
+
+function ideArgs(dir: string): string[] {
+  return [
+    '--auth', 'none',
+    '--bind-addr', `127.0.0.1:${PORTS.ide}`,
+    '--disable-telemetry',
+    '--disable-update-check',
+    '--disable-workspace-trust',
+    '--disable-getting-started-override',
+    '--user-data-dir', IDE.userDataDir,
+    '--extensions-dir', IDE.extensionsDir,
+    dir,
+  ];
+}
+
+export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
+  folder = existsSync(dir) ? dir : PATHS.root;
+  if (IDE.disabled) { lastError = 'disabled by LEDGER_NO_IDE=1'; return ideStatus(); }
+  if (!ideInstalled()) { lastError = `code-server not found at ${IDE.bin}`; return ideStatus(); }
+  if (child && child.exitCode === null) return ideStatus();
+  if (await healthy()) {
+    // something already answers on the IDE port (a previous instance) — adopt it rather than fight over the port
+    ready = true;
+    lastError = undefined;
+    return ideStatus();
+  }
+  ensureSettings();
+  mkdirSync(PATHS.logs, { recursive: true });
+  logStream ??= createWriteStream(path.join(PATHS.logs, 'code-server.log'), { flags: 'a' });
+  stopping = false;
+  ready = false;
+  child = spawn(IDE.bin, ideArgs(folder), { env: childEnv({ JAVA_HOME }), stdio: ['ignore', 'pipe', 'pipe'] });
+  child.stdout?.on('data', (d: Buffer) => logStream?.write(d));
+  child.stderr?.on('data', (d: Buffer) => logStream?.write(d));
+  child.on('error', (e) => { lastError = e.message; logStream?.write(`[course] spawn error: ${e.message}\n`); });
+  child.on('exit', (code, signal) => {
+    ready = false;
+    logStream?.write(`[course] code-server exited code=${code} signal=${signal}\n`);
+    if (stopping) return;
+    if (restarts < MAX_RESTARTS) {
+      restarts++;
+      lastError = `code-server exited (code ${code}); restarting (${restarts}/${MAX_RESTARTS})`;
+      setTimeout(() => { void startIde(folder); }, 1000);
+    } else {
+      lastError = `code-server crashed ${MAX_RESTARTS} times; giving up. See .course-state/logs/code-server.log`;
+    }
+  });
+  ready = await waitHealthy();
+  if (ready) lastError = undefined;
+  else if (!lastError) lastError = 'code-server did not become healthy within 60s';
+  return ideStatus();
+}
+
+export function stopIde(): void {
+  stopping = true;
+  if (child && child.exitCode === null) {
+    child.kill('SIGTERM');
+    const c = child;
+    setTimeout(() => { if (c.exitCode === null) c.kill('SIGKILL'); }, 3000).unref();
+  }
+  child = undefined;
+  ready = false;
+}
+
+/** Resolve a learner file path (relative to practice/ or absolute inside it). */
+export function resolvePracticePath(p: string): string | undefined {
+  const abs = path.isAbsolute(p) ? path.normalize(p) : path.join(folder, p);
+  const rel = path.relative(folder, abs);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return undefined;
+  return abs;
+}
+
+/**
+ * Open a file in the running IDE. Strategy 1: the code-server CLI against the same user-data-dir (`-r <file>`),
+ * which talks to the running instance over its IPC socket. The caller falls back to the iframe URL payload if this fails.
+ */
+export async function openInIde(file: string, line?: number): Promise<{ ok: boolean; method: 'cli' | 'url'; url: string; message?: string }> {
+  const abs = resolvePracticePath(file);
+  const url = openFileUrl(abs ?? file, line);
+  if (!abs) return { ok: false, method: 'url', url, message: 'path is outside the practice folder' };
+  if (!existsSync(abs)) return { ok: false, method: 'url', url, message: `file does not exist yet: ${path.relative(folder, abs)}` };
+  if (!ready || openMethod !== 'cli') return { ok: false, method: 'url', url };
+  const target = line ? `${abs}:${line}` : abs;
+  const ok = await new Promise<boolean>((resolve) => {
+    const c = execFile(IDE.bin, ['--user-data-dir', IDE.userDataDir, '--extensions-dir', IDE.extensionsDir, '-r', ...(line ? ['-g'] : []), target], { env: childEnv(), timeout: 8000 }, (err, stdout, stderr) => {
+      logStream?.write(`[course] open ${target} → ${err ? `error ${err.message}` : 'ok'} ${String(stdout).trim()} ${String(stderr).trim()}\n`);
+      resolve(!err);
+    });
+    c.on('error', () => resolve(false));
+  });
+  if (!ok) openMethod = 'url';
+  return { ok, method: ok ? 'cli' : 'url', url };
+}
+
+/** VS Code web payload URL that opens the folder and a file (used when the CLI route is unavailable). */
+export function openFileUrl(absFile: string, line?: number): string {
+  const payload = JSON.stringify([['openFile', `vscode-remote://localhost:${PORTS.ide}${absFile}${line ? `:${line}` : ''}`]]);
+  return `${IDE.url}/?folder=${encodeURIComponent(folder)}&payload=${encodeURIComponent(payload)}`;
+}
+
+export function setOpenMethod(m: IdeStatus['openMethod']): void {
+  if (m !== 'none') openMethod = m;
+}
