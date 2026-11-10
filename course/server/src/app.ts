@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, SAMPLE_ID } from './config.js';
 import { streamChecks } from './checks.js';
-import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson } from './curriculum.js';
+import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson, startBaseRef } from './curriculum.js';
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
 import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeTheme, startIde } from './ide.js';
@@ -124,9 +124,9 @@ export function createApp(): express.Express {
     const meta = requireLesson(req, res); if (!meta) return;
     if (meta.id === SAMPLE_ID) {
       markStarted(meta.id);
-      return res.json({ lesson: meta.id, added: [], patched: [], overwritten: [], deleted: [], alreadyStarted: true, sample: true });
+      return res.json({ lesson: meta.id, base: 'sample', added: [], patched: [], overwritten: [], checkFiles: [], deleted: [], alreadyStarted: true, sample: true });
     }
-    const r = await startLesson(meta.id);
+    const r = await startLesson(meta.id, startBaseRef(meta.id));
     markStarted(meta.id);
     setCurrent(meta.id);
     res.json(r);

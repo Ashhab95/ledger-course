@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "contract-validates", "title": "nx run api-contract:validate passes (openapi-generator-cli validate)", "cwd": ".", "cmd": "npx nx run api-contract:validate --skip-nx-cache", "timeoutSec": 600 },
+    { "id": "contract-shape", "title": "All seven operations exist with operationIds, money is string/number, every 4xx is a ProblemDetail, generator version pinned", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/contract-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
+  ]
+}

@@ -58,10 +58,6 @@ export async function listTags(repoDir: string): Promise<string[]> {
 
 export const tagStart = (nn: string) => `lesson-${nn}-start`;
 export const tagSolution = (nn: string) => `lesson-${nn}-solution`;
-export const prevSolution = (nn: string) => {
-  const n = Number(nn);
-  return n <= 1 ? EMPTY_TREE : tagSolution(String(n - 1).padStart(2, '0'));
-};
 
 function requireReference() {
   if (!referencePresent()) throw new RepoError('reference-missing', 'The reference repository (answer key) is not present yet. It is being built — lesson operations will work once reference/ exists.');
@@ -135,6 +131,8 @@ async function exclusive<T>(fn: () => Promise<T>): Promise<T> {
 
 export interface StartResult {
   lesson: string;
+  /** Ref the delta was computed from (previous lesson's solution in curriculum order, or the empty tree). */
+  base: string;
   added: string[];
   patched: string[];
   overwritten: string[];
@@ -146,23 +144,28 @@ export interface StartResult {
 }
 
 /**
- * Start lesson NN in practice/: apply the `lesson-(NN-1)-solution → lesson-NN-start` delta from reference.
+ * Start lesson NN in practice/: apply the `<baseRef> → lesson-NN-start` delta from reference, where baseRef is the
+ * previous lesson's solution in curriculum (phase) order — computed by the caller, never from the lesson number.
+ * `git diff` compares trees, so the two refs may live on different branches of reference/.
  * Check files (src/test/**, *.spec.ts, checks/**) are course-owned → always overwritten; other NEW files are copied;
  * other MODIFIED files are patched with `git apply --3way`, falling back to overwrite + .orig backup.
  * Then commit and tag lesson-NN-start in practice.
  */
-export async function startLesson(nn: string): Promise<StartResult> {
+export async function startLesson(nn: string, baseRef: string): Promise<StartResult> {
   requireReference();
   requirePractice();
   const start = tagStart(nn);
   await requireTag(PATHS.reference, start);
+  if (baseRef !== EMPTY_TREE && !(await tagExists(PATHS.reference, baseRef))) {
+    throw new RepoError('tag-missing', `Tag ${baseRef} (the previous lesson's solution in course order) does not exist in reference/ yet, so lesson ${nn} cannot be started.`);
+  }
   return exclusive(async () => {
-    const result: StartResult = { lesson: nn, added: [], patched: [], overwritten: [], checkFiles: [], deleted: [], alreadyStarted: false };
+    const result: StartResult = { lesson: nn, base: baseRef, added: [], patched: [], overwritten: [], checkFiles: [], deleted: [], alreadyStarted: false };
     if (await tagExists(PATHS.practice, start)) {
       result.alreadyStarted = true;
       return result;
     }
-    const base = prevSolution(nn);
+    const base = baseRef;
     const files = await changedFiles(PATHS.reference, base, start);
     for (const f of files) {
       if (f.status !== 'D' && isCheckFile(f.path)) {

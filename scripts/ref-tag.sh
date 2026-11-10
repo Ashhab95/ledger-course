@@ -19,7 +19,7 @@ case "$MODE" in
     echo "solution: checks pass ✔"
     if [ "$EARLIER" = 1 ]; then
       # EARLIER_MAX / EARLIER_SKIP let a phase built on a side branch ignore lessons that are not merged yet.
-      bad=""; for PP in $(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");const max=+(process.env.EARLIER_MAX||99);const skip=(process.env.EARLIER_SKIP||"").split(/[ ,]+/).filter(Boolean);console.log(Object.keys(c.lessons).sort().filter(k=>+k<+"'"$NN"'" && +k<=max && !skip.includes(k)).join(" "))'); do
+      bad=""; for PP in $(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");const order=c.phases.flatMap(p=>p.lessons);const idx=order.indexOf("'"$NN"'");const max=+(process.env.EARLIER_MAX||99);const skip=(process.env.EARLIER_SKIP||"").split(/[ ,]+/).filter(Boolean);console.log(order.slice(0,idx).filter(k=>+k<=max && !skip.includes(k)).join(" "))'); do
         check "$PP" && printf "L%s ✔ " "$PP" || { printf "L%s ✘ " "$PP"; bad="$bad $PP"; }
       done; echo
       if [ -n "$bad" ]; then echo "!! earlier lessons broken:$bad"; exit 1; fi

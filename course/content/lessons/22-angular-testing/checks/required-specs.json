@@ -1,0 +1,15 @@
+{
+  "apps/ledger-web/src/app/accounts/account-card.spec.ts": [
+    "renders the owner name and the formatted balance",
+    "shows the low-balance badge when the balance is below 10",
+    "emits selected with the account id when clicked"
+  ],
+  "apps/ledger-web/src/app/accounts/accounts-store.spec.ts": [
+    "computes the total of all balances",
+    "upsert replaces an existing account and appends a new one"
+  ],
+  "apps/ledger-web/src/app/accounts/deposit-form.spec.ts": [
+    "posts the amount as a money string and updates the store",
+    "shows the ProblemDetail detail when the server answers 400"
+  ]
+}

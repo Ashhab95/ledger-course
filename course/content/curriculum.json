@@ -13,7 +13,8 @@
         "05",
         "06",
         "07",
-        "08"
+        "08",
+        "43"
       ]
     },
     {
@@ -82,11 +83,12 @@
     {
       "id": 7,
       "slug": "node-express",
-      "title": "Node.js and Express: the notifications service",
+      "title": "Node.js, Express and microservices: the notifications service",
       "lessons": [
         "37",
         "38",
-        "39"
+        "39",
+        "44"
       ]
     },
     {
@@ -247,15 +249,15 @@
     },
     "37": {
       "slug": "37-express-notifications",
-      "title": "An Express 5 service"
+      "title": "A contract-first Express 5 microservice (generated TypeScript models)"
     },
     "38": {
       "slug": "38-http-interface-clients-events",
-      "title": "Calling the service from Spring: HTTP interface clients and after-commit events"
+      "title": "Calling the microservice from Spring with a generated Java client, after the commit"
     },
     "39": {
       "slug": "39-statements-notifications-panel",
-      "title": "Statements and a notifications panel"
+      "title": "Statements and a notifications panel through a second generated Angular client"
     },
     "40": {
       "slug": "40-playwright-e2e",
@@ -268,6 +270,14 @@
     "42": {
       "slug": "42-repositories-settings-release",
       "title": "Repositories, settings.xml, and SNAPSHOT vs release"
+    },
+    "43": {
+      "slug": "43-maven-troubleshooting-lab",
+      "title": "Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh"
+    },
+    "44": {
+      "slug": "44-one-transfer-end-to-end",
+      "title": "One transfer end to end: generated models in three tiers and a correlation id"
     }
   }
 }

@@ -71,6 +71,21 @@ export function lessonAvailable(meta: LessonMeta): boolean {
   return existsSync(path.join(meta.dir, 'lesson.md'));
 }
 
+/** Lesson order is the flattened phase order of curriculum.json (e.g. 08 → 43 → 09), never the lesson number. */
+export function previousInOrder(id: string): LessonMeta | undefined {
+  const all = orderedLessons();
+  const i = all.findIndex((l) => l.id === normalizeId(id));
+  return i > 0 ? all[i - 1] : undefined;
+}
+
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+
+/** Base ref for the "start lesson" delta: `lesson-<prevInOrder>-solution`, or the empty tree for the first lesson. */
+export function startBaseRef(id: string): string {
+  const prev = previousInOrder(id);
+  return prev ? `lesson-${prev.id}-solution` : EMPTY_TREE;
+}
+
 export function neighbours(id: string): { prev?: LessonMeta; next?: LessonMeta } {
   const all = orderedLessons();
   const i = all.findIndex((l) => l.id === normalizeId(id));

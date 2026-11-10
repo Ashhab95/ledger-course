@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 mkdir -p "$WORK"
-LESSONS=$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(Object.keys(c.lessons).sort().join(" "))')
+LESSONS=$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(c.phases.flatMap(p=>p.lessons).join(" "))')
 report="$WORK/report.md"; : > "$report"
 echo "# verify-all report — $(date)" >> "$report"
 fail_total=0
@@ -39,7 +39,7 @@ run_lesson() { # $1 lesson $2 repoDir -> 0 pass / 1 fail
 }
 
 for NN in $LESSONS; do
-  n=$((10#$NN)); [ "$n" -lt "$FROM" ] && continue; [ "$n" -gt "$TO" ] && continue
+  n=$((10#$NN)); [ "$n" -lt "$FROM" ] && continue; [ "$n" -gt "$TO" ] && continue   # --from/--to filter by lesson NUMBER
   if ! git -C "$REF" rev-parse -q --verify "refs/tags/lesson-$NN-solution" >/dev/null; then
     echo "lesson $NN: no solution tag yet — stopping here."; echo "- lesson $NN: NOT BUILT" >> "$report"; break
   fi
@@ -55,7 +55,7 @@ for NN in $LESSONS; do
   if [ "$SKIP_EARLIER" = 0 ]; then
     bad_earlier=""
     for PP in $LESSONS; do
-      p=$((10#$PP)); [ "$p" -ge "$n" ] && break
+      [ "$PP" = "$NN" ] && break   # LESSONS is in curriculum order: everything before NN is "earlier"
       run_lesson "$PP" "$ddir" || bad_earlier="$bad_earlier $PP"
     done
     if [ -n "$bad_earlier" ]; then printf "[earlier broken:%s]" "$bad_earlier"; echo "- lesson $NN: earlier lessons broken at solution:$bad_earlier" >> "$report"; fail_total=$((fail_total+1)); else printf "[earlier ✔]"; fi

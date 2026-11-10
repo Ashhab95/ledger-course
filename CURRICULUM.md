@@ -1,6 +1,6 @@
-# CURRICULUM — Ledger: full-stack web development by building one bank (v2, after critic review)
+# CURRICULUM — Ledger: full-stack web development by building one bank (v3)
 
-42 lessons in 8 phases. Every lesson adds exactly one step to the same app and is structured NeetCode-style:
+44 lessons in 8 phases. **Order is defined by `course/content/curriculum.json`, not by lesson number** (lesson 43 sits after 08; lesson 44 after 39). Every lesson adds exactly one step to the same app and is structured NeetCode-style:
 **1–2 pages of explanation → one implementation step → automated checks → 3–5 quiz questions.**
 Lesson IDs are stable (`NN`); git tags in `reference/` are `lesson-NN-start` and `lesson-NN-solution`.
 Doc links verified live on 2026-11-08 (Angular 22.2 · Nx 24.0 · Spring Boot 4.1.2 · Spring Framework 7.0 · Spring Security 7.1 ·
@@ -18,7 +18,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 
 ---
 
-## Phase 1 — Backend foundations: Maven and Spring Boot core (L01–L08)
+## Phase 1 — Backend foundations: Maven and Spring Boot core (L01–L08, then L43)
 *Goal: a running Spring Boot API with accounts in memory, configured, validated, and split into a Maven reactor with a clean dependency story.*
 
 ### L01 · The POM: your project's contract with Maven
@@ -84,6 +84,14 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - **Files:** [parent] `pom.xml` · [ledger-core] `pom.xml`, `AccountService.java` (uses `WordUtils.capitalizeFully` + `Preconditions.checkArgument`).
 - **Checks:** `dependency:tree -Dverbose` for ledger-app contains `commons-lang3` with "version managed from" and exactly one `commons-text` · effective POM `dependencyManagement` contains `guava-bom` import and `guava` resolves without a literal version in `ledger-core/pom.xml` · jar `BOOT-INF/lib` contains no `junit-*`, `mockito-*`, `assertj-*` jars · `AccountServiceTest` (lesson-08 variant: owner "alice SMITH" → "Alice Smith", negative opening balance rejected).
 - **Prereqs:** L07.
+
+### L43 · Maven troubleshooting lab (taken after L08) — reading errors, `-X`/`-e`/`-U`/`-o`, effective POM, resume, IDE refresh
+- **Concepts:** how to READ a Maven failure (the `[ERROR]` block, "Could not resolve dependencies", "Plugin … or one of its dependencies could not be resolved", "Non-resolvable parent POM", "package … does not exist", enforcer rule failures), the diagnostic toolbox: `-e` (stack trace), `-X` (debug log: which POM/plugin/property won), `-U` (force SNAPSHOT/metadata refresh), `-o` (offline), `-q`/`-B`/`-ntp`, `help:effective-pom`, `help:effective-settings`, `help:describe -Dplugin=…`, `dependency:tree -Dverbose`, `dependency:analyze`, `-rf :module` (resume from), `-pl … -am` vs install, `mvn clean` vs `target/`, corrupt artifacts in `~/.m2/repository` (`*.lastUpdated`, `_remote.repositories`), wrong `JAVA_HOME`, the IDE side: VS Code "Java: Clean Java Language Server Workspace", Maven panel reload, `java.configuration.updateBuildConfiguration`, why the IDE and `./mvnw` can disagree (IDE caches), `.mvn/maven.config` and `.mvn/jvm.config`.
+  Docs: https://maven.apache.org/guides/mini/guide-configuring-maven.html · https://maven.apache.org/ref/current/maven-embedder/cli.html · https://maven.apache.org/plugins/maven-help-plugin/ · https://maven.apache.org/plugins/maven-dependency-plugin/analyze-mojo.html · https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-inheritance · https://maven.apache.org/configure.html · https://code.visualstudio.com/docs/java/java-build#_maven
+- **Step (a lab):** the START state deliberately breaks the reactor in three independent ways (a typo'd Spring Boot parent version → "Non-resolvable parent POM"; a dependency with a version that does not exist → "Could not resolve"; `ledger-app` removed from `<modules>` so `./mvnw -pl ledger-app -am test` says "Could not find the selected project"). The learner diagnoses each with the toolbox (`-e`, `-X`, `help:effective-pom`, `dependency:tree`) and fixes the POMs back to a healthy reactor; then adds `apps/ledger-api/.mvn/maven.config` (`--batch-mode --no-transfer-progress --fail-at-end`) and `.mvn/jvm.config` (`-Xmx1g`) and writes `apps/ledger-api/TROUBLESHOOTING.md` (symptom → command → cause → fix, one row per break).
+- **Files:** [parent] `pom.xml` · [ledger-core] `pom.xml` · [ledger-app] `pom.xml` · `apps/ledger-api/.mvn/maven.config`, `.mvn/jvm.config`, `TROUBLESHOOTING.md`.
+- **Checks:** `./mvnw -q -B validate` passes again · `./mvnw -q -pl ledger-app -am test -Dgroups=lesson-02` passes (reactor healthy) · `help:effective-pom -Doutput=target/effective-pom.xml` produced and contains `spring-boot-starter-parent` 4.1.2 · `.mvn/maven.config` contains `--fail-at-end` and `.mvn/jvm.config` exists · `TROUBLESHOOTING.md` names all three symptoms (Node check for key phrases).
+- **Prereqs:** L08. *(Built on a side branch from lesson-08-solution; later lessons do not depend on it.)*
 
 ---
 
@@ -228,8 +236,8 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - **Checks:** `./mvnw -q -pl ledger-contract generate-sources` creates `target/generated-sources/openapi/src/main/java/dev/ledger/api/AccountsApi.java` · effective POM binds the `generate` goal to `generate-sources` · `./mvnw -q -pl ledger-contract -am compile` passes.
 - **Prereqs:** L23, L08.
 
-### L25 · Implementing the contract
-- **Concepts:** compile errors as contract enforcement, implementing generated interfaces, generated models vs hand-written DTOs (swap), mapping between domain and API models, what stays in the controller.
+### L25 · Implementing the contract — and reading the generated models
+- **Concepts:** compile errors as contract enforcement, implementing generated interfaces, **how openapi-generator turns schemas into models** (read the generated `Account.java` line by line: fields, `@JsonProperty`, `@Valid`/`@NotNull` from `required`, `BigDecimal` from `Money`'s `string/number`, enums from `enum`, `$ref` → nested model, the `Money` alias inlined), generated models vs hand-written DTOs (swap), mapping between domain entities and API models (why entities never go on the wire), what stays in the controller.
   Docs: https://openapi-generator.tech/docs/generators/spring (interfaceOnly) · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods.html
 - **Step:** `ledger-app` depends on `ledger-contract`; `AccountController implements AccountsApi`, `TransferController implements TransfersApi`, `TransactionController implements TransactionsApi`, `BankController implements BankApi`; delete hand-written request/response records in favour of `dev.ledger.api.model.*`.
 - **Files:** [ledger-app] `pom.xml`, four controllers, deleted DTOs.
@@ -237,7 +245,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - **Prereqs:** L24.
 
 ### L26 · Generating the Angular client as a cached Nx target
-- **Concepts:** `typescript-angular` generator options, **`inputs`** (`"{workspaceRoot}/libs/api-contract/openapi/**/*"`), **`outputs`**, **`cache: true`**, **`dependsOn`** (`{"projects":["api-client"],"target":"generate"}`), **`implicitDependencies`** (`api-client` → `api-contract`), TS path alias `@ledger/api-client` in `tsconfig.base.json` (JARGON; deepened in L33), the adapter pattern: `AccountsApi` delegates to the generated `AccountsService`.
+- **Concepts:** the SAME schemas as TypeScript (`account.ts` next to `Account.java`: interfaces, `string` for Money, `Date` vs string for date-time, enums as string unions/const objects), generated services wrapping `HttpClient`, `typescript-angular` generator options, **`inputs`** (`"{workspaceRoot}/libs/api-contract/openapi/**/*"`), **`outputs`**, **`cache: true`**, **`dependsOn`** (`{"projects":["api-client"],"target":"generate"}`), **`implicitDependencies`** (`api-client` → `api-contract`), TS path alias `@ledger/api-client` in `tsconfig.base.json` (JARGON; deepened in L33), the adapter pattern: `AccountsApi` delegates to the generated `AccountsService`.
   Docs: https://openapi-generator.tech/docs/generators/typescript-angular · https://nx.dev/docs/reference/project-configuration · https://nx.dev/docs/reference/inputs · https://nx.dev/docs/features/cache-task-results · https://nx.dev/docs/getting-started/tutorials/configuring-tasks
 - **Step:** `libs/api-client/project.json` (`generate` target), `.gitignore` for generated code, `ledger-web` `dependsOn`, path alias, `AccountsApi`/`TransfersApi` delegate to generated services, `provideApi`/base path config.
 - **Files:** `libs/api-client/project.json`, `libs/api-client/src/index.ts`, `apps/ledger-web/project.json`, `tsconfig.base.json`, `app.config.ts`, `accounts-api.ts`, `transfers-api.ts`.
@@ -334,35 +342,45 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 
 ---
 
-## Phase 7 — Node.js and Express: the notifications service (L37–L39)
+## Phase 7 — Node.js, Express and microservices: the notifications service (L37–L39, then L44)
+*Goal: a second, contract-first service in TypeScript; Spring calls it through a generated Java client after a transfer commits; Angular reads it through a second generated client; one request is followed through every generated model.*
 
-### L37 · An Express 5 service
-- **Concepts:** event loop vs thread pool (scaled analogy: I/O wait), ESM + TypeScript with esbuild (`@nx/express`), **Express 5** (`express.json()`, routers, middleware order, async handlers, path syntax), error middleware, 404 handler, hand validation, Vitest + supertest.
-  Docs: https://expressjs.com/en/5x/api.html · https://expressjs.com/en/guide/routing.html · https://expressjs.com/en/guide/using-middleware.html · https://expressjs.com/en/guide/error-handling.html · https://expressjs.com/en/guide/migrating-5.html · https://nodejs.org/docs/latest-v24.x/api/ · https://nx.dev/docs/technologies/node/express/introduction
-- **Step:** `apps/notifications` (generated; vitest configured in the start delta if the generator cannot): `app.ts` (`GET /health`, `POST /notifications`, `GET /notifications?accountId=`), in-memory store, error + 404 middleware, `main.ts` on 3001.
-- **Files:** `apps/notifications/src/{main.ts,app.ts,routes/notifications.ts,store.ts,middleware/errors.ts}`, `apps/notifications/project.json`.
-- **Checks:** `app.lesson-37.spec.ts` (supertest) · `nx build notifications`.
-- **Prereqs:** L33 (generators), L26 (targets).
+### L37 · A contract-first Express 5 microservice (generated TypeScript models)
+- **Concepts:** what a microservice is here (a separately deployed process with its own contract and data; service boundaries; sync HTTP vs async events; failure isolation), Node's event loop vs Tomcat's thread pool (scaled analogy: I/O wait), ESM + TypeScript via `@nx/express`, **a second OpenAPI contract** (`libs/notifications-contract/openapi/notifications-api.yaml`: `POST /notifications`, `GET /notifications?accountId=`, `GET /health`, `GET /statements/{accountId}?month=`), **generating TypeScript models for the server** (`typescript-fetch` generator with `--global-property models` → `libs/notifications-contract/generated/ts`, cached Nx target), **Express 5** (`express.json()`, routers, middleware order, async handlers, path syntax), error middleware emitting ProblemDetail, request validation by hand against the generated types, Vitest + supertest.
+  Docs: https://expressjs.com/en/5x/api.html · https://expressjs.com/en/guide/routing.html · https://expressjs.com/en/guide/using-middleware.html · https://expressjs.com/en/guide/error-handling.html · https://expressjs.com/en/guide/migrating-5.html · https://nodejs.org/docs/latest-v24.x/api/ · https://nx.dev/docs/technologies/node/express/introduction · https://openapi-generator.tech/docs/generators/typescript-fetch · https://microservices.io/patterns/microservices.html
+- **Step:** write the notifications contract (ProblemDetail reused by `$ref` to a shared file or copied); `libs/notifications-contract/project.json` with `validate` + `generate-ts` targets; `apps/notifications` (generated by `@nx/express:application`; Vitest configured in the start delta if the generator cannot) with `src/app.ts` routes typed with the generated `Notification`/`NewNotification` models, in-memory store, error + 404 middleware, `main.ts` on 3001.
+- **Files:** `libs/notifications-contract/openapi/notifications-api.yaml`, `libs/notifications-contract/project.json`, `apps/notifications/src/{main.ts,app.ts,routes/notifications.ts,store.ts,middleware/errors.ts}`, `apps/notifications/project.json`.
+- **Checks:** `nx run notifications-contract:validate` · `nx run notifications-contract:generate-ts` produces model files · `app.lesson-37.spec.ts` (supertest: 201/400 problem/filter/404) · `nx build notifications` · routes import the generated model types (Node check).
+- **Prereqs:** L33 (generators), L26 (targets), L23 (contracts).
 
-### L38 · Calling the service from Spring: HTTP interface clients and after-commit events
-- **Concepts:** HTTP clients in Boot 4 (`RestClient`, declarative **`@HttpExchange` interfaces** with `@ImportHttpServices` and `spring.http.serviceclient.<group>.base-url`), `spring-boot-starter-restclient`, **application events** + `@TransactionalEventListener(AFTER_COMMIT)`, failure isolation, timeouts, `spring-boot-starter-restclient-test` + `MockRestServiceServer`.
-  Docs: https://docs.spring.io/spring-boot/reference/io/rest-client.html · https://docs.spring.io/spring-framework/reference/integration/rest-clients.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html · https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
-- **Step:** `TransferCompletedEvent`; `NotificationsClient` (`@PostExchange("/notifications")`), `@ImportHttpServices(group = "notifications", types = NotificationsClient.class)`, `spring.http.serviceclient.notifications.base-url`; `TransferNotifier` listener catching failures.
-- **Files:** [ledger-core] `dev/ledger/transfer/TransferCompletedEvent.java`, `TransferService.java` · [ledger-app] `pom.xml`, `application.yaml`, `dev/ledger/notifications/{NotificationsClient,NotificationRequest,TransferNotifier}.java`, `LedgerApplication.java`.
-- **Checks:** `NotificationsClientTest` (`@RestClientTest`) posts the expected JSON · `TransferNotificationTest` (`@SpringBootTest` + mock server): two notifications after a transfer; a 500 from the service still yields 201 and moved balances.
-- **Prereqs:** L37, L13.
+### L38 · Calling the microservice from Spring with a generated Java client, after the commit
+- **Concepts:** **generating a Java client from the notifications contract** (openapi-generator `java` generator, `library=restclient` → Spring `RestClient`-based `NotificationsApi` + models, a second `<execution>` of the Maven plugin in `ledger-contract` with its own `apiPackage`/`modelPackage`), configuring the generated `ApiClient` (base path from `ledger.notifications.base-url`, timeouts, the auto-configured `RestClient.Builder`), **application events** + `@TransactionalEventListener(AFTER_COMMIT)`, failure isolation (the transfer must not fail because notifications are down), the hand-written `@HttpExchange` interface as the no-codegen alternative (compare), `spring-boot-starter-restclient` + `spring-boot-starter-restclient-test` (`MockRestServiceServer`).
+  Docs: https://openapi-generator.tech/docs/generators/java (library restclient) · https://docs.spring.io/spring-boot/reference/io/rest-client.html · https://docs.spring.io/spring-framework/reference/integration/rest-clients.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html · https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
+- **Step:** second plugin execution (`notifications-client`) in `ledger-contract`; `NotificationsClientConfig` building the generated `ApiClient`/`NotificationsApi` beans from the auto-configured `RestClient.Builder`; `TransferCompletedEvent` published by `TransferService`; `TransferNotifier` (`@TransactionalEventListener(AFTER_COMMIT)`) posting one `NewNotification` per side and swallowing/logging failures; config + `spring-boot-starter-restclient`.
+- **Files:** [ledger-contract] `pom.xml` · [ledger-core] `dev/ledger/transfer/TransferCompletedEvent.java`, `TransferService.java` · [ledger-app] `pom.xml`, `application.yaml`, `dev/ledger/notifications/{NotificationsClientConfig,TransferNotifier}.java`.
+- **Checks:** generated `dev/ledger/notifications/api/NotificationsApi.java` + `model/NewNotification.java` exist after `generate-sources` · `NotificationsClientTest` (`MockRestServiceServer`): the generated client posts the expected JSON body · `TransferNotificationTest`: two notifications after a transfer; a 500 from the service still yields 201 and moved balances.
+- **Prereqs:** L37, L24, L13.
 
-### L39 · Statements and a notifications panel
-- **Concepts:** several backends behind one origin (proxy `/notify` → 3001 with `pathRewrite`), text downloads (`Content-Disposition`), `httpResource` + `reload()`, polling vs push.
-  Docs: https://expressjs.com/en/5x/api.html#res.attachment · https://angular.dev/guide/http/http-resource · https://angular.dev/tools/cli/serve
-- **Step:** Express `GET /statements/:accountId?month=`; Angular `NotificationsPanel` in `feature-accounts`; proxy rule.
-- **Files:** `apps/notifications/src/routes/statements.ts`, `app.ts`, `libs/web/feature-accounts/src/lib/notifications-panel.ts|.html`, `apps/ledger-web/proxy.conf.json`.
-- **Checks:** `statements.lesson-39.spec.ts` · `notifications-panel.lesson-39.spec.ts` · proxy has `/notify`.
+### L39 · Statements and a notifications panel through a second generated Angular client
+- **Concepts:** several backends behind one origin (proxy `/notify` → 3001 with `pathRewrite`), a **second `typescript-angular` client** (`libs/notifications-client`, `generate` target, provided with its own base path), text downloads (`Content-Disposition`), `httpResource` + `reload()`, polling vs push.
+  Docs: https://expressjs.com/en/5x/api.html#res.attachment · https://openapi-generator.tech/docs/generators/typescript-angular · https://angular.dev/guide/http/http-resource · https://angular.dev/tools/cli/serve
+- **Step:** Express `GET /statements/{accountId}?month=` (typed with generated models) · `libs/notifications-client` generate target + `NotificationsPanel` in `feature-accounts` using the generated `NotificationsService` · proxy rule.
+- **Files:** `apps/notifications/src/routes/statements.ts`, `app.ts`, `libs/notifications-client/project.json`, `libs/web/feature-accounts/src/lib/notifications-panel.ts|.html`, `apps/ledger-web/proxy.conf.json`, `app.config.ts`.
+- **Checks:** `statements.lesson-39.spec.ts` · `nx run notifications-client:generate` · `notifications-panel.lesson-39.spec.ts` (uses the generated service) · proxy has `/notify`.
 - **Prereqs:** L38, L34.
+
+### L44 · One transfer end to end: generated models in three tiers and a correlation id
+- **Concepts:** **how everything is merged**: the stage table of ONE "Send Money" click — Angular form → generated `TransfersService.transfer(TransferRequest)` → HTTP → generated `TransfersApi` interface → `TransferController` → `TransferService` (JPA, locks, ledger rows) → COMMIT → `TransferCompletedEvent` → generated Java `NotificationsApi.createNotification(NewNotification)` → Express route typed with generated `NewNotification` → store → generated Angular `NotificationsService.listNotifications()` → panel; which model class/interface exists at each hop and which generator produced it; synchronous vs after-commit hops; what happens at each hop when something fails; **correlation ids** (`X-Request-Id`) propagated through all three tiers and logged (MDC in Spring, a middleware in Express, an interceptor in Angular) so one click can be traced across services.
+  Docs: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html · https://www.slf4j.org/manual.html#mdc · https://expressjs.com/en/guide/writing-middleware.html · https://angular.dev/guide/http/interceptors · https://www.w3.org/TR/trace-context/ (mention)
+- **Step:** Angular `correlationInterceptor` adds `X-Request-Id` (uuid) to every request; Spring `CorrelationIdFilter` reads/creates it, puts it in the SLF4J MDC and echoes it on the response; the generated `NotificationsApi` call forwards it (default header on the `ApiClient` per request via a `RestClient` interceptor); Express middleware logs and echoes it; the notifications contract and the Ledger contract both declare the header parameter.
+- **Files:** `libs/web/data-access/src/lib/correlation-interceptor.ts`, `app.config.ts` · [ledger-app] `dev/ledger/web/CorrelationIdFilter.java`, `dev/ledger/notifications/NotificationsClientConfig.java`, `logback-spring.xml` (pattern with `%X{requestId}`) · `apps/notifications/src/middleware/correlation.ts` · both contracts.
+- **Checks:** `CorrelationIdFilterTest` (`@WebMvcTest`): response echoes a supplied id and generates one when absent · `TransferNotificationTest` extended: the mock server receives the same `X-Request-Id` that the HTTP request carried · `correlation.lesson-44.spec.ts` (Express echoes/generates) · `correlation-interceptor.lesson-44.spec.ts`.
+- **Prereqs:** L39.
 
 ---
 
 ## Phase 8 — Ship it (L40–L42)
+*Order after L44.*
 
 ### L40 · End-to-end tests with Playwright
 - **Concepts:** test pyramid, Playwright (`test`, `expect`, role locators, `webServer`, traces), `@nx/playwright`, dedicated e2e ports (API 18080, web 14200), seeded users, auto-waiting.
@@ -421,7 +439,7 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | L22 | stack: TestBed → fixture → DOM · compare: spec vs mutant (what the sabotage check proves) |
 | L23 | tree: OpenAPI document structure · boxes: one contract → two generators |
 | L24 | timeline: generate-sources → compile → test in the reactor · boxes: plugin → execution → goal → phase |
-| L25 | boxes: generated interface ↔ controller implements (compile error path in red) · compare: hand DTO vs generated model |
+| L25 | boxes: generated interface ↔ controller implements (compile error path in red) · compare: Money schema → Account.java vs account.ts side by side |
 | L26 | boxes: task graph generate → build with cache hit/miss · timeline: first run vs cached run (scaled) |
 | L27 | boxes: Swagger UI ← contract vs springdoc ← code; drift test comparing |
 | L28 | Ledger map (phase 5) · stack: filter chain · boxes: 401 (entry point) vs 403 (no entry point) |
@@ -433,9 +451,11 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | L34 | compare: after (app + 4 libs) · tree: lazy route → feature lib |
 | L35 | boxes: tags and allowed edges; forbidden edge in crimson |
 | L36 | boxes: plugin → inferred targets vs project.json explicit targets |
-| L37 | Ledger map (phase 7) · compare: event loop vs thread pool (scaled) · stack: Express middleware chain |
-| L38 | timeline: tx → COMMIT → AFTER_COMMIT → POST (failure isolated in red) · boxes: HTTP interface proxy |
-| L39 | boxes: browser → proxy → two backends · timeline: resource reload |
+| L37 | Ledger map (phase 7) · compare: event loop vs thread pool (scaled) · stack: Express middleware chain · boxes: one contract → TypeScript models for the server |
+| L38 | timeline: tx → COMMIT → AFTER_COMMIT → POST (failure isolated in red) · boxes: Maven plugin execution #2 → generated Java client → RestClient |
+| L39 | boxes: browser → proxy → two backends, each behind its generated client · timeline: resource reload |
+| L44 | stack: the full Send-Money path across three tiers with every generated model labelled (the one crimson = the correlation id travelling along) · timeline: sync hops vs after-commit hop · boxes: failure at each hop |
+| L43 | boxes: the diagnostic toolbox mapped to failure messages · tree: where Maven looks (POM → parent → BOM → ~/.m2 → Central) with the broken link in crimson |
 | L40 | Ledger map (phase 8) · stack: Playwright → browser → Angular → API → DB |
 | L41 | timeline: build-time profile vs run-time profile · boxes: jar layout with static SPA |
 | L42 | tree: local → mirror → Central · compare: SNAPSHOT vs release artifacts in the staging repo |
@@ -460,6 +480,8 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | Maven scopes, transitives, dependency:tree, BOM/dependencyManagement | L08 |
 | Maven properties, profiles, filtering | L41 (+ L01) |
 | Maven repositories, settings.xml, SNAPSHOT vs release | L42 |
+| Maven troubleshooting (reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh) | L43 |
+| OpenAPI-generated models shared across tiers; microservice called via a generated client; end-to-end flow | L25, L26, L37, L38, L39, L44 |
 | REST, validation, ProblemDetail | L04, L06, L12 |
 | OpenAPI contract-first (spec, Spring plugin, Angular client, springdoc) | L23–L27 |
 | JPA, Flyway, transactions, locking, BigDecimal | L09–L14 |
@@ -469,7 +491,7 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | Nx module boundaries | L35 |
 | Nx graph, affected, caching, codegen target | L26, L32 |
 | Nx plugins / inferred tasks / @nx/maven | L36 |
-| Node.js and Express | L37, L39 (+ L38 consumer) |
+| Node.js, Express, microservices | L37, L38, L39, L44 |
 
 ## Estimated time
-≈ 30–34 hours of learner time across 42 lessons (45–60 min each).
+≈ 32–36 hours of learner time across 44 lessons (45–60 min each).

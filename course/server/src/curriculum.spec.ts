@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_TREE, neighbours, orderedLessons, previousInOrder, startBaseRef } from './curriculum.js';
+
+describe('curriculum order (flattened phase arrays, not lesson numbers)', () => {
+  it('walks the phases in order', () => {
+    const ids = orderedLessons().map((l) => l.id);
+    expect(ids.length).toBeGreaterThanOrEqual(42);
+    // phase 1 ends with 08 → 43, phase 7 ends with 39 → 44 (curriculum.json as of 2026-11-09)
+    const i08 = ids.indexOf('08');
+    if (ids.includes('43')) expect(ids[i08 + 1]).toBe('43');
+    if (ids.includes('44')) expect(ids[ids.indexOf('39') + 1]).toBe('44');
+  });
+  it('computes the start delta base from the previous lesson in order', () => {
+    expect(startBaseRef('01')).toBe(EMPTY_TREE);
+    expect(startBaseRef('02')).toBe('lesson-01-solution');
+    const ids = orderedLessons().map((l) => l.id);
+    if (ids.includes('43')) {
+      expect(startBaseRef('43')).toBe('lesson-08-solution');
+      expect(startBaseRef('09')).toBe('lesson-43-solution');
+      expect(previousInOrder('09')?.id).toBe('43');
+    }
+    if (ids.includes('44')) {
+      expect(startBaseRef('44')).toBe('lesson-39-solution');
+      expect(startBaseRef('40')).toBe('lesson-44-solution');
+    }
+  });
+  it('prev/next follow the same order', () => {
+    const ids = orderedLessons().map((l) => l.id);
+    if (ids.includes('43')) {
+      expect(neighbours('08').next?.id).toBe('43');
+      expect(neighbours('43').prev?.id).toBe('08');
+      expect(neighbours('43').next?.id).toBe('09');
+    }
+    expect(neighbours(ids[0]).prev).toBeUndefined();
+    expect(neighbours(ids[ids.length - 1]).next).toBeUndefined();
+  });
+});

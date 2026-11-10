@@ -70,7 +70,7 @@ sb-angular/                 ← git repo "course" (tracks everything EXCEPT refe
 - Features by phase: accounts → deposits → transfers → history → contract-first → auth (JWT) → Nx libraries → notifications/statements → e2e + packaging.
 
 ## Course mechanics (shared contract for all agents)
-- 42 lessons in 8 phases (CURRICULUM.md v2). Lessons live in `course/content/lessons/NN-slug/` with: `lesson.md` (YAML frontmatter: id, slug, title, phase, minutes,
+- 44 lessons in 8 phases (CURRICULUM.md v3). **Lesson ORDER comes from `course/content/curriculum.json` phase arrays, not from the number**: lesson 43 (Maven troubleshooting lab) follows 08, lesson 44 (end-to-end walkthrough) follows 39. "Previous lesson" for start deltas, prev/next navigation and verify-all's "earlier lessons" means the previous entry in that flattened order; lesson 43's tags live on a side branch from lesson-08-solution. Lessons live in `course/content/lessons/NN-slug/` with: `lesson.md` (YAML frontmatter: id, slug, title, phase, minutes,
   concepts[{name,url}], files[], prereqs[], figures; body per LESSON STYLE: "The one thing to remember" → per-concept flow (question → :::intuition → steps → ```diagram → code → :::gotcha) → "Your task" :::recipe → quiz),
   `quiz.json` (3–5 questions; EVERY option has an explanation), `hints.json` (levels 1–3, progressive), `checks.json`
   (ordered shell checks run in practice/: {id,title,cwd,cmd,timeoutSec}). `course/content/curriculum.json` orders phases/lessons (slugs are the source of truth).

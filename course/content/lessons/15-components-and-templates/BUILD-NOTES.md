@@ -56,3 +56,10 @@ lint ≈ 1 s, build ≈ 1.5 s. A cold `~/.m2`/first Vite bundling can add a minu
   `inject(TransfersApi/AccountsStore)`, `toFixed(2)`; template: ≥3 `[formField]`, no formControlName/ngModel, `errors()`, `touched()`, `.error`; `TransfersApi` (`/api/transfers`, `inject(HttpClient)`); `TransferRequest`/`TransferResponse`; `'transfer'` route; nav `routerLink="/transfer"`.
 - Spec amendments (start commit amended before the solution commit, nothing tagged): inputs selected by id because `[formField]` forbids a hand-written `name` attribute (NG8022); `settle()` = one macrotask + `whenStable()` because the submission action is a promise chain (D-P2A-07).
 - Writers: `min`/`max`/`name`/`required`/`disabled`/`readonly` attributes are compile errors on `[formField]` hosts — the schema owns them. Build output: `transfer-form` lazy chunk ≈ 45 kB raw (Signal Forms runtime is only loaded on /transfer).
+
+## L21 · httpResource history — 0/3 → 3/3 (start re-verified after amending the spec once)
+- Spec: `transactions/transactions-page.lesson-21.spec.ts` (loading text until flush; 2 `tbody tr` rows with the date pipe applied (no raw ISO string); `@empty` "No transactions"; prev disabled on page 0,
+  next → `page=1` request, next disabled on the last page, prev → `page=0`; `setInput('id','2')` → request for account 2; 404 → `.error`, no rows). Requests matched with a predicate on url + `params.get('page')`, size free.
+- Structural (`checks/resource-shape.mjs`): `httpResource` from `@angular/common/http`, request OBJECT form, url template literal from `id()`, `params` with `page`, `id = input.required<string>()`, `page = signal(0)`,
+  no `inject(HttpClient)`, no `subscribe(`, `.reload()`; template `isLoading()`, `.error()`, `hasValue()`, `@for … track`, `@empty`, `| date`, `| money`, buttons `.prev`/`.next`; `Page<T>`; lazy route `accounts/:id/transactions`; detail page links to it.
+- Spec amendment: `TestBed.tick()` instead of `whenStable()` before the response exists (a loading resource is a pending task → whenStable waits forever). See D-P2A-08. Lazy chunk `transactions-page` ≈ 3.6 kB.
