@@ -63,6 +63,18 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ⏸ PAUSED BY USER (2026-11-10 ~00:05) — RESUME HERE
+**State:** answer key = 27 lessons tagged on `reference` main (01–26 linear, 43 on branch `maven-lab`); `scripts/verify-all.sh --to 43 --skip-earlier` → **0 problems** (every built lesson fails at start, passes at solution; log: .course-state/verify-skip-earlier.log). Lesson content written: 01–14 (W1–W3 done); validator live (course/tools/validate-content.mjs); course app built, design review round 2 = NOT YET (2 majors: IDE theme scope "Dark Modern", diagram-kit label collisions + render-check) with fixes in progress.
+**Agents to RESUME via SendMessage (their transcripts persist; say "Resume: you were interrupted by a rate limit; continue exactly where you stopped (check git status for uncommitted work in your folders first)"):**
+- course-app builder `aa29710c4bfa1cf24` — round-3 design fixes (had uncommitted edits in course/diagrams, course/content/ledger-map.json, course/content/_sample); after it reports, spawn a fresh opus design reviewer for round 3.
+- S1 answer-key builder `a7f03f709f034bef7` — L27–L31 (had only read docs; nothing committed; reference main is clean at lesson-26-solution except a tracked `libs/api-client/src/generated/.openapi-generator/FILES` to `git rm --cached` + amend).
+- writers: W2 `a683151185a15cd60` (updating L07 for the pluginManagement fix; uncommitted edits in lessons 06/07), W4 `a5dc1a177ffe7d276` (L15–18, was writing L18), W5 `a64a8a952d97a5cf6` (L19–22), W6 `aac3162306c40228b` (L23–26, just started), W7 `a341635cbbb60a0a3` (L43, just started).
+**Open items found by writers (fix on resume):**
+1. L11's solution changes the AccountService constructor, which edits the L03/L08 check tests (AccountServiceTest, AccountServiceNormalisationTest) — against the policy ("learner never edits check files"). Proper fix: move those test edits into the L11 START delta (rewrite from lesson-11-start with `ref-tag untag`-style replay, re-tag 11–26) and tell W3's L11 text to drop that recipe step. Alternative if time-boxed: keep W3's wording (learner edits the two tests) and log a BLOCKERS.md note.
+2. CURRICULUM.md links that 404: Flyway "migration-command-naming-patterns" page; Jakarta Persistence spec URL needs `.html` (writers substituted working URLs).
+3. Validator warnings: many figures use width 640 (target 520); W4/W5/W6/W7 briefed. A final "validator fix pass" (opus) is planned after all writers finish.
+**Then continue:** S1 → L27–31; then builders for L32–36, L37–39+44, L40–42; writers per phase as tags finalise; verify-all (full, no --skip-earlier) at the P2 gate; P5 learner test + fact-checkers; P6 README + MORNING_REPORT.
+
 ## ▶ RESUMED 2026-11-09 (pending items below applied: UI addendum, D-014, script sort fix; agents resumed)
 ## (was) ⏸ PAUSED BY USER (2026-11-08 ~21:45)
 - User asked to stop gracefully (usage limit). Both background agents (course-app builder, Angular-phase builder) were stopped; their partial work is in course/** (uncommitted files may exist — run `git status`) and the worktree reference-angular/ (branch angular-phase; inspect `git -C reference-angular log --oneline`).
@@ -71,6 +83,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-11-10 00:05 — PAUSED by user. 27 lessons built+verified (verify-all skip-earlier: 0 problems); content 01–14 written; all agents stopped by the rate limit (ids recorded above).
 - 2026-11-09 — L25/L26 done; run-skip history rewrite (07–26 + 43 re-tagged); writers W1/W2 done (L01–08), W3–W5 running; validator live; design review round 2 NOT YET (2 majors) → P3 fixing; L27–31 delegated.
 - 2026-11-09 — Angular L15–22 merged + tagged; L23–24 rebased on top (main = lesson-24-solution). Curriculum v3 (44 lessons: +43 Maven lab, +44 end-to-end walkthrough; contract-first microservice). Design review round 1 = NOT YET, fixes in progress. Writers W4/W5 launched.
 - 2026-11-09 — Phase 2 done (L09–L14). Launched three opus lesson writers for L01–L14. Starting OpenAPI backend lessons on branch openapi-phase.
