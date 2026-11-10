@@ -12,3 +12,7 @@ dist/
 
 # Angular build cache (course UI)
 .angular/
+
+# extra git worktrees of the answer key (side branches)
+reference-angular/
+reference-lab43/

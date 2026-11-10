@@ -63,3 +63,20 @@ lint ≈ 1 s, build ≈ 1.5 s. A cold `~/.m2`/first Vite bundling can add a minu
 - Structural (`checks/resource-shape.mjs`): `httpResource` from `@angular/common/http`, request OBJECT form, url template literal from `id()`, `params` with `page`, `id = input.required<string>()`, `page = signal(0)`,
   no `inject(HttpClient)`, no `subscribe(`, `.reload()`; template `isLoading()`, `.error()`, `hasValue()`, `@for … track`, `@empty`, `| date`, `| money`, buttons `.prev`/`.next`; `Page<T>`; lazy route `accounts/:id/transactions`; detail page links to it.
 - Spec amendment: `TestBed.tick()` instead of `whenStable()` before the response exists (a loading resource is a pending task → whenStable waits forever). See D-P2A-08. Lazy chunk `transactions-page` ≈ 3.6 kB.
+
+## L22 · Testing — 1/3 at start (only the workspace run passes, by design) → 3/3 at solution
+- Start commit is EMPTY (`--allow-empty`, D-P2A-09): the learner writes `accounts/account-card.spec.ts`, `accounts/accounts-store.spec.ts`, `accounts/deposit-form.spec.ts`.
+- Checks: (1) `checks/required-specs.mjs` + `checks/required-specs.json` — files exist, each required `it('…')` title present (also accepts `test(`, rejects `xit`/`.skip`/`.todo`),
+  ≥1 `expect(` per test, imports `@angular/core/testing`; (2) `npx nx run-many -t test`; (3) `checks/sabotage.mjs` — backs up `account-card.ts` to the OS temp dir (path printed), flips the first `< 10` → `> 10`,
+  runs `npx nx test ledger-web --include=**/accounts/account-card.spec.ts --skip-nx-cache`, requires exit ≠ 0 AND a `N failed` summary (a compile error is reported as a check failure, not a pass), restores in `finally`,
+  on SIGINT/SIGTERM/SIGHUP and on `exit`. Negative-tested: a spec whose "below 10" case does not look at the badge makes the sabotage check fail with a pointed message; the file was restored both times (git status clean).
+- Required titles (writers: print them verbatim in the lesson's RECIPE): account-card — "renders the owner name and the formatted balance", "shows the low-balance badge when the balance is below 10",
+  "emits selected with the account id when clicked"; accounts-store — "computes the total of all balances", "upsert replaces an existing account and appends a new one";
+  deposit-form — "posts the amount as a money string and updates the store", "shows the ProblemDetail detail when the server answers 400".
+
+## Cross-cutting notes for lesson writers
+- Every solution state was re-verified against all earlier lessons' checks (15..NN-1), `npx nx lint ledger-web` and `npx nx build ledger-web` (all green at every step). Lazy chunks confirmed in the build output for L18/L20/L21.
+- Class names the specs rely on (keep them in the prose): `.badge`, `.owner`, `.balance`, `.selected`, `.error`, `.field-error`, `.success`, `.status`, `button.prev`, `button.next`; ids `#deposit-amount`, `#transfer-from`, `#transfer-to`, `#transfer-amount`.
+- Zoneless testing recipe used throughout: `TestBed.createComponent` → `componentRef.setInput` → `await fixture.whenStable()`; DOM events (`input`, `blur`, `submit`, `click`) instead of calling methods; `TestBed.tick()` for resource effects; a macrotask `settle()` when a promise chain (Signal Forms submission) sits between the event and the render.
+- Unverified: nothing functional. Not exercised against the live Spring backend (the API lessons 08–14 are built by another agent); all HTTP shapes follow `course/content/_shared/ledger-api-shapes.md` exactly.
+- Root-repo housekeeping for the orchestrator: `reference-angular/` shows as untracked in the root repo (not in `.gitignore`; I did not touch `.gitignore`). My `course/content/lessons/18-routing` check files were swept into the backend agent's "Lesson 12 checks" commit (ec09ee3) before my own commit — content is identical, nothing to fix.

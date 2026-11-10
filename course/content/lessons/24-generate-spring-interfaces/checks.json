@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "generate-sources", "title": "./mvnw -pl ledger-contract generate-sources produces dev.ledger.api.*Api interfaces and models", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -ntp -pl ledger-contract clean generate-sources && test -f ledger-contract/target/generated-sources/openapi/src/main/java/dev/ledger/api/AccountsApi.java && test -f ledger-contract/target/generated-sources/openapi/src/main/java/dev/ledger/api/model/Account.java", "timeoutSec": 900 },
+    { "id": "plugin-shape", "title": "ledger-contract module first in the reactor; plugin execution bound to generate-sources with the right generator options; generated models use BigDecimal + Instant", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/plugin-shape.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "contract-compiles", "title": "./mvnw -pl ledger-contract -am compile passes (generated sources are a compile root)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -ntp -pl ledger-contract -am compile", "timeoutSec": 900 }
+  ]
+}

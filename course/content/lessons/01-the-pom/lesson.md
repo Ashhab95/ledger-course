@@ -87,7 +87,7 @@ When Maven loads `ledger-app/pom.xml`, this happens:
 {
   "figure": "1.1",
   "caption": "ledger-app sits at the bottom of a five-level inheritance chain, and almost everything it knows comes from above.",
-  "look": "Look at how little the bottom box says: ledger-app declares only its artifactId. Java 17→21, UTF-8 and every managed version flow down from the boxes above it, and you wrote only the bottom two.",
+  "look": "Look at how little the bottom box says: ledger-app declares only its artifactId. The Java release, UTF-8 and every managed version flow down from above, and you wrote only the two green boxes.",
   "type": "tree",
   "width": 640,
   "legend": [
@@ -237,13 +237,13 @@ Step by step, the first time anyone runs `./mvnw`:
 3. **First run only:** it downloads the zip from Maven Central (with `curl` or `wget`) and unpacks it there.
 4. It runs that copy's `bin/mvn` with your arguments. Every later run starts at step 4 after a quick check.
 
-You create these files once, using a system-installed `mvn` and the `wrapper` goal of the maven-wrapper-plugin. `-Dmaven=3.9.15` sets the plugin's `maven` parameter (`-D` defines a property for that run).
+You create these files once, with a system-installed `mvn` and the maven-wrapper-plugin's `wrapper` goal. `-Dmaven=3.9.15` sets that goal's `maven` parameter (`-D` defines a property for one run).
 
 ```diagram
 {
   "figure": "1.2",
   "caption": "./mvnw downloads the pinned Maven exactly once, then runs the cached copy forever after.",
-  "look": "Look at the dashed arrow: it is the only network traffic in the picture, and it happens only on the first run on each machine. Everything committed to git is a small text file or a script; the 10 MB distribution never enters the repo.",
+  "look": "Look at the dashed path (download, then unpack): it is the only network traffic in the picture, and it happens once per machine. Git holds only a script and a small text file; the 9 MB distribution never enters the repo.",
   "type": "boxes",
   "width": 640,
   "legend": [
@@ -315,14 +315,14 @@ All commands run in the IDE terminal. It opens at the practice repo root.
 Checked: `./mvnw -v` → `Apache Maven 3.9.15 (98b2cdbfdb5f1ac8781f537ea9acccaed7922349)`, `Maven home: ~/.m2/wrapper/dists/apache-maven-3.9.15/9925cc1d`.
 Checked: `./mvnw validate` → `Reactor Build Order: Ledger API (parent) [pom] · Ledger App [jar]` … `BUILD SUCCESS`.
 Checked: `./mvnw -N help:effective-pom` → the 30-line `pom.xml` becomes a 10,410-line effective POM.
-Checked: `npx nx run ledger-api:validate` → `Successfully ran target validate for project ledger-api` (reported as `1 task: 1 succeeded`).
+Checked: `npx nx run ledger-api:validate --output-style=static` → `Successfully ran target validate for project ledger-api`.
 
 What the automated checks verify:
 
 - **Maven Wrapper generated and pinned to 3.9.15 (./mvnw -v)**: `mvnw` is executable, `mvnw.cmd` exists, the properties file names `apache-maven-3.9.15`, and `./mvnw -v` reports it.
 - **Parent POM and ledger-app module POM exist**: both files are in place.
 - **./mvnw validate succeeds for the reactor**: `./mvnw -q -B validate` exits 0 (`-B` = batch mode, no prompts or colours).
-- **Coordinates, parent, module list and Java release are right (effective POM)**: via `help:evaluate -N`, checks `dev.ledger:ledger-api:0.1.0-SNAPSHOT`, packaging `pom`, parent `spring-boot-starter-parent:4.1.2`, `<java.version>21</java.version>` declared, `maven.compiler.release` resolving to `21`, module `ledger-app` with parent `ledger-api`, packaging `jar` and inherited groupId `dev.ledger`.
+- **Coordinates, parent, module list and Java release are right (effective POM)**: reads the merged model with `help:evaluate -N`: coordinates, packaging `pom`, parent `spring-boot-starter-parent:4.1.2`, `java.version` 21 and `maven.compiler.release` 21, module `ledger-app` (parent `ledger-api`, packaging `jar`, inherited groupId).
 
 ## Where this fits
 
@@ -338,13 +338,14 @@ The practice repo is an **Nx workspace**: one git repo holding several projects,
 {
   "figure": "1.3",
   "caption": "Phase 1 builds the backend's skeleton: the Maven parent, the runnable ledger-app module, and (in lesson 07) ledger-core.",
-  "look": "Look at the bottom-right box with the crimson outline: the parent POM and wrapper are the foundation every other backend box sits on, and they are what you build today.",
+  "look": "Look at where the dashed crimson boxes are: all of Phase 1 lives inside the Maven group, and nothing on the left exists yet. The bottom one, the parent POM and wrapper, is today's work; every other box in the group sits on it.",
   "type": "boxes",
   "width": 640,
   "height": 440,
   "legend": [
     { "role": "backend", "label": "Spring Boot module" },
     { "role": "build", "label": "build tooling" },
+    { "line": "dashed", "label": "generates code" },
     { "state": "active", "label": "Phase 1 (lessons 01–08)" },
     { "state": "muted", "label": "later phases" }
   ],
@@ -364,8 +365,8 @@ The practice repo is an **Nx workspace**: one git repo holding several projects,
   ],
   "edges": [
     { "from": "web", "to": "app", "label": "HTTP /api", "style": "muted", "via": [ { "x": 95, "y": 100 }, { "x": 420, "y": 100 }, { "x": 420, "y": 52 } ], "labelPos": 0.35 },
-    { "from": "spec", "to": "client", "label": "generates", "style": "dashed" },
-    { "from": "spec", "to": "contract", "label": "generates", "style": "dashed" },
+    { "from": "spec", "to": "client", "style": "dashed" },
+    { "from": "spec", "to": "contract", "style": "dashed" },
     { "from": "nx", "to": "pom", "label": "runs ./mvnw", "style": "muted", "via": [ { "x": 305, "y": 412 } ] }
   ]
 }
