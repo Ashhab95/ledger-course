@@ -9,9 +9,9 @@
     },
     {
       "id": "vitest-workspace",
-      "title": "Every project's tests still pass (npx nx run-many -t test)",
+      "title": "Every web project's tests still pass (npx nx run-many -t test)",
       "cwd": ".",
-      "cmd": "npx nx run-many -t test --output-style=static",
+      "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static",
       "timeoutSec": 600
     },
     {

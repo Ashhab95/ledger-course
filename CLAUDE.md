@@ -130,7 +130,7 @@ DIAGRAM STYLE — lots of diagrams, in the style of my COMP 310/330 TikZ figures
 ### The diagram kit (course/diagrams) — how lessons draw
 - Lesson Markdown embeds diagrams as fenced blocks: ```` ```diagram ```` containing a JSON spec. The helper server renders the spec to inline SVG with the kit at render time (same TypeScript module powers the Angular dashboard's architecture diagram). Writers never hand-position raw SVG.
 - Spec shape (validated by the P4 content validator):
-  `{ "figure": "3.2", "caption": "…punchline sentence…", "look": "Look at … (one short paragraph)", "type": "boxes|stack|timeline|panels|tree|compare", "width": 640, "legend": [{"role":"frontend","label":"Angular"}], ... type-specific fields ... }`
+  `{ "figure": "3.2", "caption": "…punchline sentence…", "look": "Look at … (one short paragraph)", "type": "boxes|stack|timeline|panels|tree|compare", "width": 520 (≤ 560: the lesson column is 540px @1440 and 497px @1024; wider figures scroll), "legend": [{"role":"frontend","label":"Angular"}], ... type-specific fields ... }`
   - `boxes`: `nodes:[{id,label,role,x,y,w,h,mono?,accent?}]`, `edges:[{from,to,label,style:"primary|muted|accent|dashed",dir:"fwd|both|none", via?}]`, `groups:[{label,nodes:[…],role?}]`, `notes:[{x,y,text}]`
   - `stack`: `layers:[{label,role,sub?}]` (top→bottom), `arrows:[{from,to,label,style}]`, `side:[{layer,text}]`
   - `timeline`: `rows:[{label,segments:[{from,to,label,role}]}]`, `ticks:[…]`, `markers:[{t,label,accent?}]`

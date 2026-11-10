@@ -9,6 +9,10 @@ const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 
+// Lesson 26 onwards: the adapters delegate to the GENERATED client (libs/api-client) instead of calling HttpClient themselves.
+const clientMode = existsSync(path.join(webDir, '..', '..', 'libs', 'api-client', 'project.json'));
+if (clientMode) console.log('  ℹ client mode (lesson 26+): AccountsApi/TransfersApi are adapters over the generated services');
+
 // 1. The form component.
 const ts = read(path.join(app, 'accounts', 'deposit-form.ts'));
 const html = read(path.join(app, 'accounts', 'deposit-form.html'));
@@ -39,7 +43,7 @@ else {
 // 2. The adapter gained deposit().
 const api = read(path.join(app, 'accounts', 'accounts-api.ts'));
 /\bdeposit\s*\(\s*\w+\s*:\s*number\s*,\s*\w+\s*:\s*string\s*\)/.test(api) ? ok('AccountsApi.deposit(id: number, amount: string) — money is a string on the wire') : bad('add deposit(id: number, amount: string): Observable<Transaction> to AccountsApi');
-/\/deposits/.test(api) ? ok('deposit() posts to …/deposits') : bad('deposit() should POST to `/api/accounts/${id}/deposits`');
+(/\/deposits/.test(api) || (clientMode && /\.deposit\(\s*\{/.test(api))) ? ok(clientMode ? 'deposit() delegates to the generated deposit({ id, depositRequest })' : 'deposit() posts to …/deposits') : bad('deposit() should POST to `/api/accounts/${id}/deposits` (or delegate to the generated AccountsService.deposit)');
 
 // 3. Shared types.
 /export\s+interface\s+ProblemDetail\b/.test(read(path.join(app, 'shared', 'problem-detail.ts'))) ? ok('shared/problem-detail.ts exports ProblemDetail (RFC 9457 body)') : bad('create shared/problem-detail.ts with `export interface ProblemDetail { type; title; status; detail?; instance?; errors? }`');

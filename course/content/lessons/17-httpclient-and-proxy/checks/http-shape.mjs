@@ -9,16 +9,22 @@ const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 
+// Lesson 26 onwards: the adapters delegate to the GENERATED client (libs/api-client) instead of calling HttpClient themselves.
+const clientMode = existsSync(path.join(webDir, '..', '..', 'libs', 'api-client', 'project.json'));
+if (clientMode) console.log('  ℹ client mode (lesson 26+): AccountsApi/TransfersApi are adapters over the generated services');
+
 // 1. The adapter service.
 const api = read(path.join(app, 'accounts', 'accounts-api.ts'));
 if (!api) bad('accounts/accounts-api.ts is missing');
 else {
   /export\s+class\s+AccountsApi\b/.test(api) ? ok('class AccountsApi') : bad('name the class AccountsApi');
   /@Injectable\(\s*\{\s*providedIn:\s*['"]root['"]\s*\}\s*\)/.test(api) ? ok('AccountsApi is providedIn: \'root\'') : bad('decorate AccountsApi with @Injectable({ providedIn: \'root\' })');
-  /inject\(\s*HttpClient\s*\)/.test(api) ? ok('HttpClient obtained with inject(HttpClient)') : bad('get the client with `private readonly http = inject(HttpClient);`');
+  if (clientMode) (/from '@ledger\/api-client'/.test(api) && /inject\(\s*AccountsService\s*\)/.test(api)) ? ok('AccountsApi injects the generated AccountsService (which wraps HttpClient)') : bad('AccountsApi should inject the generated AccountsService from @ledger/api-client');
+  else /inject\(\s*HttpClient\s*\)/.test(api) ? ok('HttpClient obtained with inject(HttpClient)') : bad('get the client with `private readonly http = inject(HttpClient);`');
   for (const m of ['list', 'get', 'open']) new RegExp(`\\b${m}\\s*\\(`).test(api) ? ok(`has ${m}()`) : bad(`add a ${m}() method`);
   /Observable<\s*Account\[\]\s*>/.test(api) ? ok('list() is typed Observable<Account[]>') : bad('annotate list(): Observable<Account[]> (and use http.get<Account[]>)');
-  /['"`]\/api\/accounts/.test(api) ? ok('requests go to /api/accounts (relative URL → the dev proxy forwards it)') : bad('use the relative path /api/accounts, not http://localhost:8080/… (the proxy handles the host)');
+  if (clientMode) ok('URLs come from the contract via the generated service (base path provided as \'\' → relative)');
+  else /['"`]\/api\/accounts/.test(api) ? ok('requests go to /api/accounts (relative URL → the dev proxy forwards it)') : bad('use the relative path /api/accounts, not http://localhost:8080/… (the proxy handles the host)');
   !/['"`]https?:\/\/localhost:8080/.test(api) ? ok('no hard-coded host in the service') : bad('remove localhost:8080 from the service — that is what proxy.conf.json is for');
 }
 /export\s+interface\s+OpenAccountRequest\b/.test(read(path.join(app, 'accounts', 'account.ts'))) ? ok('account.ts exports OpenAccountRequest') : bad('add `export interface OpenAccountRequest { ownerName: string; openingBalance: string }` to accounts/account.ts');

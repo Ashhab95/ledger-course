@@ -1,0 +1,57 @@
+[
+  {
+    "id": "16-q1",
+    "question": "`upsert` could be written as `this._accounts.update(a => { a.push(account); return a; })`. The store spec might still pass, but the page keeps showing the old total. Why?",
+    "options": [
+      { "text": "Signals compare old and new values with `Object.is`; returning the same (mutated) array looks like no change, so `total` and the template are never told to update.", "correct": true, "explanation": "The array's contents changed but its reference did not. The signal treats an identical reference as 'nothing happened', so the memoized `total` keeps its cached value and the page shows $150.00. `map` and the spread `[...accounts, account]` return new arrays, which is why the real `upsert` works." },
+      { "text": "`update()` ignores the return value; you must call `set()` after mutating.", "correct": false, "explanation": "`update()` uses the returned value as the new value. The problem is that the returned value is the same object as before, not that it is ignored. Calling `set(a)` with the same mutated array would fail the same way." },
+      { "text": "`push` is asynchronous in TypeScript, so the template renders before the account is added.", "correct": false, "explanation": "`Array.prototype.push` is synchronous. The account is in the array immediately; Angular simply is not notified." },
+      { "text": "`computed` signals only recompute when the page is reloaded.", "correct": false, "explanation": "A computed recomputes whenever a signal it read changes and someone reads it again. It does that constantly without reloads, which is what the spec 'reflects store updates without a reload' checks." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "16-q2",
+    "question": "`AccountsPage` and, in lesson 19, `DepositForm` both declare `inject(AccountsStore)`. The store is `@Injectable({ providedIn: 'root' })`. What do they receive?",
+    "options": [
+      { "text": "The same instance, created by the root injector the first time anything injects it.", "correct": true, "explanation": "`providedIn: 'root'` registers one app-wide singleton. The first `inject()` creates it; every later one gets the same object, so a deposit's `upsert` is immediately visible on the accounts page." },
+      { "text": "Each component gets its own new store, because `inject()` constructs a fresh instance per call.", "correct": false, "explanation": "`inject()` asks the injector, it does not call `new`. A root provider produces one instance. (You would get a separate instance only by listing the class in a component's own `providers`.)" },
+      { "text": "Nothing until `AccountsStore` is added to the `providers` array in `app.config.ts`.", "correct": false, "explanation": "`providedIn: 'root'` is itself the registration; no providers entry is needed. Adding one anyway would still yield a single root instance." },
+      { "text": "The same instance, created eagerly when the app starts, like a Spring singleton.", "correct": false, "explanation": "Same instance, yes, but Angular creates root services lazily on first injection, and leaves services nobody injects out of the production bundle. Spring creates singleton beans eagerly at startup." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "16-q3",
+    "question": "`AccountCard` emits `selected`. Why does `account-list.html` need `(selected)=\"selected.emit($event)\"` for the page to hear it?",
+    "options": [
+      { "text": "Angular custom events do not bubble up the DOM; only the direct parent can listen, so the list must re-emit through its own output.", "correct": true, "explanation": "An `output()` notifies only listeners bound on that element. The page binds `(selected)` on `<ledger-account-list>`, so the list has to forward the card's event through its own `selected` output." },
+      { "text": "Because outputs can only carry numbers when they are re-emitted.", "correct": false, "explanation": "Outputs can carry any type (`output<Account>()`, `output<void>()`…). Re-emitting is about who can hear the event, not its type." },
+      { "text": "It does not: the click event on the card's host bubbles to the page anyway, carrying the account id.", "correct": false, "explanation": "The native DOM `click` does bubble, but it carries a `MouseEvent`, not the account id, and the page does not listen for `click`. The custom `selected` event, which carries the id, does not bubble." },
+      { "text": "Because the page is not allowed to import `AccountCard`.", "correct": false, "explanation": "The page could import it; the issue is that the cards are created in the list's template, so only the list can bind their outputs." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "16-q4",
+    "question": "You want the page to show the number of low-balance accounts. Which is the Angular-recommended way?",
+    "options": [
+      { "text": "`lowCount = computed(() => this.store.accounts().filter(a => Number(a.balance) < 10).length)`", "correct": true, "explanation": "It is derived state: a computed tracks `accounts`, recomputes only when it changes, and is read-only, so nothing can put it out of sync." },
+      { "text": "`lowCount = signal(0)` plus `effect(() => this.lowCount.set(…))` that recalculates it", "correct": false, "explanation": "The docs say: \"Avoid using effects for propagation of state changes.\" Copying one signal into another via an effect adds a scheduling step and a second source of truth; effects are for side effects such as logging or localStorage." },
+      { "text": "A method `lowCount()` that the store calls after every `setAccounts` and `upsert`", "correct": false, "explanation": "Manual recalculation is exactly what signals remove. Every future writer (deposits, transfers) would have to remember to call it." },
+      { "text": "A pipe `| lowCount` applied to `store.accounts()` in the template", "correct": false, "explanation": "A pure pipe would work for display, but it is not state: other code could not read the value, and the rule would live in the template layer. A computed is the idiomatic home for derived state." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "16-q5",
+    "question": "In `accounts-page.html`, `(selected)=\"selectedId.set($event)\"`. What is `$event` here?",
+    "options": [
+      { "text": "The number the card emitted, e.g. `2` for Bob.", "correct": true, "explanation": "For a custom event, `$event` is whatever was passed to `emit()`. The card calls `this.selected.emit(this.account().id)`, the list forwards it, so the page receives the id." },
+      { "text": "The `MouseEvent` from the click on the card.", "correct": false, "explanation": "That would be `$event` in a native `(click)` binding. `selected` is a custom output; the DOM event stopped at the card's host listener." },
+      { "text": "The `Account` object that was clicked.", "correct": false, "explanation": "The output is declared `output<number>()` and emits the id only. The page looks the account up itself in the `selected` computed." },
+      { "text": "A signal that holds the selected id.", "correct": false, "explanation": "Outputs emit plain values, not signals. The page stores the value in its own `selectedId` signal with `set`." }
+    ],
+    "multiple": false
+  }
+]

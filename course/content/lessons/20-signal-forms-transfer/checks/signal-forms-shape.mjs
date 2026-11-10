@@ -9,6 +9,10 @@ const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 
+// Lesson 26 onwards: the adapters delegate to the GENERATED client (libs/api-client) instead of calling HttpClient themselves.
+const clientMode = existsSync(path.join(webDir, '..', '..', 'libs', 'api-client', 'project.json'));
+if (clientMode) console.log('  ℹ client mode (lesson 26+): AccountsApi/TransfersApi are adapters over the generated services');
+
 // 1. The form component.
 const ts = read(path.join(app, 'transfers', 'transfer-form.ts'));
 const html = read(path.join(app, 'transfers', 'transfer-form.html'));
@@ -39,8 +43,11 @@ else {
 // 2. The adapter + types.
 const api = read(path.join(app, 'transfers', 'transfers-api.ts'));
 /export\s+class\s+TransfersApi\b/.test(api) ? ok('transfers/transfers-api.ts exports TransfersApi') : bad('create transfers/transfers-api.ts with class TransfersApi');
+if (clientMode) (/TransfersService/.test(api) && /\.transfer\(\s*\{/.test(api)) ? ok('TransfersApi delegates to the generated TransfersService.transfer({ transferRequest })') : bad('TransfersApi should delegate to the generated TransfersService');
+else {
 /['"`]\/api\/transfers['"`]/.test(api) ? ok('TransfersApi posts to /api/transfers') : bad('post to /api/transfers');
 /inject\(\s*HttpClient\s*\)/.test(api) ? ok('TransfersApi uses inject(HttpClient)') : bad('inject(HttpClient) in TransfersApi');
+}
 const types = read(path.join(app, 'transfers', 'transfer.ts'));
 /export\s+interface\s+TransferRequest\b/.test(types) && /export\s+interface\s+TransferResponse\b/.test(types) ? ok('transfer.ts exports TransferRequest and TransferResponse') : bad('create transfers/transfer.ts exporting TransferRequest { fromAccountId: number; toAccountId: number; amount: string } and TransferResponse');
 

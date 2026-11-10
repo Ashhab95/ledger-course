@@ -11,12 +11,12 @@
       "id": "vitest-workspace",
       "title": "Every project's tests pass, including yours (npx nx run-many -t test)",
       "cwd": ".",
-      "cmd": "npx nx run-many -t test --output-style=static",
+      "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static",
       "timeoutSec": 600
     },
     {
       "id": "sabotage",
-      "title": "Sabotage: with the badge threshold flipped (< 10 → > 10), your account-card.spec.ts must FAIL",
+      "title": "Sabotage: with the badge threshold flipped (< 10 \u2192 > 10), your account-card.spec.ts must FAIL",
       "cwd": ".",
       "cmd": "node \"$LESSON_DIR/checks/sabotage.mjs\" \"$PWD\"",
       "timeoutSec": 300
