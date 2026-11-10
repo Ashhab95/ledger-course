@@ -34,7 +34,7 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
   const H = h + MARGIN * 2;
   const titleId = `${ctx.id}-title`;
   const svg =
-    `<svg class="dk-svg dk-svg--${spec.type}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(W)} ${fmt(H)}" width="${fmt(W)}" height="${fmt(H)}" style="max-width:100%;height:auto" role="img" aria-labelledby="${titleId}">` +
+    `<svg class="dk-svg dk-svg--${spec.type}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(W)} ${fmt(H)}" width="${fmt(W)}" height="${fmt(H)}" data-width="${fmt(W)}" role="img" aria-labelledby="${titleId}">` +
     `<title id="${titleId}">Figure ${esc(spec.figure)} — ${esc(spec.caption)}</title>` +
     defs(ctx) +
     `<g font-family="${SANS}" font-size="12.5">${parts.join('')}</g>` +
@@ -45,7 +45,8 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
     `<figcaption class="dk-caption"><span class="dk-figno">Figure ${esc(spec.figure)}</span><span class="dk-dash"> — </span>${esc(spec.caption)}</figcaption>` +
     `<p class="dk-look">${lookHtml(spec.look)}</p>`;
   const cls = ['dk-figure', `dk-figure--${spec.type}`, opts.className ?? ''].filter(Boolean).join(' ');
-  return `<figure class="${cls}" data-figure="${esc(spec.figure)}">${svg}${caption}</figure>`;
+  // the svg keeps its natural size (text never shrinks below the kit's minimums); a too-wide figure scrolls sideways
+  return `<figure class="${cls}" data-figure="${esc(spec.figure)}"><div class="dk-scroll">${svg}</div>${caption}</figure>`;
 }
 
 /** Bold the leading "Look at" of the look paragraph. */

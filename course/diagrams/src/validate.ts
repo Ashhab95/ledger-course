@@ -51,7 +51,8 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
         checkRole(n['role'], w, errors, tally);
         if (n['accent'] === true) tally.accents++;
         if (n['dashed'] === true) tally.styledLines = true;
-        if (n['state'] !== undefined && !['built', 'active', 'muted'].includes(String(n['state']))) errors.push(`${w}: state must be built|active|muted`);
+        if (n['state'] !== undefined && !['built', 'current', 'active', 'muted'].includes(String(n['state']))) errors.push(`${w}: state must be built|current|active|muted`);
+        if (n['state'] === 'current') tally.accents++;
       });
       const edges = spec['edges'];
       if (edges !== undefined) {
@@ -216,7 +217,7 @@ export function validateDiagram(spec: unknown): ValidationResult {
     if (!Array.isArray(legend)) errors.push('legend must be an array');
     else legend.forEach((it, i) => {
       if (!isObj(it) || !isStr(it['label'])) errors.push(`legend[${i}]: label required`);
-      else if (!it['role'] && !it['line'] && !it['state']) errors.push(`legend[${i}]: needs role, line or state`);
+      else if (!it['role'] && !it['line'] && !it['state'] && !it['box']) errors.push(`legend[${i}]: needs role, line, state or box`);
       else if (it['role']) checkRole(it['role'], `legend[${i}]`, errors, { ...tally, roles: new Set() });
     });
   }

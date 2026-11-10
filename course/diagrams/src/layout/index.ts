@@ -6,7 +6,8 @@ import { layoutStack } from './stack.js';
 import { layoutTimeline } from './timeline.js';
 import { layoutTree } from './tree.js';
 
-export const DEFAULT_WIDTH = 640;
+/** Fits the ~70ch lesson column (≈530px at 1440) without ever scaling text down. */
+export const DEFAULT_WIDTH = 520;
 
 /** Lay out any spec (including sub-specs inside panels/compare) at the given width. */
 export function layoutAny(spec: DiagramSpec | SubSpec, ctx: Ctx, width: number): Body {

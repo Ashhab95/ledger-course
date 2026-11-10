@@ -10,8 +10,8 @@ export type Role = 'frontend' | 'backend' | 'build' | 'infra' | 'failure' | 'neu
 export type EdgeStyle = 'primary' | 'muted' | 'accent' | 'dashed';
 export type EdgeDir = 'fwd' | 'both' | 'none';
 
-/** Dashboard-only highlight state for `boxes` nodes (built = all lessons passed, active = in progress, muted = not started). */
-export type NodeState = 'built' | 'active' | 'muted';
+/** Dashboard-only highlight state for `boxes` nodes: built = all lessons passed · current = contains the lesson being worked on (the ONE accent) · active = in progress (dashed, UI accent) · muted = not started. */
+export type NodeState = 'built' | 'current' | 'active' | 'muted';
 
 export interface BoxNode {
   id: string;
@@ -72,6 +72,8 @@ export interface LegendItem {
   role?: Role;
   line?: EdgeStyle;
   state?: NodeState;
+  /** A box-outline sample (e.g. "dashed" = not yet created). */
+  box?: 'dashed' | 'accent';
 }
 
 export interface DiagramBase {

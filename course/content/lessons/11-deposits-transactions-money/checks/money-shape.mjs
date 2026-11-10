@@ -10,6 +10,10 @@ const files = walk(apiDir);
 const mainJava = (n) => files.find((f) => f.endsWith(`${path.sep}${n}.java`) && f.includes(`${path.sep}main${path.sep}`));
 const read = (f) => readFileSync(f, 'utf8');
 
+// Lesson 25 onwards: the controller implements a generated interface and the hand-written DTOs are gone.
+const contractMode = /<artifactId>ledger-contract<\/artifactId>/.test(readFileSync(path.join(apiDir, 'ledger-app', 'pom.xml'), 'utf8'));
+if (contractMode) console.log('  ℹ contract mode (lesson 25+): generated interfaces/models replace the hand-written annotations and DTOs');
+
 const tx = mainJava('Transaction');
 if (!tx) bad('Transaction.java missing (dev.ledger.transaction, ledger-core)');
 else {
@@ -43,9 +47,11 @@ if (!ser) bad('MoneySerializer.java missing (ledger-app, dev.ledger.config)');
 else { const s = read(ser); /@JacksonComponent/.test(s) && /extends\s+ValueSerializer<\s*BigDecimal\s*>/.test(s) && /writeString\(/.test(s) ? ok('@JacksonComponent MoneySerializer extends ValueSerializer<BigDecimal> and writes a string (Boot registers it; web slices include it)') : bad('MoneySerializer should be a @JacksonComponent extending tools.jackson.databind.ValueSerializer<BigDecimal> that calls generator.writeString(Money.format(value))'); }
 
 const req = mainJava('DepositRequest');
-req && /@DecimalMin\(\s*(value\s*=\s*)?"0\.01"/.test(read(req)) ? ok('DepositRequest.amount has @DecimalMin("0.01")') : bad('DepositRequest.amount needs @NotNull @DecimalMin("0.01")');
+if (contractMode) ok('DepositRequest is generated (amount minimum lives in the contract)');
+else req && /@DecimalMin\(\s*(value\s*=\s*)?"0\.01"/.test(read(req)) ? ok('DepositRequest.amount has @DecimalMin("0.01")') : bad('DepositRequest.amount needs @NotNull @DecimalMin("0.01")');
 const ctrl = mainJava('AccountController');
-ctrl && /@PostMapping\(\s*"\/\{id\}\/deposits"\s*\)/.test(read(ctrl)) ? ok('POST /api/accounts/{id}/deposits mapped') : bad('add @PostMapping("/{id}/deposits") to AccountController');
+if (contractMode) (ctrl && /deposit\s*\(/.test(read(ctrl))) ? ok('deposit(...) implemented from AccountsApi') : bad('AccountController must implement deposit(Long id, DepositRequest)');
+else ctrl && /@PostMapping\(\s*"\/\{id\}\/deposits"\s*\)/.test(read(ctrl)) ? ok('POST /api/accounts/{id}/deposits mapped') : bad('add @PostMapping("/{id}/deposits") to AccountController');
 
 console.log(failures === 0 ? '\nChecked: deposits are atomic and money is a string on the wire.' : `\n${failures} problem(s) found.`);
 process.exit(failures === 0 ? 0 : 1);

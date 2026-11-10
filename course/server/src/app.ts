@@ -26,12 +26,19 @@ function requireLesson(req: Request, res: Response) {
 export function ledgerMapWithState(): BoxesSpec {
   const map = readJson<BoxesSpec>(PATHS.ledgerMap, { type: 'boxes', figure: '0.1', caption: '', look: '', nodes: [] });
   const progress = readProgress();
+  const current = progress.currentLesson;
+  const currentPassed = lessonProgress(progress, current).status === 'passed';
+  let currentAssigned = false; // at most ONE accent per figure
   map.nodes = map.nodes.map((n) => {
     const lessons = n.lessons ?? [];
     const statuses = lessons.map((id) => lessonProgress(progress, id).status);
     let state: NodeState = 'muted';
     if (lessons.length && statuses.every((s) => s === 'passed')) state = 'built';
     else if (statuses.some((s) => s !== 'not-started')) state = 'active';
+    if (!currentAssigned && !currentPassed && state !== 'built' && lessons.includes(current)) {
+      state = 'current';
+      currentAssigned = true;
+    }
     return { ...n, state };
   });
   return map;
@@ -209,7 +216,8 @@ export function createApp(): express.Express {
   app.get('/dev/diagrams', wrap((req, res) => {
     const theme = req.query['theme'] === 'light' ? 'light' : 'dark';
     const lesson = typeof req.query['lesson'] === 'string' ? normalizeId(req.query['lesson']) : undefined;
-    res.type('html').send(devDiagramsHtml(lesson, theme));
+    const w = Number(req.query['w']);
+    res.type('html').send(devDiagramsHtml(lesson, theme, Number.isFinite(w) && w >= 300 && w <= 1600 ? w : undefined));
   }));
   app.get('/dev/palette.css', (_req, res) => res.type('css').send(readFileSync(PATHS.diagramsCss, 'utf8')));
   app.get('/api/health', (_req, res) => res.json({ ok: true, port: PORTS.server, ide: IDE.url, uiBuilt: existsSync(path.join(PATHS.uiDist, 'index.html')) }));

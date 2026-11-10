@@ -1,0 +1,57 @@
+[
+  {
+    "id": "09-q1",
+    "question": "AccountService calls accountRepository.findByOwnerNameIgnoreCase(\"bob\"). Nobody in the project wrote a class that implements AccountRepository. What actually runs when the call is made?",
+    "multiple": false,
+    "options": [
+      { "text": "A proxy object that Spring Data generated at startup: it parsed the method name into a query once, and on each call asks Hibernate to run it as SQL.", "correct": true, "explanation": "Correct. Spring Data scans for interfaces extending Repository, registers a runtime-generated implementation as a bean, and derives the query from find…By + OwnerName + IgnoreCase (upper(owner_name) = upper(?))." },
+      { "text": "InMemoryAccountRepository, which Spring keeps as a fallback when no JPA implementation is found.", "correct": false, "explanation": "There is no fallback mechanism, and the lesson deletes InMemoryAccountRepository: it could no longer compile against JpaRepository, and a second AccountRepository bean would make injection ambiguous." },
+      { "text": "A default method that javac adds to the interface because the name starts with findBy.", "correct": false, "explanation": "The Java compiler knows nothing about Spring Data's naming grammar. The interface compiles to an ordinary interface; the implementation appears only at runtime." },
+      { "text": "A .java source file that Hibernate generates during Maven's generate-sources phase.", "correct": false, "explanation": "No source code is generated at build time. The repository implementation is a proxy created when the application context starts, which is also why a misspelt property name fails the startup rather than the build." }
+    ]
+  },
+  {
+    "id": "09-q2",
+    "question": "AccountRepositoryTest is annotated @DataJpaTest and @AutoConfigureTestDatabase(replace = Replace.NONE). What would change if you deleted the second annotation?",
+    "multiple": false,
+    "options": [
+      { "text": "Boot 4's default (NON_TEST) would replace our DataSource with a plain embedded H2 database without MODE=PostgreSQL, so the tests would run against a database the application never uses.", "correct": true, "explanation": "Correct. The log then says \"Replacing 'dataSource' DataSource bean with embedded version\" and the URL has no MODE=PostgreSQL. The tests may still pass, which is exactly the danger." },
+      { "text": "Each test would stop being rolled back, so rows would leak between tests.", "correct": false, "explanation": "Rollback comes from @DataJpaTest being @Transactional, not from @AutoConfigureTestDatabase. Both variants roll back after every test." },
+      { "text": "The test could no longer find a @SpringBootConfiguration and would fail to start.", "correct": false, "explanation": "Finding the configuration is the job of the upward package search, which finds CoreTestApplication either way. The annotation only decides whether the DataSource is replaced." },
+      { "text": "H2 would no longer be on the test classpath, because it is runtime-scoped.", "correct": false, "explanation": "Runtime-scoped dependencies are on the test classpath too (runtime scope means 'not needed to compile main code'). Scope has nothing to do with this annotation." }
+    ]
+  },
+  {
+    "id": "09-q3",
+    "question": "Why does ledger-core need a test-only class CoreTestApplication annotated @SpringBootApplication in src/test/java/dev/ledger?",
+    "multiple": false,
+    "options": [
+      { "text": "Slice tests search upward from the test's package for a @SpringBootConfiguration; the real one (LedgerApplication) lives in ledger-app, which ledger-core cannot see, so the search would find nothing.", "correct": true, "explanation": "Correct. The class gives @DataJpaTest something to stop at. It lives in test sources, so it is never packaged into the ledger-core jar." },
+      { "text": "Every Maven module that uses JPA must have its own main method, or Hibernate refuses to start.", "correct": false, "explanation": "Hibernate does not care about main methods. CoreTestApplication does not even declare one; slices only read its annotations." },
+      { "text": "It makes ledger-core runnable with ./mvnw -pl ledger-core spring-boot:run.", "correct": false, "explanation": "Test classes are not used by spring-boot:run, and ledger-core sets spring-boot.run.skip=true anyway. The application still starts from ledger-app." },
+      { "text": "It replaces the DataSource with the PostgreSQL-mode URL.", "correct": false, "explanation": "The URL comes from src/test/resources/application.yaml, and keeping it is the job of replace = NONE. CoreTestApplication only provides the configuration root." }
+    ]
+  },
+  {
+    "id": "09-q4",
+    "question": "A test saves an Account with balance new BigDecimal(\"100.00\"), calls entityManager.flush() and entityManager.clear(), then loads it again with findById. Which statement about the loaded balance is true?",
+    "multiple": false,
+    "options": [
+      { "text": "It is 100.0000 with scale 4: compareTo(new BigDecimal(\"100.00\")) is 0, but equals(...) is false.", "correct": true, "explanation": "Correct. The NUMERIC(19,4) column stores four decimals and the value is rebuilt from the row. BigDecimal.equals compares value AND scale, so money must be compared with compareTo (AssertJ: isEqualByComparingTo)." },
+      { "text": "It is the same BigDecimal instance you saved (100.00), because Hibernate returns the cached entity.", "correct": false, "explanation": "That would happen without clear(): the persistence context would hand back the same managed object. clear() empties it, which is exactly why the test calls it." },
+      { "text": "It is the double 100.0, because JDBC transfers numbers as doubles.", "correct": false, "explanation": "A NUMERIC column is read as a BigDecimal through JDBC; no floating point is involved. That is the whole point of mapping money to an exact decimal type." },
+      { "text": "It is 100 with scale 0, because H2 strips trailing zeros in PostgreSQL mode.", "correct": false, "explanation": "The column's scale is fixed at 4 by precision = 19, scale = 4. Compatibility mode does not change declared numeric scales." }
+    ]
+  },
+  {
+    "id": "09-q5",
+    "question": "This lesson sets spring.jpa.hibernate.ddl-auto to create-drop and calls it temporary. What is the real problem with keeping it?",
+    "multiple": false,
+    "options": [
+      { "text": "Hibernate drops and recreates every table from the entity annotations on each start, so data is lost and there is no way to evolve a schema (rename a column, migrate rows) safely.", "correct": true, "explanation": "Correct. That is why lesson 10 hands the schema to versioned Flyway migrations and switches Hibernate to validate." },
+      { "text": "It makes every query slower, because Hibernate re-checks the schema before each SELECT.", "correct": false, "explanation": "Schema generation happens once at startup (and the drop at shutdown); it does not touch per-query performance." },
+      { "text": "It only works with PostgreSQL, so H2 ignores it.", "correct": false, "explanation": "The real output in the lesson shows H2 receiving Hibernate's create table statement; ddl-auto works with any supported database." },
+      { "text": "It forbids @Column(precision, scale), so money would be stored as a double.", "correct": false, "explanation": "The generated DDL shows balance numeric(19,4): create-drop honours the column annotations. The problem is ownership of the schema, not the column types." }
+    ]
+  }
+]

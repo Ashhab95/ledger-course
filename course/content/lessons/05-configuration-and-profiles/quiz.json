@@ -1,0 +1,57 @@
+[
+  {
+    "id": "05-q1",
+    "question": "You run `./mvnw -pl ledger-app spring-boot:run` (the plugin activates the dev profile) in a shell where `LEDGER_BANK_NAME=\"Env Bank\"` is exported. application.yaml says `bank-name: Ledger Bank` and application-dev.yaml says `bank-name: Ledger Bank (dev)`. What does `GET /api/bank` return as `bankName`?",
+    "options": [
+      { "text": "\"Ledger Bank (dev)\"", "correct": false, "explanation": "The dev file does win over application.yaml, but both are config data (rank 3 in Boot's list). The lookup never gets that far because a higher source already has the key." },
+      { "text": "\"Env Bank\"", "correct": true, "explanation": "OS environment variables are rank 5, above config data files (rank 3). Relaxed binding maps LEDGER_BANK_NAME to ledger.bank-name, so the lookup stops there. This was checked against the answer key." },
+      { "text": "\"Ledger Bank\"", "correct": false, "explanation": "application.yaml is the lowest file source here; with the dev profile active, even the dev file outranks it, and the environment variable outranks both." },
+      { "text": "Startup fails because the same key has three different values", "correct": false, "explanation": "Duplicate keys across sources are normal and intended: the Environment is designed for overriding, and the highest-ranked source simply wins." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "05-q2",
+    "question": "A teammate changes the record to `@DefaultValue(\"false\") boolean enabled` inside `DemoData` and deletes the `demo-data:` block from application.yaml. `DemoDataLoader` still has `@ConditionalOnProperty(name = \"ledger.demo-data.enabled\", havingValue = \"true\", matchIfMissing = true)`. Are Alice and Bob seeded at startup?",
+    "options": [
+      { "text": "No: the record now says enabled is false, so the condition fails", "correct": false, "explanation": "The condition never reads LedgerProperties. It is evaluated against the raw Environment while the container is still deciding which beans to create." },
+      { "text": "Yes: the key is absent from every property source, and matchIfMissing = true makes the condition match", "correct": true, "explanation": "@DefaultValue only affects the bound record. The Environment has no ledger.demo-data.enabled key, so matchIfMissing decides. This is why the two defaults must be kept in step by hand." },
+      { "text": "Startup fails because the record default and the condition disagree", "correct": false, "explanation": "Nothing compares them. They are two independent readers of configuration; Spring does not detect the inconsistency." },
+      { "text": "Only if the dev profile is active", "correct": false, "explanation": "application-dev.yaml does not mention demo-data at all, so the profile changes nothing for this key." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "05-q3",
+    "question": "In `LedgerProperties`, suppose `limits` were declared as plain `Limits limits` (no `@DefaultValue`) and no source defined any `ledger.limits.*` key. What would `properties.limits()` return?",
+    "options": [
+      { "text": "A Limits record with dailyTransfer = 5000.00", "correct": false, "explanation": "The inner @DefaultValue(\"5000.00\") only applies once Boot decides to build a Limits instance. Without a key or an empty @DefaultValue on the component, it does not build one." },
+      { "text": "null", "correct": true, "explanation": "The Boot docs say that if the nested property is not present at all, the nested instance will be null. The empty @DefaultValue on the component is what forces Boot to build it with its own defaults." },
+      { "text": "A Limits record whose dailyTransfer is null", "correct": false, "explanation": "That would require Boot to construct Limits, which it does not do when no ledger.limits key exists and no empty @DefaultValue asks for it." },
+      { "text": "Startup fails with a binding exception", "correct": false, "explanation": "A missing optional section is not an error for constructor binding; the component is simply left null." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "05-q4",
+    "question": "Why does `BankControllerTest` (a `@WebMvcTest`) need `@EnableConfigurationProperties(LedgerProperties.class)`, while the full application works with only `@ConfigurationPropertiesScan` on `LedgerApplication`?",
+    "options": [
+      { "text": "A @WebMvcTest slice builds only the web layer and does not register @ConfigurationProperties types by scanning, so the test must register LedgerProperties explicitly", "correct": true, "explanation": "Checked: removing the annotation makes the slice fail with \"No qualifying bean of type 'dev.ledger.config.LedgerProperties' available\"." },
+      { "text": "Records cannot be found by classpath scanning, so they always need @EnableConfigurationProperties", "correct": false, "explanation": "In the running app, @ConfigurationPropertiesScan registers the record without any extra annotation. Records are scanned fine." },
+      { "text": "@WebMvcTest disables the Environment, so properties must be enabled again", "correct": false, "explanation": "The slice has a normal Environment; the test even sets values with @TestPropertySource. Only bean registration is limited." },
+      { "text": "LedgerProperties is missing @Component", "correct": false, "explanation": "@ConfigurationProperties types are registered by @ConfigurationPropertiesScan or @EnableConfigurationProperties, not by @Component scanning." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "05-q5",
+    "question": "After `./mvnw -DskipTests package`, you start the app with `java -jar ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar` and no other arguments or environment variables. Which profile is active?",
+    "options": [
+      { "text": "dev, because ledger-app/pom.xml configures <profile>dev</profile>", "correct": false, "explanation": "That is a parameter of the spring-boot:run goal. It becomes --spring.profiles.active=dev only when the plugin launches the app." },
+      { "text": "default, because nothing sets spring.profiles.active", "correct": true, "explanation": "With no active profile Boot enables one named default. Checked: the jar answers \"bankName\":\"Ledger Bank\" until you add SPRING_PROFILES_ACTIVE=dev or --spring.profiles.active=dev." },
+      { "text": "dev, because application-dev.yaml is packaged in the jar", "correct": false, "explanation": "A profile file being present does not activate it; it is only loaded when its profile is active." },
+      { "text": "None: the app refuses to start without an explicit profile", "correct": false, "explanation": "Profiles are optional; Boot falls back to the default profile and loads application.yaml alone." }
+    ],
+    "multiple": false
+  }
+]

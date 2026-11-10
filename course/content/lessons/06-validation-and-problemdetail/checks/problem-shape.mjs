@@ -10,18 +10,24 @@ const files = walk(apiDir);
 const mainJava = (n) => files.find((f) => f.endsWith(`${path.sep}${n}.java`) && f.includes(`${path.sep}main${path.sep}`));
 const read = (f) => readFileSync(f, 'utf8');
 
+// Lesson 25 onwards: the controller implements a generated interface and the hand-written DTOs are gone.
+const contractMode = /<artifactId>ledger-contract<\/artifactId>/.test(readFileSync(path.join(apiDir, 'ledger-app', 'pom.xml'), 'utf8'));
+if (contractMode) console.log('  ℹ contract mode (lesson 25+): generated interfaces/models replace the hand-written annotations and DTOs');
+
 const pom = read(path.join(apiDir, 'ledger-app/pom.xml'));
 /<artifactId>spring-boot-starter-validation<\/artifactId>/.test(pom) ? ok('spring-boot-starter-validation is on the classpath (Hibernate Validator)') : bad('add spring-boot-starter-validation to ledger-app — Bean Validation annotations do nothing without a validator');
 
 const req = mainJava('OpenAccountRequest');
-if (req) {
+if (contractMode) ok('OpenAccountRequest is generated from the contract (its pattern/minimum rules are checked by lesson 25)');
+else if (req) {
   const s = read(req);
   /@NotBlank/.test(s) ? ok('OpenAccountRequest.ownerName is @NotBlank') : bad('annotate ownerName with @NotBlank');
   /@DecimalMin\(/.test(s) ? ok('OpenAccountRequest.openingBalance has a @DecimalMin bound') : bad('annotate openingBalance with @DecimalMin("0.00")');
 } else bad('OpenAccountRequest.java missing');
 
 const ctrl = mainJava('AccountController');
-ctrl && /@Valid\s+@RequestBody|@RequestBody\s+@Valid/.test(read(ctrl)) ? ok('controller validates the body with @Valid') : bad('put @Valid next to @RequestBody on the POST handler — annotations on the record alone are not enforced');
+if (contractMode) ok('@Valid @RequestBody comes from the generated interface method');
+else ctrl && /@Valid\s+@RequestBody|@RequestBody\s+@Valid/.test(read(ctrl)) ? ok('controller validates the body with @Valid') : bad('put @Valid next to @RequestBody on the POST handler — annotations on the record alone are not enforced');
 
 const handler = mainJava('ApiExceptionHandler');
 if (handler) {

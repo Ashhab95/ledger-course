@@ -13,7 +13,8 @@ export function extractDiagramFences(md: string): string[] {
   return out;
 }
 
-export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'dark'): string {
+/** `colWidth` emulates the real lesson column (≈530px at 1440, ≈487px at 1024) for the render-check. */
+export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'dark', colWidth?: number): string {
   const meta = lessonMeta(lessonId ?? 'sample');
   const file = meta && lessonAvailable(meta) ? path.join(meta.dir, 'lesson.md') : path.join(PATHS.sample, 'lesson.md');
   const md = readFileSync(file, 'utf8');
@@ -43,18 +44,20 @@ header h1 { font-size: 15px; font-weight: 600; margin: 0; }
 header .sp { flex: 1; }
 button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--card); color: var(--fg); cursor: pointer; }
 button:hover { border-color: var(--muted); }
-main { max-width: 70ch; margin: 0 auto; padding: 24px 16px 80px; }
+main { max-width: ${colWidth ? `${colWidth}px` : '70ch'}; margin: 0 auto; padding: 24px 0 80px; }
 .fig { margin: 0 0 40px; }
 .fig__meta { display: flex; gap: 8px; margin-bottom: 4px; }
 .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; }
 .tag--err { color: var(--dk-accent); border-color: var(--dk-accent); }
 .dk-figure .dk-svg { border: 1px solid var(--rule); }
+.dk-figure .dk-scroll { outline: 1px dashed transparent; }
+main[data-col] { outline: 1px dashed var(--rule); }
 </style>
 </head>
 <body>
 <header><h1>Diagram kit · ${specs.length} figures from ${path.basename(path.dirname(file))}</h1><span class="sp"></span>
 <button id="toggle" type="button">Toggle theme</button></header>
-<main>${figures}</main>
+<main${colWidth ? ` data-col="${colWidth}"` : ''}>${figures}</main>
 <script>
 document.getElementById('toggle').addEventListener('click', () => {
   const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'light' ? 'dark' : 'light';

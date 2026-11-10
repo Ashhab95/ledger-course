@@ -21,7 +21,7 @@
 - Analogy: "family recipe card" (from the brief) tied to a bank's head-office terms vs branch rules.
 
 ## Unverified / approximations
-- "Spring Boot 4's minimum is Java 17" (quiz 01-q2 explanation) rests on the starter-parent's documented default ("Java 17 as the default compiler level", using.html) and the 4.1.2 POM; I did not fetch the Boot system-requirements page.
+- (resolved) "Spring Boot 4's minimum is Java 17" (quiz 01-q2) is verified by the Boot 4.0 Migration Guide: "Spring Boot 4.0 requires Java 17 or later."
 - The Super POM description (default `src/main/java`, Central repository) is from the Super POM listing on introduction-to-the-pom.html (checked by grepping the page for `src/main/java` and `repo.maven.apache.org/maven2`).
 
 ## Docs fetched (all live, 2026-11-09)

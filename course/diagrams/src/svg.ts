@@ -119,15 +119,15 @@ export function node(o: NodeOpts): string {
   let stroke = 'var(--dk-ink)';
   let sw = 1;
   let dash = o.dashed ? ' stroke-dasharray="4 3"' : '';
-  if (o.accent) { stroke = 'var(--dk-accent)'; sw = 1.75; }
-  if (o.state === 'active') { stroke = 'var(--dk-accent)'; sw = 1.5; dash = ' stroke-dasharray="5 3"'; }
+  if (o.accent || o.state === 'current') { stroke = 'var(--dk-accent)'; sw = 1.75; }
+  if (o.state === 'active') { stroke = 'var(--dk-active)'; sw = 1.5; dash = ' stroke-dasharray="5 3"'; }
   if (muted) { stroke = 'var(--dk-rule)'; }
   const textFill = muted ? 'var(--dk-slate)' : 'var(--dk-ink)';
   const pad = 10;
   let size: number = FONT.label;
   let lines = wrap(o.label, o.w - pad, size, o.mono);
   if (lines.length > 2 || lines.some((l) => measure(l, size, o.mono) > o.w - pad)) {
-    size = 11.5;
+    size = FONT.small; // never below 11px
     lines = wrap(o.label, o.w - 8, size, o.mono);
   }
   const subLines = o.sub ? wrap(o.sub, o.w - 8, FONT.tiny, false) : [];
@@ -135,10 +135,10 @@ export function node(o: NodeOpts): string {
   const cy = o.y + o.h / 2;
   const labelCy = cy - total / 2 + (lines.length * size * 1.3) / 2;
   const subCy = labelCy + (lines.length * size * 1.3) / 2 + 2 + (subLines.length * FONT.tiny * 1.3) / 2;
-  const cls = ['dk-node', o.role ? `dk-role-${normRole(o.role)}` : '', o.state ? `dk-node--${o.state}` : '', o.accent ? 'dk-node--accent' : ''].filter(Boolean).join(' ');
+  const cls = ['dk-node', o.role ? `dk-role-${normRole(o.role)}` : '', o.state ? `dk-node--${o.state}` : '', o.accent || o.state === 'current' ? 'dk-node--accent' : ''].filter(Boolean).join(' ');
   return `<g class="${cls}"${o.id ? ` data-node="${esc(o.id)}"` : ''}>` +
     `<rect x="${fmt(o.x)}" y="${fmt(o.y)}" width="${fmt(o.w)}" height="${fmt(o.h)}" rx="${o.rx ?? 3}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>` +
-    textLines(o.x + o.w / 2, labelCy, lines, { size, mono: o.mono, fill: textFill, weight: o.accent ? 600 : 500 }) +
+    textLines(o.x + o.w / 2, labelCy, lines, { size, mono: o.mono, fill: textFill, weight: o.accent || o.state === 'current' ? 600 : 500 }) +
     (subLines.length ? textLines(o.x + o.w / 2, subCy, subLines, { size: FONT.tiny, fill: 'var(--dk-slate)' }) : '') +
     `</g>`;
 }
@@ -260,10 +260,14 @@ export function legend(items: LegendItem[], width: number, y: number): { body: s
       parts.push(`<rect x="${fmt(x)}" y="${fmt(cy - 6)}" width="20" height="12" rx="2" fill="${fillFor(it.role)}" stroke="var(--dk-ink)" stroke-width="1"/>`);
     } else if (it.state) {
       const st = it.state;
-      const stroke = st === 'muted' ? 'var(--dk-rule)' : st === 'active' ? 'var(--dk-accent)' : 'var(--dk-ink)';
-      const fill = st === 'muted' ? 'var(--dk-fill-box)' : 'var(--dk-fill-frontend)';
+      const stroke = st === 'muted' ? 'var(--dk-rule)' : st === 'active' ? 'var(--dk-active)' : st === 'current' ? 'var(--dk-accent)' : 'var(--dk-ink)';
+      const fill = st === 'built' ? 'var(--dk-fill-backend)' : 'var(--dk-fill-box)';
       const dash = st === 'active' ? ' stroke-dasharray="4 2"' : '';
-      parts.push(`<rect x="${fmt(x)}" y="${fmt(cy - 6)}" width="20" height="12" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'active' ? 1.5 : 1}"${dash}/>`);
+      parts.push(`<rect x="${fmt(x)}" y="${fmt(cy - 6)}" width="20" height="12" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'active' ? 1.5 : st === 'current' ? 1.75 : 1}"${dash}/>`);
+    } else if (it.box) {
+      const stroke = it.box === 'accent' ? 'var(--dk-accent)' : 'var(--dk-ink)';
+      const dash = it.box === 'dashed' ? ' stroke-dasharray="4 2"' : '';
+      parts.push(`<rect x="${fmt(x)}" y="${fmt(cy - 6)}" width="20" height="12" rx="2" fill="var(--dk-fill-box)" stroke="${stroke}" stroke-width="${it.box === 'accent' ? 1.75 : 1}"${dash}/>`);
     } else if (it.line) {
       const stroke = strokeFor(it.line);
       const dash = it.line === 'dashed' ? ' stroke-dasharray="5 3"' : '';

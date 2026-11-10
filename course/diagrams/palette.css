@@ -6,6 +6,8 @@
 :root,
 html[data-theme="dark"] {
   --dk-accent: #FF5A6A;
+  /* dashboard "in progress" outline: the UI accent, so crimson stays reserved for the one taught thing */
+  --dk-active: #8b95ff;
   --dk-ink: #E8E8E8;
   --dk-slate: #A3ACB9;
   --dk-text: #E6E6E6;
@@ -24,6 +26,7 @@ html[data-theme="dark"] {
 
 html[data-theme="light"] {
   --dk-accent: #C8102E;
+  --dk-active: #4f5bd5;
   --dk-ink: #15181D;
   --dk-slate: #5A6472;
   --dk-text: #15181D;
@@ -43,11 +46,17 @@ html[data-theme="light"] {
   padding: 0;
   color: var(--dk-text);
 }
+.dk-figure .dk-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
 .dk-figure .dk-svg {
   display: block;
   margin: 0 auto;
-  max-width: 100%;
-  height: auto;
+  /* natural size: text is never scaled below the kit's minimum sizes; wider figures scroll inside .dk-scroll */
+  max-width: none;
   background: var(--dk-bg);
   border-radius: 6px;
 }

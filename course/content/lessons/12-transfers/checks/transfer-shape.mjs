@@ -10,6 +10,10 @@ const files = walk(apiDir);
 const mainJava = (n) => files.find((f) => f.endsWith(`${path.sep}${n}.java`) && f.includes(`${path.sep}main${path.sep}`));
 const read = (f) => readFileSync(f, 'utf8');
 
+// Lesson 25 onwards: the controller implements a generated interface and the hand-written DTOs are gone.
+const contractMode = /<artifactId>ledger-contract<\/artifactId>/.test(readFileSync(path.join(apiDir, 'ledger-app', 'pom.xml'), 'utf8'));
+if (contractMode) console.log('  ℹ contract mode (lesson 25+): generated interfaces/models replace the hand-written annotations and DTOs');
+
 const svc = mainJava('TransferService');
 if (!svc) bad('TransferService.java missing (ledger-core, dev.ledger.transfer)');
 else {
@@ -26,9 +30,11 @@ const tx = mainJava('Transaction');
 tx && /transferOut\s*\(/.test(read(tx)) && /transferIn\s*\(/.test(read(tx)) ? ok('Transaction has transferOut/transferIn factories') : bad('add static factories Transaction.transferOut(...) and Transaction.transferIn(...)');
 
 const ctrl = mainJava('TransferController');
-ctrl && /@RequestMapping\(\s*"\/api\/transfers"\s*\)/.test(read(ctrl)) && /@PostMapping/.test(read(ctrl)) && /@Valid/.test(read(ctrl)) ? ok('POST /api/transfers with a validated body') : bad('TransferController: @RestController @RequestMapping("/api/transfers") with a @PostMapping taking @Valid @RequestBody TransferRequest');
+if (contractMode) (ctrl && /implements\s+TransfersApi/.test(read(ctrl))) ? ok('TransferController implements the generated TransfersApi (POST /api/transfers, @Valid body from the interface)') : bad('TransferController must implement TransfersApi');
+else ctrl && /@RequestMapping\(\s*"\/api\/transfers"\s*\)/.test(read(ctrl)) && /@PostMapping/.test(read(ctrl)) && /@Valid/.test(read(ctrl)) ? ok('POST /api/transfers with a validated body') : bad('TransferController: @RestController @RequestMapping("/api/transfers") with a @PostMapping taking @Valid @RequestBody TransferRequest');
 const req = mainJava('TransferRequest');
-req && /@DecimalMin\(\s*(value\s*=\s*)?"0\.01"/.test(read(req)) && (read(req).match(/@NotNull/g) || []).length >= 3 ? ok('TransferRequest validates both ids and the amount') : bad('TransferRequest needs @NotNull on fromAccountId, toAccountId, amount and @DecimalMin("0.01") on amount');
+if (contractMode) ok('TransferRequest is generated (required ids + amount minimum live in the contract)');
+else req && /@DecimalMin\(\s*(value\s*=\s*)?"0\.01"/.test(read(req)) && (read(req).match(/@NotNull/g) || []).length >= 3 ? ok('TransferRequest validates both ids and the amount') : bad('TransferRequest needs @NotNull on fromAccountId, toAccountId, amount and @DecimalMin("0.01") on amount');
 
 const handler = mainJava('ApiExceptionHandler');
 if (handler) {

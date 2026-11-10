@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "mvn-validate",
+      "title": "./mvnw validate succeeds again (the parent POM resolves and every module POM is readable)",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B validate",
+      "timeoutSec": 600
+    },
+    {
+      "id": "reactor-end-to-end",
+      "title": "./mvnw -pl ledger-app -am test runs the lesson-02 context test (ledger-app is back in the reactor and commons-text resolves)",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-02 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1",
+      "timeoutSec": 900
+    },
+    {
+      "id": "effective-pom",
+      "title": "help:effective-pom writes target/effective-pom.xml and it inherits spring-boot-starter-parent 4.1.2",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B -ntp -N help:effective-pom -Doutput=target/effective-pom.xml && grep -q 'spring-boot-starter-parent' target/effective-pom.xml && grep -q '<version>4.1.2</version>' target/effective-pom.xml",
+      "timeoutSec": 300
+    },
+    {
+      "id": "lab-shape",
+      "title": "POMs repaired (parent 4.1.2, both modules listed, commons-text 1.15.0); .mvn/maven.config, .mvn/jvm.config and TROUBLESHOOTING.md checked when the write-up exists",
+      "cwd": "apps/ledger-api",
+      "cmd": "node \"$LESSON_DIR/checks/lab-shape.mjs\" \"$PWD\"",
+      "timeoutSec": 60
+    }
+  ]
+}
