@@ -17,8 +17,8 @@ export interface Body {
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export const SANS = 'var(--dk-font-sans, "Inter Variable", Inter, system-ui, sans-serif)';
-export const MONO = 'var(--dk-font-mono, "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace)';
+export const SANS = 'var(--dk-font-sans, -apple-system, BlinkMacSystemFont, system-ui, Inter, sans-serif)';
+export const MONO = 'var(--dk-font-mono, ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace)';
 
 export function newCtx(prefix: string): Ctx {
   return { id: prefix.replace(/[^a-zA-Z0-9_-]/g, '-'), markers: new Set() };

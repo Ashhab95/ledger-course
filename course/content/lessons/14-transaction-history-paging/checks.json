@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "junit-lesson-14", "title": "TransactionRepositoryTest (@DataJpaTest paging + range query) and TransactionControllerTest pass", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-14 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
+    { "id": "paging-shape", "title": "Pageable repository method + JPQL @Query, read-only query service, V5 index, PageResponse DTO (never a raw Page), size capped", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/paging-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
+  ]
+}

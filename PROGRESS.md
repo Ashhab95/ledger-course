@@ -26,7 +26,9 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [x] Scaffold reference/ Nx workspace (Nx 24.0.5, Angular 22.2, vitest-angular) + ledger-api project.json → lesson-01-start
 - [x] Lessons 01–05 rebuilt for v2 (wrapper step, enforcer, prototype bean, conditional bean) — history rewritten, tags verified
 - [x] Phase 1 complete: lessons 01–08 tagged and verified (start fails / solution passes / earlier pass)
-- [ ] Phase 2 (09–14) in progress on main; Angular phase (15–22) DELEGATED to a Fable subagent on worktree reference-angular (branch angular-phase) — started 21:15
+- [x] Phase 2 complete: lessons 09–14 tagged and verified
+- [ ] Angular phase (15–22) DELEGATED to a Fable subagent on worktree reference-angular (branch angular-phase); to be cherry-picked onto lesson-14-solution and tagged
+- [ ] Phase 4 backend lessons (23, 24, 25, 27) being built on branch openapi-phase from lesson-14-solution; L26 after the Angular merge
 - [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
 - [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
 - [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
@@ -41,7 +43,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] GATE P3: `npm start` launches everything; design reviewer approves
 
 ## P4 — Lessons
-- [ ] One subagent per curriculum phase writes lesson content from real diffs + checks + docs
+- [ ] Lesson writers (opus): W1 L01–04, W2 L05–08, W3 L09–14 launched 2026-11-09 (phases 1–2 tags are final); later phases as their tags finalise
 - [ ] Content validator (schema, quiz validity, no placeholders/TODOs, doc links work)
 - [ ] GATE P4: validator passes for all lessons
 
@@ -65,6 +67,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-11-09 — Phase 2 done (L09–L14). Launched three opus lesson writers for L01–L14. Starting OpenAPI backend lessons on branch openapi-phase.
 - 2026-11-09 — Resumed. Applied UI addendum + D-014 + script sort fix. Resumed course-app and Angular-phase builders. Continuing with L12.
 - 2026-11-08 21:45 — PAUSED by user before usage limit. L01–L11 done and tagged; agents stopped.
 - 2026-11-08 21:20 — Phase 1 done (L01–L08). Angular-phase builder (Fable) launched on worktree branch `angular-phase`; course-app builder notified of policy changes. Working on L09–L14.

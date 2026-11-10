@@ -58,7 +58,7 @@
                 <h3 class="phase__title">{{ ph.title }}</h3>
                 <span class="phase__pct">{{ ph.percent }}%</span>
               </div>
-              <div class="progress"><span [style.width.%]="ph.percent"></span></div>
+              <div class="progress"><span [style.--p]="ph.percent / 100"></span></div>
               <ul class="lesson-dots" aria-label="Lessons">
                 @for (l of ph.lessons; track l.id) {
                   <li>

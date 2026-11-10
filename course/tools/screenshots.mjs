@@ -17,7 +17,8 @@ const LESSON = arg('lesson', 'sample');
 const OUT = path.resolve(ROOT, arg('out', 'screenshots'));
 const PRACTICE = path.resolve(ROOT, arg('practice', 'practice'));
 const SIZES = [[1440, 900], [1024, 768]];
-const THEMES = ['dark', 'light'];
+// The UI exposes only the OLED dark theme; `--light` adds light variants through the hidden ?theme=light flag (diagram render-check).
+const THEMES = process.argv.includes('--light') ? ['dark', 'light'] : ['dark'];
 mkdirSync(OUT, { recursive: true });
 
 const markerFiles = ['exists.txt', 'also-exists.txt'].map((f) => path.join(PRACTICE, f));
@@ -29,8 +30,7 @@ const problems = [];
 async function newPage(theme, [w, h]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   await ctx.addInitScript((t) => {
-    localStorage.setItem('ledger-course.theme', t);
-    localStorage.setItem('ledger-course.theme.explicit', '1');
+    sessionStorage.setItem('ledger-course.theme', t);
     localStorage.setItem('ledger-course.drawer', 'true');
     localStorage.setItem('ledger-course.split', '54');
   }, theme);
@@ -71,7 +71,11 @@ for (const theme of THEMES) {
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.phase-grid', { timeout: 30000 });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(OUT, `dashboard-${tag}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(OUT, `dashboard-${tag}.png`) });
+    // the architecture map lives below the fold at 900px: capture it scrolled into view as well
+    await page.locator('.map').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT, `dashboard-map-${tag}.png`) });
 
     // lesson — passing checks
     setMarkers(true);
@@ -113,8 +117,8 @@ for (const theme of THEMES) {
   }
 }
 
-// dev diagrams page, both themes, full page
-for (const theme of THEMES) {
+// dev diagrams page: both palettes, full page (the render-check needs light too)
+for (const theme of ['dark', 'light']) {
   const { ctx, page } = await newPage(theme, [900, 1200]);
   await page.goto(`${BASE}/dev/diagrams?theme=${theme}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);

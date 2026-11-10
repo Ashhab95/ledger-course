@@ -41,3 +41,18 @@ lint ≈ 1 s, build ≈ 1.5 s. A cold `~/.m2`/first Vite bundling can add a minu
   no static import of `AccountDetailPage` in the routes file, `**` last, `withComponentInputBinding()` in app.config, `id = input.required<string>()`, no `ActivatedRoute`, `NotFoundPage`,
   `router-outlet`/`routerLink`/`routerLinkActive` in app.html, `RouterOutlet`+`RouterLink` imported in App.
 - Build output confirms a separate lazy chunk `account-detail-page` (~2 kB).
+
+## L19 · Reactive forms (deposit) — 0/3 → 3/3
+- Spec: `accounts/deposit-form.lesson-19.spec.ts` (submit disabled until amount ≥ 0.01; invalid submit → no request + `.field-error`; valid submit → `POST /api/accounts/1/deposits` body `{ amount: '25.00' }`,
+  flush 201 → store balance "125.00" and text contains it; 400 ProblemDetail → `.error` contains `detail`, store untouched). Types into `input[formControlName="amount"]` with `input` events; submits via the native `submit` event.
+- Structural (`checks/forms-shape.mjs`): `DepositForm` + `ReactiveFormsModule`, `nonNullable.group(`, `Validators.required`, `Validators.min(0.01)`, `inject(AccountsApi/AccountsStore)`, `.upsert(`, no `HttpClient`, `input.required<Account>`;
+  template: `[formGroup]`, `formControlName="amount"`, `(ngSubmit)`, no `ngModel`, `type="number"`, `.error` + `.field-error`; `AccountsApi.deposit(id: number, amount: string)` → `/deposits`; `shared/problem-detail.ts` (`ProblemDetail`), `transactions/transaction.ts` (`Transaction`); detail page renders `<ledger-deposit-form>`.
+- Solution: `problemMessage(err, fallback)` reads `detail` (+ field errors) from an `HttpErrorResponse` whose body is a ProblemDetail; the form rebuilds the account from `balanceAfter` (D-P2A-06).
+
+## L20 · Signal Forms (transfer) — 0/3 → 3/3 (start re-verified after amending the spec twice, see below)
+- Spec: `transfers/transfer-form.lesson-20.spec.ts` (same-account → "accounts must differ", no POST; amount 0 → "at least 0.01", no POST; valid → `POST /api/transfers` body `{ fromAccountId: 1, toAccountId: 2, amount: '25.00' }`,
+  then `GET /api/accounts` refresh, store balances updated, receipt reference rendered; 422 insufficient-funds → `.error` contains "Insufficient funds", store untouched). Tolerates an optional initial `GET /api/accounts` (`http.match`).
+- Structural (`checks/signal-forms-shape.mjs`): `@angular/forms/signals` import, no FormBuilder/FormGroup, `form(this.model, …)`, `required(`, `min(…, 0.01`, `validate(` + `valueOf(`, `submitting()`, `[formRoot]` or `submit(`,
+  `inject(TransfersApi/AccountsStore)`, `toFixed(2)`; template: ≥3 `[formField]`, no formControlName/ngModel, `errors()`, `touched()`, `.error`; `TransfersApi` (`/api/transfers`, `inject(HttpClient)`); `TransferRequest`/`TransferResponse`; `'transfer'` route; nav `routerLink="/transfer"`.
+- Spec amendments (start commit amended before the solution commit, nothing tagged): inputs selected by id because `[formField]` forbids a hand-written `name` attribute (NG8022); `settle()` = one macrotask + `whenStable()` because the submission action is a promise chain (D-P2A-07).
+- Writers: `min`/`max`/`name`/`required`/`disabled`/`readonly` attributes are compile errors on `[formField]` hosts — the schema owns them. Build output: `transfer-form` lazy chunk ≈ 45 kB raw (Signal Forms runtime is only loaded on /transfer).

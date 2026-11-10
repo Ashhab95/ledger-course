@@ -2,13 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseStore } from '../core/course.store';
 import { ShortcutsService } from '../core/shortcuts.service';
-import { ThemeService } from '../core/theme.service';
 
 @Component({
   selector: 'app-top-bar',
   imports: [RouterLink],
   template: `
-    <header class="bar">
+    <header class="bar glass">
       <button class="btn btn--ghost btn--icon" type="button" (click)="store.toggleSidebar()" [attr.aria-expanded]="store.sidebarOpen()" aria-label="Toggle curriculum sidebar" title="Toggle sidebar (⌘⇧S)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>
       </button>
@@ -27,7 +26,7 @@ import { ThemeService } from '../core/theme.service';
       </nav>
       <div class="grow"></div>
       <div class="progress-pill" title="Lessons passed">
-        <div class="progress progress--inline"><span [style.width.%]="store.percent()"></span></div>
+        <div class="progress progress--inline"><span [style.--p]="store.percent() / 100"></span></div>
         <span class="progress-pill__text">{{ store.passedCount() }}<span class="muted">/{{ store.totalCount() }}</span> · {{ store.percent() }}%</span>
       </div>
       @if (active(); as l) {
@@ -43,24 +42,18 @@ import { ThemeService } from '../core/theme.service';
       <button class="btn btn--ghost btn--icon" type="button" (click)="shortcuts.dispatch('help')" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M4.5 10h7"/></svg>
       </button>
-      <button class="btn btn--ghost btn--icon" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'" title="Toggle theme">
-        @if (theme.theme() === 'dark') {
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
-        } @else {
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
-        }
-      </button>
     </header>
   `,
   styles: `
     :host { display: block; }
     .bar {
       display: flex; align-items: center; gap: 8px; height: var(--topbar-h); padding: 0 12px 0 10px;
-      background: var(--bg-elev); border-bottom: 1px solid var(--border);
+      border-width: 0 0 1px 0; border-radius: 0; box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 30px rgba(0,0,0,0.18);
     }
+    .bar::before { border-radius: 0; }
     .brand { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 6px; color: var(--text); font-weight: 650; letter-spacing: -0.01em; }
     .brand:hover { text-decoration: none; background: var(--surface-2); }
-    .brand__mark { width: 18px; height: 18px; border-radius: 5px; background: var(--gradient); box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset; }
+    .brand__mark { width: 18px; height: 18px; border-radius: 6px; background: var(--gradient); box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset, 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
     .crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); margin-left: 4px; }
     .crumbs a { color: var(--muted); }
     .crumbs a:hover { color: var(--text); text-decoration: none; }
@@ -69,7 +62,7 @@ import { ThemeService } from '../core/theme.service';
     .crumbs__current { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
     .crumbs__num { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-right: 2px; }
     .grow { flex: 1; }
-    .progress-pill { display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 28px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; }
+    .progress-pill { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 30px; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-bg-strong); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
     .progress--inline { width: 72px; }
     .muted { color: var(--muted); font-weight: 400; }
     .nav { display: flex; gap: 2px; margin-left: 4px; }
@@ -80,7 +73,6 @@ import { ThemeService } from '../core/theme.service';
 })
 export class TopBar {
   protected readonly store = inject(CourseStore);
-  protected readonly theme = inject(ThemeService);
   protected readonly shortcuts = inject(ShortcutsService);
   protected readonly active = computed(() => this.store.activeLesson());
 }

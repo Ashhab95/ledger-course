@@ -70,9 +70,9 @@
           </button>
         </div>
       </header>
-      <div class="ide-stack" [class.ide-stack--drawer]="drawerOpen()">
+      <div class="ide-stack">
         <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="ideHidden()" />
-        <app-build-drawer class="ide-stack__drawer" [lesson]="l" [practiceReady]="practiceReady()" [hidden]="!drawerOpen()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" />
+        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen()" [attr.inert]="drawerOpen() ? null : ''" [attr.aria-hidden]="!drawerOpen()" [lesson]="l" [practiceReady]="practiceReady()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" />
       </div>
     </section>
   </div>

@@ -6,7 +6,7 @@ import { CourseStore } from '../core/course.store';
   selector: 'app-sidebar',
   imports: [RouterLink],
   template: `
-    <aside class="side scroll" [attr.aria-hidden]="!open()" [inert]="!open() ? true : null">
+    <aside class="side glass scroll" [attr.aria-hidden]="!open()" [inert]="!open() ? true : null">
       <div class="side__head">
         <span class="side__title">Curriculum</span>
         <span class="chip">{{ store.passedCount() }} / {{ store.totalCount() }} passed</span>
@@ -50,7 +50,8 @@ import { CourseStore } from '../core/course.store';
   `,
   styles: `
     :host { display: block; height: 100%; }
-    .side { width: var(--sidebar-w); height: 100%; background: var(--bg-elev); border-right: 1px solid var(--border); padding: 12px 10px 32px; }
+    .side { width: var(--sidebar-w); height: 100%; padding: 12px 10px 32px; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, 0.03); }
+    .side::before { border-radius: 0; height: 160px; inset: 0 0 auto 0; }
     .side__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 12px; }
     .side__title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     .side__empty { display: flex; gap: 8px; align-items: center; color: var(--muted); padding: 12px; font-size: 13px; }
@@ -59,9 +60,10 @@ import { CourseStore } from '../core/course.store';
     .phase--active .phase__title { color: var(--text); }
     .phase__num { font-family: var(--mono); font-size: 11px; color: var(--faint); flex: none; width: 12px; }
     .lessons { list-style: none; margin: 0; padding: 0 0 0 4px; border-left: 1px solid var(--border); margin-left: 13px; }
-    .lesson { display: grid; grid-template-columns: 16px 20px 1fr; align-items: start; gap: 8px; padding: 5px 8px 5px 10px; margin-left: -5px; border-radius: 6px; color: var(--text-2); font-size: 13px; line-height: 1.4; transition: background var(--t), color var(--t); position: relative; }
-    .lesson:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
-    .lesson--current { background: var(--accent-soft); color: var(--text); font-weight: 500; }
+    .lesson { display: grid; grid-template-columns: 16px 20px 1fr; align-items: start; gap: 8px; padding: 6px 8px 6px 10px; margin-left: -5px; border-radius: 10px; color: var(--text-2); font-size: 13px; line-height: 1.4; transition: background var(--t-fast) var(--ease-hover), color var(--t-fast), transform var(--t-fast) var(--ease-hover); position: relative; }
+    .lesson:hover { background: var(--glass-bg-strong); color: var(--text); text-decoration: none; }
+    .lesson:active { transform: scale(0.99); }
+    .lesson--current { background: var(--accent-soft); color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent) inset; }
     .lesson--current::before { content: ''; position: absolute; left: -1px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--accent); }
     .lesson--unavailable { color: var(--faint); }
     .lesson--unavailable .lesson__title { font-style: italic; }

@@ -13,7 +13,7 @@ import { ToastService } from '../core/toast.service';
       <iframe class="ide" [src]="src()" title="Embedded VS Code (code-server) on your practice repository" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
     } @else {
       <div class="placeholder">
-        <div class="placeholder__card">
+        <div class="placeholder__card glass-strong">
           @if (preparing()) {
             <span class="spinner spinner--lg"></span>
             <h3>Preparing your practice repository</h3>
@@ -46,10 +46,11 @@ import { ToastService } from '../core/toast.service';
     }
   `,
   styles: `
-    :host { display: block; height: 100%; min-height: 0; background: var(--bg); }
+    :host { display: block; height: 100%; min-height: 0; }
     .ide { display: block; width: 100%; height: 100%; border: 0; background: #1e1e1e; }
-    .placeholder { height: 100%; display: grid; place-items: center; padding: 24px; background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--border) 40%, transparent) 14px 15px); }
-    .placeholder__card { max-width: 380px; text-align: center; padding: 26px 24px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); display: grid; gap: 10px; justify-items: center; }
+    .placeholder { height: 100%; display: grid; place-items: center; padding: 24px; background: transparent; }
+    .placeholder__card { max-width: 380px; text-align: center; padding: 28px 26px; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); display: grid; gap: 10px; justify-items: center; animation: pop var(--t-slow) var(--ease-sheet); }
+    @keyframes pop { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
     h3 { margin: 0; font-size: 15px; font-weight: 600; }
     p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
     .muted { color: var(--muted); }

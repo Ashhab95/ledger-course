@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-20",
+      "title": "Lesson 20 spec passes (transfer-form.lesson-20.spec.ts: schema validation, cross-field rule, POST body, store refresh, 422 banner)",
+      "cwd": ".",
+      "cmd": "npx nx test ledger-web --include='**/*.lesson-20.spec.ts' --output-style=static",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "signal-forms-shape",
+      "title": "Signal Forms shape: form(model, schema) from @angular/forms/signals, required/min/validate with valueOf, [formField] + [formRoot], submitting(), TransfersApi, /transfer route",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/signal-forms-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

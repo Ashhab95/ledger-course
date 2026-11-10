@@ -65,13 +65,14 @@ import { ToastService } from '../core/toast.service';
     .quiz__head h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
     .muted { color: var(--muted); font-size: 13px; }
     .qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
-    .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); transition: border-color var(--t); }
+    .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color var(--t); }
     .q--right { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
     .q--wrong { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
     .q__text { margin: 0 0 12px; font-size: 15px; font-weight: 500; line-height: 1.55; }
     .q__num { color: var(--accent); font-family: var(--mono); font-size: 13px; margin-right: 4px; }
     .opts { display: grid; gap: 8px; }
-    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); cursor: pointer; transition: border-color var(--t), background var(--t), opacity var(--t); }
+    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elev); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), opacity var(--t-fast), transform var(--t-fast) var(--ease-hover); }
+    .opt:active { transform: scale(0.99); }
     .opt:hover { border-color: var(--border-strong); }
     .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
     .opt input { position: absolute; opacity: 0; width: 0; height: 0; }

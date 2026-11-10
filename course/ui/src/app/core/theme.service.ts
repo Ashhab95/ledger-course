@@ -4,7 +4,11 @@ import { ApiService } from './api.service';
 export type Theme = 'dark' | 'light';
 const KEY = 'ledger-course.theme';
 
-/** Dark by default, honours prefers-color-scheme when the learner has not chosen, persisted in localStorage. */
+/**
+ * The UI exposes ONE theme: pure-black OLED dark (DECISIONS.md D-P3-08). The light palette stays implemented for the
+ * diagram kit's dual-palette render-check and is reachable only through the hidden `?theme=light` query parameter
+ * (remembered for the browser session; `?theme=dark` clears it). There is no toggle in the chrome.
+ */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly theme = signal<Theme>(ThemeService.initial());
@@ -14,34 +18,27 @@ export class ThemeService {
     effect(() => {
       const t = this.theme();
       document.documentElement.dataset['theme'] = t;
-      try { localStorage.setItem(KEY, t); } catch { /* private mode */ }
       // keep the embedded VS Code in the same colour scheme (best effort)
       this.api.ideTheme(t).catch(() => {});
     });
-    try {
-      const mq = window.matchMedia('(prefers-color-scheme: light)');
-      mq.addEventListener('change', (e) => {
-        if (!localStorage.getItem(KEY + '.explicit')) this.theme.set(e.matches ? 'light' : 'dark');
-      });
-    } catch { /* no matchMedia */ }
   }
 
-  toggle(): void {
-    this.theme.update((t) => (t === 'dark' ? 'light' : 'dark'));
-    try { localStorage.setItem(KEY + '.explicit', '1'); } catch { /* ignore */ }
-  }
-
+  /** Programmatic switch (hidden flag); not exposed in the UI. */
   set(t: Theme): void {
+    try { sessionStorage.setItem(KEY, t); } catch { /* ignore */ }
     this.theme.set(t);
-    try { localStorage.setItem(KEY + '.explicit', '1'); } catch { /* ignore */ }
   }
 
   private static initial(): Theme {
     try {
-      const stored = localStorage.getItem(KEY);
-      if (stored === 'dark' || stored === 'light') return stored;
-      if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
-    } catch { /* ignore */ }
-    return 'dark';
+      const q = new URLSearchParams(window.location.search).get('theme');
+      if (q === 'light' || q === 'dark') {
+        sessionStorage.setItem(KEY, q);
+        return q;
+      }
+      return sessionStorage.getItem(KEY) === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
   }
 }

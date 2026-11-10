@@ -34,10 +34,10 @@ export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'da
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 ${palette}
-:root { --surface-figure: #0b0d12; --bg: #0b0d12; --fg: #e6e6e6; --muted: #a3acb9; --card: #121417; --rule: #3a3f47; color-scheme: dark; }
+:root { --surface-figure: #0a0a0a; --bg: #000000; --fg: #f5f5f7; --muted: #a1a1a6; --card: #0a0a0a; --rule: rgba(255,255,255,0.14); color-scheme: dark; }
 html[data-theme="light"] { --surface-figure: #ffffff; --bg: #f7f7f8; --fg: #15181d; --muted: #5a6472; --card: #ffffff; --rule: #d0d4da; color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "Inter Variable", Inter, system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
 header h1 { font-size: 15px; font-weight: 600; margin: 0; }
 header .sp { flex: 1; }

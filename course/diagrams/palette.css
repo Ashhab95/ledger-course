@@ -17,9 +17,9 @@ html[data-theme="dark"] {
   --dk-fill-box: #121417;
   --dk-rule: #3A3F47;
   /* background behind the figure: arrow-label pills are filled with this so they "cut" the line */
-  --dk-bg: var(--surface-figure, #0b0d12);
-  --dk-font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --dk-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dk-bg: var(--surface-figure, #0a0a0a);
+  --dk-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", "Inter Variable", Inter, sans-serif;
+  --dk-font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono Variable", "JetBrains Mono", monospace;
 }
 
 html[data-theme="light"] {

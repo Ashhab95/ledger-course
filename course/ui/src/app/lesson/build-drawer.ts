@@ -16,9 +16,11 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
   template: `
     @let l = lesson();
     <div class="drawer">
+      <button class="grab" type="button" (click)="close.emit()" aria-label="Close the build drawer" title="Close (⌘⇧B)"><span></span></button>
       <nav class="tabs" role="tablist" aria-label="Build drawer">
+        <div class="segmented">
         @for (t of tabs; track t.id) {
-          <button class="tab" role="tab" type="button" [id]="'tab-' + t.id" [attr.aria-selected]="tab() === t.id" [class.tab--active]="tab() === t.id" (click)="tab.set(t.id)">
+          <button class="segmented__item" role="tab" type="button" [id]="'tab-' + t.id" [attr.aria-selected]="tab() === t.id" [class.segmented__item--active]="tab() === t.id" (click)="tab.set(t.id)">
             {{ t.label }}
             @if (t.id === 'checks' && summary(); as s) {
               <span class="tab__badge" [class.tab__badge--ok]="s.failed === 0" [class.tab__badge--bad]="s.failed > 0">{{ s.passed }}/{{ s.total }}</span>
@@ -27,6 +29,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
             }
           </button>
         }
+        </div>
         <span class="grow"></span>
         <button class="btn btn--sm btn--gradient run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'">
           @if (running()) { <span class="spinner spinner--light"></span> } @else {
@@ -96,8 +99,8 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
               </div>
             } @else {
               <ul class="results">
-                @for (r of rows(); track r.id) {
-                  <li class="result result--{{ r.state }}">
+                @for (r of rows(); track r.id; let i = $index) {
+                  <li class="result result--{{ r.state }}" [style.--i]="i">
                     <button class="result__head" type="button" (click)="toggleRow(r.id)" [attr.aria-expanded]="!!r.open" [disabled]="!r.output">
                       <span class="result__icon" aria-hidden="true">
                         @switch (r.state) {
@@ -159,45 +162,49 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--bg-elev); }
+    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; background: rgba(10, 10, 10, 0.78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-bottom: 0; border-radius: inherit; box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08) inset; }
+    :host::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 120px; background: var(--glass-highlight); pointer-events: none; }
+    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 8px 0 2px; border: 0; background: transparent; cursor: pointer; }
+    .grab span { width: 40px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transition: transform var(--t-fast) var(--ease-hover), opacity var(--t-fast); }
+    .grab:hover span { transform: scaleX(1.15); opacity: 0.9; }
     .drawer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-    .tabs { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border); flex: none; }
-    .tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background var(--t), color var(--t); }
-    .tab:hover { color: var(--text); background: var(--surface-2); }
-    .tab--active { color: var(--text); background: var(--surface-3); }
-    .tab__badge { font-family: var(--mono); font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
+    .tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--glass-border-soft); flex: none; }
+    .tabs .run { margin-left: auto; }
+    .tab__badge { font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: 6px; background: var(--glass-bg-strong); color: var(--text-2); }
     .tab__badge--ok { background: var(--success-soft); color: var(--success); }
     .tab__badge--bad { background: var(--danger-soft); color: var(--danger); }
     .grow { flex: 1; }
-    .run { height: 28px; }
+    .run { height: 30px; border-radius: 999px; padding: 0 14px; }
     .spinner--light { border-color: rgba(255,255,255,0.35); border-top-color: #fff; }
-    .panel { flex: 1; min-height: 0; padding: 14px 16px 20px; font-size: 13.5px; overflow-x: hidden; }
+    .panel { position: relative; flex: 1; min-height: 0; padding: 14px 16px 20px; font-size: 13.5px; overflow-x: hidden; }
     .h { margin: 14px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     .h:first-child { margin-top: 0; }
     .muted { color: var(--muted); }
     .small { font-size: 12px; }
     .hint-text { margin: 6px 0 10px; font-size: 12.5px; color: var(--muted); }
-    .note { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 13px; }
+    .note { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: var(--surface); font-size: 13px; }
     .note--warn { border-color: color-mix(in srgb, var(--warning) 45%, transparent); background: var(--warning-soft); }
-    .start { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: var(--radius); background: var(--accent-soft); }
+    .start { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--glass-border)); border-radius: var(--radius); background: var(--accent-soft); }
     .start p { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); }
     .start .btn { margin-left: auto; flex: none; }
     .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-    .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); text-align: left; transition: background var(--t), border-color var(--t); }
-    .file:hover { background: var(--surface-2); border-color: var(--border); }
+    .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text); text-align: left; transition: background var(--t-fast) var(--ease-hover), border-color var(--t-fast), transform var(--t-fast) var(--ease-hover); }
+    .file:hover { background: var(--glass-bg-strong); border-color: var(--glass-border-soft); }
+    .file:active { transform: scale(0.98); }
     .file svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
     .file code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .checklist { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 13px; }
     .checklist li { margin: 3px 0; }
     .hints { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-    .hint { padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--accent-2); border-radius: var(--radius-sm); background: var(--surface); }
+    .hint { padding: 10px 12px; border: 1px solid var(--glass-border); border-left: 3px solid var(--accent-2); border-radius: var(--radius-sm); background: var(--surface); animation: reveal var(--t-slow) var(--ease-sheet) both; }
     .hint__lvl { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 4px; }
     .hint__text { line-height: 1.55; }
     .hint__text code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
     .empty { display: grid; gap: 10px; justify-items: start; color: var(--text-2); }
     .empty p { margin: 0; }
     .results { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
-    .result { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; transition: border-color var(--t); }
+    .result { border: 1px solid var(--glass-border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; transition: border-color var(--t); animation: reveal 260ms var(--ease-hover) both; animation-delay: calc(var(--i, 0) * 40ms); }
+    @keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
     .result--pass { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
     .result--fail, .result--timeout { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
     .result--running { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
@@ -215,7 +222,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .result--running .result__state { color: var(--accent); }
     .result__dur { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 44px; text-align: right; }
     .result__out { margin: 0; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--code-bg); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; color: var(--text-2); }
-    .summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); }
+    .summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: var(--surface); animation: reveal 260ms var(--ease-hover) both; }
     .summary--ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); background: var(--success-soft); }
     .summary--bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-soft); }
     .summary .btn { margin-left: auto; }
@@ -228,6 +235,7 @@ export class BuildDrawer {
   readonly openFile = output<string>();
   readonly changed = output<void>();
   readonly next = output<void>();
+  readonly close = output<void>();
 
   private readonly api = inject(ApiService);
   private readonly toasts = inject(ToastService);

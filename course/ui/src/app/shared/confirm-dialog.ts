@@ -5,7 +5,7 @@ import { Component, input, output } from '@angular/core';
   selector: 'app-confirm-dialog',
   template: `
     <div class="backdrop" (click)="cancel.emit()">
-      <div class="dialog" role="alertdialog" aria-modal="true" [attr.aria-labelledby]="'cd-title'" (click)="$event.stopPropagation()" (keydown.escape)="cancel.emit()">
+      <div class="dialog glass-strong" role="alertdialog" aria-modal="true" [attr.aria-labelledby]="'cd-title'" (click)="$event.stopPropagation()" (keydown.escape)="cancel.emit()">
         <h2 id="cd-title">{{ title() }}</h2>
         <p class="body">{{ body() }}</p>
         @if (detail(); as d) {
@@ -19,12 +19,13 @@ import { Component, input, output } from '@angular/core';
     </div>
   `,
   styles: `
-    .backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 7, 12, 0.55); backdrop-filter: blur(4px); animation: fade 150ms ease-out; }
+    .backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 7, 12, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade var(--t) ease-out; }
     @keyframes fade { from { opacity: 0; } }
-    .dialog { width: min(460px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 20px 22px; }
+    .dialog { width: min(460px, calc(100vw - 32px)); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); padding: 20px 22px; animation: pop var(--t-slow) var(--ease-sheet); }
+    @keyframes pop { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
     h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
     .body { margin: 0 0 14px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
-    .detail { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; max-height: 160px; overflow: auto; white-space: pre-wrap; }
+    .detail { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--code-bg); border: 1px solid var(--border); font-size: 12px; max-height: 160px; overflow: auto; white-space: pre-wrap; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
   `,
 })
