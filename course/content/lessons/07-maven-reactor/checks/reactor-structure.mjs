@@ -20,7 +20,9 @@ const parentPom = readFileSync(path.join(apiDir, 'pom.xml'), 'utf8');
 /<dependencyManagement>[\s\S]*<artifactId>ledger-core<\/artifactId>\s*<version>\$\{project\.version\}<\/version>/.test(parentPom) ? ok('parent dependencyManagement pins ledger-core to ${project.version}') : bad('add ledger-core to the parent <dependencyManagement> with <version>${project.version}</version>');
 
 const corePom = existsSync(path.join(apiDir, 'ledger-core/pom.xml')) ? readFileSync(path.join(apiDir, 'ledger-core/pom.xml'), 'utf8') : '';
-/<spring-boot\.run\.skip>true<\/spring-boot\.run\.skip>/.test(corePom) ? ok('ledger-core sets spring-boot.run.skip=true so `-am spring-boot:run` skips it') : bad('set <spring-boot.run.skip>true</spring-boot.run.skip> in ledger-core/pom.xml properties');
+/<spring-boot\.run\.skip>true<\/spring-boot\.run\.skip>/.test(corePom) ? ok('ledger-core sets spring-boot.run.skip=true (belt) …') : bad('set <spring-boot.run.skip>true</spring-boot.run.skip> in ledger-core/pom.xml properties');
+/<pluginManagement>[\s\S]*<artifactId>spring-boot-maven-plugin<\/artifactId>[\s\S]*?<skip>true<\/skip>/.test(parentPom) ? ok('… and the parent\'s pluginManagement skips the Boot plugin for every module by default (braces): `-am` also selects the parent, which has no main class') : bad('in the parent <build><pluginManagement>, configure spring-boot-maven-plugin with <skip>true</skip> — `./mvnw -pl ledger-app -am spring-boot:run` selects the parent and ledger-core too');
+/<artifactId>spring-boot-maven-plugin<\/artifactId>[\s\S]*?<skip>false<\/skip>/.test(appPom) ? ok('ledger-app switches the Boot plugin back on (<skip>false</skip>) — it is THE application') : bad('ledger-app/pom.xml: add <skip>false</skip> to the spring-boot-maven-plugin <configuration> so run and repackage happen for the app');
 !/<artifactId>spring-boot-starter-webmvc<\/artifactId>/.test(corePom) ? ok('ledger-core has no web dependency (domain stays HTTP-free)') : bad('ledger-core must not depend on spring-boot-starter-webmvc — controllers belong in ledger-app');
 
 const svcCore = existsSync(path.join(apiDir, 'ledger-core/src/main/java/dev/ledger/account/AccountService.java'));

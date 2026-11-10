@@ -30,7 +30,8 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [x] Angular phase (15–22) built by a Fable subagent, cherry-picked onto main after lesson 14, tagged and verified
 - [x] L23 (contract) and L24 (Maven plugin → Spring interfaces) built, rebased onto lesson-22-solution, tagged
 - [ ] Lesson 43 (Maven troubleshooting lab) DELEGATED to a Fable subagent on worktree reference-lab43 (side branch from lesson-08-solution)
-- [ ] Next on main: L25 (implement the contract), L26 (Angular client), L27 (springdoc), then phases 5–8 (incl. new L44)
+- [x] L25 (implement the contract) and L26 (generated Angular client, cached target) tagged; history rewritten from L07 so `-pl ledger-app -am spring-boot:run` works (D-018); lesson 43 built on side branch (maven-lab) and re-based
+- [ ] L27–L31 DELEGATED to a Fable builder on main (springdoc, security, JWT, Angular auth, authorization); then L32–36, L37–39+44, L40–42
 - [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
 - [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
 - [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
@@ -41,12 +42,13 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] Course UI (Angular): dashboard, lesson view, split pane, build drawer, sidebar, top bar, quiz, themes, shortcuts
 - [ ] Embedded IDE (code-server or openvscode-server) on practice/ with Java + Angular extensions
 - [ ] Playwright screenshots (dashboard, passing checks, failing checks, diff, quiz) × dark/light × 1440/1024
-- [ ] Design review round 1 (opus): NOT YET — 5 majors (CTA contrast, diagram scale at column width, architecture-map overlaps, non-OLED IDE pane, cramped diff sheet) + 12 minors forwarded to the P3 builder; round 2 pending
+- [x] Design review round 1 (opus): NOT YET — fixed by the P3 builder
+- [ ] Design review round 2 (opus): NOT YET — 2 majors left (IDE theme scope name "Dark Modern"; diagram-kit label collisions + render-check); forwarded; round 3 pending
 - [ ] GATE P3: `npm start` launches everything; design reviewer approves
 
 ## P4 — Lessons
 - [ ] Lesson writers (opus): W1 L01–04, W2 L05–08, W3 L09–14, W4 L15–18, W5 L19–22 launched 2026-11-09; later phases as their tags finalise
-- [ ] Content validator (schema, quiz validity, no placeholders/TODOs, doc links work)
+- [x] Content validator built: course/tools/validate-content.mjs (+ render-check.mjs by P3); first run: 11 lessons pass, L10 (label length) and L15 (legends) need writer fixes, width warnings
 - [ ] GATE P4: validator passes for all lessons
 
 ## P5 — Learner test + fact-check
@@ -69,6 +71,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-11-09 — L25/L26 done; run-skip history rewrite (07–26 + 43 re-tagged); writers W1/W2 done (L01–08), W3–W5 running; validator live; design review round 2 NOT YET (2 majors) → P3 fixing; L27–31 delegated.
 - 2026-11-09 — Angular L15–22 merged + tagged; L23–24 rebased on top (main = lesson-24-solution). Curriculum v3 (44 lessons: +43 Maven lab, +44 end-to-end walkthrough; contract-first microservice). Design review round 1 = NOT YET, fixes in progress. Writers W4/W5 launched.
 - 2026-11-09 — Phase 2 done (L09–L14). Launched three opus lesson writers for L01–L14. Starting OpenAPI backend lessons on branch openapi-phase.
 - 2026-11-09 — Resumed. Applied UI addendum + D-014 + script sort fix. Resumed course-app and Angular-phase builders. Continuing with L12.

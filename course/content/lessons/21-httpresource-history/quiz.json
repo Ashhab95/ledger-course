@@ -1,0 +1,57 @@
+[
+  {
+    "id": "21-q1",
+    "question": "In TransactionsPage, `next()` is just `this.page.update((page) => page + 1)`. What actually causes `GET /api/accounts/1/transactions?page=1&size=10` to be sent?",
+    "multiple": false,
+    "options": [
+      { "text": "Nothing yet: next() must also call this.transactions.reload(), otherwise the resource keeps showing page 0.", "correct": false, "explanation": "reload() repeats the CURRENT request. Changing a signal the request function read already produces a new request; calling reload() as well is unnecessary." },
+      { "text": "The request function read this.page(), so page is a dependency; when it changes httpResource re-runs the function, cancels any in-flight request and sends the new one.", "correct": true, "explanation": "Correct. httpResource tracks the signals read inside its function exactly like computed(), and re-requests when one of them changes." },
+      { "text": "The (click) handler triggers change detection, and change detection calls every httpResource again.", "correct": false, "explanation": "Change detection re-renders templates; it does not re-run resources. Only a change in a signal the request function read does." },
+      { "text": "Angular's router sees the page change and reloads the route component.", "correct": false, "explanation": "page is a component signal, not a route parameter. The URL does not change when you page." }
+    ]
+  },
+  {
+    "id": "21-q2",
+    "question": "The history shows page 1 of 2. You click Next and the response takes a while. What does the answer key's page show during the wait?",
+    "multiple": false,
+    "options": [
+      { "text": "Page 1's table plus \"Loading transactions…\", because the resource keeps its previous value until the new one arrives.", "correct": false, "explanation": "That is what reload() does (status 'reloading'). A changed signal gives status 'loading', where value() is undefined." },
+      { "text": "Only \"Loading transactions…\": the status is 'loading', hasValue() is false, so the @else if (hasValue()) block with the table is not rendered.", "correct": true, "explanation": "Correct. The traced run showed rows=0 and the loading text after Next. Changing a request parameter drops the old value; only reload() keeps it." },
+      { "text": "An error banner, because the previous request was cancelled.", "correct": false, "explanation": "Cancelling a stale request is normal and silent; the resource goes to 'loading', not 'error'." },
+      { "text": "Nothing at all: the template renders only after the response arrives.", "correct": false, "explanation": "The template renders immediately in every state; isLoading() is true, so the loading paragraph shows." }
+    ]
+  },
+  {
+    "id": "21-q3",
+    "question": "Why does the template read `transactions.value()` only inside `@else if (transactions.hasValue())`, and why does `hasNext` check `hasValue()` first?",
+    "multiple": false,
+    "options": [
+      { "text": "Because value() is undefined while loading and the template would print \"undefined\".", "correct": false, "explanation": "That is part of it, but the serious case is the error state, where value() does not return undefined: it throws." },
+      { "text": "Because value() throws in the 'error' state (\"Resource is currently in an error state…\"), and hasValue() is true exactly when value() returns data.", "correct": true, "explanation": "Correct. A 404 puts the resource in 'error'; reading value() then throws. Guarding with hasValue() avoids the throw in the template and in computed signals like hasNext." },
+      { "text": "Because hasValue() triggers the HTTP request; without it the resource stays idle.", "correct": false, "explanation": "Reading hasValue() has no side effect. The request is triggered by the signals the request function reads." },
+      { "text": "Because value() returns an Observable that must be unwrapped, and hasValue() unwraps it.", "correct": false, "explanation": "value() is a signal read that returns the parsed response body (a Page<Transaction>) directly. No Observable is involved in the template." }
+    ]
+  },
+  {
+    "id": "21-q4",
+    "question": "In the lesson-21 spec's beforeEach, why is `TestBed.tick()` used, and why must you NOT `await fixture.whenStable()` before flushing the first request?",
+    "multiple": false,
+    "options": [
+      { "text": "whenStable() is deprecated in Angular 22; TestBed.tick() replaces it everywhere.", "correct": false, "explanation": "whenStable() is the recommended zoneless way to wait for rendering and the specs use it after every flush. The problem is only its timing here." },
+      { "text": "A loading resource registers a pending task, and whenStable() waits for all pending tasks, so it would wait for a response only the test can provide; TestBed.tick() runs change detection and effects synchronously, which fires the request.", "correct": true, "explanation": "Correct. The traced run printed \"whenStable before flush: still pending after 2000 ms\". After req.flush(…) the task completes and whenStable() resolves." },
+      { "text": "HttpTestingController only records requests made during TestBed.tick().", "correct": false, "explanation": "HttpTestingController records every request whenever it is made. tick() matters because it makes the resource send the request in the first place." },
+      { "text": "whenStable() would flush the request with an empty body automatically, so the test could never check the loading state.", "correct": false, "explanation": "Nothing flushes requests automatically; only req.flush(…) answers them." }
+    ]
+  },
+  {
+    "id": "21-q5",
+    "question": "Why do the deposit (L19) and transfer (L20) forms keep calling HttpClient directly instead of using httpResource for their POSTs?",
+    "multiple": false,
+    "options": [
+      { "text": "httpResource only supports GET; there is no way to set a method.", "correct": false, "explanation": "The request object accepts a method. The reason is semantic, not a missing option." },
+      { "text": "A resource re-sends its request whenever the signals it reads change, which is right for reading data and wrong for moving money; the docs advise against httpResource for POST/PUT.", "correct": true, "explanation": "Correct. The http-resource guide says to avoid it for mutations and use HttpClient. A deposit must happen exactly once, when the user asks." },
+      { "text": "httpResource cannot send a request body in Angular 22.", "correct": false, "explanation": "That's not the reason the course avoids it; the guide's advice is about mutations as a category." },
+      { "text": "httpResource bypasses interceptors, so the auth header added in lesson 30 would be missing.", "correct": false, "explanation": "httpResource is built on HttpClient and supports interceptors." }
+    ]
+  }
+]
