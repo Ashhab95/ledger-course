@@ -1,0 +1,57 @@
+[
+  {
+    "id": "11-q1",
+    "question": "Inside the @Transactional deposit method, account.deposit(amount) runs BEFORE transactions.save(entry). Suppose save throws a RuntimeException. What does the accounts row hold afterwards, and why?",
+    "multiple": false,
+    "options": [
+      { "text": "The old balance: the new value lived only in the managed Account object, Hibernate sends the UPDATE when it flushes at commit, and the proxy rolled back instead of committing.", "correct": true, "explanation": "Correct. The real SQL log shows the SELECT and, on the failure path, no UPDATE at all; the debug log shows 'Initiating transaction rollback'." },
+      { "text": "The new balance, because Hibernate writes each field change to the database the moment the setter-like method runs.", "correct": false, "explanation": "Hibernate does not write on field changes. Dirty checking compares managed entities at flush time, which happens at commit (or before a query that needs it)." },
+      { "text": "The new balance, followed by a compensating UPDATE that Spring issues to undo it.", "correct": false, "explanation": "Spring never writes compensating SQL. Rollback is the database discarding the transaction's work, and here there was no UPDATE to discard." },
+      { "text": "It depends on whether the RuntimeException is caught by the controller.", "correct": false, "explanation": "The decision is made in the proxy, when the exception passes through it on the way out of deposit. Whatever the controller does afterwards cannot un-roll-back the transaction." }
+    ]
+  },
+  {
+    "id": "11-q2",
+    "question": "DepositServiceTest's nested class WhenTheLedgerWriteFails declares @MockitoBean TransactionRepository and makes save(...) throw. Why a mock here instead of the real repository?",
+    "multiple": false,
+    "options": [
+      { "text": "To make the SECOND write fail on demand inside a real transaction, while AccountRepository and H2 stay real so the test can read back the balance and see the first write undone.", "correct": true, "explanation": "Correct. A real repository has no 'fail now' switch. Replacing only that bean (its nested class gets its own context) isolates exactly the failure the transaction must survive." },
+      { "text": "Because @SpringBootTest cannot create real Spring Data repositories in ledger-app tests.", "correct": false, "explanation": "It can: HappyPath in the same file autowires the real TransactionRepository and queries it." },
+      { "text": "To make the test faster by avoiding the database entirely.", "correct": false, "explanation": "The test still uses H2 for accounts on purpose; the point is to observe that the balance in the database did not change." },
+      { "text": "Because Mockito mocks join the surrounding transaction and roll it back themselves.", "correct": false, "explanation": "Mocks know nothing about transactions. The rollback comes from the exception escaping through the @Transactional proxy." }
+    ]
+  },
+  {
+    "id": "11-q3",
+    "question": "A colleague adds an unannotated method to AccountService: public void depositTwice(Long id, BigDecimal a) { deposit(id, a); deposit(id, a); } and calls it from the controller. What happens to transactions?",
+    "multiple": false,
+    "options": [
+      { "text": "The calls to deposit are self-invocations, so they never pass through the proxy and @Transactional on deposit has no effect: the balance change and the ledger rows are no longer one all-or-nothing unit.", "correct": true, "explanation": "Correct. The Spring docs: self-invocation 'does not lead to an actual transaction at runtime even if the invoked method is marked with @Transactional'. Fix: annotate depositTwice itself, or call deposit through another bean." },
+      { "text": "Both deposits run in one transaction, because the outer method calls them in sequence.", "correct": false, "explanation": "There is no outer transaction: depositTwice is not annotated, and the inner calls do not cross the proxy to start one." },
+      { "text": "Each deposit starts its own transaction, because @Transactional defaults to REQUIRES_NEW.", "correct": false, "explanation": "The default propagation is REQUIRED, and in any case no propagation setting matters when the proxy is bypassed." },
+      { "text": "Spring refuses to start, because a @Transactional method may not be called from the same class.", "correct": false, "explanation": "Nothing checks this at startup; the code compiles and runs, which is exactly why self-invocation is a classic silent bug." }
+    ]
+  },
+  {
+    "id": "11-q4",
+    "question": "Why does Ledger serialise money as a JSON string (\"125.00\") instead of a JSON number (125.00)?",
+    "multiple": false,
+    "options": [
+      { "text": "JavaScript parses JSON numbers into IEEE-754 doubles, which cannot represent most decimal fractions exactly; a string is copied exactly and can be handed to a decimal type or formatted as-is.", "correct": true, "explanation": "Correct. In a double, 0.1 + 0.2 is 0.30000000000000004. The Angular client keeps money as string." },
+      { "text": "JSON has no way to write a number with digits after the decimal point.", "correct": false, "explanation": "JSON numbers can have fractions (125.00 is valid JSON). The problem is what the receiving language does with them." },
+      { "text": "Jackson 3 cannot serialise BigDecimal without a custom serializer.", "correct": false, "explanation": "It can, as a number: that is exactly the default the lesson overrides, and what the @Configuration experiment produced (25.0)." },
+      { "text": "Strings are shorter than numbers on the wire.", "correct": false, "explanation": "\"125.00\" is two bytes longer than 125.00. Size is not the reason; exactness is." }
+    ]
+  },
+  {
+    "id": "11-q5",
+    "question": "A @Configuration class registering the money serializer through a JsonMapperBuilderCustomizer makes the running app print \"25.00\". Why does the lesson still use a @JacksonComponent?",
+    "multiple": false,
+    "options": [
+      { "text": "@WebMvcTest scans @JacksonComponent beans but excludes @Configuration classes, so with the customizer the controller tests see 25.0 while the app shows \"25.00\".", "correct": true, "explanation": "Correct, and checked: with the customizer, MoneyWireFormatTest (full context) passed and DepositControllerTest failed with expected \"25.00\" but was 25.0." },
+      { "text": "JsonMapperBuilderCustomizer was removed in Spring Boot 4.", "correct": false, "explanation": "It exists in Boot 4 (org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer); the experiment used it." },
+      { "text": "@JacksonComponent serializers run faster because they bypass the JsonMapper.", "correct": false, "explanation": "Boot wraps @JacksonComponent beans in a Jackson module registered with the same JsonMapper; there is no bypass." },
+      { "text": "@Configuration classes are never loaded unless named in application.yaml.", "correct": false, "explanation": "In the running app and in @SpringBootTest they are found by component scanning; only test slices filter them out." }
+    ]
+  }
+]

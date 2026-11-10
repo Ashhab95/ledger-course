@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "generate-client", "title": "nx run api-client:generate produces the typescript-angular client; the second run is a cache hit", "cwd": ".", "cmd": "rm -rf libs/api-client/src/generated && npx nx reset >/dev/null 2>&1; npx nx run api-client:generate --output-style=static >/dev/null && test -f libs/api-client/src/generated/api/accounts.service.ts && npx nx run api-client:generate --output-style=static 2>&1 | grep -qiE 'read the output from the cache|\\[local cache\\]|existing outputs match the cache'", "timeoutSec": 600 },
+    { "id": "client-shape", "title": "Cached target with inputs/outputs, implicit dependency on the contract, dependsOn from ledger-web, path alias, adapters delegate to generated services, no stray generated files", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/client-shape.mjs\" \"$PWD\"", "timeoutSec": 120 },
+    { "id": "web-tests-and-build", "title": "nx run-many -t test and nx build ledger-web pass through the generated client", "cwd": ".", "cmd": "npx nx run-many -t test --projects=ledger-web --output-style=static >/dev/null && npx nx build ledger-web --output-style=static >/dev/null", "timeoutSec": 900 }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Start from the specs: they import `./account`, `./account-card` and `./account-list` from `apps/ledger-web/src/app/accounts/`. That is your file list. The card needs a required input named `account` and an element with class `badge` that only appears below 10; the list needs a required input named `accounts`, one `<ledger-account-card>` per item, and an empty state containing \"No accounts\". Finally make `App` render the list instead of the Nx welcome page."
+  },
+  {
+    "level": 2,
+    "text": "1) `accounts/account.ts`: `export interface Account { id: number; ownerName: string; balance: string; openedAt: string; }`. 2) `accounts/account-card.ts`: `@Component({ selector: 'ledger-account-card', templateUrl: './account-card.html', styleUrl: './account-card.css' })`, a field `readonly account = input.required<Account>();` and `protected readonly lowBalance = computed(() => Number(this.account().balance) < 10);`. 3) `account-card.html`: owner in `class=\"owner\"`, balance in `class=\"balance\"`, then `@if (lowBalance()) { <span class=\"badge\">Low balance</span> }`. 4) `accounts/account-list.ts`: selector `ledger-account-list`, `imports: [AccountCard]`, `readonly accounts = input.required<Account[]>();`. 5) `account-list.html`: `@for (account of accounts(); track account.id) { … } @empty { <p class=\"empty\">No accounts yet.</p> }`. 6) `app.ts`: `imports: [AccountList]`, a `protected readonly accounts: Account[]` with Alice/Bob/Carol; `app.html`: `<ledger-account-list [accounts]=\"accounts\" />`. Delete `nx-welcome.ts`."
+  },
+  {
+    "level": 3,
+    "text": "The card, which is the part the specs and the shape check look at most closely:\n\n```ts\n// accounts/account-card.ts\nimport { Component, computed, input } from '@angular/core';\nimport { Account } from './account';\n\n@Component({\n  selector: 'ledger-account-card',\n  templateUrl: './account-card.html',\n  styleUrl: './account-card.css',\n})\nexport class AccountCard {\n  readonly account = input.required<Account>();\n  protected readonly lowBalance = computed(() => Number(this.account().balance) < 10);\n}\n```\n\n```html\n<!-- accounts/account-card.html -->\n<article class=\"card\">\n  <h3 class=\"owner\">{{ account().ownerName }}</h3>\n  <p class=\"balance\">{{ account().balance }}</p>\n  @if (lowBalance()) {\n    <span class=\"badge\">Low balance</span>\n  }\n</article>\n```\n\n```html\n<!-- accounts/account-list.html -->\n<section class=\"account-list\">\n  @for (account of accounts(); track account.id) {\n    <ledger-account-card [account]=\"account\" />\n  } @empty {\n    <p class=\"empty\">No accounts yet.</p>\n  }\n</section>\n```\n\nCreate `account-card.css` even if you skip the styling: a `styleUrl` pointing at a missing file fails the build with `NG2008: Could not find stylesheet file './account-card.css'`."
+  }
+]

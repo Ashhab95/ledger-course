@@ -1,0 +1,57 @@
+[
+  {
+    "id": "15-q1",
+    "question": "AccountList renders `@for (account of accounts(); track …)`. Every time lesson 17 reloads the list, the API returns brand-new objects for the same accounts. Which track expression keeps the existing cards and only updates what changed?",
+    "options": [
+      { "text": "`track account.id`", "correct": true, "explanation": "The id is unique and stable across reloads, so Angular matches each new object to the block it already rendered, keeps it, and only updates its bindings. Only accounts with a new id get a new card." },
+      { "text": "`track account`", "correct": false, "explanation": "This tracks object identity. Every reload produces new objects, so every key looks new: Angular destroys all the cards and creates them again, even though nothing visible changed." },
+      { "text": "`track $index`", "correct": false, "explanation": "Position-based keys survive reloads, but after a re-sort or a removal each block is reused for a different account at that position. The DOM (and state such as focus) stays, the customer shown changes. The docs reserve `$index` for static collections." },
+      { "text": "Leave `track` out; Angular tracks by identity by default", "correct": false, "explanation": "There is no default. Without `track` the build fails with NG5002: @for loop must have a \"track\" expression." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "15-q2",
+    "question": "In `account-card.html` you write `{{ account.ownerName }}` instead of `{{ account().ownerName }}`. What happens?",
+    "options": [
+      { "text": "The build fails: `account` is an `InputSignal<Account>`, which has no `ownerName` property (TS2339).", "correct": true, "explanation": "Templates are type-checked against the class. `account` is the signal (the box); calling it, `account()`, returns the `Account` inside. The compiler catches the difference before the app runs." },
+      { "text": "The card renders an empty heading because the signal has not been read yet.", "correct": false, "explanation": "It never gets as far as rendering. Angular compiles templates to type-checked code, so the mistake is a build error, not an empty string at run time." },
+      { "text": "It works: Angular unwraps signals automatically inside templates.", "correct": false, "explanation": "Angular does not auto-unwrap signals. Reading a signal always means calling it, in templates and in TypeScript alike; that call is also how Angular learns which signals a template depends on." },
+      { "text": "It throws `Cannot read properties of undefined` in the browser console.", "correct": false, "explanation": "That would be a run-time failure. The template type-checker stops it at build time with TS2339, so the code never reaches the browser." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "15-q3",
+    "question": "`AccountList`'s template contains `<ledger-account-card [account]=\"account\" />`, but you forgot to add `AccountCard` to `AccountList`'s `imports` array. Both files are in the same folder. What happens?",
+    "options": [
+      { "text": "The build fails with NG8001 ('ledger-account-card' is not a known element) and NG8002 (can't bind to 'account').", "correct": true, "explanation": "A standalone component's template can only use what that component imports. Being in the same folder means nothing to Angular; the `imports` array is the whole list." },
+      { "text": "It works, because standalone components are registered globally once they are compiled.", "correct": false, "explanation": "Nothing is global in standalone Angular. Each component lists what its own template uses; that is what makes the dependency explicit and lets unused code be dropped from the bundle." },
+      { "text": "The browser renders an empty, unknown `<ledger-account-card>` element and logs a warning.", "correct": false, "explanation": "That is what plain HTML does with an unknown tag, but Angular's compiler checks custom elements and bindings first and refuses to build." },
+      { "text": "It works if `App` imports `AccountCard`, because children inherit their parent's imports.", "correct": false, "explanation": "Imports are not inherited down the component tree. `App` importing `AccountList` does not give `AccountList` access to anything; each component imports for its own template." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "15-q4",
+    "question": "`Account.balance` is typed `string`, and the badge rule is `computed(() => Number(this.account().balance) < 10)`. Why both choices?",
+    "options": [
+      { "text": "The API sends money as a JSON string (\"7.50\") so decimals stay exact on the wire; the comparison needs a number, and TypeScript rejects `string < number` (TS2365).", "correct": true, "explanation": "Lesson 11 made money a JSON string because JSON numbers are binary floats. The interface matches the wire format, and `Number()` converts only for this comparison, never for storage or arithmetic on money." },
+      { "text": "TypeScript has no number type precise enough for money, so every numeric field in an interface must be a string.", "correct": false, "explanation": "`id: number` sits in the same interface. Only money is a string, by the backend's choice in lesson 11, because exact decimals matter there." },
+      { "text": "Strings render faster in templates than numbers.", "correct": false, "explanation": "Interpolation turns any value into text; there is no meaningful performance difference. The choice is about exactness on the wire, not rendering speed." },
+      { "text": "`Number()` is needed because inputs always arrive as strings in Angular.", "correct": false, "explanation": "Inputs keep whatever type the parent binds: `[account]=\"account\"` passes the object itself. (Route parameters are strings, which lesson 18 handles, but that is a router rule, not an input rule.)" }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "15-q5",
+    "question": "Why does the hard-coded array live in `App` and reach `AccountList` through `input.required<Account[]>()`, instead of living inside `AccountList`?",
+    "options": [
+      { "text": "So the list stays purely presentational: lesson 16 (a store) and lesson 17 (the API) can change where accounts come from without touching AccountList, AccountCard or their specs.", "correct": true, "explanation": "Data flows down through inputs. A component that only displays what it is handed works unchanged whatever the source is, which is exactly what the next two lessons exploit." },
+      { "text": "Because components are not allowed to have class fields that hold arrays.", "correct": false, "explanation": "Components can hold any state they like; `App` itself holds the array in a field. The split is a design choice, not a restriction." },
+      { "text": "Because `@for` can only loop over inputs, not over ordinary fields.", "correct": false, "explanation": "`@for` loops over any iterable expression the template can read, including plain fields. `App` could loop over its own array directly." },
+      { "text": "Because the root component must own all application data in Angular.", "correct": false, "explanation": "There is no such rule, and from lesson 16 on the data moves out of `App` into an injectable store." }
+    ],
+    "multiple": false
+  }
+]
