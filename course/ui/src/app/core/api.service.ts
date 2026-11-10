@@ -67,6 +67,7 @@ export class ApiService {
   ideStatus() { return firstValueFrom(this.http.get<IdeStatus>('/api/ide/status')); }
   ideStart() { return firstValueFrom(this.http.post<IdeStatus>('/api/ide/start', {})); }
   ideOpen(path: string, line?: number) { return firstValueFrom(this.http.post<{ ok: boolean; method: 'cli' | 'url'; url: string; exists: boolean; message?: string }>('/api/ide/open', { path, line })); }
+  ideTheme(theme: 'dark' | 'light') { return firstValueFrom(this.http.post<{ ok: boolean }>('/api/ide/theme', { theme })); }
   ideOpenDesktop() { return firstValueFrom(this.http.post<{ ok: boolean; message?: string }>('/api/ide/open-desktop', {})); }
   setupStatus() { return firstValueFrom(this.http.get<SetupStatus>('/api/setup/status')); }
   setupPrepare() { return firstValueFrom(this.http.post<SetupStatus>('/api/setup/prepare', {})); }

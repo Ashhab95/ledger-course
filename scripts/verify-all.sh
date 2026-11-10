@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 mkdir -p "$WORK"
-LESSONS=$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(Object.keys(c.lessons).join(" "))')
+LESSONS=$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(Object.keys(c.lessons).sort().join(" "))')
 report="$WORK/report.md"; : > "$report"
 echo "# verify-all report — $(date)" >> "$report"
 fail_total=0

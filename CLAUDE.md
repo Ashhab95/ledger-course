@@ -44,6 +44,9 @@ they help (e.g. `pip`/`pyproject` ↔ Maven, decorators ↔ annotations, FastAPI
 | Playwright | 1.65.0 | screenshots + e2e |
 | Embedded IDE | **code-server 4.145.2** (VS Code 1.145.2), macOS arm64 tarball in `~/.local/share/ledger-course/ide/` | `--auth none`, own `--user-data-dir`/`--extensions-dir`; no X-Frame-Options → iframe OK. Extensions (Open VSX): redhat.java, vscjava.vscode-java-debug/-test/-maven/-dependency, angular.ng-template, dbaeumer.vscode-eslint |
 
+## UI DESIGN addendum (user instruction received mid-run, 2026-11-08 ~21:40 — binding for the course app and its design review)
+The course UI must have an **Apple "liquid glass"-like feel**: Apple system fonts (`-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, …` for UI; `ui-monospace, "SF Mono", Menlo, …` for code — never bundle SF fonts), translucent layered glass surfaces (`backdrop-filter: blur(24px) saturate(180%)`, hairline inner borders, soft specular highlight, large radii, deep soft shadows) over a restrained gradient backdrop, and Apple-style motion (180–320 ms, `cubic-bezier(0.32,0.72,0,1)` sheets, `cubic-bezier(0.2,0.8,0.2,1)` hovers, press scale 0.98, staggered reveals, `prefers-reduced-motion` honoured). Everything else in PROMPT.md's UI DESIGN still applies (dark-first, original design, no Apple/Angular brand assets, angular.dev-level polish, readable code on solid surfaces).
+
 ## Repository layout (see DECISIONS.md D-006)
 ```
 sb-angular/                 ← git repo "course" (tracks everything EXCEPT reference/ and practice/)

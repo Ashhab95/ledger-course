@@ -7,7 +7,7 @@ import { streamChecks } from './checks.js';
 import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson } from './curriculum.js';
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
-import { ideStatus, openInIde, openFileUrl, resolvePracticePath, startIde } from './ide.js';
+import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeTheme, startIde } from './ide.js';
 import { getHint, getLesson, gradeQuiz, hasChecks } from './lessons.js';
 import { lessonProgress, markStarted, readProgress, recordHint, recordQuiz, setCurrent } from './progress.js';
 import { RepoError, applySolution, ensurePractice, practicePresent, referencePresent, resetLesson, setupStatus, solutionDiff, startLesson, tagExists, tagStart } from './repo.js';
@@ -191,6 +191,10 @@ export function createApp(): express.Express {
     res.json({ ...r, exists, url: abs ? openFileUrl(abs, line) : r.url });
   }));
 
+  app.post('/api/ide/theme', wrap((req, res) => {
+    const theme = req.body?.theme === 'light' ? 'light' : 'dark';
+    res.json({ ok: setIdeTheme(theme), theme });
+  }));
   app.post('/api/ide/open-desktop', wrap(async (_req, res) => {
     const { execFile } = await import('node:child_process');
     const dir = practicePresent() ? PATHS.practice : PATHS.root;

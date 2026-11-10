@@ -18,7 +18,7 @@ case "$MODE" in
     if ! check "$NN"; then echo "!! lesson $NN checks FAIL at solution:"; tail -40 "$ROOT/.course-state/last-check-$NN.log"; exit 1; fi
     echo "solution: checks pass ✔"
     if [ "$EARLIER" = 1 ]; then
-      bad=""; for PP in $(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(Object.keys(c.lessons).filter(k=>+k<+"'"$NN"'").join(" "))'); do
+      bad=""; for PP in $(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(Object.keys(c.lessons).sort().filter(k=>+k<+"'"$NN"'").join(" "))'); do
         check "$PP" && printf "L%s ✔ " "$PP" || { printf "L%s ✘ " "$PP"; bad="$bad $PP"; }
       done; echo
       if [ -n "$bad" ]; then echo "!! earlier lessons broken:$bad"; exit 1; fi

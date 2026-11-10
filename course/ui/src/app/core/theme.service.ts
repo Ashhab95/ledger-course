@@ -1,4 +1,5 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
+import { ApiService } from './api.service';
 
 export type Theme = 'dark' | 'light';
 const KEY = 'ledger-course.theme';
@@ -7,12 +8,15 @@ const KEY = 'ledger-course.theme';
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly theme = signal<Theme>(ThemeService.initial());
+  private readonly api = inject(ApiService);
 
   constructor() {
     effect(() => {
       const t = this.theme();
       document.documentElement.dataset['theme'] = t;
       try { localStorage.setItem(KEY, t); } catch { /* private mode */ }
+      // keep the embedded VS Code in the same colour scheme (best effort)
+      this.api.ideTheme(t).catch(() => {});
     });
     try {
       const mq = window.matchMedia('(prefers-color-scheme: light)');

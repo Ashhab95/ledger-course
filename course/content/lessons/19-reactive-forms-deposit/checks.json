@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-19",
+      "title": "Lesson 19 spec passes (deposit-form.lesson-19.spec.ts: validation, money string body, store update, ProblemDetail banner)",
+      "cwd": ".",
+      "cmd": "npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --output-style=static",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "forms-shape",
+      "title": "Reactive-forms shape: FormBuilder.nonNullable.group, Validators.required + min(0.01), formControlName/ngSubmit, AccountsApi.deposit(id, amount: string), ProblemDetail type, form on the detail page",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/forms-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

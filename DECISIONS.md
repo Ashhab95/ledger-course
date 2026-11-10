@@ -88,3 +88,6 @@ Each entry: the question I would have asked, the choice, and why. Read with PROG
 
 ## D-P2A-03 L15 start deletes the Nx starter `app.spec.ts`; the L15 solution deletes `nx-welcome.ts`
 - `app.spec.ts` asserted the "Welcome ledger-web" heading of the generated `NxWelcome` component, which the lesson removes. The check-file policy allows a start delta to remove/replace check files; App is covered again from L18 by the routes harness spec. The L15 structural check does **not** require `nx-welcome.ts` to be gone (the curriculum never asks for it), it only forbids `*ngIf/*ngFor` and `.component.ts`-style names.
+
+## D-014 UI: Apple "liquid glass" feel (user instruction 2026-11-08 ~21:40)
+- **Choice:** system font stack resolving to SF Pro / SF Mono on macOS (SF fonts are not redistributable, so they are not bundled; Inter/JetBrains Mono remain bundled fallbacks), glass surfaces with backdrop blur + saturation, hairline borders and specular highlights, Apple-style easing curves and micro-interactions, reduced-motion support. Recorded in CLAUDE.md so the P3 builder and the design reviewer apply it consistently.

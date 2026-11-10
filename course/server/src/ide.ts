@@ -232,3 +232,18 @@ export function openFileUrl(absFile: string, line?: number): string {
 export function setOpenMethod(m: IdeStatus['openMethod']): void {
   if (m !== 'none') openMethod = m;
 }
+
+/** Keep the embedded editor's colour theme in step with the course UI (VS Code reloads settings.json live). */
+export function setIdeTheme(theme: 'dark' | 'light'): boolean {
+  ensureSettings();
+  try {
+    const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
+    const want = theme === 'light' ? 'Default Light Modern' : 'Default Dark Modern';
+    if (current['workbench.colorTheme'] === want) return true;
+    current['workbench.colorTheme'] = want;
+    writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
+    return true;
+  } catch {
+    return false;
+  }
+}

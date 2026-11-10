@@ -57,10 +57,10 @@
 .ide-dot--warn { background: var(--warning); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 
-.ide-stack { display: grid; grid-template-rows: 1fr 0; flex: 1; min-height: 0; transition: grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1); }
+.ide-stack { display: grid; grid-template-rows: 1fr 0; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; min-width: 0; transition: grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1); }
 .ide-stack--drawer { grid-template-rows: minmax(160px, 1fr) minmax(220px, 46%); }
-.ide-stack__ide { min-height: 0; }
-.ide-stack__drawer { min-height: 0; border-top: 1px solid var(--border); }
+.ide-stack__ide { min-height: 0; min-width: 0; }
+.ide-stack__drawer { min-height: 0; min-width: 0; border-top: 1px solid var(--border); }
 
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; color: var(--muted); }
 .state--error p { margin: 0; }
