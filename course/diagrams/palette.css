@@ -55,7 +55,9 @@ html[data-theme="light"] {
 .dk-figure .dk-svg {
   display: block;
   margin: 0 auto;
-  /* natural size: text is never scaled below the kit's minimum sizes; wider figures scroll inside .dk-scroll */
+  /* natural size: text is never scaled below the kit's minimum sizes; wider figures scroll inside .dk-scroll.
+     content-box so a border/padding from the page never shrinks the SVG viewport (that would scale text down). */
+  box-sizing: content-box;
   max-width: none;
   background: var(--dk-bg);
   border-radius: 6px;

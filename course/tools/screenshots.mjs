@@ -77,9 +77,19 @@ for (const theme of THEMES) {
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, `dashboard-map-${tag}.png`) });
 
-    // lesson — passing checks
+    // lesson — code block + diagram in the real column (figure 0.4 is followed by code blocks) and the Task tab
     setMarkers(true);
     await openLesson(page);
+    await page.getByRole('tab', { name: 'Task' }).click();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(OUT, `task-tab-${tag}.png`) });
+    await page.evaluate(() => document.querySelector('.dk-figure[data-figure="0.4"]')?.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() => document.querySelector('.pane--lesson')?.scrollBy(0, -16));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, `lesson-code-diagram-${tag}.png`) });
+    await page.evaluate(() => document.querySelector('.pane--lesson')?.scrollTo(0, 0));
+
+    // lesson — passing checks
     await runChecks(page);
     await page.screenshot({ path: path.join(OUT, `lesson-passing-${tag}.png`) });
 

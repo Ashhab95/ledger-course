@@ -1,0 +1,57 @@
+[
+  {
+    "id": "07-q1",
+    "question": "Right after the split, `./mvnw test` passes but `./mvnw -pl ledger-app test` fails with \"Could not find artifact dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT\". Why?",
+    "options": [
+      { "text": "-pl ledger-app builds a reactor containing only ledger-app, so Maven must resolve ledger-core from ~/.m2 or Maven Central, and it is in neither", "correct": true, "explanation": "Inside a reactor run, a sibling module's fresh output is used directly. Outside it, Maven only knows repositories. Adding -am puts ledger-core (and the parent) back into the run." },
+      { "text": "ledger-core is listed after ledger-app in <modules>", "correct": false, "explanation": "The answer key lists ledger-core first, and the order would not matter anyway: the reactor sorts by dependencies. The problem is that ledger-core is not in the run at all." },
+      { "text": "ledger-app declares ledger-core without a <version>", "correct": false, "explanation": "The version comes from the parent's dependencyManagement and resolves to 0.1.0-SNAPSHOT, as the error message itself shows. Resolution of the artifact is what fails, not the version lookup." },
+      { "text": "-pl only works together with -N", "correct": false, "explanation": "-N (non-recursive) limits a build to the parent POM itself. -pl works on its own; it just selects fewer projects." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q2",
+    "question": "A teammate reorders the parent POM to `<module>ledger-app</module>` then `<module>ledger-core</module>`. In which order does `./mvnw test` now build the jar modules?",
+    "options": [
+      { "text": "ledger-app first, then ledger-core, because <modules> order is the build order", "correct": false, "explanation": "<modules> order is only the last tie-breaker in the reactor's sorting rules." },
+      { "text": "ledger-core first, then ledger-app, because the reactor sorts by project dependencies before it looks at <modules> order", "correct": true, "explanation": "The multi-module guide lists \"a project dependency on another module in the build\" as a sorting rule and \"the order declared in the <modules> element\" only \"if no other rule applies\"." },
+      { "text": "The build fails with a cycle error", "correct": false, "explanation": "There is no cycle: app depends on core, core does not depend on app." },
+      { "text": "Both are built in parallel, so the order is undefined", "correct": false, "explanation": "A default Maven build is sequential and follows the sorted reactor order. Even parallel builds (-T) respect dependencies." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q3",
+    "question": "You changed `AccountService` in ledger-core and want to test ledger-core and every module that depends on it, but nothing else. Which command?",
+    "options": [
+      { "text": "./mvnw -pl ledger-core -am test", "correct": false, "explanation": "-am adds what ledger-core depends on (the parent), not what depends on ledger-core. ledger-app would not be tested." },
+      { "text": "./mvnw -pl ledger-core -amd test", "correct": true, "explanation": "-amd (also-make-dependents) adds projects that depend on the selected ones. Checked: -pl ledger-core -amd selects Ledger Core and Ledger App, without the parent." },
+      { "text": "./mvnw -pl ledger-app test", "correct": false, "explanation": "This leaves ledger-core out of the reactor, so ledger-app could not even resolve it (and core's own tests would not run)." },
+      { "text": "./mvnw -N test", "correct": false, "explanation": "-N builds only the parent POM itself and does not recurse into any module." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q4",
+    "question": "`./mvnw -pl ledger-app -am test -Dtest=AccountServiceTest` runs AccountServiceTest successfully in ledger-core, then fails in ledger-app. What is the failure, and what fixes it?",
+    "options": [
+      { "text": "ledger-app has no test matching the pattern, and Surefire's failIfNoSpecifiedTests defaults to true; add -Dsurefire.failIfNoSpecifiedTests=false", "correct": true, "explanation": "Checked: \"No tests matching pattern \\\"AccountServiceTest\\\" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.)\". The pattern is applied in every module of the run." },
+      { "text": "AccountServiceTest must be copied into ledger-app as well", "correct": false, "explanation": "Duplicating tests is not the fix; the test belongs with the code it tests. Telling Surefire that \"no match here\" is fine solves it." },
+      { "text": "-Dtest cannot be combined with -am", "correct": false, "explanation": "It can; the failure is specific to modules where the pattern matches nothing." },
+      { "text": "ledger-app could not compile because ledger-core's tests are missing from its classpath", "correct": false, "explanation": "ledger-app compiles fine; test classes of other modules are never on its classpath and are not needed." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q5",
+    "question": "Last week someone ran `./mvnw install`. Today `./mvnw -pl ledger-app test` passes without `-am`, even though you just changed a method signature in ledger-core. What is going on?",
+    "options": [
+      { "text": "Maven detected your change and rebuilt ledger-core automatically", "correct": false, "explanation": "Without -am, ledger-core is not part of the run; Maven does not look at its sources at all." },
+      { "text": "ledger-app is compiling against the old ledger-core-0.1.0-SNAPSHOT.jar that install copied into ~/.m2, not against your current code", "correct": true, "explanation": "Outside the reactor, Maven resolves from the local repository. A stale installed SNAPSHOT makes -pl \"work\" while hiding breakage; prefer -am and install only when a build outside the reactor needs the module." },
+      { "text": "SNAPSHOT versions are always resolved from source directories", "correct": false, "explanation": "SNAPSHOT only marks a version as mutable; it does not make Maven read sibling source folders." },
+      { "text": "The Maven Wrapper caches the whole reactor between runs", "correct": false, "explanation": "The wrapper only pins and caches the Maven distribution itself, not your build outputs." }
+    ],
+    "multiple": false
+  }
+]

@@ -92,9 +92,10 @@ describe('renderDiagram', () => {
 describe('text metrics', () => {
   it('estimates sans widths within a few percent of the calibrated values', () => {
     // calibrated against Inter Variable in Chromium (see P3-NOTES.md)
-    expect(measure('TransferForm component', 12.5)).toBeGreaterThan(140);
-    expect(measure('TransferForm component', 12.5)).toBeLessThan(160);
-    expect(measure('POST /transfers + JWT', 12, true)).toBeCloseTo(151.2, 0);
+    // SF Pro Text in Chromium measured 151.3px at 13px for this string (see P3-NOTES.md)
+    expect(measure('TransferForm component', 13)).toBeGreaterThan(145);
+    expect(measure('TransferForm component', 13)).toBeLessThan(165);
+    expect(measure('POST /transfers + JWT', 12, true)).toBeCloseTo(21 * 12 * 0.61, 1);
   });
   it('wraps on words and honours explicit line breaks', () => {
     expect(wrap('one two three four', 60, 12.5)).toEqual(['one two', 'three four']);

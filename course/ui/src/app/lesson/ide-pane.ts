@@ -47,7 +47,7 @@ import { ToastService } from '../core/toast.service';
   `,
   styles: `
     :host { display: block; height: 100%; min-height: 0; }
-    .ide { display: block; width: 100%; height: 100%; border: 0; background: #1e1e1e; }
+    .ide { display: block; width: 100%; height: 100%; border: 0; background: #000; }
     .placeholder { height: 100%; display: grid; place-items: center; padding: 24px; background: transparent; }
     .placeholder__card { max-width: 380px; text-align: center; padding: 28px 26px; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); display: grid; gap: 10px; justify-items: center; animation: pop var(--t-slow) var(--ease-sheet); }
     @keyframes pop { from { transform: translateY(10px) scale(0.98); opacity: 0; } }

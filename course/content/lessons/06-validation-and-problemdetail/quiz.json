@@ -1,0 +1,57 @@
+[
+  {
+    "id": "06-q1",
+    "question": "A client sends `POST /api/accounts` with `{\"ownerName\":\"   \",\"openingBalance\":10.00}` to the finished lesson-06 code. Which statement describes what happens?",
+    "options": [
+      { "text": "open() runs, calls the service, and the service rejects the blank name", "correct": false, "explanation": "The service never sees this request. Validation happens before the controller method is invoked." },
+      { "text": "Spring validates the record while resolving open()'s arguments, @NotBlank fails, MethodArgumentNotValidException is thrown, and open() never runs", "correct": true, "explanation": "@Valid on the @RequestBody parameter triggers Bean Validation during argument resolution. The advice's handleMethodArgumentNotValid turns the exception into a 400 problem with errors[0].field = \"ownerName\"." },
+      { "text": "Jackson refuses to parse a string that contains only spaces, so the client gets a malformed-JSON error", "correct": false, "explanation": "\"   \" is valid JSON and Jackson binds it happily. Rejecting it is the job of @NotBlank, which checks for at least one non-whitespace character." },
+      { "text": "The OpenAccountRequest constructor throws because the record validates itself", "correct": false, "explanation": "Constraint annotations are inert metadata. Nothing checks them unless a validator is invoked, which is what @Valid arranges." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "06-q2",
+    "question": "A teammate deletes `@Valid` from `open(@Valid @RequestBody OpenAccountRequest request)` but leaves every constraint on the record and the validation starter in the POM. What does the blank-owner request now return?",
+    "options": [
+      { "text": "400 with the same validation problem document", "correct": false, "explanation": "Nothing triggers validation any more. The constraints are still there but no one reads them for this parameter." },
+      { "text": "201 Created: the account is opened with a blank owner", "correct": true, "explanation": "Without @Valid (or @Validated) on the parameter, Spring MVC does not validate the body, so the request reaches open() and the account is saved. This is exactly what the problem-shape check guards against." },
+      { "text": "500 Internal Server Error", "correct": false, "explanation": "No exception is thrown anywhere; the request succeeds." },
+      { "text": "The application fails to start because the constraints are no longer used", "correct": false, "explanation": "Unused constraint annotations are legal and silent." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "06-q3",
+    "question": "Suppose `openingBalance` had only `@DecimalMin(\"0.00\")` (no `@NotNull`) and a client omitted the field entirely. What would validation do?",
+    "options": [
+      { "text": "Reject it, because null is below 0.00", "correct": false, "explanation": "Jakarta Validation does not compare null against the bound. Each constraint other than @NotNull/@NotBlank-style ones treats null as valid." },
+      { "text": "Accept it: the @DecimalMin javadoc says \"null elements are considered valid\", so the request reaches open() with a null amount", "correct": true, "explanation": "That is why the answer key pairs @NotNull with @DecimalMin: one rule for \"present\", one for \"large enough\"." },
+      { "text": "Throw a NullPointerException inside Hibernate Validator", "correct": false, "explanation": "Validators are written to handle null; the spec defines null as valid for @DecimalMin." },
+      { "text": "Fill in 0.00 as a default value", "correct": false, "explanation": "Bean Validation only checks values; it never changes them." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "06-q4",
+    "question": "Ledger sets `spring.mvc.problemdetails.enabled: true` and also defines `ApiExceptionHandler extends ResponseEntityExceptionHandler`. What does the property change in the running app?",
+    "options": [
+      { "text": "It is what activates ApiExceptionHandler; without it the advice is ignored", "correct": false, "explanation": "@RestControllerAdvice beans are picked up regardless of this property." },
+      { "text": "It registers Boot's own ResponseEntityExceptionHandler, but that bean is @ConditionalOnMissingBean and backs off because ApiExceptionHandler exists, so nothing visible changes", "correct": true, "explanation": "Checked with --debug: problemDetailsExceptionHandler did not match because a ResponseEntityExceptionHandler bean named apiExceptionHandler was found. The switch is a safety net if the advice is removed." },
+      { "text": "It is required for controllers to return ProblemDetail objects", "correct": false, "explanation": "Any @ExceptionHandler or handler method can return ProblemDetail in Spring Framework 6+; Spring MVC renders it as application/problem+json without any Boot property." },
+      { "text": "It switches the media type from application/json to application/problem+json for every response", "correct": false, "explanation": "Successful responses stay application/json. The problem media type is used only when a ProblemDetail is rendered." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "06-q5",
+    "question": "`handleAccountNotFound` calls `problem.setProperty(\"accountId\", 42L)`. Why does the JSON show `\"accountId\":42` at the top level instead of inside a `\"properties\"` object?",
+    "options": [
+      { "text": "Spring registers ProblemDetailJacksonMixin with its Jackson converter, which unwraps the properties map into top-level fields", "correct": true, "explanation": "The ProblemDetail javadoc says that with Jackson present the properties render as top-level key-value pairs, otherwise as a \"properties\" sub-map. In Boot 4 the Jackson 3 converter, JacksonJsonHttpMessageConverter, registers the same mixin." },
+      { "text": "RFC 9457 forbids nested objects in problem documents", "correct": false, "explanation": "The RFC allows extension members of any JSON type; Ledger's errors member is itself an array of objects." },
+      { "text": "Because accountId is a Long; non-primitive values would be nested", "correct": false, "explanation": "The value type is irrelevant. The errors list is unwrapped to the top level too." },
+      { "text": "Boot 4 removed the properties map from ProblemDetail", "correct": false, "explanation": "The map still exists in Spring Framework 7.0; setProperty writes into it. Only its JSON rendering is flattened." }
+    ],
+    "multiple": false
+  }
+]

@@ -52,7 +52,7 @@
         </header>
         <ol class="phase-grid">
           @for (ph of p.phases; track ph.id) {
-            <li class="phase card" [attr.data-state]="phaseState(ph)">
+            <li class="phase card" [attr.data-state]="phaseState(ph)" [style.--i]="$index">
               <div class="phase__top">
                 <span class="phase__num">{{ ph.id }}</span>
                 <h3 class="phase__title">{{ ph.title }}</h3>
@@ -82,7 +82,7 @@
           <h2>Ledger architecture</h2>
           <span class="muted">Built parts in full colour · {{ builtCount() }} built, {{ activeCount() }} in progress · click a box to jump to its lesson</span>
         </header>
-        <div class="map__card card">
+        <div class="map__card card map-fill">
           <app-diagram [spec]="map()" [caption]="false" idPrefix="map" (nodeClick)="onNodeClick($event)" />
         </div>
       </section>

@@ -131,19 +131,19 @@ Input: `TransfersController(TransferService s)` and `TransferService(AccountRepo
   "legend": [ { "role": "backend", "label": "bean" }, { "box": "dashed", "label": "not yet created" } ],
   "panels": [
     { "title": "t = 1 · scan", "spec": { "type": "boxes", "nodes": [
-      { "id": "c", "label": "Controller", "x": 4, "y": 8, "w": 140, "h": 32, "dashed": true },
-      { "id": "s", "label": "Service", "x": 4, "y": 72, "w": 140, "h": 32, "dashed": true },
-      { "id": "r", "label": "Repository", "x": 4, "y": 136, "w": 140, "h": 32, "dashed": true } ],
+      { "id": "c", "label": "Controller", "x": 4, "y": 8, "w": 130, "h": 32, "dashed": true },
+      { "id": "s", "label": "Service", "x": 4, "y": 72, "w": 130, "h": 32, "dashed": true },
+      { "id": "r", "label": "Repository", "x": 4, "y": 136, "w": 130, "h": 32, "dashed": true } ],
       "edges": [ { "from": "c", "to": "s", "style": "dashed", "label": "needs" }, { "from": "s", "to": "r", "style": "dashed", "label": "needs" } ] } },
     { "title": "t = 2 · instantiate", "spec": { "type": "boxes", "nodes": [
-      { "id": "c", "label": "Controller", "x": 4, "y": 8, "w": 140, "h": 32, "dashed": true },
-      { "id": "s", "label": "Service", "role": "backend", "x": 4, "y": 72, "w": 140, "h": 32 },
-      { "id": "r", "label": "Repository", "role": "backend", "x": 4, "y": 136, "w": 140, "h": 32 } ],
+      { "id": "c", "label": "Controller", "x": 4, "y": 8, "w": 130, "h": 32, "dashed": true },
+      { "id": "s", "label": "Service", "role": "backend", "x": 4, "y": 72, "w": 130, "h": 32 },
+      { "id": "r", "label": "Repository", "role": "backend", "x": 4, "y": 136, "w": 130, "h": 32 } ],
       "edges": [ { "from": "c", "to": "s", "style": "dashed" }, { "from": "s", "to": "r", "label": "injected" } ] } },
     { "title": "t = 3 · ready", "spec": { "type": "boxes", "nodes": [
-      { "id": "c", "label": "Controller", "role": "backend", "x": 4, "y": 8, "w": 140, "h": 32, "accent": true },
-      { "id": "s", "label": "Service", "role": "backend", "x": 4, "y": 72, "w": 140, "h": 32 },
-      { "id": "r", "label": "Repository", "role": "backend", "x": 4, "y": 136, "w": 140, "h": 32 } ],
+      { "id": "c", "label": "Controller", "role": "backend", "x": 4, "y": 8, "w": 130, "h": 32, "accent": true },
+      { "id": "s", "label": "Service", "role": "backend", "x": 4, "y": 72, "w": 130, "h": 32 },
+      { "id": "r", "label": "Repository", "role": "backend", "x": 4, "y": 136, "w": 130, "h": 32 } ],
       "edges": [ { "from": "c", "to": "s", "label": "injected" }, { "from": "s", "to": "r", "label": "injected" } ] } }
   ]
 }
@@ -232,16 +232,16 @@ export class App {
   "type": "compare",
   "legend": [ { "role": "frontend", "label": "Angular" } ],
   "left": { "title": "Reactive form", "spec": { "type": "boxes", "nodes": [
-    { "id": "m", "label": "model", "role": "frontend", "x": 8, "y": 8, "w": 96, "h": 32, "mono": true },
-    { "id": "g", "label": "FormGroup", "role": "frontend", "x": 8, "y": 96, "w": 96, "h": 32, "mono": true },
-    { "id": "t", "label": "template", "role": "frontend", "x": 144, "y": 96, "w": 96, "h": 32 } ],
+    { "id": "m", "label": "model", "role": "frontend", "x": 8, "y": 8, "w": 88, "h": 32, "mono": true },
+    { "id": "g", "label": "FormGroup", "role": "frontend", "x": 8, "y": 96, "w": 88, "h": 32, "mono": true },
+    { "id": "t", "label": "template", "role": "frontend", "x": 130, "y": 96, "w": 88, "h": 32 } ],
     "edges": [
       { "from": "m", "to": "g", "label": "patchValue", "mono": true, "dir": "both" },
-      { "from": "g", "to": "t", "label": "formControlName", "mono": true, "dir": "both", "via": [ { "x": 56, "y": 152 }, { "x": 192, "y": 152 } ], "labelPos": 0.5 } ] } },
+      { "from": "g", "to": "t", "label": "formControlName", "mono": true, "dir": "both", "via": [ { "x": 52, "y": 152 }, { "x": 174, "y": 152 } ], "labelPos": 0.5 } ] } },
   "right": { "title": "Signal form", "spec": { "type": "boxes", "nodes": [
-    { "id": "m", "label": "signal(model)", "role": "frontend", "x": 8, "y": 8, "w": 120, "h": 32, "mono": true, "accent": true },
-    { "id": "t", "label": "template", "role": "frontend", "x": 144, "y": 96, "w": 96, "h": 32 } ],
-    "edges": [ { "from": "m", "to": "t", "label": "[formField]", "mono": true, "dir": "both", "via": [ { "x": 68, "y": 112 } ], "labelPos": 0.5 } ] } },
+    { "id": "m", "label": "signal(model)", "role": "frontend", "x": 8, "y": 8, "w": 112, "h": 32, "mono": true, "accent": true },
+    { "id": "t", "label": "template", "role": "frontend", "x": 130, "y": 96, "w": 88, "h": 32 } ],
+    "edges": [ { "from": "m", "to": "t", "label": "[formField]", "mono": true, "dir": "both", "via": [ { "x": 64, "y": 112 } ], "labelPos": 0.5 } ] } },
   "verdict": "One source of truth instead of two objects kept in step."
 }
 ```
@@ -262,11 +262,11 @@ export class App {
   ],
   "groups": [ { "label": "localhost:4200", "nodes": ["browser", "dev"], "role": "frontend" } ],
   "nodes": [
-    { "id": "browser", "label": "Browser", "x": 16, "y": 40, "w": 96, "h": 44, "role": "frontend" },
-    { "id": "dev", "label": "ng serve", "sub": "dev server", "x": 232, "y": 40, "w": 104, "h": 44, "role": "frontend", "mono": true },
-    { "id": "api", "label": "Spring Boot", "sub": ":8080", "x": 412, "y": 40, "w": 100, "h": 44, "role": "backend" },
-    { "id": "db", "label": "H2", "x": 412, "y": 150, "w": 100, "h": 40, "role": "infra" },
-    { "id": "cfg", "label": "proxy.conf.json", "x": 232, "y": 150, "w": 104, "h": 36, "role": "frontend", "mono": true, "accent": true }
+    { "id": "browser", "label": "Browser", "x": 8, "y": 40, "w": 84, "h": 44, "role": "frontend" },
+    { "id": "dev", "label": "ng serve", "sub": "dev server", "x": 220, "y": 40, "w": 96, "h": 44, "role": "frontend", "mono": true },
+    { "id": "api", "label": "Spring Boot", "sub": ":8080", "x": 376, "y": 40, "w": 92, "h": 44, "role": "backend" },
+    { "id": "db", "label": "H2", "x": 376, "y": 150, "w": 92, "h": 40, "role": "infra" },
+    { "id": "cfg", "label": "proxy.conf.json", "x": 220, "y": 150, "w": 96, "h": 36, "role": "frontend", "mono": true, "accent": true }
   ],
   "edges": [
     { "from": "browser", "to": "dev", "label": "GET /api/accounts", "mono": true },
@@ -274,7 +274,7 @@ export class App {
     { "from": "api", "to": "db", "label": "JDBC", "style": "muted" },
     { "from": "cfg", "to": "dev", "style": "dashed", "dir": "fwd", "label": "/api → :8080", "mono": true }
   ],
-  "notes": [ { "x": 16, "y": 150, "text": "No CORS: same origin as far as the browser can tell.", "w": 180 } ]
+  "notes": [ { "x": 8, "y": 150, "text": "No CORS: same origin as far as the browser can tell.", "w": 170 } ]
 }
 ```
 

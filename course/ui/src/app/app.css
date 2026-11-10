@@ -11,14 +11,14 @@
 
 /* restrained aurora backdrop: slow drifting blobs behind the glass; calm (static) in the lesson view */
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
-.backdrop .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-opacity); will-change: transform; }
-.blob--1 { width: 56vw; height: 56vw; left: -14vw; top: -22vw; background: radial-gradient(circle at 40% 40%, var(--aurora-1), transparent 65%); animation: drift1 36s ease-in-out infinite alternate; }
-.blob--2 { width: 48vw; height: 48vw; right: -16vw; top: 8vh; background: radial-gradient(circle at 50% 50%, var(--aurora-2), transparent 65%); animation: drift2 44s ease-in-out infinite alternate; }
-.blob--3 { width: 44vw; height: 44vw; left: 28vw; bottom: -26vw; background: radial-gradient(circle at 50% 50%, var(--aurora-3), transparent 65%); animation: drift3 52s ease-in-out infinite alternate; }
+.backdrop .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-opacity); }
+.blob--1 { width: 56vw; height: 56vw; left: -14vw; top: -22vw; background: radial-gradient(circle at 40% 40%, var(--aurora-1), transparent 65%); transform: translate(4vw, 3vh); }
+.blob--2 { width: 48vw; height: 48vw; right: -16vw; top: 8vh; background: radial-gradient(circle at 50% 50%, var(--aurora-2), transparent 65%); transform: translate(-3vw, 5vh); }
+.blob--3 { width: 44vw; height: 44vw; left: 28vw; bottom: -26vw; background: radial-gradient(circle at 50% 50%, var(--aurora-3), transparent 65%); transform: translate(-5vw, -3vh); }
 @keyframes drift1 { to { transform: translate(10vw, 8vh) scale(1.08); } }
 @keyframes drift2 { to { transform: translate(-8vw, 12vh) scale(0.94); } }
 @keyframes drift3 { to { transform: translate(-12vw, -6vh) scale(1.06); } }
-.shell--calm .backdrop .blob { animation: none; opacity: calc(var(--aurora-opacity) * 0.55); }
+.shell--calm .backdrop .blob { opacity: calc(var(--aurora-opacity) * 0.55); }
 .shell--calm .blob--1 { transform: translate(4vw, 2vh); }
 .shell--calm .blob--3 { transform: translate(-6vw, -4vh); }
 .shell__top { grid-row: 1; grid-column: 1 / -1; }

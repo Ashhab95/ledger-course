@@ -10,10 +10,14 @@
               <span class="chip chip--warning">Development sample</span>
             }
             @if (l.minutes) { <span class="chip">~{{ l.minutes }} min</span> }
-            @switch (l.status) {
-              @case ('passed') { <span class="chip chip--success">Passed</span> }
-              @case ('started') { <span class="chip chip--accent">In progress</span> }
-              @default { <span class="chip">Not started</span> }
+            @if (l.status === 'passed' && l.lastCheck && l.lastCheck.passed < l.lastCheck.total) {
+              <span class="chip chip--warning">Passed before · last check {{ l.lastCheck.passed }}/{{ l.lastCheck.total }}</span>
+            } @else {
+              @switch (l.status) {
+                @case ('passed') { <span class="chip chip--success">Passed</span> }
+                @case ('started') { <span class="chip chip--accent">In progress</span> }
+                @default { <span class="chip">Not started</span> }
+              }
             }
             @if (l.quizRecord; as q) { <span class="chip" [class.chip--success]="q.score === q.total">Quiz {{ q.score }}/{{ q.total }}</span> }
           </div>
@@ -60,6 +64,9 @@
           practice/
           <span class="ide-bar__sub">{{ store.ide()?.ready ? 'code-server' : store.preparing() ? 'preparing' : store.ide() ? 'starting…' : 'connecting…' }}</span>
         </span>
+        @if (iframeFocused()) {
+          <span class="chip chip--warning ide-hint" role="status">Shortcuts pause while the editor has focus — click the lesson to use them</span>
+        }
         <div class="ide-bar__actions">
           <button class="btn btn--sm" type="button" (click)="toggleDrawer()" [attr.aria-pressed]="drawerOpen()" title="Toggle the build drawer (⌘⇧B)">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 9.5h12"/></svg>
@@ -70,9 +77,9 @@
           </button>
         </div>
       </header>
-      <div class="ide-stack">
+      <div class="ide-stack" #ideStack>
         <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="ideHidden()" />
-        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen()" [attr.inert]="drawerOpen() ? null : ''" [attr.aria-hidden]="!drawerOpen()" [lesson]="l" [practiceReady]="practiceReady()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" />
+        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen()" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() ? null : ''" [attr.aria-hidden]="!drawerOpen()" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
       </div>
     </section>
   </div>

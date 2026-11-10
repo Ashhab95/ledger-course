@@ -16,7 +16,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
   template: `
     @let l = lesson();
     <div class="drawer">
-      <button class="grab" type="button" (click)="close.emit()" aria-label="Close the build drawer" title="Close (⌘⇧B)"><span></span></button>
+      <div class="grab" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the build drawer; double-click to expand or collapse" tabindex="0" (pointerdown)="grabDown.emit($event)" (dblclick)="expand.emit()" (keydown.enter)="expand.emit()"><span></span></div>
       <nav class="tabs" role="tablist" aria-label="Build drawer">
         <div class="segmented">
         @for (t of tabs; track t.id) {
@@ -31,11 +31,21 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
         }
         </div>
         <span class="grow"></span>
-        <button class="btn btn--sm btn--gradient run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'">
-          @if (running()) { <span class="spinner spinner--light"></span> } @else {
+        <button class="btn btn--sm btn--gradient run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'" aria-label="Check my work">
+          @if (running()) { <span class="spinner spinner--dark"></span> } @else {
             <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.4 2.7a.6.6 0 0 0-.9.5Z"/></svg>
           }
-          Check my work
+          <span class="run__label">Check my work</span><span class="run__short">Check</span>
+        </button>
+        <button class="btn btn--ghost btn--sm btn--icon" type="button" (click)="expand.emit()" [attr.aria-label]="expanded() ? 'Collapse the drawer to half height' : 'Expand the drawer to full height'" [title]="expanded() ? 'Collapse' : 'Expand'">
+          @if (expanded()) {
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
+          } @else {
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4-4 4 4"/></svg>
+          }
+        </button>
+        <button class="btn btn--ghost btn--sm btn--icon close" type="button" (click)="close.emit()" aria-label="Close the build drawer" title="Close (⌘⇧B)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
       </nav>
 
@@ -140,6 +150,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
           @case ('solution') {
             <div class="sol-actions">
               <button class="btn" type="button" (click)="loadDiff()" [disabled]="diffLoading()">@if (diffLoading()) { <span class="spinner"></span> } {{ diff() ? 'Refresh diff' : 'Show solution diff' }}</button>
+              @if (!expanded()) { <button class="btn btn--ghost" type="button" (click)="expand.emit()" title="Give the diff the whole pane">Expand</button> }
               <span class="grow"></span>
               <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!practiceReady() || l.id === 'sample'" title="git reset --hard lesson-{{ l.id }}-start && git clean -fd">Reset to lesson start</button>
               <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!practiceReady() || l.id === 'sample'">Apply solution</button>
@@ -162,11 +173,17 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; background: rgba(10, 10, 10, 0.78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-bottom: 0; border-radius: inherit; box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08) inset; }
+    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; container-type: inline-size; background: rgba(10, 10, 10, 0.78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-bottom: 0; border-radius: inherit; box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08) inset; }
     :host::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 120px; background: var(--glass-highlight); pointer-events: none; }
-    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 8px 0 2px; border: 0; background: transparent; cursor: pointer; }
+    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 8px 0 2px; cursor: ns-resize; touch-action: none; }
     .grab span { width: 40px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transition: transform var(--t-fast) var(--ease-hover), opacity var(--t-fast); }
-    .grab:hover span { transform: scaleX(1.15); opacity: 0.9; }
+    .grab:hover span, .grab:focus-visible span { transform: scaleX(1.15); opacity: 0.9; }
+    .grab:focus-visible { outline: none; }
+    .grab:focus-visible span { background: var(--accent); }
+    .run__short { display: none; }
+    @container (max-width: 620px) { .run .run__label { display: none; } .run .run__short { display: inline; } .segmented__item { padding: 0 10px; } }
+    @container (max-width: 520px) { .tabs .close { display: none; } .segmented__item { padding: 0 8px; font-size: 12.5px; } .tab__badge { padding: 0 4px; } }
+    @container (max-width: 470px) { .run .run__short { display: none; } .run { padding: 0 10px; } }
     .drawer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
     .tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--glass-border-soft); flex: none; }
     .tabs .run { margin-left: auto; }
@@ -175,7 +192,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .tab__badge--bad { background: var(--danger-soft); color: var(--danger); }
     .grow { flex: 1; }
     .run { height: 30px; border-radius: 999px; padding: 0 14px; }
-    .spinner--light { border-color: rgba(255,255,255,0.35); border-top-color: #fff; }
+    .spinner--dark { border-color: rgba(11, 13, 18, 0.25); border-top-color: #0b0d12; }
     .panel { position: relative; flex: 1; min-height: 0; padding: 14px 16px 20px; font-size: 13.5px; overflow-x: hidden; }
     .h { margin: 14px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     .h:first-child { margin-top: 0; }
@@ -236,6 +253,9 @@ export class BuildDrawer {
   readonly changed = output<void>();
   readonly next = output<void>();
   readonly close = output<void>();
+  readonly expand = output<void>();
+  readonly grabDown = output<PointerEvent>();
+  readonly expanded = input<boolean>(false);
 
   private readonly api = inject(ApiService);
   private readonly toasts = inject(ToastService);

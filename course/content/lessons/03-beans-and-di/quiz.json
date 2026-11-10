@@ -1,0 +1,57 @@
+[
+  {
+    "id": "03-q1",
+    "question": "Next to InMemoryAccountRepository you add a second class, AuditedAccountRepository implements AccountRepository, also annotated @Repository. AccountService's constructor still takes one AccountRepository. What happens when the application starts?",
+    "multiple": false,
+    "options": [
+      { "text": "Spring picks the first implementation alphabetically and starts normally.", "correct": false, "explanation": "Spring never guesses between equal candidates by name order. Without a tie-breaker (such as @Primary or @Qualifier), two matches is an error." },
+      { "text": "Startup fails: 'Parameter 0 of constructor in dev.ledger.account.AccountService required a single bean, but 2 were found'.", "correct": true, "explanation": "Correct, and that is the real message. Constructor parameters are matched by type, and a single-valued parameter needs exactly one candidate bean." },
+      { "text": "Spring injects both, so AccountService talks to both repositories.", "correct": false, "explanation": "Spring injects all candidates only when you ask for a collection, e.g. List<AccountRepository>. A single parameter gets a single bean or an error." },
+      { "text": "The most recently compiled class wins, so behaviour depends on build order.", "correct": false, "explanation": "Bean resolution never depends on compile order. The ambiguity is detected and reported at startup." }
+    ]
+  },
+  {
+    "id": "03-q2",
+    "question": "AccountServiceTest builds the service with new AccountService(mock(AccountRepository.class), Clock.fixed(...)). Suppose AccountService instead had no constructor and used @Autowired private AccountRepository repository; @Autowired private Clock clock;. What happens to that test?",
+    "multiple": false,
+    "options": [
+      { "text": "It still passes: Mockito sees @Autowired and fills the fields automatically.", "correct": false, "explanation": "Plain mock(...) creates a mock; it does not inject anything into other objects. Nothing would set the private fields." },
+      { "text": "It can no longer hand in its fakes: the fields stay null (NullPointerException) unless the test starts a Spring container or uses reflection.", "correct": true, "explanation": "Correct. Field injection hides the dependencies from the class's public API, so only a container (or reflection hacks) can supply them. Constructor injection keeps the class testable as plain Java, which is why the di-style check forbids @Autowired fields." },
+      { "text": "It fails to compile, because @Autowired cannot be used outside a Spring application.", "correct": false, "explanation": "@Autowired is just an annotation; it compiles anywhere Spring is on the classpath. The problem appears at runtime as null fields." },
+      { "text": "Nothing changes, because the container injects fields even in plain unit tests.", "correct": false, "explanation": "A plain JUnit test has no container. The container only exists in tests annotated with something like @SpringBootTest." }
+    ]
+  },
+  {
+    "id": "03-q3",
+    "question": "DemoDataLoader logs a line in its @PostConstruct method but seeds Alice and Bob in run(ApplicationArguments). Why is seeding done in run()?",
+    "multiple": false,
+    "options": [
+      { "text": "@PostConstruct runs as soon as this one bean is wired, while the context is still being built; run() is called once the whole context has started, the safe moment to do real work through other beans.", "correct": true, "explanation": "Correct. The log shows 'wired' before Tomcat starts and 'Seeded' after 'Started LedgerApplication'. Later lessons add a database whose schema must be migrated before anyone writes to it, which run() guarantees." },
+      { "text": "@PostConstruct is never called on @Component classes, only on @Service classes.", "correct": false, "explanation": "@PostConstruct works on any bean, whatever its stereotype; the log line 'DemoDataLoader wired' proves it runs." },
+      { "text": "run() executes before @PostConstruct, so it is the earliest hook available.", "correct": false, "explanation": "The order is the reverse: constructor, @PostConstruct, context ready, then ApplicationRunner.run()." },
+      { "text": "run() is called on every HTTP request, so the data is re-seeded whenever it is missing.", "correct": false, "explanation": "ApplicationRunner.run() is called once, just before SpringApplication.run(...) completes. The isEmpty() check only guards against double seeding." }
+    ]
+  },
+  {
+    "id": "03-q4",
+    "question": "A singleton @Service takes a ReferenceGenerator (prototype-scoped) as a constructor parameter and calls next() once per transfer. Which references does it produce over three transfers?",
+    "multiple": false,
+    "options": [
+      { "text": "Three different prefixes, e.g. LDG-1A2B-1, LDG-3C4D-1, LDG-5E6F-1, because a prototype is new every time it is used.", "correct": false, "explanation": "A prototype is new per lookup or injection point, not per method call. The service looked it up once, when it was itself constructed." },
+      { "text": "One prefix with a growing counter, e.g. LDG-1A2B-1, LDG-1A2B-2, LDG-1A2B-3, because the prototype was injected once when the singleton was built.", "correct": true, "explanation": "Correct. To get a fresh generator per transfer, inject ObjectProvider<ReferenceGenerator> and call getObject() each time, as lesson 12 does." },
+      { "text": "Startup fails, because a singleton may not depend on a prototype.", "correct": false, "explanation": "Mixing scopes is allowed; it just behaves as 'injected once', which is the trap." },
+      { "text": "The same reference three times, because singletons cache method results.", "correct": false, "explanation": "Spring does not cache method results by default. next() increments its counter on each call." }
+    ]
+  },
+  {
+    "id": "03-q5",
+    "question": "In BeanWiringTest's output, 'ReferenceGenerator ready' appears twice. When you start the app with ./mvnw -pl ledger-app spring-boot:run, it never appears. Why?",
+    "multiple": false,
+    "options": [
+      { "text": "Prototype beans are created only when something injects or looks them up; in the running app nothing does yet, so no instance (and no @PostConstruct) ever happens.", "correct": true, "explanation": "Correct. The test calls getBean(ReferenceGenerator.class) twice, creating two instances. Singletons are built eagerly at startup; prototypes are only recipes until requested." },
+      { "text": "Logging at INFO level is switched off when running with spring-boot:run.", "correct": false, "explanation": "The same run prints INFO lines such as 'DemoDataLoader wired' and 'Seeded 2 demo accounts'." },
+      { "text": "@PostConstruct only runs inside tests that use OutputCaptureExtension.", "correct": false, "explanation": "OutputCaptureExtension only captures console output so the test can assert on it. @PostConstruct runs the same way everywhere." },
+      { "text": "Prototype beans are created after the first HTTP request, and none has arrived yet.", "correct": false, "explanation": "Prototype creation has nothing to do with HTTP. That would describe request scope, which Ledger does not use." }
+    ]
+  }
+]

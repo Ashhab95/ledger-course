@@ -53,7 +53,7 @@ import { ShortcutsService } from '../core/shortcuts.service';
     .bar::before { border-radius: 0; }
     .brand { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 6px; color: var(--text); font-weight: 650; letter-spacing: -0.01em; }
     .brand:hover { text-decoration: none; background: var(--surface-2); }
-    .brand__mark { width: 18px; height: 18px; border-radius: 6px; background: var(--gradient); box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset, 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+    .brand__mark { width: 18px; height: 18px; border-radius: 6px; background: var(--accent); box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset; }
     .crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); margin-left: 4px; }
     .crumbs a { color: var(--muted); }
     .crumbs a:hover { color: var(--text); text-decoration: none; }

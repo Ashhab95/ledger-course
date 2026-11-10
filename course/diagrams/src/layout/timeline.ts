@@ -33,8 +33,10 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
         const tw = measure(s.label, size, s.mono);
         if (tw + 8 <= w) {
           parts.push(textLines(xa + w / 2, y + rowH / 2, [s.label], { size, mono: s.mono, fill: 'var(--dk-ink)', weight: s.accent ? 600 : 500 }));
-        } else {
+        } else if (xb + 5 + tw <= x1) {
           parts.push(textLines(xb + 5, y + rowH / 2, [s.label], { size, mono: s.mono, anchor: 'start', fill: 'var(--dk-slate)' }));
+        } else {
+          parts.push(textLines(xa - 5, y + rowH / 2, [s.label], { size, mono: s.mono, anchor: 'end', fill: 'var(--dk-slate)' }));
         }
       }
     }

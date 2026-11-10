@@ -13,6 +13,7 @@ import { IdePane } from './ide-pane';
 const SPLIT_KEY = 'ledger-course.split';
 const DRAWER_KEY = 'ledger-course.drawer';
 const IDE_KEY = 'ledger-course.ide-hidden';
+const SHEET_KEY = 'ledger-course.sheet-full';
 const MIN_LEFT = 420;
 const MIN_RIGHT = 360;
 
@@ -41,17 +42,28 @@ export class LessonPage implements OnDestroy {
   protected readonly drawerOpen = signal<boolean>(LessonPage.readBool(DRAWER_KEY, true));
   protected readonly ideHidden = signal<boolean>(LessonPage.readBool(IDE_KEY, false));
   protected readonly ideUrl = signal<string | undefined>(undefined);
+  protected readonly sheetFull = signal<boolean>(LessonPage.readBool(SHEET_KEY, false));
+  protected readonly sheetDragging = signal(false);
+  protected readonly sheetDragH = signal<number | undefined>(undefined);
+  protected readonly iframeFocused = signal(false);
   protected readonly practiceReady = computed(() => this.store.setup()?.practicePresent ?? this.lesson()?.practicePresent ?? false);
 
   private readonly split = viewChild<ElementRef<HTMLElement>>('split');
   private readonly lessonCol = viewChild<ElementRef<HTMLElement>>('lessonCol');
   private readonly drawer = viewChild(BuildDrawer);
+  private readonly ideStack = viewChild<ElementRef<HTMLElement>>('ideStack');
 
   constructor() {
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
     });
+    // keyboard shortcuts cannot reach us while the code-server iframe has focus: surface a hint
+    const onBlur = () => setTimeout(() => this.iframeFocused.set(document.activeElement?.tagName === 'IFRAME'), 0);
+    const onFocus = () => this.iframeFocused.set(false);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    this.destroyRef.onDestroy(() => { window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); });
     this.shortcuts.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((a) => {
       if (a === 'check') void this.drawer()?.runChecks();
       else if (a === 'hint') void this.drawer()?.nextHint();
@@ -112,7 +124,47 @@ export class LessonPage implements OnDestroy {
 
   toggleIde(): void {
     this.ideHidden.update((v) => !v);
+    // the build panel must stay usable without the IDE
+    if (this.ideHidden() && !this.drawerOpen()) this.drawerOpen.set(true);
     try { localStorage.setItem(IDE_KEY, String(this.ideHidden())); } catch { /* ignore */ }
+  }
+
+  toggleSheetFull(): void {
+    this.sheetFull.update((v) => !v);
+    if (!this.drawerOpen()) this.drawerOpen.set(true);
+    try { localStorage.setItem(SHEET_KEY, String(this.sheetFull())); } catch { /* ignore */ }
+  }
+
+  /** Drag the sheet's grab handle: live height while dragging, then snap to closed / 48% / full. */
+  startSheetDrag(ev: PointerEvent): void {
+    const stack = this.ideStack()?.nativeElement;
+    if (!stack || this.ideHidden()) return;
+    ev.preventDefault();
+    const rect = stack.getBoundingClientRect();
+    const startY = ev.clientY;
+    let moved = false;
+    this.sheetDragging.set(true);
+    const move = (e: PointerEvent) => {
+      if (Math.abs(e.clientY - startY) > 2) moved = true;
+      const h = Math.min(rect.height - 8, Math.max(120, rect.bottom - e.clientY));
+      this.sheetDragH.set(Math.round(h));
+    };
+    const up = (e: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      const h = rect.bottom - e.clientY;
+      this.sheetDragging.set(false);
+      this.sheetDragH.set(undefined);
+      if (!moved) return; // a plain click on the handle does nothing destructive
+      if (h < 120) { this.drawerOpen.set(false); try { localStorage.setItem(DRAWER_KEY, 'false'); } catch { /* ignore */ } return; }
+      const full = h > rect.height * 0.74;
+      this.sheetFull.set(full);
+      try { localStorage.setItem(SHEET_KEY, String(full)); } catch { /* ignore */ }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   goNext(): void {
