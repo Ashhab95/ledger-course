@@ -40,3 +40,18 @@
 
 ## Unverified
 - The `install`/stale-SNAPSHOT gotcha is standard Maven resolution behaviour; not run here on purpose (installing into the shared `~/.m2` would mask `-pl` failures for other agents' verification runs).
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style, with the most figures of the four lessons: 9 (7.1–7.9), was 2. 7.1 is the one-module vs two-module comparison; 7.2 the POM inheritance tree; 7.3 parent/module/dependency, three relationships; 7.4 reactor sorting in panels; 7.5 the reactor-summary timeline; 7.6 the sibling lookup (reactor → ~/.m2 → Central); 7.7 module selection; 7.8 pluginManagement skip panels; 7.9 the run.
+- Boxes: 2 keyidea, 3 worked, 3 yourturn, 2 trap, 1 tryit, 1 docs. Code listings match `lesson-07-solution`; `←` comments are marked as ours.
+- New real output from a throwaway worktree of `lesson-07-solution` (removed afterwards):
+  - `./mvnw test` Reactor Summary: parent 0.122 s, core 1.125 s, app 2.609 s (Figure 7.5).
+  - With `<modules>` swapped (app first): build order is still parent, core, app (worked example 7.2).
+  - Adding a `ledger-app` dependency to `ledger-core`: `The projects in the reactor contain a cyclic reference: … ledger-core --> ledger-app --> ledger-core` (the trap).
+  - A `@RestController` class in ledger-core: `package org.springframework.web.bind.annotation does not exist` (worked example 7.1).
+  - `-pl ledger-core -amd validate`: Ledger Core, Ledger App (no parent).
+  - `help:effective-pom -Dverbose` for ledger-app: plugin version from spring-boot-dependencies line 3746, repackage execution and mainClass from spring-boot-starter-parent lines 212/217, `<skip>false</skip>` from ledger-app line 69, `<profile>dev</profile>` from line 72, and the parent's `<skip>true</skip>` (ledger-api line 54) only in the pluginManagement copy; the ledger-core dependency's version comes from ledger-api line 39 (worked example 7.3).
+  - `-pl ledger-app -am spring-boot:run`: `--- spring-boot:4.1.2:run (default-cli) @ ledger-api ---`, then core, then the app answers `/api/bank`.
+- **Environment problem (reported to the orchestrator, not fixed):** `~/.m2/repository/dev/ledger/{ledger-api,ledger-app,ledger-core}` exist, installed 2026-12-12 12:39–12:43 by some other process, and hold a 15-class ledger-core from a later lesson. As a result, `./mvnw -pl ledger-app compile` SUCCEEDS at lesson-07-solution (checked; `dependency:list` resolves ledger-core from the local repo). The lesson's question 1 and its failure claim assume a clean `~/.m2`, so on this machine a learner will not see the failure until those directories are removed. The lesson now says so (trap "A passing -pl build is not proof", and the try-it). The `Could not find artifact` text is the earlier writer's captured output from a clean `~/.m2`.
+- Render check passes (scratch server on 4391 serving `devDiagramsHtml`): min text 11.0px, all 484px. Validator: 0 errors, 0 warnings.
+- Kit wishes: 7.3 would benefit from curved edges, so the `<parent>`/`<module>` pairs do not need hand-routed corners; 7.9 is a natural `sequence` diagram; 7.4 wants arrows between panels (a)→(b)→(c).

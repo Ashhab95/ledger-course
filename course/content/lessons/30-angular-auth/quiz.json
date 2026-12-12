@@ -1,0 +1,137 @@
+[
+  {
+    "id": "30-q1",
+    "question": "Logged out, Alice opens `/accounts`. `authGuard` returns `router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })`. What happens next?",
+    "options": [
+      {
+        "text": "The navigation to /accounts is cancelled and a new navigation to /login?returnUrl=%2Faccounts starts; AccountsPage is never created and no /api request is sent",
+        "correct": true,
+        "explanation": "Returning a UrlTree cancels the current navigation and starts a new one to that tree. When we ran it, the request log stayed empty."
+      },
+      {
+        "text": "AccountsPage is created, its GET /api/accounts fails with 401, and the interceptor redirects",
+        "correct": false,
+        "explanation": "That is what would happen without the guard. The guard decides before any component is created."
+      },
+      {
+        "text": "The navigation is cancelled and Alice stays on a blank page",
+        "correct": false,
+        "explanation": "That is the effect of returning false. A UrlTree is a redirect, not a plain refusal."
+      },
+      {
+        "text": "The router shows /accounts and the guard then calls router.navigate to /login",
+        "correct": false,
+        "explanation": "The guard never navigates itself; the router owns the redirect, and the URL bar never shows /accounts."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q2",
+    "question": "Why does `authInterceptor` call `req.clone({ headers: req.headers.set('Authorization', …) })` instead of setting the header on `req`?",
+    "options": [
+      {
+        "text": "HttpRequest is immutable: interceptors apply changes by cloning, and set() on HttpHeaders also returns a new object",
+        "correct": true,
+        "explanation": "The interceptors guide: interceptors cannot directly modify requests and apply mutations by cloning them with .clone()."
+      },
+      {
+        "text": "Cloning is only needed so that a retry can resend the original request",
+        "correct": false,
+        "explanation": "Retries are a separate concern. Without clone there is simply no way to add the header."
+      },
+      {
+        "text": "Because the generated AccountsService would otherwise overwrite the header",
+        "correct": false,
+        "explanation": "The generated service builds the request before the interceptor sees it, and with provideApi('') it adds no Authorization header at all."
+      },
+      {
+        "text": "Because headers set on the original request are stripped by the dev-server proxy",
+        "correct": false,
+        "explanation": "The proxy forwards headers untouched; the token arrived at Spring as sent."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q3",
+    "question": "Alice is logged in in one tab. Which action leaves her still logged in afterwards?",
+    "options": [
+      {
+        "text": "Reloading the page",
+        "correct": true,
+        "explanation": "sessionStorage survives reloads and the AuthStore constructor reads the token back. Checked: after a reload the top bar still read \"alice\" and GET /api/accounts carried the Bearer header."
+      },
+      {
+        "text": "Opening /accounts in a new tab of the same browser",
+        "correct": false,
+        "explanation": "A new tab gets a new, empty sessionStorage. Checked: the new tab landed on /login?returnUrl=%2Faccounts."
+      },
+      {
+        "text": "Changing four characters of the stored token's signature, then reloading",
+        "correct": false,
+        "explanation": "The guard lets the page start because a token exists, but Spring answers 401 and the interceptor logs her out."
+      },
+      {
+        "text": "Clicking Log out in the top bar and pressing the browser's Back button",
+        "correct": false,
+        "explanation": "logout() cleared the signal and sessionStorage; going back to /accounts runs the guard again, which redirects to /login."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q4",
+    "question": "Why does the interceptor skip its logout branch when the 401 comes from `/api/auth/login`?",
+    "options": [
+      {
+        "text": "There a 401 means a wrong password; logging out and navigating would wipe the form's \"Username or password is incorrect.\" message",
+        "correct": true,
+        "explanation": "The login page needs the error to show the server's problem detail. A course spec checks that a 401 from the login endpoint does not redirect."
+      },
+      {
+        "text": "Because the login endpoint never returns 401",
+        "correct": false,
+        "explanation": "It does: a wrong password returns 401 application/problem+json with detail \"Username or password is incorrect.\""
+      },
+      {
+        "text": "Because the login request carries no token, so there is nothing to clear",
+        "correct": false,
+        "explanation": "logout() would still navigate away from the form. The point is not the empty store but the lost error message."
+      },
+      {
+        "text": "Because Spring answers the login endpoint with 403 instead",
+        "correct": false,
+        "explanation": "Bad credentials are 401 in Ledger (lesson 29); 403 means authenticated but not allowed (lesson 31)."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q5",
+    "question": "A teammate says: \"With authGuard on every route, the API endpoints no longer need to be protected.\" What is wrong with that?",
+    "options": [
+      {
+        "text": "The guard runs in the user's browser, which the user controls; only Spring's check on every request protects the data",
+        "correct": true,
+        "explanation": "The Angular guide: never rely on client-side guards as the sole source of access control. The guard is for the experience; the 401 is the protection."
+      },
+      {
+        "text": "Nothing; guards are verified by the server",
+        "correct": false,
+        "explanation": "Guards never talk to the server. authGuard only reads a signal."
+      },
+      {
+        "text": "The guard is fine, but it should verify the JWT signature in the browser",
+        "correct": false,
+        "explanation": "The browser has no key to verify an HS256 signature, and even if it did, the user could edit that code too."
+      },
+      {
+        "text": "Guards only work on lazy-loaded routes",
+        "correct": false,
+        "explanation": "canActivate works on any route; Ledger uses it on the eager accounts route and the lazy ones alike."
+      }
+    ],
+    "multiple": false
+  }
+]

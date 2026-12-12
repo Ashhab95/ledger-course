@@ -38,7 +38,7 @@
     "options": [
       { "text": "Lazy loading is silently undone: the page moves into the initial bundle and the 'lazy' chunk becomes an empty shell (1.96 kB → 72 bytes).", "correct": true, "explanation": "A static import makes the bundler include the module eagerly. Nothing errors; only the build's chunk sizes reveal it, and the lesson's check rejects the import." },
       { "text": "The build fails because a class cannot be imported both ways.", "correct": false, "explanation": "Both are legal JavaScript. That is what makes the mistake easy to miss." },
-      { "text": "Nothing: the bundler keeps the lazy chunk and ignores the static import.", "correct": false, "explanation": "Measured: the initial chunk grew from 272.10 kB to 273.75 kB and the lazy chunk shrank to 72 bytes." },
+      { "text": "Nothing: the bundler keeps the lazy chunk and ignores the static import.", "correct": false, "explanation": "Measured: the initial chunk grew from 271.44 kB to 273.09 kB and the lazy chunk shrank to 72 bytes." },
       { "text": "The page loads twice, once eagerly and once lazily.", "correct": false, "explanation": "The module is loaded once, eagerly; the dynamic import just resolves to the already-loaded module." }
     ],
     "multiple": false

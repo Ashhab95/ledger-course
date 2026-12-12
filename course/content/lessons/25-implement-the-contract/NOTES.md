@@ -22,3 +22,16 @@
 - curriculum.json title is "Implementing the contract" (CURRICULUM.md adds "— and reading the generated models"); frontmatter uses curriculum.json.
 - "TypeScript keeps no validation" verified on the generated files (deposit-request.ts has `amount: string` only).
 - `@RestController` not being `@Inherited` is inferred from the observed `false`; consistent with Spring's annotation definition but not quoted.
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style around the phase's carried example (Alice deposits 25.00): 6 figures (25.1 the deposit's path through ledger-app as a stack, 25.2 controller before/after compare, 25.3 renamed-operation ripple, 25.4 pattern vs minimum panels, 25.5 ApiMapper seam, 25.6 CGLIB proxy). Boxes: 2 keyidea, 2 worked, 3 yourturn, 2 trap, 1 tryit. Prose 2,289 words.
+- Re-verified in a throwaway worktree of lesson-26-solution (backend on port 8087; removed afterwards):
+  - curl deposit `"25.00"` → 201 `…"amount":"25.00","balanceAfter":"125.00"…"reference":"DEP-E304DFDF"`; `"0.00"` → 400 `"errors":[{"field":"amount","message":"must be greater than or equal to 0.01"}]`; JSON number `25.5` → 201 `"amount":"25.50","balanceAfter":"150.50"`.
+  - YAML `DepositRequest.amount` → `value`: `AccountController.java:[49,109] cannot find symbol / symbol: method getAmount() / location: variable request of type dev.ledger.api.model.DepositRequest`.
+  - YAML `Account.balance` → `currentBalance`: `ApiMapper.java:[26,9] cannot find symbol / symbol: method balance(java.math.BigDecimal) / location: class dev.ledger.api.model.Account`.
+  - YAML adds required `memo` to DepositRequest: `ledger-app` compiles (BUILD SUCCESS); `-Dgroups=lesson-11` → DepositControllerTest 3/3 fail: `expected: 201 but was: 400`, `expected: 404 but was: 400`, `expected: "amount" but was: "memo"`.
+  - Lesson-22 message "amount must be at least 0.01" is read from the lesson-22 record's `@DecimalMin(message = …)` and ApiExceptionHandler's use of `getDefaultMessage()` (code read, not re-run at lesson 22).
+- Docs fetched 2026-12-12: Spring MVC @RequestBody page (two sentences quoted: HttpMessageConverter deserialisation; @Valid → MethodArgumentNotValidException → 400).
+- Unverified: Your turn "Three questions to the bean" (a) `instanceof` = true is from Java subclass semantics, not run.
+- Kit wishes: 25.1 is a natural `sequence` figure (browser → Jackson → controller → service → mapper) with step badges once the kit's sequence type is validated.
+- Validator: 0 errors, 1 cosmetic warning. Links 5/5 ok. Render-check pending (no server on 4300); figures eyeballed via local kit render.
