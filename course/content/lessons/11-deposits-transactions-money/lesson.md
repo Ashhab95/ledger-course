@@ -3,7 +3,7 @@ id: "11"
 slug: "11-deposits-transactions-money"
 title: "Deposits, @Transactional, and money on the wire"
 phase: 2
-minutes: 75
+minutes: 85
 concepts:
   - { name: "Spring Framework — understanding declarative transactions (AOP proxies)", url: "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-decl-explained.html" }
   - { name: "Spring Framework — @Transactional settings, visibility, self-invocation", url: "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html" }
@@ -20,55 +20,60 @@ files:
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/money/Money.java"
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/Account.java"
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountService.java"
-  - "apps/ledger-api/ledger-core/src/test/java/dev/ledger/account/AccountServiceTest.java"
-  - "apps/ledger-api/ledger-core/src/test/java/dev/ledger/account/AccountServiceNormalisationTest.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/DepositRequest.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/TransactionResponse.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/AccountController.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/config/MoneySerializer.java"
 prereqs: ["04", "06", "10"]
-figures: 4
+figures: 7
 ---
 
-## The one thing to remember
+:::questions
+1. **Two writes, one failure.** `AccountService.deposit` raises the balance first and saves the ledger row second. In this lesson's test, Frank has 40.00, the ledger save is made to throw, and afterwards the database still says 40.00. The first write ran. Where did it go?
+2. **The annotation that does nothing.** The same `@Transactional` method, called from another method of the same class, runs with no transaction at all. Why does it matter who calls it?
+3. **0.1 comes back as "0.10".** Deposit `{"amount":0.1}` and the answer says `"amount":"0.10"`, in quotes. Why does the server send money as text, and why must the class that does it be a `@JacksonComponent` for the controller tests to agree?
 
-A deposit is **two writes**: the balance goes up, and a ledger row records it. If one can happen without the other, the books do not balance. `@Transactional` makes the pair one unit: Spring puts a **proxy** in front of `AccountService`, opens a database transaction when `deposit` is called from outside, commits when it returns, and **rolls back if a `RuntimeException` escapes**. The money itself is a `BigDecimal` (exact decimal, never `double`) and it leaves the server as a **JSON string** like `"125.00"`, so no JavaScript client can turn it into `125.00000000000001`.
-
-:::keyidea
-**Atomicity comes from the call path, not the annotation alone.** `@Transactional` works only when the call goes *through the Spring proxy*; the same method called on `this` runs with no transaction at all.
+*Write a guess for each first. The first answer is a write that was never sent. The second is a door the call did not go through. The third is a calculator the browser owns and the server does not trust.*
 :::
 
-## Questions this lesson answers
+Lesson 10 handed the schema to Flyway: `V1` creates `accounts` and `V2` seeds Alice with 100.00 and Bob with 50.00. Ledger can list and open accounts, but no balance has ever moved. This lesson adds the first operation that changes money: `POST /api/accounts/1/deposits` with `{"amount":"25.00"}`, which takes Alice from 100.00 to 125.00. It looks like one line of arithmetic. It is two writes that must happen together, a number type that cannot be a `double`, and a wire format that cannot be a JSON number. That one deposit is the example for the whole lesson.
 
-1. `deposit` updates the balance *before* it saves the ledger row. If the save throws, why is the balance still unchanged in the database?
-2. Why does the rollback test replace `TransactionRepository` with a `@MockitoBean` instead of using the real one?
-3. Why is the money serializer a `@JacksonComponent`, when a `@Configuration` class that customises the `JsonMapper` also works in the running app?
+## A deposit is two writes, and either can fail
 
-Answered at the end.
+A bank keeps a **ledger**: one row per movement of money, so that every balance can be explained line by line. A deposit therefore changes two tables: the `accounts` row gets a new balance, and a new `transactions` row records why (Figure 11.1).
 
-## One deposit, two writes, one transaction
+```diagram
+{
+  "figure": "11.1",
+  "caption": "One deposit of 25.00 changes Alice's balance and adds one ledger row; both changes describe the same event.",
+  "look": "Look at the two boxes in (b): if only the top one changed, the books would show 125.00 with no line explaining it, and if only the bottom one changed, a ledger line would point at a balance that never moved.",
+  "type": "panels",
+  "width": 520,
+  "legend": [
+    { "role": "infra", "label": "database row" },
+    { "box": "dashed", "label": "no row yet" },
+    { "box": "accent", "label": "the new ledger row" }
+  ],
+  "panels": [
+    { "title": "(a) before the deposit", "spec": { "type": "boxes", "nodes": [
+      { "id": "acc", "label": "accounts · id 1", "sub": "Alice · 100.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 236, "h": 44 },
+      { "id": "tx", "label": "transactions", "sub": "no rows", "role": "infra", "mono": true, "dashed": true, "x": 4, "y": 76, "w": 236, "h": 44 } ] } },
+    { "title": "(b) after POST …/deposits 25.00", "spec": { "type": "boxes", "nodes": [
+      { "id": "acc", "label": "accounts · id 1", "sub": "Alice · 125.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 236, "h": 44 },
+      { "id": "tx", "label": "transactions · id 1", "sub": "DEPOSIT 25.0000 → 125.0000", "role": "infra", "mono": true, "accent": true, "x": 4, "y": 76, "w": 236, "h": 44 } ] } }
+  ]
+}
+```
 
-*What must be true after a deposit, and what happens if the second write fails?*
-
-:::intuition
-**A transaction is the bank's two-signature slip.** The cashier counts the cash into the drawer *and* the clerk writes the ledger line; the supervisor signs the slip only when both are done. If the clerk's pen breaks halfway, the supervisor voids the slip and the cash goes back out of the drawer: afterwards it is as if the customer never came in. In Ledger the drawer is `accounts.balance`, the ledger line is a `transactions` row, and the supervisor is the transaction manager.
-:::
-
-:::jargon transaction · commit · rollback · ACID · dirty checking
-- **Transaction**: a group of database statements that succeed or fail as one. **Commit** makes them permanent and visible to others; **rollback** discards all of them.
-- **ACID**: Atomic (all or nothing), Consistent (rules such as `NOT NULL` hold), Isolated (concurrent transactions do not see each other's half-done work; lesson 13), Durable (committed data survives).
-- **Dirty checking**: at flush time Hibernate compares every managed entity with the state it loaded and sends an `UPDATE` for the ones that changed. You never call `save` on a loaded `Account`; changing its field is enough.
-:::
-
-The ledger gets its own table (`V3`), entity, enum and repository. Rows are **append-only**: a mistake is corrected by a new row, never by editing an old one. `balance_after` is stored on purpose, so a statement can be printed without replaying history.
+The ledger gets its own migration, written the way lesson 10 taught: a new versioned file, never an edit to `V1`.
 
 **`apps/ledger-api/ledger-core/src/main/resources/db/migration/V3__create_transactions.sql`**
 ```sql
 -- V3: the ledger. Every balance change gets a row here; rows are never updated.
 CREATE TABLE transactions (
     id            BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-    account_id    BIGINT                      NOT NULL REFERENCES accounts (id), -- ← foreign key
-    type          VARCHAR(20)                 NOT NULL,                          -- ← enum stored as text
+    account_id    BIGINT                      NOT NULL REFERENCES accounts (id),
+    type          VARCHAR(20)                 NOT NULL,
     amount        NUMERIC(19, 4)              NOT NULL,
     balance_after NUMERIC(19, 4)              NOT NULL,
     occurred_at   TIMESTAMP(6) WITH TIME ZONE NOT NULL,
@@ -76,7 +81,9 @@ CREATE TABLE transactions (
 );
 ```
 
-**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transaction/Transaction.java`** (imports: `jakarta.persistence.*` as in `Account`, plus `EnumType`, `Enumerated`)
+Rows are **append-only**: a mistake is corrected by a new row, never by an edit. `balance_after` is stored so a statement can print 125.00 next to the deposit without replaying history. The entity mirrors the table:
+
+**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transaction/Transaction.java`** (imports: the `jakarta.persistence` annotations used below, `java.math.BigDecimal`, `java.time.Instant`)
 ```java
 /**
  * One line in the ledger. Rows are append-only: we never edit a transaction, we add a compensating one.
@@ -91,9 +98,9 @@ public class Transaction {
   private Long id;
 
   @Column(name = "account_id", nullable = false)
-  private Long accountId;                         // ← a plain id, not an @ManyToOne: no lazy loading to worry about
+  private Long accountId;                         // a plain id, not @ManyToOne: no lazy loading
 
-  @Enumerated(EnumType.STRING)                    // ← stores "DEPOSIT", not 0
+  @Enumerated(EnumType.STRING)                    // stores "DEPOSIT", not 0
   @Column(nullable = false, length = 20)
   private TransactionType type;
 
@@ -134,7 +141,7 @@ public class Transaction {
 }
 ```
 
-**`TransactionType.java`** and **`TransactionRepository.java`** (same package)
+**`TransactionType.java`** and **`TransactionRepository.java`** (same package; the repository imports `java.util.List` and `org.springframework.data.jpa.repository.JpaRepository`)
 ```java
 /** Stored as text (see {@code @Enumerated(EnumType.STRING)}): the database stays readable and reordering the enum is safe. */
 public enum TransactionType {
@@ -145,16 +152,22 @@ public enum TransactionType {
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
-  List<Transaction> findByAccountIdOrderByOccurredAtDesc(Long accountId); // ← derived query, newest first
+  List<Transaction> findByAccountIdOrderByOccurredAtDesc(Long accountId);   // derived query, newest first
 }
 ```
 
-The service method. `Account` now owns its arithmetic (`deposit` validates and adds; the constructor normalises the opening balance with `Money.normalize`, shown in the next section):
+**`@Enumerated(EnumType.STRING)`** stores the constant's name. The JPA default, `ORDINAL`, stores its position (`DEPOSIT` = 0), so inserting a new constant before it silently changes the meaning of every old row.
+
+Between the two writes anything can fail. If the balance update reaches the database and the ledger insert does not, Alice has 125.00 and no record of why.
+
+## One unit of work: `@Transactional`
+
+A **transaction** is a group of database statements that succeed or fail as one. **Commit** makes all of them permanent and visible to other connections; **rollback** discards all of them, as if none had been sent. Spring lets you declare where a transaction begins and ends with one annotation on the service method:
 
 **`apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountService.java`** (new parts)
 ```java
   private final AccountRepository repository;
-  private final TransactionRepository transactions;   // ← new collaborator
+  private final TransactionRepository transactions;   // new collaborator
   private final Clock clock;
 
   public AccountService(AccountRepository repository, TransactionRepository transactions, Clock clock) {
@@ -168,12 +181,12 @@ The service method. `Account` now owns its arithmetic (`deposit` validates and a
    * Spring wraps this call in a database transaction because of {@code @Transactional}, and any
    * RuntimeException escaping the method marks it rollback-only.
    */
-  @Transactional                                       // ← org.springframework.transaction.annotation
+  @Transactional                                       // org.springframework.transaction.annotation
   public Transaction deposit(Long accountId, BigDecimal amount) {
-    Account account = getAccount(accountId);           // ← SELECT; 404 via AccountNotFoundException
+    Account account = getAccount(accountId);           // SELECT; 404 via AccountNotFoundException
     account.deposit(amount); // validates amount > 0, updates the managed entity (flushed on commit)
     Transaction entry = Transaction.deposit(accountId, Money.normalize(amount), account.getBalance(), Instant.now(clock), nextReference("DEP"));
-    return transactions.save(entry);                   // ← INSERT now (IDENTITY needs the id)
+    return transactions.save(entry);                   // INSERT now: IDENTITY needs the generated id
   }
 
   private static String nextReference(String prefix) {
@@ -181,27 +194,71 @@ The service method. `Account` now owns its arithmetic (`deposit` validates and a
   }
 ```
 
-:::worked
-**Deposit 15.00 into Dana's account (balance 10.00).** Real SQL from the `DepositServiceTest` run, in order:
+The method never calls `repository.save(account)`. `getAccount` returned a **managed** entity: Hibernate keeps a snapshot of what it loaded and, just before commit, **flushes**, sending an `UPDATE` for every managed entity that differs from its snapshot. This **dirty checking** decides *when* the balance reaches the database.
 
-| Step | Java | SQL sent | `accounts.balance` (committed) | `transactions` rows |
+:::keyidea A transaction is a two-signature slip
+The cashier fills the drawer, the clerk writes the ledger line, and the supervisor signs only when both are done; if the clerk's pen breaks, she voids the slip and the cash goes back out. In Ledger the drawer is `accounts.balance`, the line is a `transactions` row, and the supervisor is Spring's transaction manager.
+:::
+
+We ran Alice's deposit against the running backend with Hibernate's SQL log switched on. Figure 11.2 is that conversation, in order.
+
+```diagram
+{
+  "figure": "11.2",
+  "caption": "One deposit request, as logged: the SELECT and the INSERT happen inside the method, and the balance UPDATE is sent only at commit.",
+  "look": "Look at message 6: the UPDATE comes from the proxy after deposit() has returned, not from the line that changed the balance.",
+  "type": "sequence",
+  "width": 520,
+  "legend": [
+    { "role": "neutral", "label": "client" },
+    { "role": "backend", "label": "Spring" },
+    { "role": "infra", "label": "database" },
+    { "line": "dashed", "label": "return" }
+  ],
+  "actors": [
+    { "id": "cli", "label": "curl", "role": "neutral", "mono": true },
+    { "id": "ctl", "label": "Controller", "role": "backend" },
+    { "id": "px", "label": "proxy", "sub": "@Transactional", "role": "backend" },
+    { "id": "svc", "label": "Service", "sub": "deposit()", "role": "backend" },
+    { "id": "db", "label": "H2", "role": "infra" }
+  ],
+  "messages": [
+    { "from": "cli", "to": "ctl", "label": "POST 25.00", "step": 1 },
+    { "from": "ctl", "to": "px", "label": "deposit(1, 25.00)", "mono": true, "step": 2 },
+    { "from": "px", "to": "svc", "label": "begin, call", "step": 3 },
+    { "from": "svc", "to": "db", "label": "select", "mono": true, "step": 4 },
+    { "from": "svc", "to": "db", "label": "insert", "mono": true, "step": 5 },
+    { "from": "px", "to": "db", "label": "update · commit", "mono": true, "style": "accent", "step": 6 },
+    { "from": "ctl", "to": "cli", "label": "201 + JSON", "style": "dashed", "step": 7 }
+  ],
+  "activations": [{ "actor": "svc", "from": 2, "to": 4 }],
+  "notes": [{ "over": ["svc", "db"], "after": 4, "text": "balance is 125.0000 only in memory" }]
+}
+```
+
+:::worked Alice's 25.00, statement by statement
+Alice has 100.00. Trace the SQL and the committed state of both tables for `deposit(1, 25.00)`, then for the same call when `transactions.save` throws.
+
+**Solution.** Follow the managed entity; the database only learns what is flushed.
+
+| Step | Java | SQL sent (from the log) | `accounts.balance` committed | `transactions` rows |
 |---|---|---|---|---|
-| 1 | proxy begins the transaction | — | 10.0000 | 0 |
-| 2 | `getAccount(id)` | `select … from accounts … where a1_0.id=?` | 10.0000 | 0 |
-| 3 | `account.deposit(15.00)` | none: only the managed object is now 25.0000 | 10.0000 | 0 |
-| 4 | `transactions.save(entry)` | `insert into transactions (…) values (…,default)` | 10.0000 | 1, uncommitted |
-| 5 | method returns → commit → flush | `update accounts set balance=?,… where id=?` | **25.0000** | **1** |
+| 1 | proxy begins the transaction | none | 100.0000 | 0 |
+| 2 | `getAccount(1)` | `select … from accounts a1_0 where a1_0.id=?` | 100.0000 | 0 |
+| 3 | `account.deposit(25.00)` | none: the managed object now says 125.0000 | 100.0000 | 0 |
+| 4 | `transactions.save(entry)` | `insert into transactions (…) values (…,default)` | 100.0000 | 1, uncommitted |
+| 5 | method returns, proxy flushes and commits | `update accounts set balance=?,opened_at=?,owner_name=? where id=?` | **125.0000** | **1** |
 
-**If step 4 throws** (the test's mock does): the exception passes through the proxy, which logs `Initiating transaction rollback`. The `UPDATE` of step 5 is **never sent**; the change existed only in the discarded persistence context. Balance stays 10.0000, no row.
+If step 4 throws, the exception passes through the proxy, which rolls back instead of committing, and step 5 never happens. When `DepositServiceTest` forces this on Frank's 40.00 account, the log shows `Initiating transaction rollback`, no `UPDATE` is sent, and Frank keeps 40.00.
 :::
 
 ```diagram
 {
-  "figure": "2.8",
+  "figure": "11.3",
   "caption": "During a deposit the new balance lives only in Hibernate's persistence context until commit; a failure before commit means the database never hears about it.",
-  "look": "Look at the accounts row in the two bottom panels: it changes only on the commit path, and on the rollback path nothing was ever written.",
+  "look": "Look at the accounts box in (c) and (d): it changes only on the commit path, and on the rollback path nothing was ever written to it.",
   "type": "panels",
-  "width": 640,
+  "width": 520,
   "columns": 2,
   "legend": [
     { "role": "backend", "label": "in memory (persistence context)" },
@@ -209,184 +266,117 @@ The service method. `Account` now owns its arithmetic (`deposit` validates and a
     { "role": "failure", "label": "rollback path" }
   ],
   "panels": [
-    { "title": "t = 1 · load, then account.deposit(15.00)", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "balance 25.0000 · dirty", "x": 6, "y": 10, "w": 290, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts row", "sub": "balance 10.0000", "x": 6, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "no row", "x": 156, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true } ],
+    { "title": "(a) load, then deposit(25.00)", "spec": { "type": "boxes", "nodes": [
+      { "id": "pc", "label": "Account (managed)", "sub": "125.0000 · dirty", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
+      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
+      { "id": "t", "label": "transactions", "sub": "no row", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
       "edges": [ { "from": "a", "to": "pc", "label": "SELECT" } ] } },
-    { "title": "t = 2 · transactions.save(entry)", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "balance 25.0000 · dirty", "x": 6, "y": 10, "w": 290, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts row", "sub": "balance 10.0000", "x": 6, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "DEP row, uncommitted", "x": 156, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true } ],
+    { "title": "(b) transactions.save(entry)", "spec": { "type": "boxes", "nodes": [
+      { "id": "pc", "label": "Account (managed)", "sub": "125.0000 · dirty", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
+      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
+      { "id": "t", "label": "transactions", "sub": "row, pending", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
       "edges": [ { "from": "pc", "to": "t", "label": "INSERT" } ] } },
-    { "title": "t = 3 · returns → COMMIT", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "flushed", "x": 6, "y": 10, "w": 290, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts row", "sub": "balance 25.0000", "x": 6, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "DEP row, committed", "x": 156, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true } ],
-      "edges": [ { "from": "pc", "to": "a", "label": "UPDATE" } ] } },
-    { "title": "t = 3′ · save throws → ROLLBACK", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "discarded with the context", "x": 6, "y": 10, "w": 290, "h": 44, "role": "failure", "accent": true },
-      { "id": "a", "label": "accounts row", "sub": "balance 10.0000", "x": 6, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "no row", "x": 156, "y": 108, "w": 140, "h": 44, "role": "infra", "mono": true } ] } }
+    { "title": "(c) returns, COMMIT", "spec": { "type": "boxes", "nodes": [
+      { "id": "pc", "label": "Account (managed)", "sub": "flushed", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
+      { "id": "a", "label": "accounts", "sub": "Alice 125.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
+      { "id": "t", "label": "transactions", "sub": "row, committed", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
+      "edges": [ { "from": "pc", "to": "a", "label": "UPDATE", "style": "accent" } ] } },
+    { "title": "(d) save throws, ROLLBACK", "spec": { "type": "boxes", "nodes": [
+      { "id": "pc", "label": "Account (managed)", "sub": "discarded", "x": 4, "y": 6, "w": 236, "h": 44, "role": "failure", "accent": true },
+      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
+      { "id": "t", "label": "transactions", "sub": "no row", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ] } }
   ]
 }
 ```
 
-:::gotcha
-`@Enumerated(EnumType.STRING)` is not optional decoration. The JPA default, `ORDINAL`, stores the enum's *position* (0, 1, 2); insert a new constant in the middle and every existing row silently changes meaning. `STRING` stores `DEPOSIT`.
+The rollback test replaces `TransactionRepository` with a `@MockitoBean` (lesson 04) because a real repository has no "fail now" switch. The mock makes the *second* write fail inside a real transaction while `AccountRepository` and H2 stay real, so the test can read Frank's row afterwards.
+
+:::yourturn A checked exception
+Suppose `transactions.save` declared a **checked** exception, `LedgerUnavailableException extends Exception`, and `deposit` declared `throws LedgerUnavailableException`. Alice has 100.00 and the save throws it. (a) Does the proxy commit or roll back? (b) What do the two tables hold afterwards? (c) Which one attribute of `@Transactional` fixes it?
+
+---
+
+(a) It commits. Spring's default rule, from the "Rolling back" page of the docs, is to roll back on `RuntimeException` and `Error` only; a checked exception escaping the method still ends in a commit. (b) The flush at commit sends the `UPDATE`, so `accounts` says 125.0000; the `INSERT` never happened, so `transactions` has no row. That is exactly the broken books this lesson exists to prevent. (c) `@Transactional(rollbackFor = LedgerUnavailableException.class)`. Ledger avoids the question by throwing only unchecked exceptions from the domain.
 :::
 
-## How `@Transactional` works: a proxy at the door
+## The annotation works only through the front door
 
-*Who actually opens and commits the transaction, and when does the annotation do nothing?*
+Who actually begins and commits? Not your method. At startup Spring sees `@Transactional` on `AccountService` and registers a **proxy** as the bean: a generated object with the same methods that holds your real `AccountService` and wraps every call. Everyone who injects `AccountService`, `AccountController` included, receives the proxy. Its `TransactionInterceptor` asks the `JpaTransactionManager` to begin (or join) a transaction, calls your method, and commits or rolls back on the way out (Figure 11.4).
 
-:::intuition
-**The proxy is the supervisor at the counter, not a property of the teller.** Every request from a customer passes the counter, where the supervisor opens a slip, waves the request through to the teller, and signs or voids the slip on the way back. A teller who hands work to *herself* never passes the counter, so no slip is opened, however the work is labelled.
+:::keyidea The proxy is the supervisor at the counter
+The supervisor is not a property of the teller; she stands at the counter. A customer's request passes her, so a slip is opened and signed. A teller who hands work to herself never passes the counter, and no slip is opened, however the work is labelled.
 :::
-
-Step by step, for `POST /api/accounts/7/deposits`:
-
-1. At startup Spring sees `@Transactional` on `AccountService` and registers a **proxy** (a generated subclass) as the bean. Everyone who injects `AccountService`, including `AccountController`, receives the proxy.
-2. The controller calls `deposit(7, 15.00)` on the proxy. Its `TransactionInterceptor` asks `JpaTransactionManager` to begin (or join) a transaction.
-3. The proxy calls your real method.
-4. On return it commits. If a `RuntimeException` or `Error` escapes, it rolls back. A **checked** exception commits unless you list it with `rollbackFor`.
-
-Checked: with `JpaTransactionManager` at DEBUG, the failing deposit logged `Creating new transaction with name [dev.ledger.account.AccountService.deposit]: PROPAGATION_REQUIRED,ISOLATION_DEFAULT`, then `Initiating transaction rollback`.
 
 ```diagram
 {
-  "figure": "2.9",
+  "figure": "11.4",
   "caption": "Callers hold the proxy, not your object; the transaction is opened and closed in the proxy, around the real method.",
-  "look": "Look at the bottom-right box: a call that starts inside the object reaches deposit() without crossing the proxy, so no transaction is opened for it.",
+  "look": "Look at the red box: a call that starts inside the object reaches deposit() without crossing the proxy, so no transaction is opened for it.",
   "type": "boxes",
-  "width": 640,
+  "width": 520,
   "legend": [
-    {
-      "role": "backend",
-      "label": "Spring beans"
-    },
-    {
-      "role": "failure",
-      "label": "bypasses the proxy"
-    }
+    { "role": "backend", "label": "Spring beans" },
+    { "role": "failure", "label": "bypasses the proxy" },
+    { "line": "dashed", "label": "call without a transaction" }
   ],
   "nodes": [
-    {
-      "id": "c",
-      "label": "AccountController",
-      "x": 6,
-      "y": 10,
-      "w": 180,
-      "h": 40,
-      "role": "backend",
-      "mono": true
-    },
-    {
-      "id": "p",
-      "label": "AccountService proxy",
-      "sub": "TransactionInterceptor",
-      "x": 6,
-      "y": 110,
-      "w": 180,
-      "h": 48,
-      "role": "backend",
-      "accent": true
-    },
-    {
-      "id": "t",
-      "label": "AccountService",
-      "sub": "your object",
-      "x": 6,
-      "y": 220,
-      "w": 180,
-      "h": 48,
-      "role": "backend",
-      "mono": true
-    },
-    {
-      "id": "m",
-      "label": "JpaTransactionManager",
-      "x": 360,
-      "y": 114,
-      "w": 200,
-      "h": 40,
-      "role": "backend",
-      "mono": true
-    },
-    {
-      "id": "s",
-      "label": "another method of the same object",
-      "sub": "calls this.deposit(…)",
-      "x": 360,
-      "y": 214,
-      "w": 270,
-      "h": 56,
-      "role": "failure"
-    }
+    { "id": "c", "label": "AccountController", "x": 0, "y": 6, "w": 190, "h": 40, "role": "backend", "mono": true },
+    { "id": "p", "label": "AccountService proxy", "sub": "TransactionInterceptor", "x": 0, "y": 100, "w": 190, "h": 48, "role": "backend", "accent": true },
+    { "id": "t", "label": "AccountService", "sub": "your object", "x": 0, "y": 206, "w": 190, "h": 48, "role": "backend", "mono": true },
+    { "id": "m", "label": "JpaTransactionManager", "x": 300, "y": 104, "w": 210, "h": 40, "role": "backend", "mono": true },
+    { "id": "s", "label": "another method of it", "sub": "calls this.deposit(…)", "x": 300, "y": 206, "w": 210, "h": 48, "role": "failure" }
   ],
   "edges": [
-    {
-      "from": "c",
-      "to": "p",
-      "label": "deposit(7, 15.00)",
-      "mono": true
-    },
-    {
-      "from": "p",
-      "to": "t",
-      "label": "real call"
-    },
-    {
-      "from": "p",
-      "to": "m",
-      "label": "begin · commit / rollback"
-    },
-    {
-      "from": "s",
-      "to": "t",
-      "label": "no proxy, no tx",
-      "style": "dashed"
-    }
+    { "from": "c", "to": "p", "label": "deposit(1, 25.00)", "mono": true },
+    { "from": "p", "to": "t", "label": "real call" },
+    { "from": "p", "to": "m", "label": "begin · commit" },
+    { "from": "s", "to": "t", "label": "no proxy", "style": "dashed" }
   ]
 }
 ```
+
+Checked: with `JpaTransactionManager` at DEBUG, the failing deposit logged `Creating new transaction with name [dev.ledger.account.AccountService.deposit]: PROPAGATION_REQUIRED,ISOLATION_DEFAULT`, then `Participating in existing transaction` for the repository call, then `Initiating transaction rollback`.
 
 :::docs https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html
 "In proxy mode (which is the default), only external method calls coming in through the proxy are intercepted. This means that self-invocation (in effect, a method within the target object calling another method of the target object) does not lead to an actual transaction at runtime even if the invoked method is marked with `@Transactional`."
 :::
 
-The attributes you will meet:
+That log line names two settings you did not write. **Propagation** says what to do when a transaction already exists; the default, `REQUIRED`, joins it, which is why the repository call "participates". **Isolation** says how much of other transactions' work this one can see; `DEFAULT` means "whatever the database does", and lesson 13 shows what that costs. In Python terms, `@Transactional` is SQLAlchemy's `with session.begin():` as a decorator that the container applies, so it wraps only calls that go through the container's object.
 
-| Attribute | Default | Meaning |
-|---|---|---|
-| `propagation` | `REQUIRED` | join the caller's transaction if there is one, else start one. `REQUIRES_NEW` always starts an independent one. |
-| `readOnly` | `false` | a hint that nothing is written (lesson 14 uses it for queries) |
-| `rollbackFor` | `RuntimeException`, `Error` | add checked exception types that should also roll back |
-| `isolation` | `DEFAULT` | the database's level (lesson 13) |
-
-Python comparison: SQLAlchemy's `with session.begin():` turned into a decorator that the container applies, so it wraps only calls made through the container's object.
-
-**Why the rollback test uses `@MockitoBean`** (question 2): a real `TransactionRepository` never fails on demand. `@MockitoBean TransactionRepository` (lesson 04: replace a bean in the test's context with a Mockito mock) lets the nested `WhenTheLedgerWriteFails` class make `save` throw *inside the real transaction*, while `AccountRepository` stays real, so the test can read H2 afterwards and see that the balance did not move.
-
-:::gotcha
-Two imports are called `Transactional`. Use **`org.springframework.transaction.annotation.Transactional`**; `jakarta.transaction.Transactional` is the JTA one (the course check rejects it). And annotate the **public service method**, not a private helper: a private method cannot be intercepted, and calling it from the same class is self-invocation anyway.
+:::trap A call to this.deposit is not a call through the proxy
+`@Transactional` on a method is a note to the proxy, not code inside the method. A call from another method of the same object goes straight to `this` and never meets the proxy, so the note is never read. The same applies to `private` methods, which a proxy cannot intercept at all. And check the import: `jakarta.transaction.Transactional` is a different annotation from `org.springframework.transaction.annotation.Transactional`; the course check accepts only Spring's.
 :::
 
-## BigDecimal and money on the wire
+:::yourturn Deposit twice
+A colleague adds an unannotated method to `AccountService` and calls it from a new controller endpoint:
 
-*Why `BigDecimal`, and why does the API send `"125.00"` as a string?*
+```java
+public void depositTwice(Long id, BigDecimal amount) {
+  deposit(id, amount);
+  deposit(id, amount);
+}
+```
 
-`BigDecimal` is Python's `Decimal`: an exact decimal made of an **unscaled integer** and a **scale** (digits after the point). Real `jshell` output:
+(a) How many transactions are started? (b) If the second ledger save fails, what does Alice's row hold? (c) Give two fixes.
+
+---
+
+(a) None of Ledger's own. The controller calls `depositTwice` on the proxy, but `depositTwice` has no annotation, so the proxy calls straight through, and the two inner calls go to `this`. (b) Without a surrounding transaction, each repository call runs in its own short transaction, the one Spring Data puts on its own methods. `findById` returns an `Account` that is no longer managed once that short transaction ends, so `account.deposit` changes an object nobody will flush, and Alice's row keeps 100.00. Each `save` commits its `INSERT` on its own, so the first ledger row exists, claiming a balance of 125.00 that the `accounts` table never had, and the second failure undoes nothing. The books are wrong even when nothing fails. (c) Annotate `depositTwice` with `@Transactional`, so both inner calls run inside one transaction that the proxy opened; or move the loop into another bean that calls `accountService.deposit(...)` twice, so each call crosses the proxy.
+:::
+
+## A double cannot count cents
+
+The balance is a `BigDecimal`, not a `double`, and Ledger is strict about it. A **`BigDecimal`** is an exact decimal stored as an unscaled integer and a **scale**, the number of digits after the point: 125.0000 is 1250000 with scale 4. It is Python's `decimal.Decimal`. A `double` is a binary fraction, and most decimal fractions have no exact binary form. We asked `jshell`, the JDK's interactive shell:
 
 | Expression | Result |
 |---|---|
 | `0.1 + 0.2` (double) | `0.30000000000000004` |
-| `new BigDecimal(0.1)` (from a double!) | `0.1000000000000000055511151231257827021181583404541015625` |
-| `new BigDecimal("0.125").setScale(2, HALF_EVEN)` / `"0.135"` | `0.12` / `0.14` (to the even neighbour) |
+| `new BigDecimal(0.1)` (built from a double) | `0.1000000000000000055511151231257827021181583404541015625` |
+| `new BigDecimal("0.125").setScale(2, HALF_EVEN)` / `"0.135"` | `0.12` / `0.14` |
 | `new BigDecimal("0.125").setScale(2, HALF_UP)` | `0.13` |
 | `new BigDecimal("100.00").equals(new BigDecimal("100.0000"))` | `false` (`compareTo` gives `0`) |
 
-**HALF_EVEN** ("banker's rounding") sends exact halves to the even neighbour, so rounding errors cancel out over many operations instead of drifting upwards. `Money` puts all of this in one place:
+The second row is the warning: a `BigDecimal` built from a `double` copies the double's error, so build money from strings. **HALF_EVEN**, "banker's rounding", sends an exact half to the even neighbour, so roundings cancel over many operations instead of drifting upwards as with `HALF_UP`. `Money` keeps these rules in one class:
 
 **`apps/ledger-api/ledger-core/src/main/java/dev/ledger/money/Money.java`**
 ```java
@@ -401,8 +391,8 @@ import java.math.RoundingMode;
  */
 public final class Money {
 
-  public static final int SCALE = 4;                 // ← matches NUMERIC(19,4)
-  public static final int DISPLAY_SCALE = 2;         // ← what the API shows
+  public static final int SCALE = 4;                 // matches NUMERIC(19,4)
+  public static final int DISPLAY_SCALE = 2;         // what the API shows
   public static final BigDecimal ZERO = normalize(BigDecimal.ZERO);
 
   private Money() {}
@@ -431,22 +421,35 @@ public final class Money {
 }
 ```
 
-**`Account.java`** (changes): import `dev.ledger.money.Money`; the constructor sets `this.balance = Money.normalize(openingBalance);` and a new method:
+`Account.java` imports `dev.ledger.money.Money`, its public constructor stores `this.balance = Money.normalize(openingBalance);`, and it gains the only method that may raise a balance:
+
 ```java
   /** The entity owns its arithmetic: nobody outside can set an arbitrary balance. */
   public void deposit(BigDecimal amount) {
     if (!Money.isPositive(amount)) {
-      throw new IllegalArgumentException("deposit amount must be positive: " + amount); // ← a RuntimeException
+      throw new IllegalArgumentException("deposit amount must be positive: " + amount); // a RuntimeException
     }
     this.balance = Money.add(this.balance, amount);
   }
 ```
 
-:::intuition
-**A JSON number is a figure on a cheque; a JSON string is the amount written in words.** The figure is fed to whatever calculator the reader owns, and JavaScript's calculator is a `double`. The words are copied exactly. So Ledger writes money in words: `"balanceAfter":"125.00"`, and the Angular client keeps it as a `string` until it formats it.
+:::yourturn Round it, compare it
+(a) What does `Money.format` return for `125.0050` and for `125.0150`? (b) Alice's reloaded balance is `125.0000`. Does `new BigDecimal("125.00").equals(balance)` hold? What does `DepositServiceTest` use instead, and why?
+
+---
+
+(a) `125.00` and `125.02`. Both are exact halves at two decimals. For `125.0050` the neighbours are 125.00 and 125.01, and the even last digit is 0. For `125.0150` they are 125.01 and 125.02, and the even one is 2. (b) No. `equals` compares value *and* scale, and scale 2 is not scale 4. The test uses AssertJ's `isEqualByComparingTo("25.00")`, which uses `compareTo`, where 125.00 and 125.0000 are equal. Use `compareTo` for money everywhere, including `withdraw` in lesson 12.
 :::
 
-Jackson 3 writes a `BigDecimal` as a JSON number by default. `MoneySerializer` overrides that for every `BigDecimal` the app writes. Reading is untouched: Jackson binds both `"25.00"` and `25` into a `BigDecimal` (checked by `MoneyWireFormatTest`).
+## Money leaves the server as words, not figures
+
+The server now holds 125.0000 exactly. The next hop is JSON, which hands numbers to the reader's own number type. In every JavaScript client, Angular included, that is a `double`, the type that printed `0.30000000000000004` above. Jackson 3, Spring Boot 4's JSON library, writes a `BigDecimal` as a JSON number by default.
+
+:::keyidea Money is written in words
+A JSON number is the figure on a cheque, fed to the reader's own calculator. A JSON string is the amount in words, copied exactly. Ledger writes every amount in words, `"balanceAfter":"125.00"`, and the Angular client keeps it a `string`.
+:::
+
+`MoneySerializer` changes the default for every `BigDecimal` the app writes. Reading is unchanged: Jackson binds both `"25.00"` and `25` into a `BigDecimal` (`MoneyWireFormatTest` checks both directions).
 
 **`apps/ledger-api/ledger-app/src/main/java/dev/ledger/config/MoneySerializer.java`**
 ```java
@@ -467,120 +470,46 @@ import tools.jackson.databind.ValueSerializer;
  * this serializer in a Jackson 3 module and register it with the auto-configured {@code JsonMapper}
  * — and because it is a web-layer component, {@code @WebMvcTest} slices pick it up as well.
  */
-@JacksonComponent                                         // ← a @Component Boot registers with Jackson
-public class MoneySerializer extends ValueSerializer<BigDecimal> { // ← Jackson 3's JsonSerializer
+@JacksonComponent
+public class MoneySerializer extends ValueSerializer<BigDecimal> {
 
   @Override
   public void serialize(BigDecimal value, JsonGenerator generator, SerializationContext context) {
-    generator.writeString(Money.format(value));            // ← 125.0000 → "125.00"; no throws clause: Jackson 3 exceptions are unchecked
+    generator.writeString(Money.format(value));     // 125.0000 → "125.00"; Jackson 3 exceptions are unchecked
   }
 }
 ```
 
 ```diagram
 {
-  "figure": "2.10",
+  "figure": "11.5",
   "caption": "The same BigDecimal leaves the server either as a number the browser will reinterpret, or as a string it will copy exactly.",
-  "look": "Look at the bottom path: nothing fails, the number just arrives in JavaScript as a double, where 0.1 + 0.2 is 0.30000000000000004.",
+  "look": "Look at the lower path: nothing fails on the server; the number simply arrives in JavaScript as a double, where 0.1 + 0.2 is 0.30000000000000004.",
   "type": "boxes",
-  "width": 640,
+  "width": 520,
   "legend": [
-    {
-      "role": "backend",
-      "label": "Spring (Java)"
-    },
-    {
-      "role": "frontend",
-      "label": "browser (JavaScript)"
-    },
-    {
-      "role": "failure",
-      "label": "lossy path"
-    }
+    { "role": "backend", "label": "Spring (Java)" },
+    { "role": "frontend", "label": "browser (JavaScript)" },
+    { "role": "failure", "label": "lossy path" },
+    { "line": "muted", "label": "without MoneySerializer" }
   ],
   "nodes": [
-    {
-      "id": "b",
-      "label": "BigDecimal 125.0000",
-      "x": 6,
-      "y": 58,
-      "w": 130,
-      "h": 44,
-      "role": "backend",
-      "mono": true
-    },
-    {
-      "id": "s",
-      "label": "MoneySerializer",
-      "sub": "@JacksonComponent",
-      "x": 220,
-      "y": 10,
-      "w": 160,
-      "h": 44,
-      "role": "backend",
-      "mono": true,
-      "accent": true
-    },
-    {
-      "id": "j1",
-      "label": "\"125.00\"",
-      "sub": "JSON string",
-      "x": 470,
-      "y": 10,
-      "w": 160,
-      "h": 44,
-      "role": "frontend",
-      "mono": true
-    },
-    {
-      "id": "d",
-      "label": "Jackson default",
-      "x": 220,
-      "y": 110,
-      "w": 160,
-      "h": 40,
-      "role": "backend"
-    },
-    {
-      "id": "j2",
-      "label": "125.0000",
-      "sub": "JSON number → JS double",
-      "x": 470,
-      "y": 108,
-      "w": 160,
-      "h": 44,
-      "role": "failure",
-      "mono": true
-    }
+    { "id": "b", "label": "BigDecimal", "sub": "125.0000", "x": 0, "y": 56, "w": 100, "h": 44, "role": "backend", "mono": true },
+    { "id": "s", "label": "MoneySerializer", "sub": "@JacksonComponent", "x": 130, "y": 6, "w": 150, "h": 44, "role": "backend", "mono": true, "accent": true },
+    { "id": "j1", "label": "\"125.00\"", "sub": "JSON string", "x": 400, "y": 6, "w": 120, "h": 44, "role": "frontend", "mono": true },
+    { "id": "d", "label": "Jackson default", "x": 130, "y": 108, "w": 150, "h": 44, "role": "backend" },
+    { "id": "j2", "label": "125.0000", "sub": "→ JS double", "x": 400, "y": 108, "w": 120, "h": 44, "role": "failure", "mono": true }
   ],
   "edges": [
-    {
-      "from": "b",
-      "to": "s",
-      "label": "Ledger"
-    },
-    {
-      "from": "s",
-      "to": "j1",
-      "label": "writeString"
-    },
-    {
-      "from": "b",
-      "to": "d",
-      "label": "without it",
-      "style": "muted"
-    },
-    {
-      "from": "d",
-      "to": "j2",
-      "label": "writeNumber",
-      "style": "muted"
-    }
+    { "from": "b", "to": "s" },
+    { "from": "s", "to": "j1", "label": "writeString", "mono": true },
+    { "from": "b", "to": "d", "style": "muted" },
+    { "from": "d", "to": "j2", "label": "number", "style": "muted" }
   ]
 }
 ```
 
-**Why `@JacksonComponent` and not a `@Configuration`?** A `@Configuration` class with a `JsonMapperBuilderCustomizer` bean works in the running app. But `DepositControllerTest` is a `@WebMvcTest`: a **slice** that scans only web-layer types, and `@JacksonComponent` is on that list while `@Configuration` classes are not.
+Why a `@JacksonComponent`, when a `@Configuration` class customising the `JsonMapper` works in the running app too? Because `DepositControllerTest` is a `@WebMvcTest`, a **test slice**: a Spring context that loads only the web layer. `@JacksonComponent` classes are on its list; `@Configuration` classes are not.
 
 :::docs https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
 "`@WebMvcTest` auto-configures the Spring MVC infrastructure and limits scanned beans to `@Controller`, `@ControllerAdvice`, `@JacksonComponent`, `@JsonComponent` (deprecated), `Converter`, …" and, elsewhere on the page: "Test slices exclude `@Configuration` classes from scanning."
@@ -588,163 +517,119 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> { // ← Jackso
 
 ```diagram
 {
-  "figure": "2.11",
+  "figure": "11.6",
   "caption": "In a @WebMvcTest slice the @Configuration customizer is never loaded, so the controller test sees the default number format; the @JacksonComponent is loaded.",
-  "look": "Look at the left result box: the running app would print \"25.00\", yet the slice test sees 25.0 because the class that fixes it was filtered out.",
+  "look": "Look at the left result box: the running app would print \"25.00\", yet the slice test sees 25.0, because the class that fixes it was filtered out of the slice.",
   "type": "compare",
-  "width": 640,
+  "width": 520,
   "legend": [
-    {
-      "role": "backend",
-      "label": "in the slice's context"
-    },
-    {
-      "role": "failure",
-      "label": "filtered out / wrong result"
-    },
-    {
-      "line": "dashed",
-      "label": "not loaded"
-    }
+    { "role": "backend", "label": "in the slice's context" },
+    { "role": "failure", "label": "filtered out / wrong result" },
+    { "box": "dashed", "label": "not loaded" }
   ],
-  "left": {
-    "title": "@Configuration + JsonMapperBuilderCustomizer",
-    "spec": {
-      "type": "boxes",
-      "nodes": [
-        {
-          "id": "c",
-          "label": "AccountController",
-          "x": 70,
-          "y": 10,
-          "w": 170,
-          "h": 36,
-          "role": "backend",
-          "mono": true
-        },
-        {
-          "id": "k",
-          "label": "JacksonMoneyConfig",
-          "sub": "@Configuration: excluded",
-          "x": 70,
-          "y": 84,
-          "w": 170,
-          "h": 44,
-          "role": "failure",
-          "mono": true,
-          "dashed": true
-        },
-        {
-          "id": "r",
-          "label": "\"amount\": 25.0",
-          "sub": "test expected \"25.00\"",
-          "x": 70,
-          "y": 166,
-          "w": 200,
-          "h": 44,
-          "role": "failure",
-          "mono": true
-        }
-      ],
-      "edges": [
-        {
-          "from": "c",
-          "to": "r",
-          "via": [
-            {
-              "x": 30,
-              "y": 28
-            },
-            {
-              "x": 30,
-              "y": 188
-            }
-          ]
-        }
-      ]
-    }
-  },
-  "right": {
-    "title": "@JacksonComponent MoneySerializer",
-    "spec": {
-      "type": "boxes",
-      "nodes": [
-        {
-          "id": "c",
-          "label": "AccountController",
-          "x": 70,
-          "y": 10,
-          "w": 170,
-          "h": 36,
-          "role": "backend",
-          "mono": true
-        },
-        {
-          "id": "k",
-          "label": "MoneySerializer",
-          "sub": "@JacksonComponent: included",
-          "x": 70,
-          "y": 84,
-          "w": 170,
-          "h": 44,
-          "role": "backend",
-          "mono": true,
-          "accent": true
-        },
-        {
-          "id": "r",
-          "label": "\"amount\": \"25.00\"",
-          "x": 70,
-          "y": 166,
-          "w": 170,
-          "h": 44,
-          "role": "backend",
-          "mono": true
-        }
-      ],
-      "edges": [
-        {
-          "from": "c",
-          "to": "k",
-          "label": "writes via"
-        },
-        {
-          "from": "k",
-          "to": "r"
-        }
-      ]
-    }
-  },
-  "verdict": "Same JSON in production either way; only one of them is visible to the controller tests."
+  "left": { "title": "@Configuration customizer", "spec": { "type": "boxes",
+    "nodes": [
+      { "id": "c", "label": "AccountController", "x": 30, "y": 6, "w": 200, "h": 36, "role": "backend", "mono": true },
+      { "id": "k", "label": "JacksonMoneyConfig", "sub": "excluded from slice", "x": 30, "y": 80, "w": 200, "h": 44, "role": "failure", "mono": true, "dashed": true },
+      { "id": "r", "label": "\"amount\": 25.0", "sub": "test expected \"25.00\"", "x": 30, "y": 162, "w": 200, "h": 44, "role": "failure", "mono": true }
+    ],
+    "edges": [ { "from": "c", "to": "r", "via": [ { "x": 12, "y": 24 }, { "x": 12, "y": 184 } ] } ] } },
+  "right": { "title": "@JacksonComponent", "spec": { "type": "boxes",
+    "nodes": [
+      { "id": "c", "label": "AccountController", "x": 30, "y": 6, "w": 200, "h": 36, "role": "backend", "mono": true },
+      { "id": "k", "label": "MoneySerializer", "sub": "included in slice", "x": 30, "y": 80, "w": 200, "h": 44, "role": "backend", "mono": true, "accent": true },
+      { "id": "r", "label": "\"amount\": \"25.00\"", "x": 30, "y": 162, "w": 200, "h": 44, "role": "backend", "mono": true }
+    ],
+    "edges": [ { "from": "c", "to": "k", "label": "writes via" }, { "from": "k", "to": "r" } ] } },
+  "verdict": "Same JSON in production either way; only one is visible to the controller tests."
 }
 ```
 
-Checked: replacing `MoneySerializer`'s annotation with a `@Configuration` class registering it through a `JsonMapperBuilderCustomizer` kept `MoneyWireFormatTest` (a full `@SpringBootTest`) green, but `DepositControllerTest` failed with `expected: "25.00" but was: 25.0`.
+Checked: we replaced the annotation with a `@Configuration` class that registered the same serializer through a `JsonMapperBuilderCustomizer`. `MoneyWireFormatTest`, a full `@SpringBootTest`, stayed green; `DepositControllerTest` failed with `expected: "25.00" but was: 25.0`.
 
-:::gotcha
-**Boot 3 / Jackson 2 → Boot 4 / Jackson 3.** Packages moved from `com.fasterxml.jackson` to `tools.jackson` (annotations such as `@JsonProperty` stay in `com.fasterxml.jackson.annotation`); `JsonSerializer` → `ValueSerializer`, `SerializerProvider` → `SerializationContext`; Boot's `@JsonComponent` → `@JacksonComponent`; Jackson 3 exceptions are unchecked, hence no `throws IOException`. Boot 3 snippets compile against none of these.
+:::trap Jackson 2 code is not Jackson 3 code
+Boot 4 ships Jackson 3; most snippets online are Jackson 2. Packages moved from `com.fasterxml.jackson` to `tools.jackson` (annotations stay in `com.fasterxml.jackson.annotation`), `JsonSerializer` became `ValueSerializer`, `SerializerProvider` became `SerializationContext`, `@JsonComponent` became `@JacksonComponent`, and exceptions are unchecked. A Boot 3 serializer does not compile here.
+:::
+
+:::yourturn What the browser does with it
+Two deposit responses arrive in the Angular app, one with `"amount":"0.10"` and one with `"amount":"0.20"`. (a) What is `r1.amount + r2.amount` in JavaScript? (b) What would it have been if the server had sent JSON numbers? (c) So how should the client add money?
+
+---
+
+(a) `"0.100.20"`: `+` on two strings concatenates. (b) `0.30000000000000004`: both values become doubles. (c) It should not. The server is the only place that does money arithmetic, in `BigDecimal`; the client displays the strings it receives. When lesson 16 shows a total across accounts, it formats each value for display, and lesson 21 shows each row's `balanceAfter`, which the server computed.
+:::
+
+:::tryit Deposit into Alice's account
+Start the backend: from the repository root run `npx nx serve ledger-api` (it runs `./mvnw -B -ntp -pl ledger-app -am spring-boot:run` in `apps/ledger-api`) and wait for `Started LedgerApplication`. In a second terminal:
+
+```bash
+curl -s -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":"25.00"}'
+curl -s -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":0.1}'
+curl -s localhost:8080/api/accounts/1
+```
+
+**Predict first.** The HTTP status of each deposit; the `amount` and `balanceAfter` in each response, with or without quotes; Alice's final balance.
+
+**Where to look.** The response bodies. Ours were `{"id":1,"accountId":1,"type":"DEPOSIT","amount":"25.00","balanceAfter":"125.00",…,"reference":"DEP-A29B418C"}`, then `"amount":"0.10","balanceAfter":"125.10"` (both `201`), and `GET` returned `"balance":"125.10"`. A number went in; a string came out. The in-memory database restarts from `V2`, so Alice is back at 100.00 after a restart.
+:::
+
+## The start tag is red before you type a line
+
+The new constructor parameter has one more consequence. `AccountServiceTest` (lesson 03) and `AccountServiceNormalisationTest` (lesson 08) build `AccountService` by hand. The start tag already contains their updated versions, which pass `mock(TransactionRepository.class)` as the new middle argument. You do not edit them; like every test in this course they are course-owned. Until your code matches them, `ledger-core` does not compile and Maven runs no test at all.
+
+```diagram
+{
+  "figure": "11.7",
+  "caption": "The updated tests call a three-argument constructor that your AccountService does not have yet, so the whole module fails to compile.",
+  "look": "Look at the red arrow: the tests are already right, and the only fix is on the AccountService side.",
+  "type": "boxes",
+  "width": 520,
+  "legend": [
+    { "role": "infra", "label": "course-owned test (start tag)" },
+    { "role": "backend", "label": "your code" },
+    { "line": "accent", "label": "does not compile yet" }
+  ],
+  "nodes": [
+    { "id": "t1", "label": "AccountServiceTest", "sub": "lesson 03", "x": 0, "y": 6, "w": 200, "h": 44, "role": "infra", "mono": true },
+    { "id": "t2", "label": "…NormalisationTest", "sub": "lesson 08", "x": 0, "y": 76, "w": 200, "h": 44, "role": "infra", "mono": true },
+    { "id": "s", "label": "AccountService(repo, clock)", "sub": "two parameters", "x": 300, "y": 40, "w": 220, "h": 44, "role": "backend", "mono": true }
+  ],
+  "edges": [
+    { "from": "t1", "to": "s", "label": "3 arguments", "style": "accent" },
+    { "from": "t2", "to": "s", "label": "3 arguments", "style": "muted" }
+  ]
+}
+```
+
+:::worked Red, redder, green
+Run the lesson-11 tests (step 10 of the task) three times: at the start tag, after creating the `dev.ledger.transaction` package, and after changing the constructor. What does each run print?
+
+**Solution.** The compiler reads the tests before it runs any of them.
+
+| Run | Your code | First error (paths shortened) |
+|---|---|---|
+| 1 | start tag | `AccountServiceTest.java:[9,30] package dev.ledger.transaction does not exist` |
+| 2 | `Transaction`, `TransactionType`, `TransactionRepository` added | `AccountServiceTest.java:[31,42] constructor AccountService in class dev.ledger.account.AccountService cannot be applied to given types;` with `required: dev.ledger.account.AccountRepository,java.time.Clock` and `found: …AccountRepository,dev.ledger.transaction.TransactionRepository,java.time.Clock` |
+| 3 | three-argument constructor | compiles; the lesson-11 tests now run and fail or pass on behaviour |
+
+Those are our runs against the start tag. In run 2, `required` is what your class offers and `found` is what the test passes; the fix is in `AccountService`, never in the test.
 :::
 
 ## Your task
 
 :::recipe
-All paths under `apps/ledger-api/`. The start tag added `DepositServiceTest`, `DepositControllerTest`, `MoneyWireFormatTest` and relaxed `BankControllerTest` to accept string money.
+All paths are under `apps/ledger-api/`. The start tag added `DepositServiceTest`, `DepositControllerTest` and `MoneyWireFormatTest`, relaxed `BankControllerTest` to accept string money, and updated `AccountServiceTest` and `AccountServiceNormalisationTest` to the three-argument constructor. The build is red until step 5 is done.
 
 **ledger-core**
 1. Create `src/main/resources/db/migration/V3__create_transactions.sql` (listing above).
-2. Create package `dev.ledger.transaction` with `TransactionType`, `Transaction` and `TransactionRepository` (listings above; `TransactionRepository` imports `java.util.List` and `org.springframework.data.jpa.repository.JpaRepository`).
+2. Create the package `dev.ledger.transaction` with `TransactionType`, `Transaction` and `TransactionRepository` (listings above).
 3. Create `dev/ledger/money/Money.java` (listing above).
 4. `Account.java`: `this.balance = Money.normalize(openingBalance);` in the public constructor, plus the `deposit(BigDecimal)` method.
-5. `AccountService.java`: the new field, the three-argument constructor, `deposit` and `nextReference` (listing above). Imports: `dev.ledger.money.Money`, `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionRepository`, `java.util.UUID`, `org.springframework.transaction.annotation.Transactional`.
-6. The constructor change breaks two older tests that build the service by hand. In `src/test/java/dev/ledger/account/AccountServiceTest.java` and `AccountServiceNormalisationTest.java`, pass a mock as the new middle argument and add `import dev.ledger.transaction.TransactionRepository;`:
-   ```java
-   new AccountService(repository, mock(TransactionRepository.class), clock)  // AccountServiceTest
-   new AccountService(repository, mock(TransactionRepository.class), Clock.fixed(Instant.parse("2026-01-15T10:00:00Z"), ZoneOffset.UTC)) // Normalisation test
-   ```
+5. `AccountService.java`: the `transactions` field, the three-argument constructor, `deposit` and `nextReference` (listing above). Imports: `dev.ledger.money.Money`, `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionRepository`, `java.util.UUID`, `org.springframework.transaction.annotation.Transactional`.
 
 **ledger-app** (package `dev.ledger.account` unless noted)
 
-7. `DepositRequest.java`:
+6. `DepositRequest.java` (imports `jakarta.validation.constraints.DecimalMin`, `jakarta.validation.constraints.NotNull`, `java.math.BigDecimal`):
    ```java
    /** Body of POST /api/accounts/{id}/deposits. Arrives as a JSON string ("25.00") or number — Jackson binds both into BigDecimal. */
    public record DepositRequest(
@@ -752,8 +637,7 @@ All paths under `apps/ledger-api/`. The start tag added `DepositServiceTest`, `D
        @DecimalMin(value = "0.01", message = "amount must be at least 0.01")
        BigDecimal amount) {}
    ```
-   (imports `jakarta.validation.constraints.DecimalMin`, `jakarta.validation.constraints.NotNull`, `java.math.BigDecimal`).
-8. `TransactionResponse.java`:
+7. `TransactionResponse.java` (imports `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionType`, `java.math.BigDecimal`, `java.time.Instant`):
    ```java
    public record TransactionResponse(Long id, Long accountId, TransactionType type, BigDecimal amount, BigDecimal balanceAfter, Instant occurredAt, String reference) {
 
@@ -762,7 +646,7 @@ All paths under `apps/ledger-api/`. The start tag added `DepositServiceTest`, `D
      }
    }
    ```
-9. `AccountController.java`: add (imports `dev.ledger.transaction.Transaction`, `org.springframework.http.HttpStatus`)
+8. `AccountController.java`: add (imports `dev.ledger.transaction.Transaction`, `org.springframework.http.HttpStatus`)
    ```java
    @PostMapping("/{id}/deposits")
    public ResponseEntity<TransactionResponse> deposit(@PathVariable Long id, @Valid @RequestBody DepositRequest request) {
@@ -770,22 +654,34 @@ All paths under `apps/ledger-api/`. The start tag added `DepositServiceTest`, `D
      return ResponseEntity.status(HttpStatus.CREATED).body(TransactionResponse.from(entry));
    }
    ```
-10. `dev/ledger/config/MoneySerializer.java` (listing above).
-11. From `apps/ledger-api`: `./mvnw -q test -Dgroups=lesson-11 -Dsurefire.failIfNoSpecifiedTests=false`, then **Check my work**.
+9. `dev/ledger/config/MoneySerializer.java` (listing above).
+10. From `apps/ledger-api`: `./mvnw -q test -Dgroups=lesson-11 -Dsurefire.failIfNoSpecifiedTests=false`. Then press **Check my work** in the course UI, or run `npm run check -- 11 --repo practice` from the course root.
 :::
 
 Checked: against the answer key the lesson-11 group ran `8 test(s) in 3 class(es)` and the shape check printed `Checked: deposits are atomic and money is a string on the wire.`
 
-What the checks verify:
-- **DepositServiceTest (atomic deposit + rollback), DepositControllerTest, MoneyWireFormatTest pass**: 10.00 + 15.00 = 25.00 with one `DEPOSIT` row; with `save` forced to throw the balance stays put; `POST …/deposits` → 201 with string money; `0.00` → 400 on `amount`; unknown account → 404; `0.1` → `"0.10"`.
-- **Transaction entity + V3 migration, @Transactional service, Money helper, BigDecimal-as-string @JacksonComponent serializer, validated DepositRequest**: reads the sources for everything in steps 1–10, including the Spring (not Jakarta) `@Transactional` import and `@Enumerated(EnumType.STRING)`.
+The checks run `DepositServiceTest` (Dana's 10.00 + 15.00 = 25.00 with one row; Frank's 40.00 survives a failed save), `DepositControllerTest` (201 with string money, 400, 404) and `MoneyWireFormatTest`, then read your sources for steps 1 to 9. Lesson 12 reuses every piece for two accounts and the first rule that can say no.
 
-## Where this fits
+:::answers
+1. It was never sent. `account.deposit` changed only the managed object, and Hibernate sends the `UPDATE` at commit. The `RuntimeException` from `save` passed through the proxy, which rolled back instead, so Frank still has 40.00.
+2. The transaction is opened by the proxy Spring injects in place of your object. A call from the controller crosses it; a call from inside the object goes to `this` and never does.
+3. JavaScript reads JSON numbers into doubles, where `0.1 + 0.2` is `0.30000000000000004`; a string is copied exactly. `@WebMvcTest` loads `@JacksonComponent` beans and excludes `@Configuration` classes, so only the component is present in the app and in the controller tests alike.
 
-Lesson 12 reuses every piece here for a harder case: a transfer is two accounts, two ledger rows and one transaction, and it adds the first business rule that can say no (insufficient funds → 422). Phase 3's Angular client will receive every amount as the string this lesson produces.
+*All or nothing is something the proxy does around your method, not something your method does.*
+:::
 
-## Answers to the opening questions
+## Takeaways
 
-1. **Because the `UPDATE` is only sent at commit.** `account.deposit` changes the managed object; the failing `save` lets a `RuntimeException` escape, the proxy rolls back instead of committing, and the change is discarded unsent.
-2. **To make the second write fail inside a real transaction** while `AccountRepository` and H2 stay real, so the test can see the first write undone. A real repository has no "fail now" switch.
-3. **Because `@WebMvcTest` scans `@JacksonComponent` beans and excludes `@Configuration` classes.** With a customizer the app is right but the controller tests see `25.0`; with `@JacksonComponent` both agree.
+1. A deposit is two writes. `@Transactional` makes them one unit: the proxy commits when the method returns and rolls back when a `RuntimeException` escapes; a managed entity's change reaches the database only at the flush.
+2. `@Transactional` works only for calls that pass through the Spring proxy; self-invocation and private methods get no transaction, and checked exceptions commit unless listed in `rollbackFor`.
+3. Money is a `BigDecimal` built from strings, scaled to 4 and rounded `HALF_EVEN` in one `Money` class, and it travels as a JSON string written by a `@JacksonComponent` serializer.
+
+## Suggested reading
+
+- [Spring Framework — Understanding declarative transactions](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-decl-explained.html): the proxy picture behind Figure 11.4.
+- [Spring Framework — Using @Transactional](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html): the settings table and the self-invocation note.
+- [Spring Framework — Rolling back](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html): checked exceptions and `rollbackFor`.
+- [Spring Framework — Transaction propagation](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html): `REQUIRED`, which lesson 12's transfer relies on.
+- [Spring Boot — JSON](https://docs.spring.io/spring-boot/reference/features/json.html): Jackson 3 and `@JacksonComponent`.
+- [Spring Boot — Testing Spring Boot applications](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html): what each test slice loads.
+- [Java 21 — BigDecimal](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html): unscaled value and scale, and the `BigDecimal(double)` warning.

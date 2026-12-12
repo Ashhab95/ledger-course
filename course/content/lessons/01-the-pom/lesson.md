@@ -296,11 +296,11 @@ The property lives in a file you never opened and uses the number you wrote, bec
 That is why Ledger sets `java.version` and leaves the compiler property to the starter parent: one number, and every setting that reads it follows.
 
 :::yourturn Remove the override
-Delete `<java.version>21</java.version>` from your parent POM and run `./mvnw -q -N help:evaluate -Dexpression=maven.compiler.release -DforceStdout`. Predict the output, then put the line back.
+Commit your POMs first. Delete `<java.version>21</java.version>` from the parent and run `./mvnw -q -N help:evaluate -Dexpression=maven.compiler.release -DforceStdout`. Predict the output.
 
 ---
 
-It prints `17`. Without the override, step 3 of the worked example never happens, so `java.version` keeps the starter parent's value and the reference resolves to it. Spring Boot 4 requires Java 17 or later, hence that default; Ledger chooses 21 deliberately. Restore the line before you continue.
+It prints `17`. Without the override, step 3 of the worked example never happens, so `java.version` keeps the starter parent's value and the reference resolves to it. Spring Boot 4 requires Java 17 or later, hence that default; Ledger chooses 21 deliberately. Restore the line with `git checkout -- apps/ledger-api/pom.xml` before you continue.
 :::
 
 :::trap help:evaluate's java.version is not your POM's java.version
@@ -417,19 +417,19 @@ Inheritance is written in the child (`<parent>`) and gives it the parent's setti
 :::
 
 :::yourturn Forget the module
-Delete `<module>ledger-app</module>` and run `./mvnw validate`. (a) Which projects does Maven build? (b) Does `ledger-app` still inherit `dev.ledger`? (c) Put the line back.
+Commit first, then delete `<module>ledger-app</module>` and run `./mvnw validate`. (a) Which projects does Maven build? (b) Does `ledger-app` still inherit `dev.ledger`?
 
 ---
 
-(a) Only the parent. When we ran it the output had one `Building Ledger API (parent) 0.1.0-SNAPSHOT` line and `BUILD SUCCESS`, with no reactor build order, since one project has nothing to order. `ledger-app` was silently skipped, which is what makes this mistake easy to miss. (b) Yes; inheritance lives in the child. `./mvnw -q -f ledger-app/pom.xml help:evaluate -Dexpression=project.groupId -DforceStdout` still printed `dev.ledger`. (c) Restore the line; the checks need both projects in the reactor.
+(a) Only the parent. When we ran it the output had one `Building Ledger API (parent) 0.1.0-SNAPSHOT` line and `BUILD SUCCESS`, with no reactor build order, since one project has nothing to order. `ledger-app` was silently skipped, which is what makes this mistake easy to miss. (b) Yes; inheritance lives in the child. `./mvnw -q -f ledger-app/pom.xml help:evaluate -Dexpression=project.groupId -DforceStdout` still printed `dev.ledger`. Revert with `git checkout -- apps/ledger-api/pom.xml`; the checks need both projects in the reactor.
 :::
 
 :::yourturn A parent that builds a jar
-Change the parent's packaging to `jar` and run `./mvnw -q validate`. What happens, and why?
+Commit first, change the parent's packaging to `jar` and run `./mvnw -q validate`. What happens, and why?
 
 ---
 
-Maven refuses to read the project: `'packaging' with value 'jar' is invalid. Aggregator projects require 'pom' as packaging. @ line 19, column 14`. A POM with `<modules>` is an aggregator; it has no source of its own to put in a jar, and its build is the sum of its modules' builds. Change it back to `pom`.
+Maven refuses to read the project: `'packaging' with value 'jar' is invalid. Aggregator projects require 'pom' as packaging. @ line 19, column 14`. A POM with `<modules>` is an aggregator; it has no source of its own to put in a jar, and its build is the sum of its modules' builds. Revert with `git checkout -- apps/ledger-api/pom.xml`.
 :::
 
 ## The Maven version is part of the build too

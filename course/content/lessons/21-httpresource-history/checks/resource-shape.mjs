@@ -1,13 +1,16 @@
 // Lesson 21 check: the history view is built on httpResource driven by signals (shape; the spec covers behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 
 const ts = read(path.join(app, 'transactions', 'transactions-page.ts'));
 const html = read(path.join(app, 'transactions', 'transactions-page.html'));

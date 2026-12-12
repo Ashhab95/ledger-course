@@ -1,17 +1,20 @@
 // Lesson 30 check: the auth pieces are the Angular 22 idioms — functions, signals, inject() — wired where the docs say.
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 const code = (s) => s.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/[^\n]*/g, '$1');
 
 // 1. Files, named per the Angular style guide (no .component / .service suffixes).
-for (const f of ['login-page.ts', 'login-page.html', 'auth-store.ts', 'auth-interceptor.ts', 'auth-guard.ts']) existsSync(path.join(app, 'auth', f)) ? ok(`auth/${f}`) : bad(`apps/ledger-web/src/app/auth/${f} missing`);
-!['login.component.ts', 'auth.service.ts', 'auth.guard.ts', 'auth.interceptor.ts'].some((f) => existsSync(path.join(app, 'auth', f))) ? ok('no .component/.service/.guard/.interceptor suffixes (style guide: name by what it is, not its kind)') : bad('drop the .component/.service/.guard/.interceptor suffixes — the Angular style guide names files after the thing itself');
+for (const f of ['login-page.ts', 'login-page.html', 'auth-store.ts', 'auth-interceptor.ts', 'auth-guard.ts']) exists(path.join(app, 'auth', f)) ? ok(`auth/${f}`) : bad(`apps/ledger-web/src/app/auth/${f} missing`);
+!['login.component.ts', 'auth.service.ts', 'auth.guard.ts', 'auth.interceptor.ts'].some((f) => exists(path.join(app, 'auth', f))) ? ok('no .component/.service/.guard/.interceptor suffixes (style guide: name by what it is, not its kind)') : bad('drop the .component/.service/.guard/.interceptor suffixes — the Angular style guide names files after the thing itself');
 
 // 2. The store: a signal persisted in sessionStorage.
 const store = code(read(path.join(app, 'auth', 'auth-store.ts')));

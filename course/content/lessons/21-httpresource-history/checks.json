@@ -4,7 +4,7 @@
       "id": "vitest-lesson-21",
       "title": "Lesson 21 spec passes (transactions-page.lesson-21.spec.ts: loading/rows/empty/error states, prev/next paging, id change refetch, back to page 0 for a new id)",
       "cwd": ".",
-      "cmd": "npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --output-style=static",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 21",
       "timeoutSec": 300
     },
     {

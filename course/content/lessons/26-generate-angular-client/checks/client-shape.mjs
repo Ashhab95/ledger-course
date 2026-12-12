@@ -2,6 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 const repoDir = process.argv[2];
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
@@ -32,10 +33,12 @@ const idx = path.join(repoDir, 'libs/api-client/src/index.ts');
 existsSync(idx) && /generated/.test(read(idx)) ? ok('libs/api-client/src/index.ts re-exports the generated code') : bad('libs/api-client/src/index.ts must export * from "./generated"');
 for (const f of ['package.json', 'README.md', 'git_push.sh']) !existsSync(path.join(repoDir, 'libs/api-client/src/generated', f)) ? ok(`no stray generated ${f}`) : bad(`remove the generated ${f} (second command in the target) — it confuses tooling`);
 
+// Lesson 33+: the adapters live in libs/web/data-access; the layout helper finds them in either place.
+const layout = webLayout(path.join(repoDir, 'apps', 'ledger-web'));
 const accountsApi = path.join(repoDir, 'apps/ledger-web/src/app/accounts/accounts-api.ts');
-if (existsSync(accountsApi)) { const s = read(accountsApi); /from '@ledger\/api-client'/.test(s) && /AccountsService/.test(s) ? ok('AccountsApi is now an adapter over the generated AccountsService') : bad('AccountsApi should inject the generated AccountsService from @ledger/api-client and delegate to it'); !/HttpClient\b/.test(s.replace(/import[^\n]*\n/g, '')) ? ok('AccountsApi no longer calls HttpClient directly') : bad('remove direct HttpClient calls from AccountsApi — the generated service owns the HTTP'); } else bad('apps/ledger-web/src/app/accounts/accounts-api.ts missing (keep it as the adapter)');
+if (layout.exists(accountsApi)) { const s = layout.read(accountsApi); /from '@ledger\/api-client'/.test(s) && /AccountsService/.test(s) ? ok('AccountsApi is now an adapter over the generated AccountsService') : bad('AccountsApi should inject the generated AccountsService from @ledger/api-client and delegate to it'); !/HttpClient\b/.test(s.replace(/import[^\n]*\n/g, '')) ? ok('AccountsApi no longer calls HttpClient directly') : bad('remove direct HttpClient calls from AccountsApi — the generated service owns the HTTP'); } else bad('apps/ledger-web/src/app/accounts/accounts-api.ts missing (keep it as the adapter)');
 const transfersApi = path.join(repoDir, 'apps/ledger-web/src/app/transfers/transfers-api.ts');
-existsSync(transfersApi) && /TransfersService/.test(read(transfersApi)) ? ok('TransfersApi delegates to the generated TransfersService') : bad('TransfersApi should delegate to the generated TransfersService');
+layout.exists(transfersApi) && /TransfersService/.test(layout.read(transfersApi)) ? ok('TransfersApi delegates to the generated TransfersService') : bad('TransfersApi should delegate to the generated TransfersService');
 /provideApi\(/.test(read(path.join(repoDir, 'apps/ledger-web/src/app/app.config.ts'))) ? ok("app.config.ts provides the client base path (provideApi(''), relative so the dev proxy applies)") : bad("call provideApi('') in app.config.ts providers — otherwise the client targets http://localhost:8080 directly");
 
 const graph = JSON.parse(execFileSync('npx', ['nx', 'show', 'project', 'api-client', '--json'], { cwd: repoDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));

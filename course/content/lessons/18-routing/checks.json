@@ -4,7 +4,7 @@
       "id": "vitest-lesson-18",
       "title": "Lesson 18 spec passes (app.routes.lesson-18.spec.ts: redirect, :id \u2192 input, 404, wildcard, nav shell)",
       "cwd": ".",
-      "cmd": "npx nx test ledger-web --include='**/*.lesson-18.spec.ts' --output-style=static",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 18",
       "timeoutSec": 300
     },
     {

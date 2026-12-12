@@ -1,0 +1,57 @@
+[
+  {
+    "id": "27-q1",
+    "question": "With springdoc on the classpath and `springdoc.swagger-ui.url: /openapi/ledger-api.yaml` set, what does `GET /v3/api-docs` return?",
+    "options": [
+      { "text": "A document springdoc derives at runtime from the registered controllers", "correct": true, "explanation": "The url property only changes which document Swagger UI loads. /v3/api-docs is still generated from the code (openapi 3.1.0, title \"OpenAPI definition\"), which is exactly what ContractDriftTest needs." },
+      { "text": "The contract file, converted to JSON", "correct": false, "explanation": "springdoc never reads the contract. The contract is served unchanged at /openapi/ledger-api.yaml by Boot's static-content handling." },
+      { "text": "404, because pointing Swagger UI at a custom file disables the generated endpoint", "correct": false, "explanation": "Only springdoc.api-docs.enabled=false disables it, and the lesson's check requires it to stay on." },
+      { "text": "A redirect to /openapi/ledger-api.yaml", "correct": false, "explanation": "The only redirect is /swagger-ui.html → /swagger-ui/index.html (HTTP 302)." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "27-q2",
+    "question": "A deposit really answers 201, yet `/v3/api-docs` documents `200` for it. Why?",
+    "options": [
+      { "text": "The status is chosen inside the method body with ResponseEntity.status(HttpStatus.CREATED), which springdoc cannot see from the signature", "correct": true, "explanation": "springdoc infers from mappings, parameter types, return types and annotations. A runtime choice in the body is invisible, so it falls back to 200." },
+      { "text": "The contract is wrong and should say 200", "correct": false, "explanation": "The running server returns HTTP/1.1 201 for a deposit, as the contract says. The derived document is the incomplete one." },
+      { "text": "springdoc reads the contract but rounds every 2xx to 200", "correct": false, "explanation": "springdoc does not read the contract at all." },
+      { "text": "Because the Swagger UI url points at the contract, springdoc stops reading annotations", "correct": false, "explanation": "The url property affects only the UI. The derived document would show 200 with or without it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "27-q3",
+    "question": "You add `GET /api/statements` under a new `Statements` tag to the contract and no controller. Which statement is true?",
+    "options": [
+      { "text": "The build succeeds, StatementsApi is generated, and ContractDriftTest fails because /api/statements is missing from /v3/api-docs", "correct": true, "explanation": "An interface nobody implements is legal Java. Only the path comparison notices; the failure message ends with could not find the following element(s): [\"/api/statements\"]." },
+      { "text": "Compilation fails because StatementsApi's abstract method is not implemented", "correct": false, "explanation": "Abstract methods only force an implementation on classes that implement the interface. No class does." },
+      { "text": "Spring registers /api/statements and answers 501 Not Implemented", "correct": false, "explanation": "With skipDefaultInterface=true there is no default method, and without an implementing @RestController Spring registers nothing for the path." },
+      { "text": "SwaggerUiTest fails because the contract no longer matches the UI", "correct": false, "explanation": "SwaggerUiTest only checks that the UI, the contract file and /v3/api-docs are served; it passed 3 of 3 in this experiment." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "27-q4",
+    "question": "Why is the contract copied into `target/classes/static/openapi` by a `copy-resources` execution instead of being committed under `src/main/resources/static/openapi`?",
+    "options": [
+      { "text": "A committed copy is a second source of truth that can drift from the file the generators read; a build-time copy is regenerated from the one real file", "correct": true, "explanation": "That is the whole point of the lesson. The course check even fails if src/main/resources/static/openapi/ledger-api.yaml exists." },
+      { "text": "Spring Boot cannot serve files from src/main/resources/static", "correct": false, "explanation": "It can: src/main/resources is copied to target/classes by the default resources execution, and classpath:/static/** is served at /. The problem is duplication, not serving." },
+      { "text": "Swagger UI only accepts files under target/", "correct": false, "explanation": "Swagger UI loads a URL over HTTP; it has no idea where the file came from." },
+      { "text": "copy-resources applies @…@ filtering, which the contract needs", "correct": false, "explanation": "The execution deliberately has no filtering; the contract must be byte-for-byte the generators' input." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "27-q5",
+    "question": "Why does ContractDriftTest use `@SpringBootTest(webEnvironment = RANDOM_PORT)` with `RestTestClient` rather than a `@WebMvcTest` slice?",
+    "options": [
+      { "text": "The static contract file and springdoc's endpoints only exist in the full application, so the test needs the real server", "correct": true, "explanation": "A @WebMvcTest slice loads one controller and MVC infrastructure. RANDOM_PORT starts the whole app on a free port, and RestTestClient's relative URLs go to it." },
+      { "text": "@WebMvcTest cannot parse YAML", "correct": false, "explanation": "Parsing is SnakeYAML's job inside the test method; it has nothing to do with the test slice." },
+      { "text": "RANDOM_PORT is required whenever a test uses AssertJ", "correct": false, "explanation": "AssertJ works in any test, including plain unit tests." },
+      { "text": "Port 8080 is reserved for the contract file", "correct": false, "explanation": "Random ports avoid clashes with a running backend; no port is reserved for any file." }
+    ],
+    "multiple": false
+  }
+]

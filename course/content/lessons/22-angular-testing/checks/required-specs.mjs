@@ -1,20 +1,24 @@
 // Lesson 22 check (1/3): the learner's spec files exist and contain the required `it(...)` titles, un-skipped.
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const repoDir = process.argv[2];
 const requiredFile = process.argv[3];
 const required = JSON.parse(readFileSync(requiredFile, 'utf8'));
+// Lesson 33+: the specs move with their code into libs/web/* (same file name) — look there too.
+const layout = webLayout(path.join(repoDir, 'apps', 'ledger-web'));
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 for (const [relPath, titles] of Object.entries(required)) {
-  const abs = path.join(repoDir, relPath);
-  if (!existsSync(abs)) { bad(`${relPath} is missing — create it next to the code it tests`); continue; }
-  const src = readFileSync(abs, 'utf8');
-  ok(`${relPath} exists`);
+  const found = layout.find(path.join(repoDir, relPath));
+  if (found.length === 0) { bad(`${relPath} is missing — create it next to the code it tests`); continue; }
+  if (found.length > 1) { bad(`${path.basename(relPath)} exists ${found.length} times (${found.map((p) => path.relative(repoDir, p)).join(', ')}) — keep one, next to the code it tests`); continue; }
+  const src = readFileSync(found[0], 'utf8');
+  ok(`${path.relative(repoDir, found[0])} exists`);
   for (const title of titles) {
     const t = escapeRegExp(title);
     // it('title' | it("title" | it(`title` | test(...) — and not it.skip / xit / it.todo

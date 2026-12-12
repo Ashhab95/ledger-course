@@ -1,13 +1,16 @@
 // Lesson 16 check: signals + DI + events are used the Angular 22 way (shape, not behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 const constructorInjection = /constructor\s*\([^)]*\b(private|public|protected|readonly)\s+\w+\s*:/;
 
 // 1. The store: a root-provided service built on signals.

@@ -4,10 +4,14 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const repoDir = process.argv[2];
-const target = path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.ts');
-const learnerSpec = path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.spec.ts');
+// Lesson 33+: account-card.ts and its spec live in libs/web/ui; the layout helper finds them in either place.
+const layout = webLayout(path.join(repoDir, 'apps', 'ledger-web'));
+const target = layout.find(path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.ts'))[0] ?? path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.ts');
+const learnerSpec = layout.find(path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.spec.ts'))[0] ?? path.join(repoDir, 'apps/ledger-web/src/app/accounts/account-card.spec.ts');
+const project = existsSync(learnerSpec) ? (layout.projectOf(learnerSpec)?.name ?? 'ledger-web') : 'ledger-web';
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => console.log(`  ✘ ${m}`);
 
@@ -54,7 +58,7 @@ process.on('exit', restore);
 function runLearnerSpec() {
   return new Promise((resolve) => {
     // Only the learner's file: the course's own *.lesson-15.spec.ts would also fail and mask a weak spec.
-    const args = ['nx', 'test', 'ledger-web', '--include=**/accounts/account-card.spec.ts', '--skip-nx-cache', '--output-style=static'];
+    const args = ['nx', 'test', project, '--include=**/account-card.spec.ts', '--skip-nx-cache', '--output-style=static'];
     child = spawn('npx', args, { cwd: repoDir, env: { ...process.env, CI: 'true', NX_DAEMON: 'false', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });

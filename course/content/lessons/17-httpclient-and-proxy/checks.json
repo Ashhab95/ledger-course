@@ -4,7 +4,7 @@
       "id": "vitest-lesson-17",
       "title": "Lesson 17 specs pass (accounts-api, accounts-page .lesson-17.spec.ts)",
       "cwd": ".",
-      "cmd": "npx nx test ledger-web --include='**/*.lesson-17.spec.ts' --output-style=static",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 17",
       "timeoutSec": 300
     },
     {

@@ -20,3 +20,19 @@
 - Real output: `./mvnw -q -B test -Dgroups=lesson-27` → `Tests run: 4, Failures: 0`; the structural check prints 13 ✔.
 - GOTCHA material: springdoc's document comes from the controllers, so with `documentationProvider=none` in the generator the operation summaries/descriptions are missing from `/v3/api-docs` — another reason the UI should load the contract. The copy happens at build time; `src/main/resources/static/openapi/` must NOT exist (the check fails if it does).
 - `/swagger-ui.html` answers with a redirect to `/swagger-ui/index.html`; the test hits the final URL to avoid depending on redirect handling.
+
+## Prof-notes rewrite (2026-12-12) — lesson written from scratch
+- New lesson.md (prof-notes style: questions → sections → answers/takeaways), quiz.json (5 q), hints.json (3 levels).
+- Re-verified by running the solution tag in a throwaway worktree (backend on :8127):
+  - `/swagger-ui.html` → `302 Location: /swagger-ui/index.html`; `/v3/api-docs` = 5,606 bytes, `openapi 3.1.0`, title `OpenAPI definition` v0, tags `*-controller`, every operation documented as `200` only, no summaries; contract = 11,560 bytes. Real deposit → `HTTP/1.1 201`.
+  - `/v3/api-docs/swagger-config` contains `"url":"/openapi/ledger-api.yaml"`. Startup WARNs about api-docs / swagger-ui enabled by default (quoted).
+  - Swagger UI (Playwright): title `Ledger API 0.1.0 OAS 3.0`, sections Bank | Accounts | Transactions | Transfers, server dropdown `http://localhost:8080 - Local development`; after Explore `/v3/api-docs`: `OpenAPI definition v0 OAS 3.1`, four `-controller` sections, empty summaries.
+  - `process-resources` log order: `resources:3.5.0:copy-resources (copy-openapi-contract)` then `resources:3.5.0:resources (default-resources)`; packaged jar contains `BOOT-INF/classes/static/openapi/ledger-api.yaml` (11,560 bytes).
+  - Drift experiment: `GET /api/statements` under new tag `Statements` → BUILD SUCCESS, `StatementsApi.java` and `statements.service.ts` generated, `ContractDriftTest` fails with `… could not find the following element(s): ["/api/statements"]`, SwaggerUiTest 3/3. `DELETE /api/accounts/{id}` under Accounts → compile error `AccountController is not abstract and does not override abstract method closeAccount(java.lang.Long)`.
+  - Start tag: 4/4 fail (3× `Status expected:<200 OK> but was:<404 NOT_FOUND>`, 1× `AssertionError: implement me`). Solution: 3 + 1 pass.
+  - Filtering experiment: effective POM gives the resources plugin `<delimiter>@</delimiter>`, `useDefaultDelimiters=false` (from spring-boot-starter-parent). With `<filtering>true</filtering>` the copied contract is byte-identical today; a test line `@project.version@ and ${project.version}` became `0.1.0-SNAPSHOT and ${project.version}`.
+- Docs quoted live: springdoc.org ("works by examining an application at runtime…", `springdoc.swagger-ui.url` = "the path of a custom OpenAPI file"); Boot servlet docs ("serves static content from a directory called /static…", mapped on `/**`); Boot testing docs (RANDOM_PORT "Embedded servers are started and listen on a random port", `@AutoConfigureRestTestClient`).
+- Unverified: none beyond the builder's notes. *Try it out* → Execute in Swagger UI was not clicked by Playwright; the 201 claim comes from the identical curl request.
+- Figures: 6 (27.1 boxes, 27.2 compare, 27.3 panels, 27.4 stack, 27.5 panels, 27.6 sequence with step badges). Rendered locally through the kit (scratch preview script, dark + light) — no overlaps seen. Render-check pending (no course server on :4300).
+- Validator: 0 errors, 0 warnings; links 4/4 ok.
+- Check-message nit (not fixed, check files are course-owned): springdoc-shape.mjs says filtering would rewrite `${…}`; under Boot's parent it rewrites `@…@` tokens instead.

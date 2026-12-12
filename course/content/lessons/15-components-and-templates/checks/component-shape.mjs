@@ -2,13 +2,16 @@
 // not just their behaviour — the Vitest specs cover behaviour.
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const e of readdirSync(dir)) {
@@ -17,7 +20,7 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const files = walk(app);
+const files = layout.files();
 
 // 1. The Account interface mirrors the backend's AccountResponse (money is a string on the wire).
 const accountTs = read(path.join(app, 'accounts', 'account.ts'));

@@ -1,13 +1,16 @@
 // Lesson 18 check: the route table is declared the Angular 22 way (shape; the harness spec covers behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 
 // 1. The route table.
 const routes = read(path.join(app, 'app.routes.ts'));
@@ -39,7 +42,7 @@ else {
   /export\s+class\s+AccountDetailPage\b/.test(detail) ? ok('class AccountDetailPage') : bad('name the class AccountDetailPage');
   /\bid\s*=\s*input\.required<\s*string\s*>\s*\(\s*\)/.test(detail) ? ok('id = input.required<string>() — bound from the :id route parameter') : bad('declare `readonly id = input.required<string>();` (route params arrive as strings)');
   !/ActivatedRoute/.test(detail) ? ok('no ActivatedRoute plumbing needed') : bad('with withComponentInputBinding you do not need ActivatedRoute here — use the input');
-  existsSync(path.join(app, 'accounts', 'account-detail-page.html')) ? ok('template in account-detail-page.html') : bad('put the template in account-detail-page.html');
+  exists(path.join(app, 'accounts', 'account-detail-page.html')) ? ok('template in account-detail-page.html') : bad('put the template in account-detail-page.html');
 }
 
 // 4. Not-found page + nav shell.

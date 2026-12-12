@@ -26,3 +26,19 @@
 - Answer key also sets `annotationLibrary=none`, `useBeanValidation`, `useResponseEntity`, `dateLibrary=java8` beyond the curriculum list; all documented in the table.
 - "DateTime defaults to OffsetDateTime" is from observation (generated imports include `java.time.OffsetDateTime`), not from a docs table.
 - "readOnly drops @NotNull" is observed generator behaviour (Account.getId()), not quoted from docs.
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style; carried example is the phase's deposit (`DepositRequest` → `DepositRequest.java`, `AccountsApi.deposit`). 5 figures (24.1 execution glue, 24.2 inputSpec resolution compare, 24.3 snapshot panels of ledger-contract after clean / generate-sources / compile, 24.4 reactor timeline, 24.5 DepositRequest schema → class anatomy). Boxes: 2 keyidea, 2 worked, 4 yourturn, 1 trap, 1 tryit. Prose 2,141 words.
+- POM listing is now marked as an excerpt with reading comments (the file's own comments omitted); everything else is line-for-line from lesson-24-solution.
+- Re-verified in throwaway worktrees (lesson-24-solution and lesson-26-solution, removed afterwards):
+  - L24 tag `./mvnw -pl ledger-contract compile`: enforcer:3.6.3, openapi-generator:7.27.0:generate (generate-ledger-api), resources:3.5.0, compiler:3.15.0, `Compiling 16 source files with javac [debug parameters release 21]`, BUILD SUCCESS, Total time 1.582 s; 16 .class files under target/classes/dev/ledger/api.
+  - L24 tag `DepositRequest.getAmount()` carries `@NotNull @Valid @Pattern(regexp = "^-?\\d+\\.\\d{2}$")`.
+  - Appending `// my edit` to the generated DepositRequest.java, then `generate-sources`: `writing file` ×16 and the edit is gone.
+  - `./mvnw -pl ledger-contract validate`: only `enforcer:3.6.3:enforce (enforce-java)`, no target/ created. `clean` → `clean:3.5.0:clean`, deletes target.
+  - Generated Transaction.getId() has `@NotNull` (not readOnly), Account.getId() has none.
+  - `.gitignore` line 52 is `target/` at lesson-24-solution.
+- Docs re-fetched 2026-12-12: spring generator page (option descriptions/defaults quoted in the table: interfaceOnly, useTags, skipDefaultInterface, useBeanValidation, useResponseEntity, openApiNullable, useSpringBoot4).
+- Unverified: "the generator drops @NotNull for readOnly properties because a client never sends them" — the behaviour is observed, the reason is our reading.
+- CURRICULUM.md says webmvc `provided`; the answer key uses compile scope; the lesson follows the answer key (says "compile scope, Maven's default").
+- Kit wishes: 24.3 would benefit from panel-to-panel links; 24.1 "writes" pill is lifted (cosmetic).
+- Validator: 0 errors, 3 cosmetic warnings (edge labels lifted). Links 6/6 ok. Render-check pending (nothing listening on 4300); figures eyeballed via a local kit render in the light palette.
