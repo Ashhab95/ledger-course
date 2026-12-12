@@ -107,6 +107,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-12-12 — L23–26 rewritten in the new style (0 validator errors; render-check pending). Follow-ups for the sweep: figures 25.1 and 26.5 → `sequence` type; 23.2/24.3/26.2 want arrows between panels. Observation (taught as a trap, not a bug fix): the API accepts a JSON number for Money although the contract says string (Jackson coercion).
 - 2026-12-12 — Prof-notes style: pilot L17 done (794403e); L15, L16, L18 rewritten (0 validator errors; render-check pending until the app rebuild lands). Validator update + kit `sequence`/`step` landed. Private remotes created; scripts/push.sh.
 - 2026-12-11 — S1 done: L27–31 tagged (main = lesson-31-solution). All agents finished. PAUSED by user; resume notes above.
 - 2026-12-11 — W6 done: lessons 23–26 content. Content = 27/44 lessons. Only S1 (answer key 27–31) still running.

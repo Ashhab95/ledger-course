@@ -1,0 +1,57 @@
+[
+  {
+    "id": "28-q1",
+    "question": "An anonymous `GET /api/accounts` gets `401` with `WWW-Authenticate: Basic realm=\"Realm\", charset=\"UTF-8\"`. Which component writes that response?",
+    "options": [
+      { "text": "BasicAuthenticationEntryPoint, called by ExceptionTranslationFilter after AuthorizationFilter refuses the anonymous request", "correct": true, "explanation": "AuthorizationFilter throws; ExceptionTranslationFilter sees an unauthenticated user and starts authentication, which means calling the entry point that httpBasic registered." },
+      { "text": "AccountController, which checks the SecurityContext before listing accounts", "correct": false, "explanation": "The controller never runs for a refused request; the chain answers before DispatcherServlet." },
+      { "text": "BasicAuthenticationFilter, because the Authorization header is missing", "correct": false, "explanation": "With no header, BasicAuthenticationFilter does nothing (\"Did not process authentication request since failed to find username and password\") and passes the request on." },
+      { "text": "Tomcat, before any Spring code runs", "correct": false, "explanation": "Tomcat only runs the DelegatingFilterProxy; the 401 is Spring Security's decision." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "28-q2",
+    "question": "You delete `.httpBasic(withDefaults())` from SecurityConfig. What do the anonymous request and `curl -u alice:password` now get?",
+    "options": [
+      { "text": "403 and 403", "correct": true, "explanation": "Observed: with no entry point every refusal is 403, and with no BasicAuthenticationFilter Alice's header is never read, so she is anonymousUser too." },
+      { "text": "401 and 200", "correct": false, "explanation": "That is the behaviour WITH httpBasic. Both the entry point and the filter that reads the header come from that one line." },
+      { "text": "403 and 200", "correct": false, "explanation": "Nothing reads the Basic header any more, so Alice is not authenticated." },
+      { "text": "200 and 200, because without httpBasic the endpoints are public", "correct": false, "explanation": "anyRequest().authenticated() still applies; removing an authentication mechanism never opens a door." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "28-q3",
+    "question": "What does the stored value `{bcrypt}$2a$10$gbqBViaYk6cp7M6GE/hh7uQUJfDBTSk.GpbHk0q2oJ6XpysfzaSZ.` contain?",
+    "options": [
+      { "text": "An encoder id for DelegatingPasswordEncoder, then a BCrypt hash with version 2a, cost 10, a random salt and the hash", "correct": true, "explanation": "The docs' format is {id}encodedPassword; the id picks the algorithm, and the BCrypt string carries its own cost and salt." },
+      { "text": "Alice's password encrypted with a key Spring keeps in memory", "correct": false, "explanation": "A hash is one-way; there is no key and no way to decrypt it. Checking means hashing the typed password with the same salt and comparing." },
+      { "text": "A Base64 encoding of alice:password", "correct": false, "explanation": "That is the Basic Authorization header (YWxpY2U6cGFzc3dvcmQ=), which is sent, never stored." },
+      { "text": "A hash whose 10 means it expires after 10 days", "correct": false, "explanation": "10 is the cost: 2^10 rounds of key expansion, which is why one check takes about 80 ms here." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "28-q4",
+    "question": "Why do a wrong password for alice and a login as the non-existent mallory return identical 401 responses?",
+    "options": [
+      { "text": "JpaUserDetailsService throws UsernameNotFoundException and DaoAuthenticationProvider reports it as Bad credentials, so clients cannot learn which usernames exist", "correct": true, "explanation": "The log keeps the difference (\"Failed to find user 'mallory'\" vs \"password does not match stored value\"); the response does not." },
+      { "text": "Because the server does not check usernames at all", "correct": false, "explanation": "It does: findByUsername runs, and the log records that mallory was not found." },
+      { "text": "Because both requests are rejected by AuthorizationFilter before authentication", "correct": false, "explanation": "Both are rejected by BasicAuthenticationFilter's authentication attempt, which fails with Bad credentials." },
+      { "text": "Because JpaUserDetailsService returns null for unknown users", "correct": false, "explanation": "Returning null would violate the contract; DaoAuthenticationProvider would throw \"UserDetailsService returned null, which is an interface contract violation\"." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "28-q5",
+    "question": "Why does `AccountControllerTest` (a `@WebMvcTest` slice) need both `@Import(SecurityConfig.class)` and `@WithMockUser` after this lesson?",
+    "options": [
+      { "text": "Slices do not load @Configuration classes, so the real chain must be imported, and the chain then requires an authenticated user, which @WithMockUser provides", "correct": true, "explanation": "Without @WithMockUser all four tests got 401; without the import Boot's default chain would apply, CSRF included." },
+      { "text": "@WithMockUser creates alice in the database for the test", "correct": false, "explanation": "The mock user (\"user\", ROLE_USER) does not have to exist; nothing is written to the database." },
+      { "text": "@Import(SecurityConfig.class) turns security off in tests", "correct": false, "explanation": "It turns Ledger's real rules ON inside the slice, which is the point: the tests exercise the same chain production uses." },
+      { "text": "Because plain spring-security-test cannot be added to a Maven project", "correct": false, "explanation": "It can, but in Boot 4 it alone leaves slices without an HttpSecurity bean; spring-boot-starter-security-test supplies the missing auto-configuration." }
+    ],
+    "multiple": false
+  }
+]

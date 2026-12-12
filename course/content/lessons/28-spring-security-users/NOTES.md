@@ -29,3 +29,22 @@
 ## Real output
 - `./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-12,lesson-14` → 25 tests, 0 failures; structural check 30 ✔.
 - GOTCHA observed while building: with plain `spring-security-test` the slices failed with `No qualifying bean of type 'org.springframework.security.config.annotation.web.builders.HttpSecurity'`.
+
+## Prof-notes rewrite (2026-12-12) — lesson written from scratch
+- New lesson.md (phase-5 opener: refresher of phases 1–4 + Ledger map Figure 28.1 with the security chain as "current"), quiz.json (5 q), hints.json (3 levels).
+- Re-verified by running tags in throwaway worktrees (backend on :8128 with `--logging.level.org.springframework.security=TRACE`):
+  - Gap demo at lesson-27-solution: anonymous `POST /api/transfers` 40.00 Alice→Bob → `HTTP/1.1 201`, `fromBalanceAfter":"60.00"`.
+  - Startup: `Will secure any request with filters:` 12 filters (no CsrfFilter): DisableEncodeUrl, WebAsyncManagerIntegration, SecurityContextHolder, HeaderWriter, Logout, BasicAuthentication, RequestCacheAware, SecurityContextHolderAwareRequest, AnonymousAuthentication, SessionManagement, ExceptionTranslation, Authorization.
+  - Anonymous `/api/accounts` → `401`, `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` (the builder's note omitted `charset`), empty body; TRACE shows `AuthorizationDeniedException: Access Denied` → `BasicAuthenticationEntryPoint`.
+  - Alice → 200; TRACE lines quoted in Worked example 1; authorities `[ROLE_ADMIN, ROLE_USER, FactorGrantedAuthority [authority=FACTOR_PASSWORD …]]`.
+  - Wrong password vs mallory: identical 401; log `Failed to authenticate since password does not match stored value` vs `Failed to find user 'mallory'` + `UsernameNotFoundException: No user named mallory`.
+  - Timing, 6 runs each: `/api/bank` 2.0–3.1 ms, anonymous `/api/accounts` 2.5–3.0 ms, Alice 80–91 ms.
+  - Variant without `.httpBasic(withDefaults())`: anonymous → 403, Alice with correct Basic → 403.
+  - Variant without `@WithMockUser` on AccountControllerTest: 4/4 fail, every status `but was: 401`.
+  - Start tag: test compilation fails (`package org.springframework.security.test.context.support does not exist`, `cannot find symbol` SecurityConfig).
+  - `javap` on spring-security-config 7.1.2: `HttpSecurity` has only `httpBasic(Customizer)` / `csrf(Customizer)`, no `and()`; the class `AbstractRequestMatcherRegistry` contains `Can't configure requestMatchers after anyRequest`. spring-security-core 7.1.2 `DaoAuthenticationProvider` contains `UserDetailsService returned null, which is an interface contract violation`.
+- Docs quoted live: Security architecture (filters, FilterChainProxy, ExceptionTranslationFilter rule), authorize-http-requests (first match), password storage (`{id}encodedPassword`, ~1 second work factor, strength 10 default), Boot security (secured by default, back-off beans), method testing (@WithMockUser defaults).
+- Not verified: the claim that a chain without any entry point uses a 403 entry point is stated from observation (403 seen), not from a docs quote. The Security 7 migration page does not mention the `and()` removal; the claim rests on javap.
+- Figures: 5 (28.1 map, 28.2 stack of filters, 28.3 SecurityContext snapshot panels, 28.4 compare 401/403, 28.5 sequence of the password check). Rendered locally via the kit in dark + light; no overlaps seen. Render-check pending (no course server on :4300).
+- Validator: 0 errors, 0 warnings; links 5/5 ok.
+- Answer-key observation for L29/L31 (not fixed): `FACTOR_PASSWORD` is a granted authority after password authentication in Security 7, and TokenService copies all authorities into the `roles` claim (see lesson 29 NOTES).
