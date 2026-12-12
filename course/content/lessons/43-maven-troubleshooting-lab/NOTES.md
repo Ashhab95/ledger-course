@@ -191,3 +191,26 @@ lesson's checks against later states. The three build-health checks stay mandato
 - `-rf :ledger-app` needs `ledger-core` built in this checkout (reactor resolution falls back to `target/` / `~/.m2`).
 - `scripts/env.sh` exports `MAVEN_ARGS="--batch-mode --no-transfer-progress"`, so course checks are batch-mode even before the learner writes `.mvn/maven.config` — the lab's `.mvn/maven.config` makes the project itself carry those defaults for anyone running `./mvnw` by hand.
 - Scaled analogy candidates: effective POM 10,451 lines vs 90 typed (≈ 115×); `-X` log 869 lines for one module compile.
+
+---
+
+## Writer notes (phase P4, lesson content)
+
+**Files written:** `lesson.md` (1,799 prose words per the validator; 2 figures: 1.20 `boxes` error message → next command, 1.21 `tree` POM → starter-parent → BOM / ~/.m2 → Central with Central as the accent), `quiz.json` (5 questions), `hints.json` (3 levels). `checks.json`, `checks/` and the builder notes above are untouched.
+
+**Diagnosis order taught:** a → c → b (as recommended above): the parent break masks the other two, and with (b) still present `-pl ledger-app` fails at reactor selection before any dependency resolution, so (c) shows before (b).
+
+**Real output used:** every `[ERROR]`/`[FATAL]` line is quoted from the builder's captures above (not re-broken). Fresh output was captured once in a throwaway worktree of `lesson-43-solution` (scratchpad, removed afterwards; reference/ untouched):
+- `./mvnw -q -N help:effective-pom -Dverbose -Doutput=target/ep.xml` → `<commons-lang3.version>3.20.0</commons-lang3.version>  <!-- org.springframework.boot:spring-boot-dependencies:4.1.2, line 46 -->`, `<java.version>21</java.version>  <!-- dev.ledger:ledger-api:0.1.0-SNAPSHOT, line 24 -->`, `<maven.compiler.release>21</maven.compiler.release>  <!-- org.springframework.boot:spring-boot-starter-parent:4.1.2, line 16 -->`.
+- `./mvnw -N help:describe -Dplugin=compiler` → `org.apache.maven.plugins:maven-compiler-plugin:3.15.0`, 3 goals (`compile`, `help`, `testCompile`).
+- `./mvnw -N help:effective-settings` → `<localRepository>…/.m2/repository</localRepository>`, BUILD SUCCESS.
+- `spring-boot-starter-parent-4.1.2.pom`'s `<parent>` is `spring-boot-dependencies:4.1.2`, whose POM has 652 `<dependency>` entries (the "652 managed deps" label in Figure 1.21 counts `<dependency>` elements in that file, imports included).
+- `apps/ledger-api/pom.xml` is 92 lines (`wc -l`); scaled analogy 10,451 / 92 ≈ 114 (one page → a 114-page book).
+
+**Docs fetched live (WebFetch, this session):** maven-embedder/cli.html (all flag wordings quoted), configure.html (`maven.config` one-argument-per-line since 3.9.0; `jvm.config`; MAVEN_OPTS wins in Maven 3), guide-configuring-maven.html, maven-help-plugin/ (goal descriptions), analyze-mojo.html, resolver/local-repository.html (type-1 errors always cached in Maven 3; `.error` empty for type 1), introduction-to-the-pom.html#project-inheritance (relativePath), code.visualstudio.com/docs/java/java-project (clean-workspace sentence), github.com/redhat-developer/vscode-java (Reload Projects / Clean workspace / log file / `updateBuildConfiguration` values), code.visualstudio.com/docs/java/java-build (confirmed: no mention of those commands → GOTCHA in the lesson).
+
+**Unverified / caveats:**
+- `_remote.repositories` is named from observation only (not on the resolver page) — the lesson describes it in one clause.
+- The redhat vscode-java README gives no default for `java.configuration.updateBuildConfiguration`; the lesson does not state one.
+- The Figure 1.20 rows "Plugin … could not be resolved" → `help:describe`, "package … does not exist" → `-X` (compile classpath) and "RequireJavaVersion failed" → `./mvnw -v` are taught as triage pointers; only the RequireJavaVersion message was captured on this project (builder notes); no plugin-resolution or compilation failure was reproduced.
+- Figures use `"width": 520` as briefed; `render-check.mjs` passes but notes the rendered 536px figure scrolls sideways in the 530/487px columns ("~" warnings, not failures). Shrinking to the kit default 468 would remove the scroll.

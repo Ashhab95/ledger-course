@@ -70,7 +70,7 @@ A **field tree** is the object `form()` returns: one property per model property
   "caption": "Reactive forms keep the value inside the form object; Signal Forms keep it in your signal and lay the form over it.",
   "look": "Look at the bottom box on each side. On the left your code has to ask the FormControl for the value; on the right the value already lives in a signal you declared, and the field tree only writes through to it.",
   "type": "compare",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "box": "accent", "label": "the source of truth you own" }
@@ -293,7 +293,7 @@ export class TransferForm {
   "caption": "Every field is a function returning its state as signals; after a 422 the rejection sits on the root field, not on a child.",
   "look": "Look at the three child fields: all valid, all error-free. Only the root is invalid, because the server's error was assigned to the field that was submitted, and the template renders the root's errors() as the .error banner.",
   "type": "boxes",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "frontend", "label": "field state (signals)" },
     { "role": "failure", "label": "error shown to the user" },

@@ -86,7 +86,7 @@ amount.value;    // 0      ← a control built without nonNullable resets to nul
   "caption": "The FormControl in the class holds the deposit's value and status; the input only mirrors it.",
   "look": "Look at where the Validators box sits: in the class, next to the control it guards. The template side only binds, which is why a spec (or you, in a console) can validate the form without rendering a pixel.",
   "type": "boxes",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular (class and template)" },
     { "box": "accent", "label": "the control you type into" }
@@ -215,7 +215,7 @@ export class DepositForm {
   "caption": "The field error appears only where invalid and touched overlap, not the moment the form is invalid.",
   "look": "Look at the stretch before \"type 2\": the form is already INVALID (0 is below 0.01) and the error row is empty, because the field is untouched. The message switches on only after 'clear', when the box is both invalid and touched.",
   "type": "timeline",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "failure", "label": "invalid / error shown" },
     { "role": "frontend", "label": "value set / flag on" },

@@ -13,7 +13,7 @@
 
 ## Deviations / noticed in the answer key
 - **The page signal is not reset when `id` changes.** The trace above requested `page=1` for account 9 after paging account 1 to page 1. The router reuses the component when only `:id` changes, so going from one account's history (page 2) straight to another's starts on page 2 (or an empty page). The course spec only tests an id change from page 0, so it passes. Not mentioned in the lesson text (it would contradict the answer key without a checked fix); a fix would derive the page from the id (e.g. a `linkedSignal`), which I did not verify. Flag for the orchestrator.
-- Diagram `width` 470 (see lesson 19 NOTES); render-check ✔ at 530/487 px. Figure 3.15's first draft had a Spring API node whose edge pill overlapped the boxes; it was removed and the GET line moved into the HttpClient box.
+- Diagram `width` is 520, per the coordinator's later instruction (the column is 540 px; 1:1 render). An earlier draft used 470 because the old render-check compared against a 530 px column; `node course/tools/validate-content.mjs --lesson NN --skip-links` passes with 520.
 - `@defer` (listed in CURRICULUM's docs for L21) gets one contrasting bullet, because the answer key does not use it; `@let` (used by the answer key's template, not in CURRICULUM) is explained where it appears, with its docs page added to `concepts`.
 
 ## Unverified / approximations

@@ -14,7 +14,7 @@
 - Types read from `@angular/forms` 22.2.5 (`FormSubmitOptions.action` returns `Promise<TreeValidationResult>`; `FormRoot` "Sets novalidate … prevents the default behavior, and calls submit()").
 
 ## Deviations / decisions
-- Diagram `width` 470 (not 520): see lesson 19 NOTES; render-check `✔ lesson 20: 2 figures … at 530/487px`. The compare figure's `verdict` line was dropped: its fractional height (16.9 px) made the SVG scale by 0.99997 and the render-check flagged 10.99 px text.
+- Diagram `width` is 520, per the coordinator's later instruction (the column is 540 px; 1:1 render). An earlier draft used 470 because the old render-check compared against a 530 px column; `node course/tools/validate-content.mjs --lesson NN --skip-links` passes with 520.
 - The worked example uses the course spec's 422 body (`detail: 'Insufficient funds: account 2 is short by 25.00'`). The real backend's `detail` is the exception message `Account <id> is short by <shortfall>` (title "Insufficient funds"), so the "Try it" step says only that the server's detail appears.
 - The gotcha on returning errors from `subscribe` inside the action is reasoning from the action's documented contract (a Promise of the result) and plain JS semantics; I did not run a broken variant.
 - The reactive vs Signal Forms table uses three rows of the docs' comparison table (source of truth, validation, state management) plus status "Stable (v22+)".

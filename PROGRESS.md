@@ -75,7 +75,9 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 2. CURRICULUM.md links that 404: Flyway "migration-command-naming-patterns" page; Jakarta Persistence spec URL needs `.html` (writers substituted working URLs).
 3. (RESOLVED 2026-12-11) CURRICULUM 404 links replaced.
 4. Generated `libs/api-client/src/generated/**` files leaked into commits lesson-07-solution … lesson-26-start during the run-skip history rewrite (`git add -A` while the worktree held generated output). Clean them out of history (filter the paths from those commits, re-tag 07–26 + 43) AFTER the L27–31 builder finishes and BEFORE the full verify-all; also ensure `.gitignore` ignores them from L07 on.
-5. Validator warnings: many figures use width 640 (target 520); W4/W5/W6/W7 briefed. A final "validator fix pass" (opus) is planned after all writers finish.
+5. From writers W4/W5 (2026-12-11): (a) `withFetch()` is deprecated in Angular 22.2 — relax L17's http-shape check and drop it from the answer key; (b) `getCurrencySymbol` deprecated — MoneyPipe could use a literal; (c) Angular 22 docs teach `@Service()` shorthand — L16 check requires `@Injectable`, lesson explains both; (d) L17's recipe currently tells learners to use `-pl ledger-core,ledger-app spring-boot:run` because the writer saw the pre-rewrite tags — now that the fix is in history, L17 can point back to `nx serve ledger-api` (verify at lesson-17-solution, then ask W4 to edit); (e) answer-key bug L21: TransactionsPage does not reset `page` to 0 when `id` changes (fix in history when main is quiet; add to the L21 spec); (f) old render-check column widths (530/487) should be 540/497.
+6. Figure width: writers now use 520 but the kit renders 520 → 536px vs render-check columns 530/487 (should be 540/497 per the round-2 review). Decide once in the fix pass: kit default 468 or corrected columns; then re-run render-check on all lessons.
+7. Validator warnings: many figures use width 640 (target 520); W4/W5/W6/W7 briefed. A final "validator fix pass" (opus) is planned after all writers finish.
 **Then continue:** S1 → L27–31; then builders for L32–36, L37–39+44, L40–42; writers per phase as tags finalise; verify-all (full, no --skip-earlier) at the P2 gate; P5 learner test + fact-checkers; P6 README + MORNING_REPORT.
 
 ## ▶ RESUMED 2026-11-09 (pending items below applied: UI addendum, D-014, script sort fix; agents resumed)
@@ -86,6 +88,8 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-12-11 — W7 done: lesson 43 content written (content = 01–22 + 43). Running: P3 round 3, S1 (27–31), W6 (23–26).
+- 2026-12-11 — Writers W2 (06/07 fixes), W4 (15–18), W5 (19–22) done; content now 01–22. Still running: P3 builder round 3, S1 (L27–31), W6 (L23–26), W7 (L43). User rule: stop at ~50% session usage → checkpoint here.
 - 2026-12-11 — Resumed. Agents resumed: P3 builder (round-3 fixes), S1 (L27–31), writers W2/W4/W5/W6/W7.
 - 2026-11-10 00:05 — PAUSED by user. 27 lessons built+verified (verify-all skip-earlier: 0 problems); content 01–14 written; all agents stopped by the rate limit (ids recorded above).
 - 2026-11-09 — L25/L26 done; run-skip history rewrite (07–26 + 43 re-tagged); writers W1/W2 done (L01–08), W3–W5 running; validator live; design review round 2 NOT YET (2 majors) → P3 fixing; L27–31 delegated.

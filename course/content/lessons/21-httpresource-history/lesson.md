@@ -68,7 +68,7 @@ What happens, step by step:
   "caption": "The request is a function of two signals; change either and the resource computes a new request and cancels the old one.",
   "look": "Look at what is missing: there is no subscribe, no ngOnInit and no switchMap anywhere in the picture. The arrows into the request function are reads, not calls; nobody tells it to fetch.",
   "type": "boxes",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "box": "accent", "label": "the function you write" }
@@ -202,7 +202,7 @@ Next to everything else on the page, a resource spends its life **waiting**. The
   "caption": "Changing a signal drops the old value; reload() keeps it; an error leaves no value at all.",
   "look": "Look at the hasValue() row after \"Next\": it has a gap, so the table disappears while page 2 loads. After \"reload\" there is no gap; reloading keeps the old page on screen. After the 404 there is nothing to show, and reading value() would throw.",
   "type": "timeline",
-  "width": 470,
+  "width": 520,
   "legend": [
     { "role": "neutral", "label": "loading (no value)" },
     { "role": "frontend", "label": "has a value" },

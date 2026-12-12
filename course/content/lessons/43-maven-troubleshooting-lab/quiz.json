@@ -1,0 +1,57 @@
+[
+  {
+    "id": "43-q1",
+    "question": "`./mvnw validate` prints `[FATAL] Non-resolvable parent POM for dev.ledger:ledger-api:0.1.0-SNAPSHOT … spring-boot-starter-parent:pom:4.1.99 (absent) …`. Which next step actually tells you something new?",
+    "options": [
+      { "text": "Run ./mvnw help:effective-pom to see which parent version won", "correct": false, "explanation": "The effective POM is built FROM the parent. With the parent unresolvable there is no model to print; the goal fails with the same [FATAL] line." },
+      { "text": "Run ./mvnw -e validate and check whether 4.1.99 exists on Maven Central", "correct": true, "explanation": "-e shows the cause chain ending in ArtifactNotFoundException (not a network error), and browsing the spring-boot-starter-parent folder on Central shows there is no 4.1.99. The fix is a real version, 4.1.2." },
+      { "text": "Delete ~/.m2/repository entirely and rebuild", "correct": false, "explanation": "That throws away gigabytes of good artifacts and cannot make a non-existent version appear. At most, delete the one *.lastUpdated marker, or use -U." },
+      { "text": "Run ./mvnw -o validate so Maven stops contacting Central", "correct": false, "explanation": "Offline mode only changes the wording to 'Cannot access central … in offline mode'; the parent is still missing." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "43-q2",
+    "question": "You run the same broken build twice. The first run said `Could not find artifact … in central`; the second says `… was not found in https://repo.maven.apache.org/maven2 during a previous attempt. This failure was cached in the local repository …`. What happened between the runs?",
+    "options": [
+      { "text": "Maven Central rate-limited your machine", "correct": false, "explanation": "A rate limit would be a transfer error (type 2), which Maven 3 never caches. The second run did not contact Central at all." },
+      { "text": "The first run wrote a *.lastUpdated file in ~/.m2 recording the 'not found', and Maven 3 reuses that answer until the update interval passes or -U forces a new check", "correct": true, "explanation": "The Resolver docs: 'In Maven 3 resolver errors of type 1 are always cached'. The marker is a properties file keyed by the remote URL with an empty .error value. ./mvnw -U validate restores the first-run wording." },
+      { "text": "The Maven wrapper downloaded a different Maven version", "correct": false, "explanation": "The wrapper's Maven version is pinned in .mvn/wrapper/maven-wrapper.properties and did not change; ./mvnw -v prints the same 3.9.15." },
+      { "text": "The POM was cached and your edit was ignored", "correct": false, "explanation": "Maven rereads the POM on every run. The cache involved is the record of a failed download, not of your POM." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "43-q3",
+    "question": "`./mvnw validate` succeeds, but `./mvnw -pl ledger-app -am test` fails with `Could not find the selected project in the reactor: ledger-app`, and `ledger-app/pom.xml` exists on disk. What is wrong?",
+    "options": [
+      { "text": "ledger-app has not been installed into ~/.m2 yet", "correct": false, "explanation": "-pl selects from the reactor, not from ~/.m2. Installing would not add ledger-app to the reactor." },
+      { "text": "The parent POM's <modules> no longer lists ledger-app, so it is not in the reactor; validate's 'Reactor Build Order:' shows only the parent and Ledger Core", "correct": true, "explanation": "The reactor is the parent plus its <modules>. validate is green because the two projects it does read are healthy. Running without -q shows the short build order; help:evaluate -Dexpression=project.modules confirms it." },
+      { "text": "-am is not allowed together with -pl", "correct": false, "explanation": "-pl … -am is the standard pairing from lesson 07: build the listed project plus the projects it requires." },
+      { "text": "The lesson-02 test tag does not exist in ledger-app", "correct": false, "explanation": "A missing tag would run zero tests (allowed by -Dsurefire.failIfNoSpecifiedTests=false); it cannot cause a reactor-selection error that happens before any build starts." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "43-q4",
+    "question": "With a non-existent `commons-text` version in `ledger-core/pom.xml`, why does `./mvnw validate` pass while `./mvnw compile` fails with `Could not resolve dependencies`?",
+    "options": [
+      { "text": "validate skips ledger-core", "correct": false, "explanation": "validate runs over every reactor project, ledger-core included; its Reactor Summary lists Ledger Core as SUCCESS." },
+      { "text": "Dependencies are resolved only when a plugin needs the classpath, and the first such plugin (the compiler) runs at compile", "correct": true, "explanation": "validate only checks the model and runs the enforcer rule; it never asks for jars. That is why a dependency typo can sit unnoticed until compile or test." },
+      { "text": "validate uses the offline cache and compile uses Central", "correct": false, "explanation": "Both phases use the same resolution rules; validate simply never triggers dependency resolution." },
+      { "text": "Spring Boot's BOM silently fixes the version during validate", "correct": false, "explanation": "Boot's BOM does not manage commons-text at all (lesson 08), so nothing could override 1.99.0." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "43-q5",
+    "question": "After you add a dependency to `ledger-core/pom.xml`, `./mvnw test` passes but VS Code still underlines the new import in red. What do you do first?",
+    "options": [
+      { "text": "Run Java: Reload Projects from the Command Palette", "correct": true, "explanation": "The Java language server keeps its own imported model of the POMs. Reload Projects 'forces project configuration / classpath updates'. If that fails, Java: Clean Java Language Server Workspace; to avoid it, set java.configuration.updateBuildConfiguration to automatic." },
+      { "text": "Remove the dependency, because the IDE says it is not on the classpath", "correct": false, "explanation": "The terminal build rereads the POMs every run and is the source of truth; the IDE is the stale party here." },
+      { "text": "Run ./mvnw clean install so the IDE sees the jar", "correct": false, "explanation": "The jar is already in ~/.m2 (the build passed). The IDE needs to re-import the POM, not a new artifact." },
+      { "text": "Delete ~/.m2/repository", "correct": false, "explanation": "Nothing is wrong with the local repository; this only forces a long re-download and leaves the IDE's stale model in place." }
+    ],
+    "multiple": false
+  }
+]

@@ -15,7 +15,7 @@
 - `MinValidator` selector `input[type=number][min][formControlName]` read from `@angular/forms` 22.2.5: with ReactiveFormsModule the `min="0.01"` attribute is also a validator (the lesson says so rather than calling the attribute decorative).
 
 ## Deviations / decisions
-- Diagram `width` is **470**, not the 520 suggested in the brief: the kit adds an 8 px margin on each side, so 520 renders 536 px wide and `course/tools/render-check.mjs` fails it at both column widths (530 and 487; lesson 01's 640-wide figures fail the same way). 470 → 486 px fits both. Render-check: `✔ lesson 19: 2 figures render within the column at 530/487px with text ≥ 11px in both palettes.`
+- Diagram `width` is 520, per the coordinator's later instruction (the column is 540 px; 1:1 render). An earlier draft used 470 because the old render-check compared against a 530 px column; `node course/tools/validate-content.mjs --lesson NN --skip-links` passes with 520.
 - Figure 3.12 uses ticks instead of timeline markers: marker lines crossed the "25" and "touched" segment labels.
 - The "three form systems" table follows the docs' reactive vs template-driven table (forms overview) plus the Signal Forms column from the signal-forms comparison page, reduced to two rows.
 - The optional CSS in the recipe is a two-rule subset of the answer key's `deposit-form.css` (nothing checks styles).
