@@ -2,7 +2,7 @@
   "checks": [
     {
       "id": "vitest-lesson-21",
-      "title": "Lesson 21 spec passes (transactions-page.lesson-21.spec.ts: loading/rows/empty/error states, prev/next paging, id change refetch)",
+      "title": "Lesson 21 spec passes (transactions-page.lesson-21.spec.ts: loading/rows/empty/error states, prev/next paging, id change refetch, back to page 0 for a new id)",
       "cwd": ".",
       "cmd": "npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --output-style=static",
       "timeoutSec": 300
@@ -16,7 +16,7 @@
     },
     {
       "id": "resource-shape",
-      "title": "httpResource shape: request object with url + params from signals, page signal, isLoading/error/hasValue in the template, date pipe, Page<T> type, lazy /accounts/:id/transactions route",
+      "title": "httpResource shape: request object with url + params from signals, page linkedSignal, isLoading/error/hasValue in the template, date pipe, Page<T> type, lazy /accounts/:id/transactions route",
       "cwd": ".",
       "cmd": "node \"$LESSON_DIR/checks/resource-shape.mjs\" \"$PWD/apps/ledger-web\"",
       "timeoutSec": 30

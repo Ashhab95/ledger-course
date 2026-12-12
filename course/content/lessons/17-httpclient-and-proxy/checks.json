@@ -16,7 +16,7 @@
     },
     {
       "id": "http-shape",
-      "title": "HTTP shape: provideHttpClient(withFetch()), AccountsApi with inject(HttpClient), proxy.conf.json wired into the serve target",
+      "title": "HTTP shape: provideHttpClient(), AccountsApi with inject(HttpClient), proxy.conf.json wired into the serve target",
       "cwd": ".",
       "cmd": "node \"$LESSON_DIR/checks/http-shape.mjs\" \"$PWD/apps/ledger-web\"",
       "timeoutSec": 30

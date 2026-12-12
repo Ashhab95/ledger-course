@@ -32,7 +32,7 @@ else {
 // 2. The provider.
 const config = read(path.join(app, 'app.config.ts'));
 /provideHttpClient\(/.test(config) ? ok('app.config.ts provides HttpClient') : bad('add provideHttpClient(…) to the providers in app.config.ts');
-/withFetch\(\)/.test(config) ? ok('…with withFetch() (fetch backend, the modern default)') : bad('pass withFetch() to provideHttpClient');
+/withFetch\(/.test(config) ? bad('drop withFetch(): it is deprecated since fetch became the default HttpClient backend — plain provideHttpClient() is enough') : ok('…with the default fetch backend (no deprecated withFetch())');
 
 // 3. The page loads from the API.
 const page = read(path.join(app, 'accounts', 'accounts-page.ts'));
