@@ -27,3 +27,13 @@
 
 ## Unverified
 - None load-bearing.
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style around one carried example: the blank-owner `-5` request and `GET /api/accounts/42`. Boxes: 1 keyidea (plus the claim in the questions), 3 worked, 3 yourturn, 1 trap, 1 tryit, 3 docs. 6 figures (6.1–6.6), was 2. Code listings match `lesson-06-solution`; `ApiExceptionHandler`'s import block is summarised in prose instead of listed.
+- New real output, from a throwaway worktree (port 8472, removed afterwards):
+  - lesson-06-start (built with `-Dmaven.test.skip=true`, since its tests do not compile by design): blank owner and `-5` → `201` with `"ownerName":"   ","balance":-5`; `GET /42` → `404` with `Content-Length: 0`; truncated JSON → `400` with `{"timestamp":…,"status":400,"error":"Bad Request","path":"/api/accounts"}` (Figure 6.1, question 1).
+  - lesson-06-solution: blank owner and `-5` → two errors, ownerName first (the order is not guaranteed by the validator; the text says so); `{"ownerName":"Carol"}` → `openingBalance is required`; `/abc` → 400 `Failed to convert 'id' with value: 'abc'`; DELETE → 405 with `Allow: GET, POST`; text/plain → 415.
+  - ApiExceptionHandler deleted, switch kept: blank owner → 400 problem `"detail":"Invalid request content."` without `errors`; `GET /42` → 500 `{"timestamp":…,"error":"Internal Server Error"}` (worked example 6.3). Before, this was only inferred from `--debug`.
+- Render check passes (scratch server on 4391 serving `devDiagramsHtml`; course server not running): min text 11.0px, every figure 484px. Validator: 0 errors.
+- Kit wishes: Figure 6.4 is a natural `sequence` diagram (client → DispatcherServlet → controller → service, the exception returning to the advice).
+- Unverified: the 422 choice for lesson 12 is taken from the curriculum, not checked here.

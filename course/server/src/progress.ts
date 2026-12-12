@@ -17,6 +17,8 @@ export interface LessonProgress {
   quiz?: QuizRecord;
   hintsUsed: number;
   lastCheck?: { at: string; passed: number; total: number };
+  /** Set the first time the learner reveals (or applies) the solution: the lesson no longer counts as solved unaided. */
+  revealedAt?: string;
 }
 
 export interface Progress {
@@ -88,4 +90,8 @@ export function recordHint(id: string, level: number): Progress {
 
 export function recordQuiz(id: string, rec: QuizRecord): Progress {
   return updateLesson(id, (cur) => ({ ...cur, quiz: rec }));
+}
+
+export function recordReveal(id: string): Progress {
+  return updateLesson(id, (cur) => ({ ...cur, revealedAt: cur.revealedAt ?? new Date().toISOString() }));
 }

@@ -4,7 +4,7 @@
       "id": "vitest-lesson-20",
       "title": "Lesson 20 spec passes (transfer-form.lesson-20.spec.ts: schema validation, cross-field rule, POST body, store refresh, 422 banner)",
       "cwd": ".",
-      "cmd": "npx nx test ledger-web --include='**/*.lesson-20.spec.ts' --output-style=static",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 20",
       "timeoutSec": 300
     },
     {

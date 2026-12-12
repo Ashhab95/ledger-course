@@ -1,13 +1,16 @@
 // Lesson 20 check: the transfer form is a Signal Form (shape; the spec covers behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
-const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+// Lesson 33+: files move from apps/ledger-web/src/app into libs/web/* — `read`/`exists` find them in either place.
+const layout = webLayout(webDir);
+const { read, exists } = layout;
 
 // Lesson 26 onwards: the adapters delegate to the GENERATED client (libs/api-client) instead of calling HttpClient themselves.
 const clientMode = existsSync(path.join(webDir, '..', '..', 'libs', 'api-client', 'project.json'));

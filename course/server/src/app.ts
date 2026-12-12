@@ -7,9 +7,11 @@ import { streamChecks } from './checks.js';
 import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson, startBaseRef } from './curriculum.js';
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
-import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeTheme, startIde } from './ide.js';
-import { getHint, getLesson, gradeQuiz, hasChecks } from './lessons.js';
-import { lessonProgress, markStarted, readProgress, recordHint, recordQuiz, setCurrent } from './progress.js';
+import { applySolutionFile, compareLesson, revealLesson } from './compare.js';
+import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeFontSize, setIdeTheme, startIde } from './ide.js';
+import { DEFAULT_SETTINGS, SETTING_RANGES, readSettings, resetSettings, writeSettings } from './settings.js';
+import { getHint, getLesson, gradeQuiz, hasChecks, lessonFiles } from './lessons.js';
+import { lessonProgress, markStarted, readProgress, recordHint, recordQuiz, recordReveal, setCurrent } from './progress.js';
 import { RepoError, applySolution, ensurePractice, practicePresent, referencePresent, resetLesson, setupStatus, solutionDiff, startLesson, tagExists, tagStart } from './repo.js';
 import type { BoxesSpec, NodeState } from '../../diagrams/src/index.js';
 
@@ -53,7 +55,7 @@ export function progressSummary() {
     const lessons = p.lessons.map((id) => {
       const meta = all.find((l) => l.id === id);
       const lp = byId(id);
-      return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
+      return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, revealed: !!lp.revealedAt, available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
     });
     const passed = lessons.filter((l) => l.status === 'passed').length;
     return { id: p.id, slug: p.slug, title: p.title, lessons, passed, total: lessons.length, percent: lessons.length ? Math.round((passed / lessons.length) * 100) : 0 };
@@ -61,6 +63,7 @@ export function progressSummary() {
   const total = all.length;
   const passed = all.filter((l) => byId(l.id).status === 'passed').length;
   const started = all.filter((l) => byId(l.id).status === 'started').length;
+  const unaided = all.filter((l) => byId(l.id).status === 'passed' && !byId(l.id).revealedAt).length;
   // "Continue" = current lesson if not passed, else the first lesson that is not passed
   const current = progress.currentLesson && byId(progress.currentLesson).status !== 'passed' ? progress.currentLesson : all.find((l) => byId(l.id).status !== 'passed')?.id ?? all.at(-1)?.id ?? '01';
   const currentMeta = all.find((l) => l.id === current);
@@ -69,6 +72,8 @@ export function progressSummary() {
     total,
     passed,
     started,
+    unaided,
+    revealed: all.filter((l) => !!byId(l.id).revealedAt).length,
     percent: total ? Math.round((passed / total) * 100) : 0,
     currentLesson: current,
     currentTitle: currentMeta?.title ?? '',
@@ -95,7 +100,7 @@ export function createApp(): express.Express {
       lessons: p.lessons.map((id) => {
         const meta = lessonMeta(id);
         const lp = lessonProgress(progress, id);
-        return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, available: meta ? lessonAvailable(meta) : false, hasChecks: meta ? hasChecks(meta) : false };
+        return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, revealed: !!lp.revealedAt, available: meta ? lessonAvailable(meta) : false, hasChecks: meta ? hasChecks(meta) : false };
       }),
     }));
     res.json({ title: cur.title, phases, currentLesson: progress.currentLesson, firstRunDone: !!progress.firstRunDone, sample: lessonAvailable(lessonMeta(SAMPLE_ID)!) });
@@ -167,7 +172,39 @@ export function createApp(): express.Express {
     const meta = requireLesson(req, res); if (!meta) return;
     if (req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to overwrite your files with the solution.' });
     if (meta.id === SAMPLE_ID) return res.json({ lesson: meta.id, files: [], deleted: [], sample: true });
-    res.json(await applySolution(meta.id));
+    const applied = await applySolution(meta.id);
+    recordReveal(meta.id);
+    res.json(applied);
+  }));
+
+  // ---------------------------------------------------------------- check against the solution
+  const repos = () => ({ reference: PATHS.reference, practice: PATHS.practice });
+  const compareOpts = (id: string) => {
+    const lc = lessonProgress(readProgress(), id).lastCheck;
+    return { listed: lessonFiles(id), checks: lc ? { passed: lc.passed, total: lc.total } : undefined };
+  };
+  app.get('/api/lessons/:id/compare', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key to compare with.' });
+    const r = await compareLesson(meta.id, repos(), compareOpts(meta.id));
+    res.json({ ...r, revealed: !!lessonProgress(readProgress(), meta.id).revealedAt });
+  }));
+  app.post('/api/lessons/:id/reveal', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key to reveal.' });
+    const already = !!lessonProgress(readProgress(), meta.id).revealedAt;
+    if (!already && req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to reveal the solution; the lesson will no longer count as solved unaided.' });
+    const r = await revealLesson(meta.id, repos(), compareOpts(meta.id));
+    recordReveal(meta.id);
+    res.json({ ...r, revealed: true });
+  }));
+  app.post('/api/lessons/:id/solution/apply-file', wrap(async (req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (req.body?.confirm !== true || typeof req.body?.path !== 'string') return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true, "path": "<file>" } to overwrite that file with the solution.' });
+    if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key.' });
+    const r = await applySolutionFile(meta.id, repos(), req.body.path as string);
+    recordReveal(meta.id);
+    res.json(r);
   }));
 
   app.post('/api/lessons/:id/reset', wrap(async (req, res) => {
@@ -183,6 +220,19 @@ export function createApp(): express.Express {
     const graded = gradeQuiz(meta, answers);
     recordQuiz(meta.id, { score: graded.score, total: graded.total, answers, at: new Date().toISOString() });
     res.json(graded);
+  }));
+
+  // ---------------------------------------------------------------- reader settings
+  app.get('/api/settings', wrap((_req, res) => res.json({ settings: readSettings(), defaults: DEFAULT_SETTINGS, ranges: SETTING_RANGES })));
+  app.put('/api/settings', wrap((req, res) => {
+    const settings = writeSettings(req.body ?? {});
+    setIdeFontSize(settings.ideFontSize);
+    res.json({ settings, defaults: DEFAULT_SETTINGS, ranges: SETTING_RANGES });
+  }));
+  app.post('/api/settings/reset', wrap((_req, res) => {
+    const settings = resetSettings();
+    setIdeFontSize(settings.ideFontSize);
+    res.json({ settings, defaults: DEFAULT_SETTINGS, ranges: SETTING_RANGES });
   }));
 
   // ---------------------------------------------------------------- IDE
@@ -231,10 +281,10 @@ export function createApp(): express.Express {
       return res.sendFile(index);
     }
     res.status(503).type('html').send(`<!doctype html><meta charset="utf-8"><title>Ledger course</title>
-<body style="font:15px/1.6 system-ui;background:#0b0d12;color:#e6e6e6;padding:48px;max-width:60ch;margin:auto">
+<body style="font:15px/1.6 system-ui;background:#000;color:#f5f5f7;padding:48px;max-width:60ch;margin:auto">
 <h1 style="font-size:20px">The course UI has not been built yet</h1>
 <p>Run <code>npm start</code> from the project root — it builds <code>course/ui</code> on first run — or build it by hand:</p>
-<pre style="background:#121417;padding:12px;border-radius:6px">cd course/ui &amp;&amp; npm install &amp;&amp; npx ng build</pre>
+<pre style="border:1px solid #262626;padding:12px;border-radius:6px">cd course/ui &amp;&amp; npm install &amp;&amp; npx ng build</pre>
 <p>The API is up: <a style="color:#8ab4f8" href="/api/health">/api/health</a> · <a style="color:#8ab4f8" href="/dev/diagrams">/dev/diagrams</a></p></body>`);
   });
 

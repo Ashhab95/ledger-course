@@ -37,6 +37,8 @@ export interface LessonPayload {
   hintsUsed: number;
   quizRecord?: { score: number; total: number };
   lastCheck?: { at: string; passed: number; total: number };
+  /** The learner has revealed or applied the solution for this lesson. */
+  revealed: boolean;
   prev?: { id: string; title: string };
   next?: { id: string; title: string };
 }
@@ -119,6 +121,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     hintsUsed: lp.hintsUsed ?? 0,
     quizRecord: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined,
     lastCheck: lp.lastCheck,
+    revealed: !!lp.revealedAt,
     prev: nb.prev ? { id: nb.prev.id, title: nb.prev.title } : undefined,
     next: nb.next ? { id: nb.next.id, title: nb.next.title } : undefined,
   };
@@ -146,6 +149,16 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     hintsCount: readHints(meta).length,
     checks: readChecks(meta).map((c) => ({ id: c.id, title: c.title })),
   };
+}
+
+/** The lesson's frontmatter `files` (raw entries), for the solution comparison. */
+export function lessonFiles(rawId: string): string[] {
+  const meta = lessonMeta(rawId);
+  if (!meta || !lessonAvailable(meta)) return [];
+  try {
+    const data = matter(readFileSync(lessonFile(meta, 'lesson.md'), 'utf8')).data as Record<string, unknown>;
+    return Array.isArray(data['files']) ? (data['files'] as unknown[]).map(String) : [];
+  } catch { return []; }
 }
 
 export interface GradedQuestion {

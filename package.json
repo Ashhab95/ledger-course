@@ -11,7 +11,8 @@
     "test": "vitest run",
     "screenshots": "node course/tools/screenshots.mjs",
     "server": "tsx course/server/src/main.ts",
-    "build:ui": "cd course/ui && npx ng build"
+    "build:ui": "cd course/ui && npx ng build",
+    "compare": "tsx course/server/src/compare-cli.ts"
   },
   "engines": {
     "node": ">=22.22.0"

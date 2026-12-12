@@ -1,0 +1,84 @@
+/** Reader settings, persisted in .course-state/settings.json so they survive restarts and follow the learner across browsers. */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { PATHS } from './config.js';
+
+export interface Settings {
+  theme: 'dark' | 'light' | 'system';
+  /** Reading font size in px on a large screen (the 14-inch layout uses 1px less). */
+  readingSize: number;
+  codeSize: number;
+  readingFont: 'sans' | 'serif' | 'dyslexic';
+  lineHeight: number;
+  /** Maximum text measure of the lesson column in px. */
+  columnWidth: number;
+  reduceMotion: boolean;
+  ideFontSize: number;
+  ideFollowsTheme: boolean;
+  ideOpenByDefault: boolean;
+  solutionsExpanded: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  readingSize: 18,
+  codeSize: 15,
+  readingFont: 'sans',
+  lineHeight: 1.6,
+  columnWidth: 1100,
+  reduceMotion: false,
+  ideFontSize: 14,
+  ideFollowsTheme: true,
+  ideOpenByDefault: true,
+  solutionsExpanded: false,
+};
+
+export const SETTING_RANGES = {
+  readingSize: { min: 14, max: 26, step: 1 },
+  codeSize: { min: 12, max: 22, step: 1 },
+  lineHeight: { min: 1.3, max: 2, step: 0.05 },
+  columnWidth: { min: 640, max: 1400, step: 20 },
+  ideFontSize: { min: 11, max: 22, step: 1 },
+} as const;
+
+const file = () => path.join(PATHS.state, 'settings.json');
+
+/** Merge unknown input onto a base, dropping anything of the wrong type and clamping numbers to their ranges. */
+export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTINGS): Settings {
+  const out: Settings = { ...base };
+  if (typeof input !== 'object' || input === null) return out;
+  const src = input as Record<string, unknown>;
+  if (src['theme'] === 'dark' || src['theme'] === 'light' || src['theme'] === 'system') out.theme = src['theme'];
+  if (src['readingFont'] === 'sans' || src['readingFont'] === 'serif' || src['readingFont'] === 'dyslexic') out.readingFont = src['readingFont'];
+  for (const k of Object.keys(SETTING_RANGES) as Array<keyof typeof SETTING_RANGES>) {
+    const v = src[k];
+    if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+    const { min, max, step } = SETTING_RANGES[k];
+    const snapped = Math.round(Math.min(max, Math.max(min, v)) / step) * step;
+    out[k] = Math.round(snapped * 100) / 100;
+  }
+  for (const k of ['reduceMotion', 'ideFollowsTheme', 'ideOpenByDefault', 'solutionsExpanded'] as const) {
+    if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
+  }
+  return out;
+}
+
+export function readSettings(): Settings {
+  if (!existsSync(file())) return { ...DEFAULT_SETTINGS };
+  try { return sanitizeSettings(JSON.parse(readFileSync(file(), 'utf8'))); } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+export function writeSettings(patch: unknown): Settings {
+  const next = sanitizeSettings(patch, readSettings());
+  mkdirSync(PATHS.state, { recursive: true });
+  const tmp = `${file()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(next, null, 2));
+  renameSync(tmp, file());
+  return next;
+}
+
+export function resetSettings(): Settings {
+  mkdirSync(PATHS.state, { recursive: true });
+  writeFileSync(file(), JSON.stringify(DEFAULT_SETTINGS, null, 2));
+  return { ...DEFAULT_SETTINGS };
+}

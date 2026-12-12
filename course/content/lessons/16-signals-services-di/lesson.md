@@ -3,7 +3,7 @@ id: "16"
 slug: "16-signals-services-di"
 title: "Signals, services, DI — and events"
 phase: 3
-minutes: 70
+minutes: 80
 concepts:
   - { name: "Angular — Signals (essentials)", url: "https://angular.dev/essentials/signals" }
   - { name: "Angular — Signals guide", url: "https://angular.dev/guide/signals" }
@@ -29,80 +29,28 @@ files:
   - "apps/ledger-web/src/app/app.ts"
   - "apps/ledger-web/src/app/app.html"
 prereqs: ["15"]
-figures: 3
+figures: 5
 ---
 
-## The one thing to remember
+:::questions
+1. **Who recalculates?** The accounts page draws a total of $157.50. You click Bob's card, then Alice's balance becomes 125.00 and the total reads $182.50. We counted: the total's formula ran twice in all, the "selected account" formula three times. Nobody called "recalculate". What decided which formula ran, and when?
+2. **Two askers, one store?** `AccountsPage` and a spec both write `inject(AccountsStore)`. Before the first `inject()` we counted 0 stores; after two components asked, 1. Who builds it, and why only once?
+3. **The card cannot select.** Bob's card knows it was clicked, but the selected id belongs to the page two levels up. How does the number 2 travel there, and why must `AccountList` pass it on by hand?
 
-State that more than one component needs moves out of components into a **service**: a plain class that Angular creates once and hands to whoever asks with `inject()`. Inside it, state lives in **signals**, values that remember who read them, so the total and the screen update by themselves when a balance changes. Children never change that state; they emit **events** upward with `output()`, and the page that owns the state decides what an event means.
-
-:::keyidea
-**Data flows down through inputs, events flow up through outputs, and shared state lives in one injected store built on signals.** Every component either reads signals or emits events; only the store writes.
+*The first answer is a dependency graph that keeps itself up to date. The second is Spring's application context, built lazily. The third is a bell, not a key. Guess first.*
 :::
 
-## Questions this lesson answers
+Lesson 15 left `App` holding three accounts in a plain array and handing them down. That works for one screen that never changes. It fails as soon as two parts of the app need the same accounts (lesson 19's deposit form changes a balance the list must show) or anything changes while the page is open (a zoneless app redraws only when it is notified). After this lesson the accounts live in one `AccountsStore` that any component can ask for, the page shows a live total, cards can be clicked and highlighted, and balances read `$100.00`. Lesson 17 then fills the store from the API without touching any component.
 
-- How does the total update when one balance changes, without anyone calling "recalculate"?
-- Two components `inject(AccountsStore)`. Do they get two stores?
-- When you click Bob's card, how does the page find out, if the card cannot touch the page's state?
+## A total that nobody recalculates
 
-One click on Bob's card, stage by stage:
+Start with the state itself. A **signal** is a box holding a value: `signal(initial)` creates one, calling it, `accounts()`, reads it, and `.set(value)` or `.update(old => new)` replaces the value. What makes it more than a variable is that **Angular records who read it**. A template that called `accounts()` is re-rendered when the value changes. A **computed** signal, `computed(() => …)`, is a read-only signal whose value is a function of other signals; Angular records which signals the function read and re-runs it only when one of them changes.
 
-| Stage | What happens | Where | Section |
-|---|---|---|---|
-| 1 | the host `(click)` listener calls `select()` | `AccountCard` | Events |
-| 2 | `selected.emit(2)` | `AccountCard` → `AccountList` | Events |
-| 3 | the list re-emits; the page runs `selectedId.set(2)` | `AccountsPage` | Events, Signals |
-| 4 | `selected` recomputes; the template re-renders | `AccountsPage` | Signals |
-| 5 | `[selectedId]` flows down; Bob's card gets `highlighted` | inputs | Events |
-
-## Signals: values that know who reads them
-
-*Question: how does `total` stay right without anyone telling it to recalculate?*
-
-:::intuition
-**A signal is a spreadsheet cell; `computed` is a formula cell.** Ledger's branch keeps a sheet: one cell per balance, and `=SUM(B2:B4)` at the bottom. Type a new balance and the sum is right the next time anyone looks. Nobody calls "recalculate", and the sum never re-adds cells that did not change.
+:::keyidea A signal graph is a spreadsheet
+`_accounts` is a column of cells and `total` is `=SUM()` at the bottom. Change a cell and the sum is right the next time anyone looks; nobody presses "recalculate", and a sum whose cells did not change is not re-added. The docs' version: "Only the signals actually read during the derivation are tracked."
 :::
 
-:::definition Signal, computed, effect
-- `signal(initial)` creates a **writable signal**. Read it by calling it, `accounts()`; change it with `.set(value)` or `.update(old => new)`.
-- `computed(() => …)` creates a read-only **derived** signal. Angular records which signals the function read and recomputes only when one of them changes, and only when someone reads it (**lazy and memoized**).
-- `effect(() => …)` runs a side effect (logging, saving to `localStorage`) whenever the signals it read change. Ledger has none yet, on purpose.
-- `.asReadonly()` gives out a view that can be read but not set.
-:::
-
-How a change travels, step by step:
-
-1. `store.upsert(bob)` calls `_accounts.update(…)`, which returns a **new** array.
-2. The signal compares old and new with `Object.is`. Different reference, so it marks everything that read it as stale: `total`, the page's `selected`, and the page template.
-3. Nothing is recomputed yet. Angular schedules a render (zoneless, lesson 15).
-4. During the render the template calls `store.total()`. `total` is stale, so it re-runs its function once and caches the result.
-
-```diagram
-{
-  "figure": "3.4",
-  "caption": "The accounts page is a small dependency graph: two writable signals at the top, two computed signals in the middle, one template that reads them.",
-  "look": "Look at what is not connected: selectedId has no arrow to total. Clicking a card recomputes selected and nothing else; a balance change (lesson 19's deposit) recomputes total and selected, and never touches selectedId.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [ { "line": "muted", "label": "dependency of a computed" }, { "line": "primary", "label": "read by the template" }, { "box": "accent", "label": "today's key piece" } ],
-  "nodes": [
-    { "id": "acc", "label": "_accounts", "sub": "store · signal<Account[]>", "role": "frontend", "mono": true, "x": 150, "y": 0, "w": 180, "h": 46 },
-    { "id": "sel", "label": "selectedId", "sub": "page · signal<number | null>", "role": "frontend", "mono": true, "x": 355, "y": 0, "w": 155, "h": 46 },
-    { "id": "total", "label": "total", "sub": "store · computed", "role": "frontend", "mono": true, "accent": true, "x": 10, "y": 120, "w": 150, "h": 46 },
-    { "id": "selected", "label": "selected", "sub": "page · computed", "role": "frontend", "mono": true, "x": 360, "y": 120, "w": 150, "h": 46 },
-    { "id": "tpl", "label": "accounts-page.html", "sub": "re-renders when a signal it read changes", "role": "frontend", "mono": true, "x": 130, "y": 240, "w": 260, "h": 46 }
-  ],
-  "edges": [
-    { "from": "acc", "to": "total", "label": "read by", "style": "muted", "via": [ { "x": 85, "y": 23 } ] },
-    { "from": "acc", "to": "selected", "label": "read by", "style": "muted", "via": [ { "x": 340, "y": 46 }, { "x": 340, "y": 100 }, { "x": 380, "y": 100 } ], "labelPos": 0.45 },
-    { "from": "sel", "to": "selected", "label": "read by", "style": "muted" },
-    { "from": "acc", "to": "tpl", "label": "accounts()", "mono": true },
-    { "from": "total", "to": "tpl", "label": "total()", "mono": true, "via": [ { "x": 85, "y": 263 } ], "labelPos": 0.35 },
-    { "from": "selected", "to": "tpl", "label": "selected()", "mono": true, "via": [ { "x": 435, "y": 263 } ], "labelPos": 0.35 }
-  ]
-}
-```
+The store holds the accounts and derives the total:
 
 **`apps/ledger-web/src/app/accounts/accounts-store.ts`**
 
@@ -123,7 +71,7 @@ const DEMO_ACCOUNTS: Account[] = [
  */
 @Injectable({ providedIn: 'root' })
 export class AccountsStore {
-  private readonly _accounts = signal<Account[]>(DEMO_ACCOUNTS);   // ← writable, private
+  private readonly _accounts = signal<Account[]>(DEMO_ACCOUNTS);
 
   /** Read-only view for components: they can call it, but not set() it. */
   readonly accounts = this._accounts.asReadonly();
@@ -141,47 +89,190 @@ export class AccountsStore {
   upsert(account: Account): void {
     this._accounts.update((accounts) =>
       accounts.some((a) => a.id === account.id)
-        ? accounts.map((a) => (a.id === account.id ? account : a))   // ← map() returns a new array
-        : [...accounts, account],                                     // ← spread copies into a new array
+        ? accounts.map((a) => (a.id === account.id ? account : a))
+        : [...accounts, account],
     );
   }
 }
 ```
 
-:::gotcha
-**Mutating the array in place updates nothing on screen.** Rewrite `upsert` as `accounts[i] = account; return accounts;` and the page spec fails: `expected '…Total across all accounts: $1…' to contain '175.00'`, received `$150.00`. The signal saw the *same* array (`Object.is` says equal), so it told nobody, and `total` kept its cached 150. Always hand `set`/`update` a new array or object.
-:::
+The writable signal `_accounts` is private; components get `accounts`, made with **`asReadonly()`**, which can be called but not `set()`. Only the store's own methods write. The total sums integer cents, because the balances are lesson 11's decimal strings and `0.1 + 0.2` in floating point is `0.30000000000000004`.
 
-:::docs https://angular.dev/guide/signals/effect
-"Avoid using effects for propagation of state changes." … "use computed signals to model state that depends on other state."
-:::
+The page adds one signal of its own, the selected id, and a second computed that combines it with the store:
 
-## Services and `inject()`: one store for the whole app
+**`apps/ledger-web/src/app/accounts/accounts-page.ts`**
 
-*Question: two components ask for `AccountsStore`; how many stores exist?*
+```ts
+import { Component, computed, inject, signal } from '@angular/core';
+import { MoneyPipe } from '../shared/money-pipe';
+import { AccountList } from './account-list';
+import { AccountsStore } from './accounts-store';
 
-:::intuition
-**The injector is the branch's vault manager: you ask for "the accounts ledger" by name, and everyone is handed the same book.** Nobody builds their own ledger, and the manager only fetches it from the archive the first time someone asks. Spring's application context from lesson 03 is the same manager; it just opens the vault at startup.
-:::
+@Component({
+  selector: 'ledger-accounts-page',
+  imports: [AccountList, MoneyPipe],
+  templateUrl: './accounts-page.html',
+})
+export class AccountsPage {
+  /** inject() asks the injector for the one AccountsStore — the same instance every component sees. */
+  protected readonly store = inject(AccountsStore);
 
-:::jargon Service, injector, provider, injection context
-- A **service** is a plain class with one job (here: hold account state). `@Injectable({ providedIn: 'root' })` registers it with the **root injector**.
-- The **injector** is Angular's container: it creates instances and hands them out. Root-provided services are singletons for the whole app.
-- A **provider** tells an injector how to make something. `providedIn: 'root'` is one; the `provide…()` calls in `app.config.ts` (`provideRouter`, and `provideHttpClient` next lesson) are others.
-- `inject(AccountsStore)` asks the current injector. It works only in an **injection context**: a field initializer or constructor of something Angular creates.
-:::
+  protected readonly selectedId = signal<number | null>(null);
 
-What happens the first time `AccountsPage` is created:
+  /** Derived from two signals; re-evaluates if the selection OR the store changes (e.g. a new balance). */
+  protected readonly selected = computed(
+    () => this.store.accounts().find((account) => account.id === this.selectedId()) ?? null,
+  );
+}
+```
 
-1. Angular constructs `AccountsPage`; the field initializer runs `inject(AccountsStore)`.
-2. The injector has no `AccountsStore` yet, so it constructs one (the demo accounts load).
-3. Any later `inject(AccountsStore)`, from any component or test, gets that same instance. Verified with a probe service: zero instances before the first `inject()`, one after two components injected it.
+Together they form a small graph (Figure 16.1): two writable signals at the top, two computed signals that read them, one template that reads everything.
 
 ```diagram
 {
-  "figure": "3.5",
+  "figure": "16.1",
+  "caption": "The accounts page is a dependency graph: two writable signals at the top, two computed signals in the middle, one template that reads them.",
+  "look": "Look at what is not connected: selectedId has no arrow to total. Clicking a card can therefore never make the total recompute.",
+  "type": "boxes",
+  "width": 520,
+  "legend": [ { "line": "muted", "label": "read by a computed" }, { "line": "primary", "label": "read by the template" }, { "box": "accent", "label": "today's key piece" } ],
+  "nodes": [
+    { "id": "acc", "label": "_accounts", "sub": "store · signal<Account[]>", "role": "frontend", "mono": true, "x": 150, "y": 0, "w": 180, "h": 46 },
+    { "id": "sel", "label": "selectedId", "sub": "page · signal<number | null>", "role": "frontend", "mono": true, "x": 355, "y": 0, "w": 155, "h": 46 },
+    { "id": "total", "label": "total", "sub": "store · computed", "role": "frontend", "mono": true, "accent": true, "x": 10, "y": 120, "w": 150, "h": 46 },
+    { "id": "selected", "label": "selected", "sub": "page · computed", "role": "frontend", "mono": true, "x": 360, "y": 120, "w": 150, "h": 46 },
+    { "id": "tpl", "label": "accounts-page.html", "sub": "re-renders when a signal it read changes", "role": "frontend", "mono": true, "x": 130, "y": 240, "w": 260, "h": 46 }
+  ],
+  "edges": [
+    { "from": "acc", "to": "total", "label": "read by", "style": "muted", "via": [ { "x": 85, "y": 23 } ] },
+    { "from": "acc", "to": "selected", "label": "read by", "style": "muted", "via": [ { "x": 340, "y": 46 }, { "x": 340, "y": 100 }, { "x": 380, "y": 100 } ], "labelPos": 0.45 },
+    { "from": "sel", "to": "selected", "label": "read by", "style": "muted" },
+    { "from": "acc", "to": "tpl", "label": "accounts()", "mono": true },
+    { "from": "total", "to": "tpl", "label": "total()", "mono": true, "via": [ { "x": 85, "y": 263 } ], "labelPos": 0.35 },
+    { "from": "selected", "to": "tpl", "label": "selected()", "mono": true, "via": [ { "x": 435, "y": 263 } ], "labelPos": 0.35 }
+  ]
+}
+```
+
+What happens when one signal changes? A `set` or `update` marks everything that read the signal as stale, and nothing more. No formula runs at that moment. The next render reads `total()`; a stale computed re-runs its function once and caches the result, a fresh one returns its cached value. The docs put the lazy half plainly: the derivation "does not run to calculate its value until the first time you read" it.
+
+:::worked Counting the recomputes
+**Question.** The page renders with the demo accounts, you click Bob's card, then the store runs `upsert` with Alice at 125.00. How many times does each computed's function run, and what does the page show after each step?
+
+**Solution.** Follow the arrows of Figure 16.1 from whatever changed. We instrumented a copy of the solution with a run counter inside each computed's function and drove the page from a spec:
+
+| Step | What changed | `total` runs (cumulative) | `selected` runs | Page shows |
+|---|---|---|---|---|
+| `inject(AccountsStore)` | nothing read yet | 0 | 0 | — |
+| first render | everything read once | 1 | 1 | Total $157.50 |
+| click Bob | `selectedId` 2 | 1 | 2 | Selected: #2 Bob ($50.00) |
+| `upsert(Alice 125.00)` | `_accounts` | 2 | 3 | Total $182.50 |
+| two more upserts, then one render | `_accounts` twice | 3 | 4 | Total $187.50 |
+
+Look at the third row: the click re-ran `selected` and left `total` alone, because `selectedId` has no arrow to it. Look at the last row: two changes before a render cost one run, because nothing read `total` in between.
+:::
+
+```diagram
+{
+  "figure": "16.2",
+  "caption": "The same graph at three moments: a set marks only the signals downstream of what changed, and only those formulas run again.",
+  "look": "Look at total in panel (b): its box is dashed because its formula did not run, and it still answers 157.50 from its cache.",
+  "type": "panels",
+  "width": 520,
+  "columns": 1,
+  "legend": [ { "role": "frontend", "label": "signal that changed or recomputed" }, { "box": "dashed", "label": "untouched, cached value" }, { "box": "accent", "label": "what was set in this step" } ],
+  "panels": [
+    { "title": "(a) after the first render", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "acc", "label": "_accounts", "sub": "Alice 100 · Bob 50 · Carol 7.50", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
+        { "id": "sel", "label": "selectedId", "sub": "null", "role": "frontend", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
+        { "id": "total", "label": "total", "sub": "157.50 · runs 1", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 230, "h": 44 },
+        { "id": "selected", "label": "selected", "sub": "null · runs 1", "role": "frontend", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 }
+      ],
+      "edges": [ { "from": "acc", "to": "total", "style": "muted" }, { "from": "acc", "to": "selected", "style": "muted" }, { "from": "sel", "to": "selected", "style": "muted" } ] } },
+    { "title": "(b) after selectedId.set(2)", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "acc", "label": "_accounts", "sub": "unchanged", "role": "frontend", "mono": true, "dashed": true, "x": 0, "y": 0, "w": 230, "h": 44 },
+        { "id": "sel", "label": "selectedId", "sub": "2", "role": "frontend", "mono": true, "accent": true, "x": 290, "y": 0, "w": 230, "h": 44 },
+        { "id": "total", "label": "total", "sub": "157.50 · runs 1 (cached)", "role": "frontend", "mono": true, "dashed": true, "x": 0, "y": 90, "w": 230, "h": 44 },
+        { "id": "selected", "label": "selected", "sub": "Bob · runs 2", "role": "frontend", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 }
+      ],
+      "edges": [ { "from": "acc", "to": "total", "style": "dashed" }, { "from": "acc", "to": "selected", "style": "dashed" }, { "from": "sel", "to": "selected", "label": "stale" } ] } },
+    { "title": "(c) after upsert(Alice 125.00)", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "acc", "label": "_accounts", "sub": "a new array", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 0, "w": 230, "h": 44 },
+        { "id": "sel", "label": "selectedId", "sub": "2, unchanged", "role": "frontend", "mono": true, "dashed": true, "x": 290, "y": 0, "w": 230, "h": 44 },
+        { "id": "total", "label": "total", "sub": "182.50 · runs 2", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 230, "h": 44 },
+        { "id": "selected", "label": "selected", "sub": "Bob · runs 3", "role": "frontend", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 }
+      ],
+      "edges": [ { "from": "acc", "to": "total", "label": "stale" }, { "from": "acc", "to": "selected", "label": "stale" }, { "from": "sel", "to": "selected", "style": "dashed" } ] } }
+  ]
+}
+```
+
+There is a third kind of signal consumer, **`effect(() => …)`**, which runs a side effect (logging, writing to `localStorage`) whenever the signals it read change. Ledger has none, on purpose. The docs: "Avoid using effects for propagation of state changes", and "use computed signals to model state that depends on other state."
+
+:::yourturn A third computed
+The page should say "1 account below $10". (a) Write the computed, and say where it belongs. (b) Which steps of the worked example would make it run?
+
+---
+
+(a) `readonly lowCount = computed(() => this._accounts().filter((a) => Number(a.balance) < 10).length);` in `AccountsStore`, next to `total`, because it is a fact about the accounts that any page may want. (b) The first render (it is read for the first time) and each `upsert` render. The click on Bob does not: the function never reads `selectedId`. This is the computed the quiz contrasts with an `effect` that writes a second signal.
+:::
+
+## A signal only notices a new value
+
+`upsert` goes out of its way to build a new array with `map` or the spread `[...accounts, account]`. That is not style. When you `set` a value, the signal compares it with the old one, and "By default, signals use referential equality" (`Object.is`). Hand it the same array object, even with different contents, and the signal decides nothing changed and tells nobody.
+
+```diagram
+{
+  "figure": "16.3",
+  "caption": "update() notifies only when it returns a different object, so mutating the array in place changes the data and leaves every reader holding a stale answer.",
+  "look": "Look at the missing arrow in (b): the array really does contain 125.00, but the comparison says same object, so total is never marked stale.",
+  "type": "panels",
+  "width": 520,
+  "columns": 1,
+  "legend": [ { "role": "frontend", "label": "Angular signal" }, { "role": "failure", "label": "stale answer on screen" }, { "line": "dashed", "label": "no notification" } ],
+  "panels": [
+    { "title": "(a) accounts.map(…) returns a new array", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "upd", "label": "update(fn)", "sub": "old ≠ new (Object.is false)", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
+        { "id": "total", "label": "total", "sub": "marked stale → 175.00", "role": "frontend", "mono": true, "x": 310, "y": 0, "w": 210, "h": 44 }
+      ],
+      "edges": [ { "from": "upd", "to": "total", "label": "notifies", "style": "accent" } ] } },
+    { "title": "(b) accounts[i] = account; return accounts", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "upd", "label": "update(fn)", "sub": "old === new (Object.is true)", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
+        { "id": "total", "label": "total", "sub": "cached → still 150.00", "role": "failure", "mono": true, "x": 310, "y": 0, "w": 210, "h": 44 }
+      ],
+      "edges": [ { "from": "upd", "to": "total", "label": "silent", "style": "dashed" } ] } }
+  ]
+}
+```
+
+:::trap Changing the array is not setting the signal
+Rewrite `upsert` to assign into the existing array and return it, and the page spec fails: `expected '…Total across all accounts: $1…' to contain '175.00'`; the page still showed `$150.00`. The store spec, oddly, still passed, because each of its tests creates a fresh store and reads `total` for the first time after the change. Always hand `set` and `update` a new array or object.
+:::
+
+:::yourturn Which updates notify?
+For each body of `_accounts.update(...)`, say whether the page's total changes: (a) `a => a.map(x => x)` (b) `a => { a.push(carol); return a; }` (c) `a => [...a]` (d) `a => a`
+
+---
+
+(a) Yes: `map` returns a new array, so the signal notifies; `total` re-runs and gets the same number, and the screen shows the same total. (b) No: the same array object comes back, so `Object.is` says unchanged, even though Carol was added. (c) Yes, a new array. (d) No, the same object. Notifying depends on identity, not contents: (a) and (c) cost a recompute for nothing, (b) loses a real change.
+:::
+
+## One store for the whole app: services and inject()
+
+The store has state; now components need to reach the same instance. A **service** is a plain class with one job that Angular creates for you. `@Injectable({ providedIn: 'root' })` registers `AccountsStore` with the **root injector**, Angular's container for the whole app. A component asks for it with **`inject(AccountsStore)`** in a field initializer, and the injector hands back its one instance, creating it the first time anyone asks.
+
+This is lesson 03 again. Spring's application context hired `AccountService` and handed it to `AccountController`'s constructor; Angular's root injector hires `AccountsStore` and hands it to `AccountsPage`'s field. If you know FastAPI, `inject()` is `Depends()` without the function parameter. The differences are when and how (Figure 16.4).
+
+```diagram
+{
+  "figure": "16.4",
   "caption": "Angular's root injector and Spring's application context do the same job, one shared instance handed to whoever asks; they differ in when they build it and how you ask.",
-  "look": "Look at the top box on each side: Spring builds every singleton when the context starts, Angular builds AccountsStore only when the first inject() runs, and a service nobody injects is left out of the bundle entirely.",
+  "look": "Look at the top box on each side: Spring builds its singletons when the context starts, Angular builds AccountsStore only when the first inject() runs.",
   "type": "compare",
   "width": 520,
   "legend": [ { "role": "backend", "label": "Spring (phase 1)" }, { "role": "frontend", "label": "Angular" } ],
@@ -205,74 +296,23 @@ What happens the first time `AccountsPage` is created:
 }
 ```
 
-If you know FastAPI, `inject()` is `Depends()` without the function parameter: `def page(store: Store = Depends(get_store))` becomes a field `store = inject(AccountsStore)`.
+We checked the lazy half with a probe service: zero instances before the first `inject()`, exactly one after two components had asked. The docs add that a root service is "excluded from the final production bundle if your code never explicitly uses it". `inject()` works only in an **injection context**, which for now means a field initializer or constructor of a class Angular creates. A **provider** is any instruction that tells an injector how to make something: `providedIn: 'root'` is one, and the `provide…()` calls in `app.config.ts` (`provideRouter`, and `provideHttpClient` next lesson) are others.
 
-**`apps/ledger-web/src/app/accounts/accounts-page.ts`**
-
-```ts
-import { Component, computed, inject, signal } from '@angular/core';
-import { MoneyPipe } from '../shared/money-pipe';
-import { AccountList } from './account-list';
-import { AccountsStore } from './accounts-store';
-
-@Component({
-  selector: 'ledger-accounts-page',
-  imports: [AccountList, MoneyPipe],
-  templateUrl: './accounts-page.html',
-})
-export class AccountsPage {
-  /** inject() asks the injector for the one AccountsStore — the same instance every component sees. */
-  protected readonly store = inject(AccountsStore);
-
-  protected readonly selectedId = signal<number | null>(null);   // ← page-local UI state
-
-  /** Derived from two signals; re-evaluates if the selection OR the store changes (e.g. a new balance). */
-  protected readonly selected = computed(
-    () => this.store.accounts().find((account) => account.id === this.selectedId()) ?? null,
-  );
-}
-```
-
-:::gotcha
-**Two Angular-22 surprises in the DI docs.** (1) You'll see this in older code: `constructor(private store: AccountsStore) {}`. It still works with `@Injectable`, but the style guide says "Prefer using the inject function over injecting constructor parameters", and this lesson's check rejects constructor-parameter injection. (2) The v22 docs now show a shorter `@Service()` decorator, documented as the equivalent of `@Injectable({ providedIn: 'root' })` that supports only `inject()`. Ledger keeps `@Injectable({ providedIn: 'root' })`, which the check requires and nearly all existing code uses.
+:::trap @Service() is not a different kind of service
+The Angular 22 DI guides now show `@Service()`, which the docs call "a modern, ergonomic shorthand for the traditional `@Injectable({ providedIn: 'root' })` syntax"; it "only supports the `inject()` function". It makes the same root singleton. Ledger writes `@Injectable({ providedIn: 'root' })` because the lesson's check requires it and nearly all existing code uses it. Older code also injects through constructor parameters, `constructor(private store: AccountsStore) {}`; the style guide says "Prefer using the inject function over injecting constructor parameters", and the check rejects it.
 :::
 
-## Events: `output()` up, inputs down
+:::yourturn Why two cards, not three?
+The page spec runs `TestBed.inject(AccountsStore).setAccounts([alice, bob])` and only then `TestBed.createComponent(AccountsPage)`. The store's initial value is `DEMO_ACCOUNTS`, three accounts. Why does the page render two cards? What would it render if the two lines were swapped (and the spec then awaited `whenStable()`)?
 
-*Question: the card knows Bob was clicked; the page owns `selectedId`. How does the news travel?*
+---
 
-:::intuition
-**An output is a bell on the counter, not a key to the vault.** The card rings "account 2!" and stops there. The teller passes the message on, and only the manager (the page) decides that a ring means "select Bob". The card never touches the page's state, so it works on any page that wants to listen.
+`TestBed.inject` asks the test's root injector, which creates the store and returns it; `setAccounts` replaces the three demo accounts with two. When the page's field initializer calls `inject(AccountsStore)`, the same injector hands back that same instance, so the page reads two accounts. Swapped, the page would be created first and see three; `setAccounts` would then set the signal the template already read, Angular would be notified, and after `whenStable()` the page would show two cards. The order changes what is on screen in between, not the end result.
 :::
 
-1. `selected = output<number>()` declares a custom event carrying a number.
-2. A **host listener** (`'(click)': 'select()'` in the `host` metadata) runs when the `<ledger-account-card>` element itself is clicked or gets Enter.
-3. `select()` calls `this.selected.emit(this.account().id)`.
-4. The parent listens with **event binding**, `(selected)="…"`. Inside the quotes, `$event` is the emitted value, here `2`.
-5. Angular custom events **do not bubble** through the DOM, so `AccountList` re-emits: `(selected)="selected.emit($event)"`.
-6. The page runs `selectedId.set($event)`. The new value flows back down as `[selectedId]` → `[highlighted]` → the host class `highlighted`.
+## The card announces; the page decides
 
-```diagram
-{
-  "figure": "3.6",
-  "caption": "Inputs carry state down the tree, outputs carry events up it, and the two never travel the same arrow.",
-  "look": "Look at the crimson arrow: the card's only way to influence anything is to announce selected(2). It never calls the page or the store, and AccountList has to pass the event on by hand because custom events do not bubble.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [ { "line": "primary", "label": "input binding (down)" }, { "line": "accent", "label": "output event (up)" }, { "line": "muted", "label": "event passed on" } ],
-  "nodes": [
-    { "id": "page", "label": "AccountsPage", "sub": "owns selectedId", "role": "frontend", "mono": true, "x": 130, "y": 0, "w": 260, "h": 46 },
-    { "id": "list", "label": "AccountList", "sub": "forwards, owns nothing", "role": "frontend", "mono": true, "x": 130, "y": 130, "w": 260, "h": 46 },
-    { "id": "card", "label": "AccountCard (Bob)", "sub": "host (click) → select()", "role": "frontend", "mono": true, "x": 130, "y": 260, "w": 260, "h": 46 }
-  ],
-  "edges": [
-    { "from": "page", "to": "list", "label": "[accounts] [selectedId]", "mono": true, "via": [ { "x": 190, "y": 46 }, { "x": 190, "y": 130 } ], "labelPos": 0.35 },
-    { "from": "list", "to": "card", "label": "[account] [highlighted]", "mono": true, "via": [ { "x": 190, "y": 176 }, { "x": 190, "y": 260 } ], "labelPos": 0.35 },
-    { "from": "card", "to": "list", "label": "selected.emit(2)", "style": "accent", "mono": true, "via": [ { "x": 330, "y": 260 }, { "x": 330, "y": 176 } ], "labelPos": 0.35 },
-    { "from": "list", "to": "page", "label": "(selected) re-emits 2", "style": "muted", "mono": true, "via": [ { "x": 330, "y": 130 }, { "x": 330, "y": 46 } ], "labelPos": 0.35 }
-  ]
-}
-```
+The page owns `selectedId`. The card knows when it is clicked. The card must not reach up into the page, because then it could only ever live inside that page. Instead it declares an **output**, a custom event, and emits it:
 
 **`apps/ledger-web/src/app/accounts/account-card.ts`**
 
@@ -288,11 +328,11 @@ import { Account } from './account';
   styleUrl: './account-card.css',
   // The whole card is the clickable thing, so the listeners live on the host element (and it stays keyboard-usable).
   host: {
-    role: 'button',                          // ← plain attributes on <ledger-account-card>
-    tabindex: '0',                           // ← focusable with Tab
-    '(click)': 'select()',                   // ← (event): listener
-    '(keydown.enter)': 'select()',           // ← key filter: only the Enter key
-    '[class.highlighted]': 'highlighted()',  // ← [class.x]: class present while the expression is truthy
+    role: 'button',
+    tabindex: '0',
+    '(click)': 'select()',
+    '(keydown.enter)': 'select()',
+    '[class.highlighted]': 'highlighted()',
   },
 })
 export class AccountCard {
@@ -314,22 +354,9 @@ export class AccountCard {
 }
 ```
 
-In `account-card.html` one line changes: `<p class="balance">{{ account().balance | money }}</p>`.
+`output<number>()` declares an event that carries a number. The **`host`** metadata binds things on the `<ledger-account-card>` element itself: `role` and `tabindex` are plain attributes that make it a focusable button, `'(click)': 'select()'` is an **event listener** (parentheses mean "when this event fires, run this"), `(keydown.enter)` is the same for the Enter key only, and `'[class.highlighted]'` adds the class while `highlighted()` is true. `input(false)` is an optional input with a default.
 
-**`apps/ledger-web/src/app/accounts/account-list.ts`** (the class; imports gain `output`)
-
-```ts
-export class AccountList {
-  /** The accounts to render — the list owns no data, it only displays what its parent hands it. */
-  readonly accounts = input.required<Account[]>();
-
-  /** Which card to highlight (null = none). */
-  readonly selectedId = input<number | null>(null);
-
-  /** Re-emits a card's `selected` so the parent page does not have to know about cards at all. */
-  readonly selected = output<number>();
-}
-```
+A parent listens with **event binding**, `(selected)="…"`; inside the quotes, **`$event`** is whatever was emitted. Angular's custom events **do not bubble** up the DOM the way a browser `click` does, so the list, which sits between card and page, re-emits:
 
 **`apps/ledger-web/src/app/accounts/account-list.html`**
 
@@ -347,6 +374,16 @@ export class AccountList {
 </section>
 ```
 
+`AccountList` gains `output` in its `@angular/core` import and two members (excerpt of `account-list.ts`):
+
+```ts
+  /** Which card to highlight (null = none). */
+  readonly selectedId = input<number | null>(null);
+
+  /** Re-emits a card's `selected` so the parent page does not have to know about cards at all. */
+  readonly selected = output<number>();
+```
+
 **`apps/ledger-web/src/app/accounts/accounts-page.html`**
 
 ```html
@@ -359,46 +396,114 @@ export class AccountList {
   (selected)="selectedId.set($event)"
 />
 
-@if (selected(); as account) {              <!-- ← "as" names the truthy value for the block -->
+@if (selected(); as account) {
   <p class="selected">Selected: #{{ account.id }} {{ account.ownerName }} ({{ account.balance | money }})</p>
 } @else {
   <p class="hint">Click an account to select it.</p>
 }
 ```
 
-:::gotcha
-**`$event` is whatever was emitted, not a DOM event.** In `(selected)="selectedId.set($event)"` it is the number `2`; in a native `(click)` it would be a `MouseEvent`. And name outputs as plain camelCase verbs or nouns: the docs say "Avoid prefixing output names with "on"", so `selected`, not `onSelected`. You'll see this in older code: `@Output() selected = new EventEmitter<number>();`, which the check rejects.
+`@if (selected(); as account)` names the truthy value for use inside the block. Finally `App` shrinks to `imports: [AccountsPage]`, an empty class `export class App {}`, and `<ledger-accounts-page />` inside `<main class="shell">` in `app.html`.
+
+```diagram
+{
+  "figure": "16.5",
+  "caption": "One click on Bob's card travels up as two emits and one set, and comes back down as two input bindings; no component ever calls another.",
+  "look": "Look at message 3: the only write in the whole trip happens in the page, the one component that owns selectedId.",
+  "type": "sequence",
+  "width": 520,
+  "legend": [ { "role": "frontend", "label": "Angular component" }, { "line": "dashed", "label": "input binding, flowing down" } ],
+  "actors": [
+    { "id": "card", "label": "AccountCard", "sub": "Bob", "role": "frontend", "mono": true },
+    { "id": "list", "label": "AccountList", "role": "frontend", "mono": true },
+    { "id": "page", "label": "AccountsPage", "sub": "owns selectedId", "role": "frontend", "mono": true }
+  ],
+  "messages": [
+    { "from": "card", "to": "card", "label": "host (click) → select()", "mono": true, "step": 1 },
+    { "from": "card", "to": "list", "label": "(selected) 2", "mono": true, "step": 2 },
+    { "from": "list", "to": "page", "label": "selected.emit(2)", "mono": true, "step": 2 },
+    { "from": "page", "to": "page", "label": "selectedId.set(2)", "mono": true, "style": "accent", "step": 3 },
+    { "from": "page", "to": "list", "label": "[selectedId] = 2", "mono": true, "style": "dashed", "step": 4 },
+    { "from": "list", "to": "card", "label": "[highlighted] = true", "mono": true, "style": "dashed", "step": 4 }
+  ]
+}
+```
+
+:::worked One click on Bob
+**Question.** Bob's card is clicked. List every signal and input that changes, in order, and say what the page shows afterwards.
+
+**Solution.** Follow Figure 16.5, then the graph of Figure 16.1.
+
+| Step | Where | What runs | What changes |
+|---|---|---|---|
+| 1 | card host | `select()` | nothing yet |
+| 2 | card → list → page | `selected.emit(2)`, twice | nothing stored; events carry, they do not hold |
+| 3 | page | `selectedId.set(2)` | the page's one writable signal |
+| 4 | next render | `selected` recomputes; inputs re-bound | `[selectedId]` 2, Bob's `[highlighted]` true |
+
+The spec clicks the second card and finds "Bob" in `.selected`; in our run the paragraph read `Selected: #2 Bob ($50.00)` and only Bob's host element had the class `highlighted`.
 :::
 
-## Pipes and component styles
+:::trap $event is not always a DOM event
+In `(selected)="selectedId.set($event)"`, `$event` is the number 2, because that is what the card emitted. On a native `(click)` it would be a `MouseEvent`. Name outputs as plain words, `selected`, not `onSelected`: the docs say "Avoid prefixing output names with "on"". Older code writes `@Output() selected = new EventEmitter<number>();`; the check rejects it.
+:::
 
-A **pipe** transforms a value inside a template: `{{ store.total() | money }}`. `@Pipe({ name: 'money' })` names it; `transform()` does the work. Pipes are **pure** by default: Angular re-runs one only when its input value (or reference) changes. Angular ships a `CurrencyPipe`; Ledger wraps the same formatting so no template repeats currency, locale and digits.
+:::yourturn The list forgets to forward
+Commit your work, then delete `(selected)="selected.emit($event)"` from `account-list.html`. (a) Does the build succeed? (b) What happens when you click Bob? (c) Which spec fails? Revert with `git checkout -- apps/ledger-web/src/app/accounts/account-list.html`.
+
+---
+
+(a) Yes. The card still declares its output and the page still binds `(selected)` on the list; nobody is obliged to listen to an output. (b) The card emits, nothing listens, and the event ends at the list. `selectedId` stays `null`, the hint "Click an account to select it." stays, and no card is highlighted. (c) `accounts-page.lesson-16.spec.ts`, "marks the clicked card as selected": `.selected` never appears. When we tried it the build passed and exactly that test failed, `Tests 1 failed | 3 passed (4)`. Custom events stop at the first parent; each level must pass them on.
+:::
+
+:::tryit Click, Tab, Enter
+Run `npx nx serve ledger-web` and open http://localhost:4200. Click Bob, then press Tab until Carol's card has a crimson focus ring and press Enter.
+
+**Predict first.** What does the "Selected" line say after each, and how many cards are highlighted at once?
+
+**Where to look.** The line under the list, and the Elements panel: the `class="highlighted"` attribute should move from one `<ledger-account-card>` to another, never two at a time, because exactly one `selectedId` drives every card's `[highlighted]`.
+:::
+
+## Money is formatted once, by a pipe
+
+Every balance and the total should read `$100.00`, not `100.00`. A **pipe** transforms a value inside a template, `{{ store.total() | money }}`. Angular ships a `CurrencyPipe`; Ledger wraps the same formatting function so that no template repeats the currency, locale and digit settings:
 
 **`apps/ledger-web/src/app/shared/money-pipe.ts`**
 
 ```ts
-import { formatCurrency, getCurrencySymbol } from '@angular/common';
+import { formatCurrency } from '@angular/common';
 import { Pipe, PipeTransform } from '@angular/core';
 
 /** The bank's currency. The API reports it on GET /api/bank; the frontend keeps one constant for now. */
 export const LEDGER_CURRENCY = 'CAD';
+/** How that currency is written on screen. A constant, because the bank has exactly one currency. */
+export const LEDGER_CURRENCY_SYMBOL = '$';
 
 /**
  * `{{ account.balance | money }}` → "$100.00".
- * A thin wrapper over Angular's own currency formatting so no template repeats the currency, locale
- * and digit settings. Accepts the API's money *strings* as well as numbers (the store's total).
+ * A thin wrapper over Angular's `formatCurrency` so no template repeats the symbol, currency code,
+ * locale and digit settings. Accepts the API's money *strings* as well as numbers (the store's total).
  */
 @Pipe({ name: 'money' })
-export class MoneyPipe implements PipeTransform {           // ← PipeTransform: the compiler checks transform()
-  transform(value: string | number | null | undefined, currency = LEDGER_CURRENCY): string {
+export class MoneyPipe implements PipeTransform {
+  transform(value: string | number | null | undefined): string {
     if (value === null || value === undefined || value === '') return '';
-    const symbol = getCurrencySymbol(currency, 'narrow', 'en-US');            // ← "$" rather than "CA$"
-    return formatCurrency(Number(value), 'en-US', symbol, currency, '1.2-2'); // ← '1.2-2': at least 1 integer digit, exactly 2 decimals
+    return formatCurrency(Number(value), 'en-US', LEDGER_CURRENCY_SYMBOL, LEDGER_CURRENCY, '1.2-2');
   }
 }
 ```
 
-Component styles are **scoped** (emulated encapsulation): `account-card.css` only reaches elements in the card's own template. To style the host element itself, use `:host`; `:host(.highlighted)` matches while the host has that class. Add to the top of `account-card.css`:
+`@Pipe({ name: 'money' })` gives the template name; `implements PipeTransform` makes the compiler check that `transform` exists. `formatCurrency`'s arguments are the number, the locale, the symbol to print, the ISO currency code, and the digits rule `'1.2-2'`: at least one integer digit, exactly two decimals. A pipe is **pure** by default: Angular calls `transform` again only when its input value changes. Like a component, a pipe is used only where it is imported: `MoneyPipe` goes into the `imports` of both `AccountCard` (for `{{ account().balance | money }}`) and `AccountsPage`.
+
+:::yourturn What does the pipe print?
+Using the listing, give the output for (a) `'7.5'` (b) `157.5` (c) `''` (d) `'abc'`.
+
+---
+
+(a) `$7.50`: the string becomes 7.5 and the digits rule pads to two decimals. (b) `$157.50`; numbers are accepted because the store's total is one. (c) `''`, from the guard line. (a)–(c) are exactly the spec's cases. (d) is not tested: `Number('abc')` is `NaN`, which the guard does not catch, and when we ran it the pipe printed `$NaN`. The API only ever sends decimal strings, so the spec does not try; a stricter pipe would guard with `Number.isNaN`.
+:::
+
+Last, the card's look. Component styles are **scoped**: `account-card.css` reaches only elements in the card's own template. To style the host element itself, the stylesheet uses `:host`, and `:host(.highlighted)` matches while the host has that class:
 
 ```css
 :host { display: block; cursor: pointer; border-radius: 8px; }
@@ -406,41 +511,45 @@ Component styles are **scoped** (emulated encapsulation): `account-card.css` onl
 :host(.highlighted) .card { border-color: #c8102e; background: #cfe4f2; }
 ```
 
-and `background: #fff;` inside the existing `.card` rule.
-
-:::gotcha
-**Your editor will strike through `getCurrencySymbol`.** In Angular 22 it is marked `@deprecated 18.0`, with the advice to use the browser's `Intl` API. It still works and the answer key keeps it; the spec only checks the output (`'100.00'` → `'$100.00'`, `157.5` → `'$157.50'`, `null` → `''`). If you prefer, pass the literal `'$'` as the third argument of `formatCurrency` instead.
-:::
+From here on `AccountsStore` is the app's single source of account state: lesson 17 fills it from the API, lesson 19's deposit form calls `upsert`, and lesson 33 moves it into a library, and no component that displays accounts changes for any of them.
 
 ## Your task
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` fails to resolve `./accounts-store`, `./accounts-page` and `../shared/money-pipe`.
-2. **Store:** create `accounts/accounts-store.ts` as listed under *Signals*.
-3. **Pipe:** create `apps/ledger-web/src/app/shared/money-pipe.ts` as listed above.
-4. **Card:** replace `account-card.ts` with the listing under *Events*; add `| money` to the balance line in `account-card.html`; add the three `:host` rules and `background: #fff;` to `account-card.css`.
-5. **List:** add `output` to the `@angular/core` import in `account-list.ts`, add `selectedId` and `selected` as listed, and replace `account-list.html`.
-6. **Page:** create `accounts/accounts-page.ts` and `accounts/accounts-page.html` as listed.
-7. **Root:** in `app.ts`, import `AccountsPage` (from `./accounts/accounts-page`) instead of `AccountList` and `Account`, set `imports: [AccountsPage]`, and empty the class: `export class App {}`. In `app.html`, replace the `<h1>` and the list with `<ledger-accounts-page />` inside `<main class="shell">`.
-8. Run the step-1 command again, then `npx nx serve ledger-web`: click Bob, see "Selected: #2 Bob ($50.00)" and his card highlighted; Tab to a card and press Enter.
-9. Press **Check my work**.
+1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` cannot resolve `./accounts-store`, `./accounts-page` and `../shared/money-pipe`.
+2. **Store:** create `accounts/accounts-store.ts` as listed.
+3. **Pipe:** create `apps/ledger-web/src/app/shared/money-pipe.ts` as listed.
+4. **Card:** replace `account-card.ts` as listed; in `account-card.html` change the balance line to `<p class="balance">{{ account().balance | money }}</p>`; add the three `:host` rules to the top of `account-card.css` and `background: #fff;` inside `.card`.
+5. **List:** add `output` to the import in `account-list.ts`, the two members shown, and replace `account-list.html`.
+6. **Page:** create `accounts/accounts-page.ts` and `.html` as listed.
+7. **Root:** `app.ts` imports `AccountsPage` from `./accounts/accounts-page`, `imports: [AccountsPage]`, `export class App {}`; `app.html` is `<main class="shell">` containing `<ledger-accounts-page />`.
+8. Run the step-1 command again, then `npx nx serve ledger-web` and do the Try-it above.
+9. **Check:** **Check my work** in the course app, or `npm run check -- 16 --repo practice`.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` → `Test Files 3 passed (3)` · `Tests 10 passed (10)`.
-Checked: `npx nx build ledger-web` → `main-….js 221.31 kB` raw (201.36 kB in lesson 15).
+Checked: `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` → `Test Files 3 passed (3)` · `Tests 10 passed (10)`; `npx nx build ledger-web` → `221.31 kB` raw (201.36 kB in lesson 15). The checks also run every web project's tests and a shape check: a `providedIn: 'root'` store with `signal`/`computed`/`setAccounts`/`upsert` and no RxJS `Subject`; `inject(AccountsStore)` and no constructor injection; `output<number>()` and no `@Output`/`EventEmitter`; `| money` on the card and the page; `MoneyPipe implements PipeTransform`.
 
-What the automated checks verify:
+:::answers
+1. The signal graph. A `set` marks only the computeds that read the changed signal as stale, and each stale computed re-runs once, when the next render reads it. Clicking Bob changed `selectedId`, which `total` never reads; Alice's new balance replaced the `_accounts` array, which both read.
+2. The root injector. `@Injectable({ providedIn: 'root' })` registers one instance, built on the first `inject()` and handed to every later asker, like Spring's context but lazy.
+3. As an output: the card emits `selected(2)`, the list re-emits it because custom events do not bubble, and the page, which owns the state, runs `selectedId.set(2)`. The new id flows back down as inputs.
 
-- **Lesson 16 specs pass (accounts-store, money-pipe, accounts-page .lesson-16.spec.ts):** `accounts()`/`total()` after `setAccounts` (150), `upsert` replaces (175) and appends (157.5); the pipe's three cases; the page renders two cards and "150.00", clicking the second card puts "Bob" in `.selected`, and a store `upsert` re-renders the total (175.00). The page spec already provides HTTP and router test providers so it keeps passing in lessons 17–18.
-- **Every project's tests still pass (npx nx run-many -t test).**
-- **Signals & DI shape: providedIn root store with signal/computed, inject() not constructor params, output() on the card, money pipe:** `@Injectable({ providedIn: 'root' })`, `signal(`, `computed(`, `setAccounts`, `upsert`, no RxJS `Subject`; `inject(AccountsStore)` and no constructor-parameter injection; `(selected)=` and `| money` in the page template; `output<number>()` (no `@Output`/`EventEmitter`), a `(click)`, `| money` on the card; `@Pipe({ name: 'money' })`, `MoneyPipe implements PipeTransform`.
+*Keep state in one place, derive the rest, and let children announce rather than act.*
+:::
 
-## Where this fits
+## Takeaways
 
-`AccountsStore` is the app's single source of account state from now on: lesson 17 fills it from `GET /api/accounts`, lesson 19's deposit form calls `upsert`, and lesson 20's transfer form reloads it, and none of them touches a component that displays accounts. Lesson 33 moves it into the `web-data-access` library.
+1. A signal is a value whose readers Angular records; a computed re-runs, lazily and once, only when a signal it read was given a different value, so always hand `set`/`update` a new array or object.
+2. Shared state lives in a root service obtained with `inject()`: one lazily created instance for the whole app, Angular's version of Spring's application context.
+3. Inputs carry state down, outputs carry events up, and only the component that owns a piece of state writes it.
 
-## Answers to the opening questions
+## Suggested reading
 
-- **`total` is a `computed`.** It recorded that it reads `_accounts`; a new array marks it stale, and it recomputes once when the template next reads it.
-- **One store.** `providedIn: 'root'` registers a singleton with the root injector, created on the first `inject()` and shared after that.
-- **The card emits `selected(2)`** through `output()`; `AccountList` re-emits it (custom events do not bubble), and the page turns it into `selectedId.set(2)`. The card never sees the page's state.
+- [Signals guide](https://angular.dev/guide/signals): `computed` laziness, dynamic dependencies, equality, `asReadonly`.
+- [Effects](https://angular.dev/guide/signals/effect): when an effect is right, and why not for derived state.
+- [Creating and using services](https://angular.dev/guide/di/creating-and-using-services): `providedIn: 'root'`, `@Service()` and its limits.
+- [Dependency injection guide](https://angular.dev/guide/di): injectors, providers, injection context.
+- [Custom events with outputs](https://angular.dev/guide/components/outputs) and [Adding event listeners](https://angular.dev/guide/templates/event-listeners): `output()`, `$event`, key filters.
+- [Component host elements](https://angular.dev/guide/components/host-elements): the `host` metadata used on the card.
+- [Pipes](https://angular.dev/guide/templates/pipes) and [Styling components](https://angular.dev/guide/components/styling): pure pipes, `:host`, scoped styles.
+- [Signals (essentials)](https://angular.dev/essentials/signals) and [DI (essentials)](https://angular.dev/essentials/dependency-injection): the short versions.

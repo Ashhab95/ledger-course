@@ -55,48 +55,48 @@ export function ideStatus(): IdeStatus {
 
 const JAVA_HOME = pickJavaHome() ?? '/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home';
 
-/** OLED colours for the embedded editor (page is #000, lesson column #0a0a0a). code-server 4.145 names its default theme
+/** OLED colours for the embedded editor: every large surface is pure #000 (pixels off), panels are separated by hairlines. code-server 4.145 names its default theme
  *  "Dark Modern" (theme-defaults/package.json); older builds used "Default Dark Modern", so both scopes are written. */
 const OLED_DARK_COLORS: Record<string, string> = {
-  'editor.background': '#0a0a0a',
-  'editorGutter.background': '#0a0a0a',
+  'editor.background': '#000000',
+  'editorGutter.background': '#000000',
   'editorLineNumber.foreground': '#6e6e73',
-  'minimap.background': '#0a0a0a',
-  'breadcrumb.background': '#0a0a0a',
-  'editorWidget.background': '#0a0a0a',
+  'minimap.background': '#000000',
+  'breadcrumb.background': '#000000',
+  'editorWidget.background': '#000000',
   'editorGroupHeader.tabsBackground': '#000000',
-  'editorGroupHeader.tabsBorder': '#ffffff1a',
-  'editorGroup.border': '#ffffff1a',
-  'tab.activeBackground': '#0a0a0a',
+  'editorGroupHeader.tabsBorder': '#262626',
+  'editorGroup.border': '#262626',
+  'tab.activeBackground': '#000000',
   'tab.inactiveBackground': '#000000',
-  'tab.border': '#ffffff1a',
-  'tab.activeBorderTop': '#8b95ff',
+  'tab.border': '#262626',
+  'tab.activeBorderTop': '#6ea8ff',
   'sideBar.background': '#000000',
-  'sideBar.border': '#ffffff1a',
+  'sideBar.border': '#262626',
   'sideBarSectionHeader.background': '#000000',
-  'sideBarSectionHeader.border': '#ffffff1a',
+  'sideBarSectionHeader.border': '#262626',
   'activityBar.background': '#000000',
-  'activityBar.border': '#ffffff1a',
-  'activityBar.activeBorder': '#8b95ff',
-  'panel.background': '#0a0a0a',
-  'panel.border': '#ffffff1a',
-  'panelTitle.activeBorder': '#8b95ff',
-  'terminal.background': '#0a0a0a',
+  'activityBar.border': '#262626',
+  'activityBar.activeBorder': '#6ea8ff',
+  'panel.background': '#000000',
+  'panel.border': '#262626',
+  'panelTitle.activeBorder': '#6ea8ff',
+  'terminal.background': '#000000',
   'titleBar.activeBackground': '#000000',
   'titleBar.inactiveBackground': '#000000',
-  'titleBar.border': '#ffffff1a',
+  'titleBar.border': '#262626',
   'statusBar.background': '#000000',
   'statusBar.noFolderBackground': '#000000',
-  'statusBar.border': '#ffffff1a',
+  'statusBar.border': '#262626',
   'statusBarItem.remoteBackground': '#000000',
-  'quickInput.background': '#0a0a0a',
+  'quickInput.background': '#000000',
   'input.background': '#111111',
   'dropdown.background': '#111111',
   'list.hoverBackground': '#ffffff0d',
-  'list.activeSelectionBackground': '#ffffff1a',
+  'list.activeSelectionBackground': '#262626',
   'list.inactiveSelectionBackground': '#ffffff12',
-  'widget.border': '#ffffff1a',
-  'focusBorder': '#8b95ff',
+  'widget.border': '#262626',
+  'focusBorder': '#6ea8ff',
   'scrollbarSlider.background': '#ffffff1f',
   'scrollbarSlider.hoverBackground': '#ffffff33',
 };
@@ -114,10 +114,10 @@ const DEFAULT_SETTINGS = {
   'update.mode': 'none',
   'extensions.autoUpdate': false,
   'extensions.autoCheckUpdates': false,
-  'editor.fontFamily': "'JetBrains Mono', 'JetBrains Mono Variable', Menlo, Monaco, 'Courier New', monospace",
-  'editor.fontSize': 13,
-  'editor.fontLigatures': true,
-  'terminal.integrated.fontFamily': "'JetBrains Mono', Menlo, monospace",
+  'editor.fontFamily': "ui-monospace, 'SF Mono', Menlo, Monaco, 'Courier New', monospace",
+  'editor.fontSize': 14,
+  'terminal.integrated.fontSize': 13,
+  'terminal.integrated.fontFamily': "'SF Mono', Menlo, monospace",
   'terminal.integrated.defaultProfile.osx': 'zsh',
   'terminal.integrated.env.osx': { JAVA_HOME },
   'java.jdt.ls.java.home': JAVA_HOME,
@@ -138,7 +138,7 @@ const DEFAULT_SETTINGS = {
   'editor.minimap.enabled': false,
   'explorer.compactFolders': false,
   'extensions.ignoreRecommendations': true,
-  // OLED: the embedded editor sits next to a #000 page and a #0a0a0a lesson column (DECISIONS.md D-P3-08)
+  // OLED: true black everywhere, like the course UI around it
   'workbench.colorCustomizations': OLED_COLOR_CUSTOMIZATIONS,
 };
 
@@ -309,6 +309,22 @@ export function setIdeTheme(theme: 'dark' | 'light'): boolean {
     const want = theme === 'light' ? 'Light Modern' : 'Dark Modern';
     if (current['workbench.colorTheme'] === want) return true;
     current['workbench.colorTheme'] = want;
+    writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Apply the Settings page's IDE font size (editor + terminal). VS Code reloads settings.json live. */
+export function setIdeFontSize(px: number): boolean {
+  ensureSettings();
+  try {
+    const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
+    const term = Math.max(11, px - 1);
+    if (current['editor.fontSize'] === px && current['terminal.integrated.fontSize'] === term) return true;
+    current['editor.fontSize'] = px;
+    current['terminal.integrated.fontSize'] = term;
     writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
     return true;
   } catch {

@@ -214,3 +214,32 @@ lesson's checks against later states. The three build-health checks stay mandato
 - The redhat vscode-java README gives no default for `java.configuration.updateBuildConfiguration`; the lesson does not state one.
 - The Figure 1.20 rows "Plugin … could not be resolved" → `help:describe`, "package … does not exist" → `-X` (compile classpath) and "RequireJavaVersion failed" → `./mvnw -v` are taught as triage pointers; only the RequireJavaVersion message was captured on this project (builder notes); no plugin-resolution or compilation failure was reproduced.
 - Figures use `"width": 520` as briefed; `render-check.mjs` passes but notes the rendered 536px figure scrolls sideways in the 530/487px columns ("~" warnings, not failures). Shrinking to the kit default 468 would remove the scroll.
+
+---
+
+## Prof-notes rewrite (2026-12-12)
+
+**What changed.** `lesson.md` rewritten in the prof-notes style (WRITER-BRIEF.md): `:::questions` opener (the cached second message, the green `validate` with two breaks, the stale `target/classes`), connecting paragraph, claim-titled sections organised by Maven's stages (Figure 43.1), every failure as a Worked example (symptom → first `[ERROR]` line → the command that explains it → fix), and the lab's three breaks turned into Your turns the learner diagnoses on their own reactor (full solutions behind the disclosure). Figures renumbered per lesson (43.1–43.7; old 1.20/1.21 became 43.2/43.3). `minutes` 70 → 95. `quiz.json` and `hints.json` unchanged (still consistent with the text). Validator: 2,594 prose words, 7 figures, 0 errors, 0 warnings; link check 11/11 ok.
+
+Boxes: 2 keyidea, 5 worked, 6 yourturn, 2 trap, 1 tryit, 2 jargon, 1 docs.
+
+**New real output captured for this rewrite** (throwaway worktree of `lesson-43-solution` in the scratchpad, Maven 3.9.15 / JDK 25.0.2, `source scripts/env.sh`; each break reverted with `git checkout -- .`; worktree removed afterwards; `~/.m2/repository/dev/ledger` checked empty afterwards):
+- `</modul>` typo in `pom.xml` → `[FATAL] Non-parseable POM …/pom.xml: end tag name </modul> must match start tag name <module> from line 30 (position: TEXT seen ...<module>ledger-app</modul>... @30:31)  @ line 30, column 31`.
+- `commons-text` `<version>` deleted → `[ERROR] 'dependencies.dependency.version' for org.apache.commons:commons-text:jar is missing. @ line 32, column 17`; `grep -c commons-text target/effective-pom.xml` (parent, `-N`) → `0`.
+- `maven-enforcer-plugin` pinned to `3.99.0` → `[ERROR] Plugin org.apache.maven.plugins:maven-enforcer-plugin:3.99.0 or one of its dependencies could not be resolved:` / `Could not find artifact org.apache.maven.plugins:maven-enforcer-plugin:jar:3.99.0 in central …` (`[Help 1]` = PluginResolutionException). With the bad version in place `help:effective-pom` still succeeds: line 10117 `<version>3.6.3</version>` (pluginManagement), line 10344 `<version>3.99.0</version>` (build/plugins). Central `maven-metadata.xml`: `<latest>3.7.0</latest>`, `<release>3.7.0</release>`.
+- `commons-text` dependency removed after a green build, `./mvnw test` → `[INFO] Nothing to compile - all classes are up to date.` (both modules), then `AccountServiceNormalisationTest.ownerNamesAreTrimmedAndCapitalised:31 » NoClassDefFound org/apache/commons/text/WordUtils` and `AccountServiceTest.openAccountStampsTheOpeningTimeFromTheInjectedClock:36 » NoClassDefFound …` (`Tests run: 5, Failures: 0, Errors: 2`); `Ledger App … SKIPPED` although `.mvn/maven.config` has `--fail-at-end`. `./mvnw clean test` → `Compiling 7 source files with javac [debug parameters release 21]`, `AccountService.java:[8,31] package org.apache.commons.text does not exist`, `[44,30] cannot find symbol`.
+- `capitalizeFully` → `capitalize` → `Tests run: 2, Failures: 1 … in dev.ledger.account.AccountServiceNormalisationTest`, `expected: "Alice Smith"` / `but was: "Alice SMITH"`, `maven-surefire-plugin:3.5.6:test … There are test failures.`, report in `ledger-core/target/surefire-reports/`. `./mvnw -pl ledger-core test -Dtest=AccountServiceNormalisationTest` → `real 4.05` s.
+- `./mvnw -pl ledger-app test` (no `-am`) on the healthy reactor → `Could not resolve dependencies for project dev.ledger:ledger-app:jar:0.1.0-SNAPSHOT` / `dependency: dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT (compile)` / `Could not find artifact dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT`; `ls ~/.m2/repository/dev/ledger` → `No such file or directory`.
+- `help:effective-pom -N` of the healthy parent is now 10,453 lines (the builder measured 10,451); the lesson uses 10,453, scaled 10,453 / 92 ≈ 114 pages.
+
+**Re-used from the builder/writer notes above** (not re-run): the three lab breaks' messages, the second-run cached message, the `.lastUpdated` content, `-e` chain, `-o` message, the `help:evaluate` modules output, the `-Dverbose` origin comments, the RequireJavaVersion / JAVA_HOME messages, the 869-line `-X` log, the docs quotes.
+
+**Unverified / caveats.**
+- The `-rf :ledger-core` resume run in the Try it ("starts at `Ledger Core`") follows the CLI docs and the builder's `-rf :ledger-app` capture; the `-rf :ledger-core` run itself was not captured.
+- "With the tag closed, `./mvnw validate` was green again" relies on the healthy solution state being green (verified: `./mvnw -pl ledger-app -am test` exit 0 before the experiments), not on a separate run after the typo fix.
+- IDE commands are quoted from the Red Hat vscode-java README / VS Code docs (see builder notes); no IDE was driven.
+- Figure 43.4 sub-label "not found: no 4.1.99": the HTTP status Central returned was not captured, so no status code is shown.
+
+**Figures that want kit features later.** Figure 43.4 (cache panels) and 43.5 (`-am`) would read better as `sequence` diagrams (./mvnw → ~/.m2 → Central with the missing message in (b)); the kit has the type in `types.ts`, but the content validator's `KIT_TYPES` does not accept `sequence` yet, so they stay `panels`.
+
+**Validator / render-check.** The validator already understands the new directives (no expected-only messages). Render-check pending: no course server was listening on port 4300 when the lesson was finished (it was up earlier in the session and went away), so per the brief none was started. All 7 figures were rendered through the kit (`renderDiagram`) into a static page and screenshotted in both palettes at 560 px: no clipped or overlapping labels; at `width: 520` they render 536 px and will show the known "scrolls at 487 px" warning.

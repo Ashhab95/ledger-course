@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 /** Project root (the folder containing package.json, course/, scripts/). */
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
+/** Runtime state (progress, settings, logs). `LEDGER_STATE_DIR` lets tests use a throw-away folder. */
+const STATE = process.env['LEDGER_STATE_DIR'] ? path.resolve(process.env['LEDGER_STATE_DIR']) : path.join(ROOT, '.course-state');
+
 export const PATHS = {
   root: ROOT,
   content: path.join(ROOT, 'course', 'content'),
@@ -15,9 +18,9 @@ export const PATHS = {
   ledgerMap: path.join(ROOT, 'course', 'content', 'ledger-map.json'),
   reference: process.env['LEDGER_REFERENCE_DIR'] ? path.resolve(process.env['LEDGER_REFERENCE_DIR']) : path.join(ROOT, 'reference'),
   practice: process.env['LEDGER_PRACTICE_DIR'] ? path.resolve(process.env['LEDGER_PRACTICE_DIR']) : path.join(ROOT, 'practice'),
-  state: path.join(ROOT, '.course-state'),
-  progress: path.join(ROOT, '.course-state', 'progress.json'),
-  logs: path.join(ROOT, '.course-state', 'logs'),
+  state: STATE,
+  progress: path.join(STATE, 'progress.json'),
+  logs: path.join(STATE, 'logs'),
   uiDist: path.join(ROOT, 'course', 'ui', 'dist', 'ui', 'browser'),
   scripts: path.join(ROOT, 'scripts'),
   checkScript: path.join(ROOT, 'scripts', 'check.mjs'),
