@@ -59,28 +59,163 @@ T2's 1007.00 was computed from the 1000.00 it read before T1 wrote, so T2 overwr
   "caption": "A lost update: both transfers read 1000.00, and the second commit overwrites the first with a balance computed from a stale value.",
   "look": "Look at the crimson arrow in (c): T2 writes 1007.00 straight over T1's 990.00, and nothing in the database notices.",
   "type": "panels",
-  "width": 520,
+  "width": 468,
   "columns": 3,
   "legend": [
-    { "role": "backend", "label": "a transaction's memory" },
-    { "role": "infra", "label": "row A in the database" }
+    {
+      "role": "backend",
+      "label": "a transaction's memory"
+    },
+    {
+      "role": "infra",
+      "label": "row A in the database"
+    }
   ],
   "panels": [
-    { "title": "(a) both read", "spec": { "type": "boxes", "nodes": [
-      { "id": "t1", "label": "T1", "sub": "read 1000", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
-      { "id": "t2", "label": "T2", "sub": "read 1000", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
-      { "id": "a", "label": "row A", "sub": "1000.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
-      "edges": [ { "from": "a", "to": "t1", "style": "muted" }, { "from": "a", "to": "t2", "style": "muted" } ] } },
-    { "title": "(b) T1 commits", "spec": { "type": "boxes", "nodes": [
-      { "id": "t1", "label": "T1", "sub": "990", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
-      { "id": "t2", "label": "T2", "sub": "1007", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
-      { "id": "a", "label": "row A", "sub": "990.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
-      "edges": [ { "from": "t1", "to": "a", "label": "990" } ] } },
-    { "title": "(c) T2 commits", "spec": { "type": "boxes", "nodes": [
-      { "id": "t1", "label": "T1", "sub": "done", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
-      { "id": "t2", "label": "T2", "sub": "1007", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
-      { "id": "a", "label": "row A", "sub": "1007.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
-      "edges": [ { "from": "t2", "to": "a", "label": "1007", "style": "accent" } ] } }
+    {
+      "title": "(a) both read",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "sub": "read 1000",
+            "role": "backend",
+            "x": 0,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "t2",
+            "label": "T2",
+            "sub": "read 1000",
+            "role": "backend",
+            "x": 75,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "a",
+            "label": "row A",
+            "sub": "1000.00",
+            "role": "infra",
+            "mono": true,
+            "x": 28,
+            "y": 110,
+            "w": 80,
+            "h": 44
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "t1",
+            "style": "muted"
+          },
+          {
+            "from": "a",
+            "to": "t2",
+            "style": "muted"
+          }
+        ]
+      }
+    },
+    {
+      "title": "(b) T1 commits",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "sub": "990",
+            "role": "backend",
+            "x": 0,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "t2",
+            "label": "T2",
+            "sub": "1007",
+            "role": "backend",
+            "x": 75,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "a",
+            "label": "row A",
+            "sub": "990.00",
+            "role": "infra",
+            "mono": true,
+            "x": 28,
+            "y": 110,
+            "w": 80,
+            "h": 44
+          }
+        ],
+        "edges": [
+          {
+            "from": "t1",
+            "to": "a",
+            "label": "990"
+          }
+        ]
+      }
+    },
+    {
+      "title": "(c) T2 commits",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "sub": "done",
+            "role": "backend",
+            "x": 0,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "t2",
+            "label": "T2",
+            "sub": "1007",
+            "role": "backend",
+            "x": 75,
+            "y": 6,
+            "w": 62,
+            "h": 44
+          },
+          {
+            "id": "a",
+            "label": "row A",
+            "sub": "1007.00",
+            "role": "infra",
+            "mono": true,
+            "x": 28,
+            "y": 110,
+            "w": 80,
+            "h": 44
+          }
+        ],
+        "edges": [
+          {
+            "from": "t2",
+            "to": "a",
+            "label": "1007",
+            "style": "accent"
+          }
+        ]
+      }
+    }
   ]
 }
 ```
@@ -130,24 +265,97 @@ There are two ways to close the gap: **detect** a conflict at write time, or **p
   "caption": "Optimistic locking lets the second writer run and rejects its write; pessimistic locking stops the second reader until the first transaction is done.",
   "look": "Look at where T2 stops: on the left at its UPDATE, after all its work; on the right at its SELECT, before it has read anything stale.",
   "type": "compare",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "T2's steps" },
-    { "role": "failure", "label": "refused" },
-    { "box": "accent", "label": "where T2 stops" }
+    {
+      "role": "backend",
+      "label": "T2's steps"
+    },
+    {
+      "role": "failure",
+      "label": "refused"
+    },
+    {
+      "box": "accent",
+      "label": "where T2 stops"
+    }
   ],
-  "left": { "title": "optimistic: @Version", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "r", "label": "select A", "sub": "1000.00, version 7", "x": 20, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true },
-      { "id": "w", "label": "… where version=7", "sub": "T1 made it 8: 0 rows", "x": 20, "y": 96, "w": 200, "h": 44, "role": "failure", "mono": true, "accent": true }
-    ],
-    "edges": [ { "from": "r", "to": "w", "label": "compute 1007" } ] } },
-  "right": { "title": "pessimistic: FOR UPDATE", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "r", "label": "select A for update", "sub": "waits for T1", "x": 20, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true, "accent": true },
-      { "id": "w", "label": "update A", "sub": "from 990.00 → 997.00", "x": 20, "y": 96, "w": 200, "h": 44, "role": "backend", "mono": true }
-    ],
-    "edges": [ { "from": "r", "to": "w", "label": "reads 990" } ] } },
+  "left": {
+    "title": "optimistic: @Version",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "r",
+          "label": "select A",
+          "sub": "1000.00, version 7",
+          "x": 18,
+          "y": 6,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "w",
+          "label": "… where version=7",
+          "sub": "T1 made it 8: 0 rows",
+          "x": 18,
+          "y": 96,
+          "w": 178,
+          "h": 44,
+          "role": "failure",
+          "mono": true,
+          "accent": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "r",
+          "to": "w",
+          "label": "compute 1007"
+        }
+      ]
+    }
+  },
+  "right": {
+    "title": "pessimistic: FOR UPDATE",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "r",
+          "label": "select A for update",
+          "sub": "waits for T1",
+          "x": 18,
+          "y": 6,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true,
+          "accent": true
+        },
+        {
+          "id": "w",
+          "label": "update A",
+          "sub": "from 990.00 → 997.00",
+          "x": 18,
+          "y": 96,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "r",
+          "to": "w",
+          "label": "reads 990"
+        }
+      ]
+    }
+  },
   "verdict": "Optimistic: no wrong balances, but losers must retry. Pessimistic: no losers, but waiting."
 }
 ```
@@ -217,33 +425,165 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
   "caption": "Locking from-then-to lets two opposite transfers each hold one row and wait for the other; locking in id order makes them queue on the same first row.",
   "look": "Look at panel (b): T2 has no arrow to row B, because it is still waiting for row A and so holds nothing anyone else needs.",
   "type": "panels",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "transaction" },
-    { "role": "infra", "label": "account row" },
-    { "line": "primary", "label": "holds the lock" },
-    { "line": "dashed", "label": "waits for the lock" }
+    {
+      "role": "backend",
+      "label": "transaction"
+    },
+    {
+      "role": "infra",
+      "label": "account row"
+    },
+    {
+      "line": "primary",
+      "label": "holds the lock"
+    },
+    {
+      "line": "dashed",
+      "label": "waits for the lock"
+    }
   ],
   "panels": [
-    { "title": "(a) from, then to: a cycle", "spec": { "type": "boxes", "nodes": [
-      { "id": "t1", "label": "T1", "sub": "A→B 10.00", "role": "backend", "x": 0, "y": 6, "w": 96, "h": 44 },
-      { "id": "t2", "label": "T2", "sub": "B→A 7.00", "role": "backend", "x": 150, "y": 6, "w": 96, "h": 44 },
-      { "id": "a", "label": "row A", "sub": "id 1", "role": "infra", "x": 0, "y": 130, "w": 96, "h": 44 },
-      { "id": "b", "label": "row B", "sub": "id 2", "role": "infra", "x": 150, "y": 130, "w": 96, "h": 44 } ],
-      "edges": [
-        { "from": "t1", "to": "a", "label": "holds" },
-        { "from": "t2", "to": "b", "label": "holds" },
-        { "from": "t1", "to": "b", "style": "dashed", "labelPos": 0.3 },
-        { "from": "t2", "to": "a", "style": "accent", "labelPos": 0.3 } ] } },
-    { "title": "(b) lower id first: a queue", "spec": { "type": "boxes", "nodes": [
-      { "id": "t1", "label": "T1", "sub": "A→B 10.00", "role": "backend", "x": 0, "y": 6, "w": 96, "h": 44 },
-      { "id": "t2", "label": "T2", "sub": "B→A 7.00", "role": "backend", "x": 150, "y": 6, "w": 96, "h": 44 },
-      { "id": "a", "label": "row A", "sub": "id 1", "role": "infra", "x": 0, "y": 130, "w": 96, "h": 44 },
-      { "id": "b", "label": "row B", "sub": "id 2", "role": "infra", "x": 150, "y": 130, "w": 96, "h": 44 } ],
-      "edges": [
-        { "from": "t1", "to": "a", "label": "holds" },
-        { "from": "t1", "to": "b", "label": "holds", "labelPos": 0.7 },
-        { "from": "t2", "to": "a", "style": "dashed", "labelPos": 0.3 } ] } }
+    {
+      "title": "(a) from, then to: a cycle",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "sub": "A→B 10.00",
+            "role": "backend",
+            "x": 0,
+            "y": 6,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "t2",
+            "label": "T2",
+            "sub": "B→A 7.00",
+            "role": "backend",
+            "x": 134,
+            "y": 6,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "a",
+            "label": "row A",
+            "sub": "id 1",
+            "role": "infra",
+            "x": 0,
+            "y": 130,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "b",
+            "label": "row B",
+            "sub": "id 2",
+            "role": "infra",
+            "x": 134,
+            "y": 130,
+            "w": 85,
+            "h": 44
+          }
+        ],
+        "edges": [
+          {
+            "from": "t1",
+            "to": "a",
+            "label": "holds"
+          },
+          {
+            "from": "t2",
+            "to": "b",
+            "label": "holds"
+          },
+          {
+            "from": "t1",
+            "to": "b",
+            "style": "dashed",
+            "labelPos": 0.3
+          },
+          {
+            "from": "t2",
+            "to": "a",
+            "style": "accent",
+            "labelPos": 0.3
+          }
+        ]
+      }
+    },
+    {
+      "title": "(b) lower id first: a queue",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "t1",
+            "label": "T1",
+            "sub": "A→B 10.00",
+            "role": "backend",
+            "x": 0,
+            "y": 6,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "t2",
+            "label": "T2",
+            "sub": "B→A 7.00",
+            "role": "backend",
+            "x": 134,
+            "y": 6,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "a",
+            "label": "row A",
+            "sub": "id 1",
+            "role": "infra",
+            "x": 0,
+            "y": 130,
+            "w": 85,
+            "h": 44
+          },
+          {
+            "id": "b",
+            "label": "row B",
+            "sub": "id 2",
+            "role": "infra",
+            "x": 134,
+            "y": 130,
+            "w": 85,
+            "h": 44
+          }
+        ],
+        "edges": [
+          {
+            "from": "t1",
+            "to": "a",
+            "label": "holds"
+          },
+          {
+            "from": "t1",
+            "to": "b",
+            "label": "holds",
+            "labelPos": 0.7
+          },
+          {
+            "from": "t2",
+            "to": "a",
+            "style": "dashed",
+            "labelPos": 0.3
+          }
+        ]
+      }
+    }
   ]
 }
 ```
@@ -289,22 +629,74 @@ The total is 2000.00 at every step. Time 4 is the line that matters: T2 reads th
   "caption": "With ordered locks, the second transfer spends its waiting time before its first read, so it can only ever see the first transfer's committed result.",
   "look": "Look at the crimson segment: T2's wait ends exactly where T1's commit does, and T2's read comes after it.",
   "type": "timeline",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "working, holding locks" },
-    { "role": "neutral", "label": "waiting for row A" }
+    {
+      "role": "backend",
+      "label": "working, holding locks"
+    },
+    {
+      "role": "neutral",
+      "label": "waiting for row A"
+    }
   ],
   "rows": [
-    { "label": "T1 A→B", "segments": [
-      { "from": 0, "to": 1, "label": "lock A", "role": "backend" },
-      { "from": 1, "to": 2, "label": "lock B", "role": "backend" },
-      { "from": 2, "to": 3, "label": "commit", "role": "backend" } ] },
-    { "label": "T2 B→A", "segments": [
-      { "from": 0, "to": 3, "label": "waits for A", "role": "neutral", "accent": true },
-      { "from": 3, "to": 4, "label": "lock A, B", "role": "backend" },
-      { "from": 4, "to": 5, "label": "commit", "role": "backend" } ] }
+    {
+      "label": "T1 A→B",
+      "segments": [
+        {
+          "from": 0,
+          "to": 1,
+          "label": "lock A",
+          "role": "backend"
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "label": "lock B",
+          "role": "backend"
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "label": "commit",
+          "role": "backend"
+        }
+      ]
+    },
+    {
+      "label": "T2 B→A",
+      "segments": [
+        {
+          "from": 0,
+          "to": 3,
+          "label": "waits for A",
+          "role": "neutral",
+          "accent": true
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "label": "lock A, B",
+          "role": "backend"
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "label": "commit",
+          "role": "backend"
+        }
+      ]
+    }
   ],
-  "ticks": [0, 1, 2, 3, 4, 5],
+  "ticks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
   "axis": "steps (one transfer ≈ 0.2 ms measured)"
 }
 ```
@@ -368,21 +760,67 @@ The second row is the point: one lock wait already lasts days on the code's own 
   "caption": "A row lock lasts exactly as long as the transaction that took it, so the same query protects a transfer and protects nothing when called on its own.",
   "look": "Look at the second row: the lock is gone after the first step, and everything the caller does with the Account afterwards is unprotected.",
   "type": "timeline",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "row lock held" },
-    { "role": "neutral", "label": "working without a lock" }
+    {
+      "role": "backend",
+      "label": "row lock held"
+    },
+    {
+      "role": "neutral",
+      "label": "working without a lock"
+    }
   ],
   "rows": [
-    { "label": "inside transfer()", "segments": [
-      { "from": 0, "to": 1, "label": "for update ×2", "role": "backend" },
-      { "from": 1, "to": 3, "label": "withdraw, deposit, insert", "role": "backend" },
-      { "from": 3, "to": 4, "label": "commit", "role": "backend" } ] },
-    { "label": "from a controller", "segments": [
-      { "from": 0, "to": 1, "label": "for update", "role": "backend" },
-      { "from": 1, "to": 4, "label": "lock already released", "role": "neutral", "accent": true } ] }
+    {
+      "label": "inside transfer()",
+      "segments": [
+        {
+          "from": 0,
+          "to": 1,
+          "label": "for update ×2",
+          "role": "backend"
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "label": "withdraw, deposit, insert",
+          "role": "backend"
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "label": "commit",
+          "role": "backend"
+        }
+      ]
+    },
+    {
+      "label": "from a controller",
+      "segments": [
+        {
+          "from": 0,
+          "to": 1,
+          "label": "for update",
+          "role": "backend"
+        },
+        {
+          "from": 1,
+          "to": 4,
+          "label": "lock already released",
+          "role": "neutral",
+          "accent": true
+        }
+      ]
+    }
   ],
-  "ticks": [0, 1, 2, 3, 4],
+  "ticks": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
   "axis": "time →"
 }
 ```

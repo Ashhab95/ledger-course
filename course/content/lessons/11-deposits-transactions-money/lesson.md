@@ -48,19 +48,84 @@ A bank keeps a **ledger**: one row per movement of money, so that every balance 
   "caption": "One deposit of 25.00 changes Alice's balance and adds one ledger row; both changes describe the same event.",
   "look": "Look at the two boxes in (b): if only the top one changed, the books would show 125.00 with no line explaining it, and if only the bottom one changed, a ledger line would point at a balance that never moved.",
   "type": "panels",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "infra", "label": "database row" },
-    { "box": "dashed", "label": "no row yet" },
-    { "box": "accent", "label": "the new ledger row" }
+    {
+      "role": "infra",
+      "label": "database row"
+    },
+    {
+      "box": "dashed",
+      "label": "no row yet"
+    },
+    {
+      "box": "accent",
+      "label": "the new ledger row"
+    }
   ],
   "panels": [
-    { "title": "(a) before the deposit", "spec": { "type": "boxes", "nodes": [
-      { "id": "acc", "label": "accounts · id 1", "sub": "Alice · 100.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 236, "h": 44 },
-      { "id": "tx", "label": "transactions", "sub": "no rows", "role": "infra", "mono": true, "dashed": true, "x": 4, "y": 76, "w": 236, "h": 44 } ] } },
-    { "title": "(b) after POST …/deposits 25.00", "spec": { "type": "boxes", "nodes": [
-      { "id": "acc", "label": "accounts · id 1", "sub": "Alice · 125.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 236, "h": 44 },
-      { "id": "tx", "label": "transactions · id 1", "sub": "DEPOSIT 25.0000 → 125.0000", "role": "infra", "mono": true, "accent": true, "x": 4, "y": 76, "w": 236, "h": 44 } ] } }
+    {
+      "title": "(a) before the deposit",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "acc",
+            "label": "accounts · id 1",
+            "sub": "Alice · 100.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44
+          },
+          {
+            "id": "tx",
+            "label": "transactions",
+            "sub": "no rows",
+            "role": "infra",
+            "mono": true,
+            "dashed": true,
+            "x": 4,
+            "y": 76,
+            "w": 210,
+            "h": 44
+          }
+        ]
+      }
+    },
+    {
+      "title": "(b) after POST …/deposits 25.00",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "acc",
+            "label": "accounts · id 1",
+            "sub": "Alice · 125.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44
+          },
+          {
+            "id": "tx",
+            "label": "transactions · id 1",
+            "sub": "DEPOSIT 25.0000 → 125.0000",
+            "role": "infra",
+            "mono": true,
+            "accent": true,
+            "x": 4,
+            "y": 76,
+            "w": 210,
+            "h": 44
+          }
+        ]
+      }
+    }
   ]
 }
 ```
@@ -208,31 +273,122 @@ We ran Alice's deposit against the running backend with Hibernate's SQL log swit
   "caption": "One deposit request, as logged: the SELECT and the INSERT happen inside the method, and the balance UPDATE is sent only at commit.",
   "look": "Look at message 6: the UPDATE comes from the proxy after deposit() has returned, not from the line that changed the balance.",
   "type": "sequence",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "neutral", "label": "client" },
-    { "role": "backend", "label": "Spring" },
-    { "role": "infra", "label": "database" },
-    { "line": "dashed", "label": "return" }
+    {
+      "role": "neutral",
+      "label": "client"
+    },
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "role": "infra",
+      "label": "database"
+    },
+    {
+      "line": "dashed",
+      "label": "return"
+    }
   ],
   "actors": [
-    { "id": "cli", "label": "curl", "role": "neutral", "mono": true },
-    { "id": "ctl", "label": "Controller", "role": "backend" },
-    { "id": "px", "label": "proxy", "sub": "@Transactional", "role": "backend" },
-    { "id": "svc", "label": "Service", "sub": "deposit()", "role": "backend" },
-    { "id": "db", "label": "H2", "role": "infra" }
+    {
+      "id": "cli",
+      "label": "curl",
+      "role": "neutral",
+      "mono": true
+    },
+    {
+      "id": "ctl",
+      "label": "Controller",
+      "role": "backend"
+    },
+    {
+      "id": "px",
+      "label": "proxy",
+      "sub": "@Transactional",
+      "role": "backend"
+    },
+    {
+      "id": "svc",
+      "label": "Service",
+      "sub": "deposit()",
+      "role": "backend"
+    },
+    {
+      "id": "db",
+      "label": "H2",
+      "role": "infra"
+    }
   ],
   "messages": [
-    { "from": "cli", "to": "ctl", "label": "POST 25.00", "step": 1 },
-    { "from": "ctl", "to": "px", "label": "deposit(1, 25.00)", "mono": true, "step": 2 },
-    { "from": "px", "to": "svc", "label": "begin, call", "step": 3 },
-    { "from": "svc", "to": "db", "label": "select", "mono": true, "step": 4 },
-    { "from": "svc", "to": "db", "label": "insert", "mono": true, "step": 5 },
-    { "from": "px", "to": "db", "label": "update · commit", "mono": true, "style": "accent", "step": 6 },
-    { "from": "ctl", "to": "cli", "label": "201 + JSON", "style": "dashed", "step": 7 }
+    {
+      "from": "cli",
+      "to": "ctl",
+      "label": "POST 25.00",
+      "step": 1
+    },
+    {
+      "from": "ctl",
+      "to": "px",
+      "label": "deposit(1, 25.00)",
+      "mono": true,
+      "step": 2
+    },
+    {
+      "from": "px",
+      "to": "svc",
+      "label": "begin, call",
+      "step": 3
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "select",
+      "mono": true,
+      "step": 4
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "insert",
+      "mono": true,
+      "step": 5
+    },
+    {
+      "from": "px",
+      "to": "db",
+      "label": "update · commit",
+      "mono": true,
+      "style": "accent",
+      "step": 6
+    },
+    {
+      "from": "ctl",
+      "to": "cli",
+      "label": "201 + JSON",
+      "style": "dashed",
+      "step": 7
+    }
   ],
-  "activations": [{ "actor": "svc", "from": 2, "to": 4 }],
-  "notes": [{ "over": ["svc", "db"], "after": 4, "text": "balance is 125.0000 only in memory" }]
+  "activations": [
+    {
+      "actor": "svc",
+      "from": 2,
+      "to": 4
+    }
+  ],
+  "notes": [
+    {
+      "over": [
+        "svc",
+        "db"
+      ],
+      "after": 4,
+      "text": "balance is 125.0000 only in memory"
+    }
+  ]
 }
 ```
 
@@ -258,33 +414,206 @@ If step 4 throws, the exception passes through the proxy, which rolls back inste
   "caption": "During a deposit the new balance lives only in Hibernate's persistence context until commit; a failure before commit means the database never hears about it.",
   "look": "Look at the accounts box in (c) and (d): it changes only on the commit path, and on the rollback path nothing was ever written to it.",
   "type": "panels",
-  "width": 520,
+  "width": 468,
   "columns": 2,
   "legend": [
-    { "role": "backend", "label": "in memory (persistence context)" },
-    { "role": "infra", "label": "database rows" },
-    { "role": "failure", "label": "rollback path" }
+    {
+      "role": "backend",
+      "label": "in memory (persistence context)"
+    },
+    {
+      "role": "infra",
+      "label": "database rows"
+    },
+    {
+      "role": "failure",
+      "label": "rollback path"
+    }
   ],
   "panels": [
-    { "title": "(a) load, then deposit(25.00)", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "125.0000 · dirty", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "no row", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
-      "edges": [ { "from": "a", "to": "pc", "label": "SELECT" } ] } },
-    { "title": "(b) transactions.save(entry)", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "125.0000 · dirty", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "row, pending", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
-      "edges": [ { "from": "pc", "to": "t", "label": "INSERT" } ] } },
-    { "title": "(c) returns, COMMIT", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "flushed", "x": 4, "y": 6, "w": 236, "h": 44, "role": "backend" },
-      { "id": "a", "label": "accounts", "sub": "Alice 125.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "row, committed", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ],
-      "edges": [ { "from": "pc", "to": "a", "label": "UPDATE", "style": "accent" } ] } },
-    { "title": "(d) save throws, ROLLBACK", "spec": { "type": "boxes", "nodes": [
-      { "id": "pc", "label": "Account (managed)", "sub": "discarded", "x": 4, "y": 6, "w": 236, "h": 44, "role": "failure", "accent": true },
-      { "id": "a", "label": "accounts", "sub": "Alice 100.0000", "x": 4, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true },
-      { "id": "t", "label": "transactions", "sub": "no row", "x": 126, "y": 104, "w": 114, "h": 44, "role": "infra", "mono": true } ] } }
+    {
+      "title": "(a) load, then deposit(25.00)",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "pc",
+            "label": "Account (managed)",
+            "sub": "125.0000 · dirty",
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44,
+            "role": "backend"
+          },
+          {
+            "id": "a",
+            "label": "accounts",
+            "sub": "Alice 100.0000",
+            "x": 4,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          },
+          {
+            "id": "t",
+            "label": "transactions",
+            "sub": "no row",
+            "x": 112,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "pc",
+            "label": "SELECT"
+          }
+        ]
+      }
+    },
+    {
+      "title": "(b) transactions.save(entry)",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "pc",
+            "label": "Account (managed)",
+            "sub": "125.0000 · dirty",
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44,
+            "role": "backend"
+          },
+          {
+            "id": "a",
+            "label": "accounts",
+            "sub": "Alice 100.0000",
+            "x": 4,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          },
+          {
+            "id": "t",
+            "label": "transactions",
+            "sub": "row, pending",
+            "x": 112,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "pc",
+            "to": "t",
+            "label": "INSERT"
+          }
+        ]
+      }
+    },
+    {
+      "title": "(c) returns, COMMIT",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "pc",
+            "label": "Account (managed)",
+            "sub": "flushed",
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44,
+            "role": "backend"
+          },
+          {
+            "id": "a",
+            "label": "accounts",
+            "sub": "Alice 125.0000",
+            "x": 4,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          },
+          {
+            "id": "t",
+            "label": "transactions",
+            "sub": "row, committed",
+            "x": 112,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "pc",
+            "to": "a",
+            "label": "UPDATE",
+            "style": "accent"
+          }
+        ]
+      }
+    },
+    {
+      "title": "(d) save throws, ROLLBACK",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "pc",
+            "label": "Account (managed)",
+            "sub": "discarded",
+            "x": 4,
+            "y": 6,
+            "w": 210,
+            "h": 44,
+            "role": "failure",
+            "accent": true
+          },
+          {
+            "id": "a",
+            "label": "accounts",
+            "sub": "Alice 100.0000",
+            "x": 4,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          },
+          {
+            "id": "t",
+            "label": "transactions",
+            "sub": "no row",
+            "x": 112,
+            "y": 104,
+            "w": 101,
+            "h": 44,
+            "role": "infra",
+            "mono": true
+          }
+        ]
+      }
+    }
   ]
 }
 ```
@@ -313,24 +642,98 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
   "caption": "Callers hold the proxy, not your object; the transaction is opened and closed in the proxy, around the real method.",
   "look": "Look at the red box: a call that starts inside the object reaches deposit() without crossing the proxy, so no transaction is opened for it.",
   "type": "boxes",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "Spring beans" },
-    { "role": "failure", "label": "bypasses the proxy" },
-    { "line": "dashed", "label": "call without a transaction" }
+    {
+      "role": "backend",
+      "label": "Spring beans"
+    },
+    {
+      "role": "failure",
+      "label": "bypasses the proxy"
+    },
+    {
+      "line": "dashed",
+      "label": "call without a transaction"
+    }
   ],
   "nodes": [
-    { "id": "c", "label": "AccountController", "x": 0, "y": 6, "w": 190, "h": 40, "role": "backend", "mono": true },
-    { "id": "p", "label": "AccountService proxy", "sub": "TransactionInterceptor", "x": 0, "y": 100, "w": 190, "h": 48, "role": "backend", "accent": true },
-    { "id": "t", "label": "AccountService", "sub": "your object", "x": 0, "y": 206, "w": 190, "h": 48, "role": "backend", "mono": true },
-    { "id": "m", "label": "JpaTransactionManager", "x": 300, "y": 104, "w": 210, "h": 40, "role": "backend", "mono": true },
-    { "id": "s", "label": "another method of it", "sub": "calls this.deposit(…)", "x": 300, "y": 206, "w": 210, "h": 48, "role": "failure" }
+    {
+      "id": "c",
+      "label": "AccountController",
+      "x": 0,
+      "y": 6,
+      "w": 169,
+      "h": 40,
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "p",
+      "label": "AccountService proxy",
+      "sub": "TransactionInterceptor",
+      "x": 0,
+      "y": 100,
+      "w": 169,
+      "h": 48,
+      "role": "backend",
+      "accent": true
+    },
+    {
+      "id": "t",
+      "label": "AccountService",
+      "sub": "your object",
+      "x": 0,
+      "y": 206,
+      "w": 169,
+      "h": 48,
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "m",
+      "label": "JpaTransactionManager",
+      "x": 267,
+      "y": 104,
+      "w": 187,
+      "h": 40,
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "s",
+      "label": "another method of it",
+      "sub": "calls this.deposit(…)",
+      "x": 267,
+      "y": 206,
+      "w": 187,
+      "h": 48,
+      "role": "failure"
+    }
   ],
   "edges": [
-    { "from": "c", "to": "p", "label": "deposit(1, 25.00)", "mono": true },
-    { "from": "p", "to": "t", "label": "real call" },
-    { "from": "p", "to": "m", "label": "begin · commit" },
-    { "from": "s", "to": "t", "label": "no proxy", "style": "dashed" }
+    {
+      "from": "c",
+      "to": "p",
+      "label": "deposit(1, 25.00)",
+      "mono": true
+    },
+    {
+      "from": "p",
+      "to": "t",
+      "label": "real call"
+    },
+    {
+      "from": "p",
+      "to": "m",
+      "label": "begin · commit"
+    },
+    {
+      "from": "s",
+      "to": "t",
+      "label": "no proxy",
+      "style": "dashed"
+    }
   ]
 }
 ```
@@ -486,25 +889,103 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   "caption": "The same BigDecimal leaves the server either as a number the browser will reinterpret, or as a string it will copy exactly.",
   "look": "Look at the lower path: nothing fails on the server; the number simply arrives in JavaScript as a double, where 0.1 + 0.2 is 0.30000000000000004.",
   "type": "boxes",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "Spring (Java)" },
-    { "role": "frontend", "label": "browser (JavaScript)" },
-    { "role": "failure", "label": "lossy path" },
-    { "line": "muted", "label": "without MoneySerializer" }
+    {
+      "role": "backend",
+      "label": "Spring (Java)"
+    },
+    {
+      "role": "frontend",
+      "label": "browser (JavaScript)"
+    },
+    {
+      "role": "failure",
+      "label": "lossy path"
+    },
+    {
+      "line": "muted",
+      "label": "without MoneySerializer"
+    }
   ],
   "nodes": [
-    { "id": "b", "label": "BigDecimal", "sub": "125.0000", "x": 0, "y": 56, "w": 100, "h": 44, "role": "backend", "mono": true },
-    { "id": "s", "label": "MoneySerializer", "sub": "@JacksonComponent", "x": 130, "y": 6, "w": 150, "h": 44, "role": "backend", "mono": true, "accent": true },
-    { "id": "j1", "label": "\"125.00\"", "sub": "JSON string", "x": 400, "y": 6, "w": 120, "h": 44, "role": "frontend", "mono": true },
-    { "id": "d", "label": "Jackson default", "x": 130, "y": 108, "w": 150, "h": 44, "role": "backend" },
-    { "id": "j2", "label": "125.0000", "sub": "→ JS double", "x": 400, "y": 108, "w": 120, "h": 44, "role": "failure", "mono": true }
+    {
+      "id": "b",
+      "label": "BigDecimal",
+      "sub": "125.0000",
+      "x": 0,
+      "y": 56,
+      "w": 89,
+      "h": 44,
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "s",
+      "label": "MoneySerializer",
+      "sub": "@JacksonComponent",
+      "x": 116,
+      "y": 6,
+      "w": 134,
+      "h": 44,
+      "role": "backend",
+      "mono": true,
+      "accent": true
+    },
+    {
+      "id": "j1",
+      "label": "\"125.00\"",
+      "sub": "JSON string",
+      "x": 356,
+      "y": 6,
+      "w": 107,
+      "h": 44,
+      "role": "frontend",
+      "mono": true
+    },
+    {
+      "id": "d",
+      "label": "Jackson default",
+      "x": 116,
+      "y": 108,
+      "w": 134,
+      "h": 44,
+      "role": "backend"
+    },
+    {
+      "id": "j2",
+      "label": "125.0000",
+      "sub": "→ JS double",
+      "x": 356,
+      "y": 108,
+      "w": 107,
+      "h": 44,
+      "role": "failure",
+      "mono": true
+    }
   ],
   "edges": [
-    { "from": "b", "to": "s" },
-    { "from": "s", "to": "j1", "label": "writeString", "mono": true },
-    { "from": "b", "to": "d", "style": "muted" },
-    { "from": "d", "to": "j2", "label": "number", "style": "muted" }
+    {
+      "from": "b",
+      "to": "s"
+    },
+    {
+      "from": "s",
+      "to": "j1",
+      "label": "writeString",
+      "mono": true
+    },
+    {
+      "from": "b",
+      "to": "d",
+      "style": "muted"
+    },
+    {
+      "from": "d",
+      "to": "j2",
+      "label": "number",
+      "style": "muted"
+    }
   ]
 }
 ```
@@ -521,26 +1002,129 @@ Why a `@JacksonComponent`, when a `@Configuration` class customising the `JsonMa
   "caption": "In a @WebMvcTest slice the @Configuration customizer is never loaded, so the controller test sees the default number format; the @JacksonComponent is loaded.",
   "look": "Look at the left result box: the running app would print \"25.00\", yet the slice test sees 25.0, because the class that fixes it was filtered out of the slice.",
   "type": "compare",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "in the slice's context" },
-    { "role": "failure", "label": "filtered out / wrong result" },
-    { "box": "dashed", "label": "not loaded" }
+    {
+      "role": "backend",
+      "label": "in the slice's context"
+    },
+    {
+      "role": "failure",
+      "label": "filtered out / wrong result"
+    },
+    {
+      "box": "dashed",
+      "label": "not loaded"
+    }
   ],
-  "left": { "title": "@Configuration customizer", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "c", "label": "AccountController", "x": 30, "y": 6, "w": 200, "h": 36, "role": "backend", "mono": true },
-      { "id": "k", "label": "JacksonMoneyConfig", "sub": "excluded from slice", "x": 30, "y": 80, "w": 200, "h": 44, "role": "failure", "mono": true, "dashed": true },
-      { "id": "r", "label": "\"amount\": 25.0", "sub": "test expected \"25.00\"", "x": 30, "y": 162, "w": 200, "h": 44, "role": "failure", "mono": true }
-    ],
-    "edges": [ { "from": "c", "to": "r", "via": [ { "x": 12, "y": 24 }, { "x": 12, "y": 184 } ] } ] } },
-  "right": { "title": "@JacksonComponent", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "c", "label": "AccountController", "x": 30, "y": 6, "w": 200, "h": 36, "role": "backend", "mono": true },
-      { "id": "k", "label": "MoneySerializer", "sub": "included in slice", "x": 30, "y": 80, "w": 200, "h": 44, "role": "backend", "mono": true, "accent": true },
-      { "id": "r", "label": "\"amount\": \"25.00\"", "x": 30, "y": 162, "w": 200, "h": 44, "role": "backend", "mono": true }
-    ],
-    "edges": [ { "from": "c", "to": "k", "label": "writes via" }, { "from": "k", "to": "r" } ] } },
+  "left": {
+    "title": "@Configuration customizer",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "c",
+          "label": "AccountController",
+          "x": 27,
+          "y": 6,
+          "w": 178,
+          "h": 36,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "k",
+          "label": "JacksonMoneyConfig",
+          "sub": "excluded from slice",
+          "x": 27,
+          "y": 80,
+          "w": 178,
+          "h": 44,
+          "role": "failure",
+          "mono": true,
+          "dashed": true
+        },
+        {
+          "id": "r",
+          "label": "\"amount\": 25.0",
+          "sub": "test expected \"25.00\"",
+          "x": 27,
+          "y": 162,
+          "w": 178,
+          "h": 44,
+          "role": "failure",
+          "mono": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "c",
+          "to": "r",
+          "via": [
+            {
+              "x": 11,
+              "y": 24
+            },
+            {
+              "x": 11,
+              "y": 184
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "right": {
+    "title": "@JacksonComponent",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "c",
+          "label": "AccountController",
+          "x": 27,
+          "y": 6,
+          "w": 178,
+          "h": 36,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "k",
+          "label": "MoneySerializer",
+          "sub": "included in slice",
+          "x": 27,
+          "y": 80,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true,
+          "accent": true
+        },
+        {
+          "id": "r",
+          "label": "\"amount\": \"25.00\"",
+          "x": 27,
+          "y": 162,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "c",
+          "to": "k",
+          "label": "writes via"
+        },
+        {
+          "from": "k",
+          "to": "r"
+        }
+      ]
+    }
+  },
   "verdict": "Same JSON in production either way; only one is visible to the controller tests."
 }
 ```
@@ -583,20 +1167,69 @@ The new constructor parameter has one more consequence. `AccountServiceTest` (le
   "caption": "The updated tests call a three-argument constructor that your AccountService does not have yet, so the whole module fails to compile.",
   "look": "Look at the red arrow: the tests are already right, and the only fix is on the AccountService side.",
   "type": "boxes",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "infra", "label": "course-owned test (start tag)" },
-    { "role": "backend", "label": "your code" },
-    { "line": "accent", "label": "does not compile yet" }
+    {
+      "role": "infra",
+      "label": "course-owned test (start tag)"
+    },
+    {
+      "role": "backend",
+      "label": "your code"
+    },
+    {
+      "line": "accent",
+      "label": "does not compile yet"
+    }
   ],
   "nodes": [
-    { "id": "t1", "label": "AccountServiceTest", "sub": "lesson 03", "x": 0, "y": 6, "w": 200, "h": 44, "role": "infra", "mono": true },
-    { "id": "t2", "label": "…NormalisationTest", "sub": "lesson 08", "x": 0, "y": 76, "w": 200, "h": 44, "role": "infra", "mono": true },
-    { "id": "s", "label": "AccountService(repo, clock)", "sub": "two parameters", "x": 300, "y": 40, "w": 220, "h": 44, "role": "backend", "mono": true }
+    {
+      "id": "t1",
+      "label": "AccountServiceTest",
+      "sub": "lesson 03",
+      "x": 0,
+      "y": 6,
+      "w": 178,
+      "h": 44,
+      "role": "infra",
+      "mono": true
+    },
+    {
+      "id": "t2",
+      "label": "…NormalisationTest",
+      "sub": "lesson 08",
+      "x": 0,
+      "y": 76,
+      "w": 178,
+      "h": 44,
+      "role": "infra",
+      "mono": true
+    },
+    {
+      "id": "s",
+      "label": "AccountService",
+      "sub": "(repo, clock): 2 params",
+      "x": 267,
+      "y": 40,
+      "w": 196,
+      "h": 44,
+      "role": "backend",
+      "mono": true
+    }
   ],
   "edges": [
-    { "from": "t1", "to": "s", "label": "3 arguments", "style": "accent" },
-    { "from": "t2", "to": "s", "label": "3 arguments", "style": "muted" }
+    {
+      "from": "t1",
+      "to": "s",
+      "label": "3 arguments",
+      "style": "accent"
+    },
+    {
+      "from": "t2",
+      "to": "s",
+      "label": "3 arguments",
+      "style": "muted"
+    }
   ]
 }
 ```

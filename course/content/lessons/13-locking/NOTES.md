@@ -44,3 +44,5 @@
 **Kit wishes.** Figure 13.3(a) has two crossing "waits for" arrows inherent to the cycle; curved edges could separate them but would still cross. Render-check pending (no course server on :4300).
 
 **Validator:** 0 errors, 0 warnings, 2598 prose words (at the cap), 5 figures, 5/5 links ok.
+
+**Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.

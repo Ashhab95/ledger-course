@@ -37,3 +37,5 @@
 **Unverified / reasoned.** Your turn 12.1 (reordered writes roll back the inserts), 12.2 (checked exception commits; harmful only if an entity changed first), 12.4(a) (85.00 from 85.00 succeeds: `compareTo < 0` is false) and 12.5 (retry gives Alice 45.00, Bob 130.00) are reasoned from the code, not run. Idempotency keys: concept only, no doc quoted (as before).
 
 **Validator:** 0 errors, 0 warnings, 2447 prose words, 6 figures, 5/5 links ok. **Render-check pending** (no course server on :4300).
+
+**Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.

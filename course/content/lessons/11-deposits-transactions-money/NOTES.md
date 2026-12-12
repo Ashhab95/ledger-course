@@ -49,3 +49,5 @@
 - "Proxy is a generated object" (CGLIB subclass for classes without interfaces) not re-fetched.
 
 **Render-check pending** (no course server on :4300 during the rewrite). Figure 11.2 uses the new `sequence` type; 11.3 is four snapshot panels (2 columns); no kit features are missing.
+
+**Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.

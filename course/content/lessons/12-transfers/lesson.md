@@ -45,20 +45,101 @@ A transfer touches two accounts, so it writes two balances and two ledger rows. 
   "caption": "One transfer of 40.00 changes two balances and adds two ledger rows that carry the same reference.",
   "look": "Look at the reference in the two new rows of (b): it is the same LDG-6FEA-1, which is the only thing that ties the debit to the credit.",
   "type": "panels",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "infra", "label": "database row" },
-    { "box": "accent", "label": "the pair this lesson adds" }
+    {
+      "role": "infra",
+      "label": "database row"
+    },
+    {
+      "box": "accent",
+      "label": "the pair this lesson adds"
+    }
   ],
   "panels": [
-    { "title": "(a) before: after lesson 11's deposit", "spec": { "type": "boxes", "nodes": [
-      { "id": "a", "label": "Alice · id 1", "sub": "125.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 112, "h": 44 },
-      { "id": "b", "label": "Bob · id 2", "sub": "50.0000", "role": "infra", "mono": true, "x": 128, "y": 6, "w": 112, "h": 44 },
-      { "id": "t", "label": "transactions", "sub": "1 row: DEPOSIT 25.00", "role": "infra", "mono": true, "x": 4, "y": 84, "w": 236, "h": 44 } ] } },
-    { "title": "(b) after Alice → Bob 40.00", "spec": { "type": "boxes", "nodes": [
-      { "id": "a", "label": "Alice · id 1", "sub": "85.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 112, "h": 44 },
-      { "id": "b", "label": "Bob · id 2", "sub": "90.0000", "role": "infra", "mono": true, "x": 128, "y": 6, "w": 112, "h": 44 },
-      { "id": "t", "label": "+ OUT 40 · + IN 40", "sub": "both LDG-6FEA-1", "role": "infra", "mono": true, "accent": true, "x": 4, "y": 84, "w": 236, "h": 44 } ] } }
+    {
+      "title": "(a) before: after lesson 11's deposit",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Alice",
+            "sub": "125.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 4,
+            "y": 6,
+            "w": 100,
+            "h": 44
+          },
+          {
+            "id": "b",
+            "label": "Bob",
+            "sub": "50.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 114,
+            "y": 6,
+            "w": 100,
+            "h": 44
+          },
+          {
+            "id": "t",
+            "label": "transactions",
+            "sub": "1 row: DEPOSIT 25.00",
+            "role": "infra",
+            "mono": true,
+            "x": 4,
+            "y": 84,
+            "w": 210,
+            "h": 44
+          }
+        ]
+      }
+    },
+    {
+      "title": "(b) after Alice → Bob 40.00",
+      "spec": {
+        "type": "boxes",
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Alice",
+            "sub": "85.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 4,
+            "y": 6,
+            "w": 100,
+            "h": 44
+          },
+          {
+            "id": "b",
+            "label": "Bob",
+            "sub": "90.0000",
+            "role": "infra",
+            "mono": true,
+            "x": 114,
+            "y": 6,
+            "w": 100,
+            "h": 44
+          },
+          {
+            "id": "t",
+            "label": "+ OUT 40 · + IN 40",
+            "sub": "both LDG-6FEA-1",
+            "role": "infra",
+            "mono": true,
+            "accent": true,
+            "x": 4,
+            "y": 84,
+            "w": 210,
+            "h": 44
+          }
+        ]
+      }
+    }
   ]
 }
 ```
@@ -140,28 +221,102 @@ The four writes go through two repositories, and each repository method is itsel
   "caption": "The transfer opens one transaction and every repository call joins it; the two UPDATEs are sent at commit, after both INSERTs.",
   "look": "Look at message 7: one commit carries all four writes. There is no commit between the two accounts.",
   "type": "sequence",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "Spring" },
-    { "role": "infra", "label": "database" },
-    { "line": "dashed", "label": "return" }
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "role": "infra",
+      "label": "database"
+    },
+    {
+      "line": "dashed",
+      "label": "return"
+    }
   ],
   "actors": [
-    { "id": "ctl", "label": "Controller", "role": "backend" },
-    { "id": "px", "label": "proxy", "sub": "REQUIRED", "role": "backend" },
-    { "id": "svc", "label": "TransferService", "role": "backend" },
-    { "id": "db", "label": "H2", "role": "infra" }
+    {
+      "id": "ctl",
+      "label": "Controller",
+      "role": "backend"
+    },
+    {
+      "id": "px",
+      "label": "proxy",
+      "sub": "REQUIRED",
+      "role": "backend"
+    },
+    {
+      "id": "svc",
+      "label": "TransferService",
+      "role": "backend"
+    },
+    {
+      "id": "db",
+      "label": "H2",
+      "role": "infra"
+    }
   ],
   "messages": [
-    { "from": "ctl", "to": "px", "label": "transfer(1, 2, 40.00)", "mono": true, "step": 1 },
-    { "from": "px", "to": "svc", "label": "begin, call", "step": 2 },
-    { "from": "svc", "to": "db", "label": "select ×2", "mono": true, "step": 3 },
-    { "from": "svc", "to": "svc", "label": "withdraw · deposit", "mono": true, "step": 4 },
-    { "from": "svc", "to": "db", "label": "insert ×2 (joined)", "mono": true, "step": 5 },
-    { "from": "svc", "to": "px", "label": "TransferResult", "style": "dashed", "step": 6 },
-    { "from": "px", "to": "db", "label": "update ×2 · commit", "mono": true, "style": "accent", "step": 7 }
+    {
+      "from": "ctl",
+      "to": "px",
+      "label": "transfer(1, 2, 40.00)",
+      "mono": true,
+      "step": 1
+    },
+    {
+      "from": "px",
+      "to": "svc",
+      "label": "begin, call",
+      "step": 2
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "select ×2",
+      "mono": true,
+      "step": 3
+    },
+    {
+      "from": "svc",
+      "to": "svc",
+      "label": "withdraw · deposit",
+      "mono": true,
+      "step": 4
+    },
+    {
+      "from": "svc",
+      "to": "db",
+      "label": "insert ×2 (joined)",
+      "mono": true,
+      "step": 5
+    },
+    {
+      "from": "svc",
+      "to": "px",
+      "label": "TransferResult",
+      "style": "dashed",
+      "step": 6
+    },
+    {
+      "from": "px",
+      "to": "db",
+      "label": "update ×2 · commit",
+      "mono": true,
+      "style": "accent",
+      "step": 7
+    }
   ],
-  "activations": [{ "actor": "svc", "from": 1, "to": 5 }]
+  "activations": [
+    {
+      "actor": "svc",
+      "from": 1,
+      "to": 5
+    }
+  ]
 }
 ```
 
@@ -261,27 +416,108 @@ Every transfer needs a new reference. Lesson 03 built the generator: a `@Scope("
   "caption": "A prototype injected into a singleton is created once, at startup; an ObjectProvider asks the container again on every transfer.",
   "look": "Look at the right-hand side: one getObject() arrow per transfer, each to a different generator, so every reference ends in -1.",
   "type": "compare",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "backend", "label": "Spring beans" },
-    { "role": "failure", "label": "shared by mistake" }
+    {
+      "role": "backend",
+      "label": "Spring beans"
+    },
+    {
+      "role": "failure",
+      "label": "shared by mistake"
+    }
   ],
-  "left": { "title": "inject ReferenceGenerator", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "s", "label": "TransferService", "sub": "built once", "x": 24, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true },
-      { "id": "g", "label": "LDG-2103", "sub": "…-1, then …-2", "x": 24, "y": 110, "w": 200, "h": 44, "role": "failure", "mono": true }
-    ],
-    "edges": [ { "from": "s", "to": "g", "label": "field, set at startup" } ] } },
-  "right": { "title": "inject ObjectProvider", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "s", "label": "TransferService", "sub": "built once", "x": 24, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true },
-      { "id": "g1", "label": "LDG-6FEA", "sub": "…-1", "x": 0, "y": 110, "w": 110, "h": 44, "role": "backend", "mono": true },
-      { "id": "g2", "label": "LDG-D7F6", "sub": "…-1", "x": 138, "y": 110, "w": 110, "h": 44, "role": "backend", "mono": true, "accent": true }
-    ],
-    "edges": [
-      { "from": "s", "to": "g1", "label": "transfer 1" },
-      { "from": "s", "to": "g2", "label": "transfer 2" }
-    ] } },
+  "left": {
+    "title": "inject ReferenceGenerator",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "s",
+          "label": "TransferService",
+          "sub": "built once",
+          "x": 21,
+          "y": 6,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "g",
+          "label": "LDG-2103",
+          "sub": "…-1, then …-2",
+          "x": 21,
+          "y": 110,
+          "w": 178,
+          "h": 44,
+          "role": "failure",
+          "mono": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "g",
+          "label": "field, set at startup"
+        }
+      ]
+    }
+  },
+  "right": {
+    "title": "inject ObjectProvider",
+    "spec": {
+      "type": "boxes",
+      "nodes": [
+        {
+          "id": "s",
+          "label": "TransferService",
+          "sub": "built once",
+          "x": 21,
+          "y": 6,
+          "w": 178,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "g1",
+          "label": "LDG-6FEA",
+          "sub": "…-1",
+          "x": 0,
+          "y": 110,
+          "w": 98,
+          "h": 44,
+          "role": "backend",
+          "mono": true
+        },
+        {
+          "id": "g2",
+          "label": "LDG-D7F6",
+          "sub": "…-1",
+          "x": 123,
+          "y": 110,
+          "w": 98,
+          "h": 44,
+          "role": "backend",
+          "mono": true,
+          "accent": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "s",
+          "to": "g1",
+          "label": "transfer 1"
+        },
+        {
+          "from": "s",
+          "to": "g2",
+          "label": "transfer 2"
+        }
+      ]
+    }
+  },
   "verdict": "Same bean definition; the difference is when the container is asked."
 }
 ```
@@ -335,27 +571,82 @@ A 400 is a form filled in wrong; a 422 is a correctly filled cheque that bounces
   "caption": "A transfer request passes three gates, and the deeper the gate that refuses it, the more of the request was valid.",
   "look": "Look at the bottom layer: the 422 can only be raised after the body was valid and both accounts were found.",
   "type": "stack",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "frontend", "label": "the client's request" },
-    { "role": "backend", "label": "Spring" },
-    { "role": "failure", "label": "error response" }
+    {
+      "role": "frontend",
+      "label": "the client's request"
+    },
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "role": "failure",
+      "label": "error response"
+    }
   ],
   "layers": [
-    { "id": "req", "label": "POST /api/transfers", "sub": "JSON body", "role": "frontend", "mono": true },
-    { "id": "val", "label": "@Valid TransferRequest", "sub": "shape: required fields, amount ≥ 0.01", "role": "backend", "mono": true },
-    { "id": "svc", "label": "TransferService", "sub": "two different, existing accounts", "role": "backend", "mono": true },
-    { "id": "acc", "label": "Account.withdraw", "sub": "balance ≥ amount", "role": "backend", "mono": true, "accent": true }
+    {
+      "id": "req",
+      "label": "POST /api/transfers",
+      "sub": "JSON body",
+      "role": "frontend",
+      "mono": true
+    },
+    {
+      "id": "val",
+      "label": "@Valid TransferRequest",
+      "sub": "shape: required fields, amount ≥ 0.01",
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "svc",
+      "label": "TransferService",
+      "sub": "two different, existing accounts",
+      "role": "backend",
+      "mono": true
+    },
+    {
+      "id": "acc",
+      "label": "Account.withdraw",
+      "sub": "balance ≥ amount",
+      "role": "backend",
+      "mono": true,
+      "accent": true
+    }
   ],
   "arrows": [
-    { "from": "req", "to": "val", "label": "parsed" },
-    { "from": "val", "to": "svc", "label": "valid" },
-    { "from": "svc", "to": "acc", "label": "both loaded" }
+    {
+      "from": "req",
+      "to": "val",
+      "label": "parsed"
+    },
+    {
+      "from": "val",
+      "to": "svc",
+      "label": "valid"
+    },
+    {
+      "from": "svc",
+      "to": "acc",
+      "label": "both loaded"
+    }
   ],
   "side": [
-    { "layer": "val", "text": "400 validation-failed" },
-    { "layer": "svc", "text": "400 same-account · 404" },
-    { "layer": "acc", "text": "422 insufficient-funds" }
+    {
+      "layer": "val",
+      "text": "400 validation-failed"
+    },
+    {
+      "layer": "svc",
+      "text": "400 same-account · 404"
+    },
+    {
+      "layer": "acc",
+      "text": "422 insufficient-funds"
+    }
   ]
 }
 ```
@@ -393,28 +684,106 @@ The two new handlers in `ApiExceptionHandler` (plus two constants, `INSUFFICIENT
   "caption": "The refusal starts as an exception in the entity, rolls the transaction back on its way through the proxy, and becomes a 422 only at the web edge.",
   "look": "Look at message 5: the rollback happens before the handler runs, so by the time the 422 is written there is nothing left to undo.",
   "type": "sequence",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "neutral", "label": "client" },
-    { "role": "backend", "label": "Spring" },
-    { "line": "dashed", "label": "exception or response" }
+    {
+      "role": "neutral",
+      "label": "client"
+    },
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "line": "dashed",
+      "label": "exception or response"
+    }
   ],
   "actors": [
-    { "id": "cli", "label": "curl", "role": "neutral", "mono": true },
-    { "id": "ctl", "label": "Controller", "role": "backend" },
-    { "id": "px", "label": "proxy", "role": "backend" },
-    { "id": "svc", "label": "Service", "sub": "Bob.withdraw", "role": "backend" },
-    { "id": "h", "label": "Handler", "sub": "@ExceptionHandler", "role": "backend" }
+    {
+      "id": "cli",
+      "label": "curl",
+      "role": "neutral",
+      "mono": true
+    },
+    {
+      "id": "ctl",
+      "label": "Controller",
+      "role": "backend"
+    },
+    {
+      "id": "px",
+      "label": "proxy",
+      "role": "backend"
+    },
+    {
+      "id": "svc",
+      "label": "Service",
+      "sub": "Bob.withdraw",
+      "role": "backend"
+    },
+    {
+      "id": "h",
+      "label": "Handler",
+      "sub": "advice",
+      "role": "backend"
+    }
   ],
   "messages": [
-    { "from": "cli", "to": "ctl", "label": "POST 500.00", "step": 1 },
-    { "from": "ctl", "to": "px", "label": "transfer(2, 1, …)", "mono": true, "step": 2 },
-    { "from": "px", "to": "svc", "label": "begin, call", "step": 3 },
-    { "from": "svc", "to": "px", "label": "InsufficientFunds", "style": "dashed", "step": 4 },
-    { "from": "px", "to": "px", "label": "rollback", "style": "accent", "step": 5 },
-    { "from": "px", "to": "ctl", "label": "rethrows", "style": "dashed", "step": 6 },
-    { "from": "ctl", "to": "h", "label": "maps it", "style": "dashed", "step": 7 },
-    { "from": "h", "to": "cli", "label": "422 problem+json", "style": "dashed", "step": 8 }
+    {
+      "from": "cli",
+      "to": "ctl",
+      "label": "POST 500.00",
+      "step": 1
+    },
+    {
+      "from": "ctl",
+      "to": "px",
+      "label": "transfer(2, 1, …)",
+      "mono": true,
+      "step": 2
+    },
+    {
+      "from": "px",
+      "to": "svc",
+      "label": "begin, call",
+      "step": 3
+    },
+    {
+      "from": "svc",
+      "to": "px",
+      "label": "InsufficientFunds",
+      "style": "dashed",
+      "step": 4
+    },
+    {
+      "from": "px",
+      "to": "px",
+      "label": "rollback",
+      "style": "accent",
+      "step": 5
+    },
+    {
+      "from": "px",
+      "to": "ctl",
+      "label": "rethrows",
+      "style": "dashed",
+      "step": 6
+    },
+    {
+      "from": "ctl",
+      "to": "h",
+      "label": "maps it",
+      "style": "dashed",
+      "step": 7
+    },
+    {
+      "from": "h",
+      "to": "cli",
+      "label": "422 problem+json",
+      "style": "dashed",
+      "step": 8
+    }
   ]
 }
 ```
@@ -449,25 +818,92 @@ There is one failure no status code can fix. The client sends the 40.00 transfer
   "caption": "A lost response leaves the client unable to tell a transfer that failed from one that committed, and a blind retry moves the money twice.",
   "look": "Look at the server row: there are two commits, and nothing on the server connects the second to the first.",
   "type": "timeline",
-  "width": 520,
+  "width": 468,
   "legend": [
-    { "role": "frontend", "label": "client" },
-    { "role": "backend", "label": "Spring" },
-    { "role": "failure", "label": "lost" }
+    {
+      "role": "frontend",
+      "label": "client"
+    },
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "role": "failure",
+      "label": "lost"
+    }
   ],
   "rows": [
-    { "label": "client", "segments": [
-      { "from": 0, "to": 1, "label": "POST", "role": "frontend" },
-      { "from": 1, "to": 5, "label": "waiting", "role": "neutral" },
-      { "from": 5, "to": 6, "label": "retry", "role": "frontend" } ] },
-    { "label": "network", "segments": [
-      { "from": 3, "to": 5, "label": "201 lost", "role": "failure" } ] },
-    { "label": "server", "segments": [
-      { "from": 1, "to": 3, "label": "transfer 1", "role": "backend" },
-      { "from": 6, "to": 8, "label": "transfer 2", "role": "backend", "accent": true } ] }
+    {
+      "label": "client",
+      "segments": [
+        {
+          "from": 0,
+          "to": 1,
+          "label": "POST",
+          "role": "frontend"
+        },
+        {
+          "from": 1,
+          "to": 5,
+          "label": "waiting",
+          "role": "neutral"
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "label": "retry",
+          "role": "frontend"
+        }
+      ]
+    },
+    {
+      "label": "network",
+      "segments": [
+        {
+          "from": 3,
+          "to": 5,
+          "label": "201 lost",
+          "role": "failure"
+        }
+      ]
+    },
+    {
+      "label": "server",
+      "segments": [
+        {
+          "from": 1,
+          "to": 3,
+          "label": "transfer 1",
+          "role": "backend"
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "label": "transfer 2",
+          "role": "backend",
+          "accent": true
+        }
+      ]
+    }
   ],
-  "ticks": [0, 1, 2, 3, 4, 5, 6, 7, 8],
-  "markers": [ { "t": 5, "label": "timeout" } ],
+  "ticks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "markers": [
+    {
+      "t": 5,
+      "label": "timeout"
+    }
+  ],
   "axis": "time →"
 }
 ```

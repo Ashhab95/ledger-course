@@ -22,3 +22,19 @@
 - The PostgreSQL failure for an uncast null parameter ("could not determine data type of parameter $1") is not reproducible here (no PostgreSQL, no Docker). Sources: pgJDBC mailing-list threads and the Hibernate forum thread "After upgrading hibernate from v5 to v6, query with LocalDateTime parameter throws an error" (discourse.hibernate.org/t/…/9652), where a Hibernate maintainer suggests `cast(:x as timestamp) is null`. The lesson states that H2 accepts both forms.
 - "readOnly lets Hibernate skip dirty checking" paraphrases the answer key's comment; the Spring docs only say "Read-write versus read-only transaction" / a hint.
 - N+1 is explained on a hypothetical mapping (Ledger's entity has no association), as the curriculum asks for "N+1 awareness".
+
+## Prof-notes rewrite (2026-12-12)
+
+**What changed.** lesson.md rewritten in the prof-notes style. Carried example: Alice's history at the end of phase 2, built from lessons 11–12's flow: DEP 25.00 (#1, 125.00), TRANSFER_OUT 40.00 to Bob (#2, 85.00, LDG-A941-1), DEP 10.00 (#4, 95.00), TRANSFER_IN 15.00 from Bob (#6, 110.00, LDG-D7F6-1), DEP 5.00 (#7, 115.00); five rows → pages of two, matching the shape of the test's five deposits. Figures 14.1–14.5 at width 468 (were 640): rows cut into pages (boxes + groups + notes), half-open ranges (timeline), request sequence with the three statements, Page vs PageResponse (compare), scan vs index (compare). Boxes: 2 keyidea, 2 worked, 4 yourturn, 2 trap, 1 tryit, 2 docs. `minutes` 60 → 70. quiz.json and hints.json unchanged.
+
+**Re-verified (throwaway worktree at lesson-14-solution, port 8134, removed afterwards; `spring-boot:run` with `--logging.level.org.hibernate.SQL=debug`).**
+- `?page=0&size=2` → #7, #6, `{"number":0,"size":2,"totalElements":5,"totalPages":3}`; `?page=1&size=2` → #4 (DEPOSIT 10.00, 95.00), #2 (TRANSFER_OUT 40.00, 85.00, LDG-A941-1); `?page=2&size=2` → #1 only, same totals.
+- Statements per request: page 0 and page 1: `select count(*) from accounts a1_0 where a1_0.id=?` (existsById), the page select, `select count(*) from transactions …`; page 2: no count; `size=5000` → `"size":100`, 5 rows, no count; account 99 → only the existsById statement, 404 problem `Account not found`.
+- `from=2026-12-12T17:44:05Z` → #7, #6, #4 (3 elements, 1 page, no count); `to=…:05Z&size=1` → #2, totalElements 2, totalPages 2; `page=-3&size=0` → number 0, size 1, totalElements 5, totalPages 5.
+- Older facts reused from the notes above: derived-query SQL, H2 EXPLAIN index choice, uncast `:from is null` passing on H2, PostgreSQL FK quote.
+
+**Unverified / reasoned.** Your turn 14.1 (47 rows; empty page 3 still counts), 14.3 (offset shift when a row arrives between pages), 14.4 (N+1 count, LazyInitializationException with open-in-view false) are reasoned from Spring Data/Hibernate behaviour, not run. PostgreSQL uncast-null failure still not reproducible here (as before).
+
+**Answer-key note (unchanged from before).** The lesson-14 solution diff adds an unused `import dev.ledger.transaction.TransactionResponse;` to the course-owned `DepositControllerTest`; the recipe ignores it.
+
+**Validator:** 0 errors, 0 warnings, 2385 prose words, 5 figures, 5/5 links ok. **Render-check:** passes (both themes, all column settings).
