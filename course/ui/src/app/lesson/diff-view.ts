@@ -20,7 +20,7 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
         <button class="diff-file__head" type="button" (click)="toggle(f)" [attr.aria-expanded]="!collapsed().has(key(f))">
           <svg class="chev" [class.chev--open]="!collapsed().has(key(f))" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>
           <span class="status status--{{ f.status }}">{{ statusLabel(f.status) }}</span>
-          <span class="diff-file__path">{{ f.status === 'renamed' ? f.oldPath + ' → ' + f.newPath : f.newPath || f.oldPath }}</span>
+          <span class="diff-file__path" [title]="f.newPath || f.oldPath"><span>{{ f.status === 'renamed' ? f.oldPath + ' → ' + f.newPath : f.newPath || f.oldPath }}</span></span>
           <span class="diff-file__stat"><span class="add">+{{ f.additions }}</span><span class="del">−{{ f.deletions }}</span></span>
         </button>
         @if (!collapsed().has(key(f))) {

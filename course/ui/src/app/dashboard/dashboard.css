@@ -55,7 +55,8 @@
 .ld svg { width: 13px; height: 13px; }
 .ld[data-status='passed'] { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 40%, transparent); color: var(--success); }
 .ld[data-status='started'] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); }
-.ld--unavailable { color: var(--faint); }
+.ld--unavailable { color: var(--faint); border-style: dashed; }
+.ld--legend { display: inline-grid; width: 24px; height: 18px; font-size: 9.5px; vertical-align: middle; margin: 0 2px; cursor: default; }
 
 .map__card { padding: 14px 18px 10px; border-radius: var(--radius-xl); }
 .empty { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 80px 0; color: var(--muted); }

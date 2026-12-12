@@ -193,27 +193,25 @@ app-root { display: block; height: 100%; }
   line-height: 1;
   white-space: nowrap;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 1px 2px rgba(0, 0, 0, 0.12);
-  transition: transform var(--t-fast) var(--ease-hover), opacity var(--t-fast), filter var(--t-fast) var(--ease-hover);
+  transition: transform var(--t-fast) var(--ease-hover), opacity var(--t-fast);
   will-change: transform;
 }
-.btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.12); text-decoration: none; }
-.btn:active:not(:disabled) { transform: scale(0.98); transition-duration: var(--t-press); filter: brightness(0.96); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); text-decoration: none; }
+.btn:active:not(:disabled) { transform: scale(0.98); transition-duration: var(--t-press); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn--primary {
   background: linear-gradient(var(--accent), var(--accent)) padding-box, linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05)) border-box;
   color: var(--accent-ink);
   font-weight: 600;
 }
-.btn--primary:hover:not(:disabled) { filter: brightness(1.06); }
 .btn--gradient {
   /* dark label on the gradient: ≥7:1 across both stops (WCAG AA); the gradient is reserved for the headline + primary CTA */
   background: var(--gradient) padding-box, linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08)) border-box;
   color: var(--accent-ink);
   font-weight: 650;
 }
-.btn--gradient:hover:not(:disabled) { filter: brightness(1.07) saturate(1.05); }
 .btn--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-2); }
-.btn--ghost:hover:not(:disabled) { background: var(--glass-bg-strong); color: var(--text); box-shadow: none; transform: none; filter: none; }
+.btn--ghost:hover:not(:disabled) { background: var(--glass-bg-strong); color: var(--text); box-shadow: none; transform: none; }
 .btn--danger { color: var(--danger); background: linear-gradient(var(--danger-soft), var(--danger-soft)) padding-box, linear-gradient(180deg, color-mix(in srgb, var(--danger) 45%, transparent), color-mix(in srgb, var(--danger) 15%, transparent)) border-box; }
 .btn--sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 10px; }
 .btn--icon { width: 34px; padding: 0; justify-content: center; }
@@ -253,6 +251,7 @@ kbd.key {
 .chip--success { color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); background: var(--success-soft); }
 .chip--danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-soft); }
 .chip--accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+.chip--dev { color: var(--muted); border-style: dashed; }
 .chip--warning { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); background: var(--warning-soft); }
 
 /* segmented pill control */
@@ -437,6 +436,10 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 }
 .code-block pre.shiki code { font-size: inherit; display: block; min-width: max-content; }
 .code-block pre.shiki .line { display: inline; }
+.code-block { position: relative; }
+.code-block.is-scrollable::after { content: ''; position: absolute; right: 0; top: 36px; bottom: 0; width: 44px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--code-bg)); border-bottom-right-radius: var(--radius-sm); }
+.code-block.is-scrollable.is-scrolled-end::after { opacity: 0; }
+.code-block.is-scrollable .code-block__lang::after { content: ' · scroll →'; color: var(--faint); text-transform: none; letter-spacing: 0; }
 html[data-theme='dark'] .shiki, html[data-theme='dark'] .shiki span { color: var(--shiki-dark) !important; font-style: var(--shiki-dark-font-style); font-weight: var(--shiki-dark-font-weight); text-decoration: var(--shiki-dark-text-decoration); }
 html[data-theme='light'] .shiki, html[data-theme='light'] .shiki span { color: var(--shiki-light) !important; font-style: var(--shiki-light-font-style); font-weight: var(--shiki-light-font-weight); text-decoration: var(--shiki-light-text-decoration); }
 .shiki-plain { color: var(--text-2); }
@@ -494,7 +497,7 @@ html[data-theme='light'] .shiki, html[data-theme='light'] .shiki span { color: v
 
 /* dashboard architecture map fills its card (scales UP only; the kit never scales text down in the lesson column) */
 .map-fill .dk-figure .dk-scroll { overflow: visible; }
-.map-fill .dk-figure .dk-svg { width: 100%; height: auto; max-width: none; background: transparent; }
+.map-fill .dk-figure .dk-svg { width: 100%; height: auto; max-width: none; background: transparent !important; border: 0 !important; }
 
 /* placeholder when a lesson is not written yet */
 .lesson-placeholder { padding: 28px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-2); }
@@ -509,7 +512,11 @@ html[data-theme='light'] .diff-table td.code span { color: var(--shiki-light); f
 .diff-hunk__header { padding: 4px 12px; font-family: var(--mono); font-size: 11.5px; color: var(--info); background: color-mix(in srgb, var(--info) 8%, transparent); border-top: 1px solid var(--border); }
 .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
 .diff-table td.code { width: 100%; }
-.diff-table td { padding: 0 10px; white-space: pre-wrap; word-break: break-all; vertical-align: top; }
+.diff-table td { padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; vertical-align: top; }
+.diff-table td.code { padding-left: 2.4em; text-indent: -1.4em; }
+/* long paths keep their file name visible: ellipsis on the left */
+.diff-file__path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); direction: rtl; text-align: left; }
+.diff-file__path > span { direction: ltr; unicode-bidi: isolate; }
 .diff-table td.no { width: 1%; min-width: 36px; text-align: right; color: var(--faint); user-select: none; border-right: 1px solid var(--border); padding: 0 8px; font-size: 11px; }
 .diff-table td.sign { width: 1%; user-select: none; color: var(--muted); padding: 0 4px 0 8px; }
 .diff-line--add td { background: color-mix(in srgb, var(--success) 12%, transparent); }

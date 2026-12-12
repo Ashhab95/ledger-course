@@ -53,6 +53,21 @@ async function dismissToasts(page) {
   await page.waitForTimeout(150);
 }
 
+/** The embedded editor must sit on the OLED palette: editor #0a0a0a, side/activity bars #000 (D-P3-08). */
+async function assertIdeColours(page, tag) {
+  const frame = page.frames().find((f) => f.url().includes(':4310'));
+  if (!frame) { problems.push(`${tag}: IDE iframe not found`); return; }
+  try {
+    const c = await frame.evaluate(() => {
+      const bg = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).backgroundColor : null; };
+      return { sidebar: bg('.monaco-workbench .part.sidebar'), activity: bg('.monaco-workbench .part.activitybar'), editor: bg('.monaco-workbench .part.editor > .content') ?? bg('.monaco-editor-background'), status: bg('.monaco-workbench .part.statusbar') };
+    });
+    const expect = { sidebar: 'rgb(0, 0, 0)', activity: 'rgb(0, 0, 0)', editor: 'rgb(10, 10, 10)', status: 'rgb(0, 0, 0)' };
+    for (const [k, want] of Object.entries(expect)) if (c[k] && c[k] !== want) problems.push(`${tag}: IDE ${k} background is ${c[k]}, expected ${want}`);
+    console.log(`  IDE colours (${tag}):`, JSON.stringify(c));
+  } catch (e) { problems.push(`${tag}: could not read IDE colours (${e.message})`); }
+}
+
 async function runChecks(page) {
   await page.getByRole('button', { name: /Check my work/ }).first().click();
   // the previous run's summary is removed first, then the new one appears when the stream is done
@@ -80,6 +95,7 @@ for (const theme of THEMES) {
     // lesson — code block + diagram in the real column (figure 0.4 is followed by code blocks) and the Task tab
     setMarkers(true);
     await openLesson(page);
+    await assertIdeColours(page, tag);
     await page.getByRole('tab', { name: 'Task' }).click();
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `task-tab-${tag}.png`) });

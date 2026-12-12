@@ -1,0 +1,57 @@
+[
+  {
+    "id": "23-q1",
+    "question": "In the contract-first setup, a teammate renames the property `balance` to `currentBalance` in the `Account` schema of ledger-api.yaml. Where does the mismatch first show up?",
+    "options": [
+      { "text": "At build time, on both tiers: the regenerated Java model and the regenerated TypeScript interface no longer match the code that uses them, so both fail to compile", "correct": true, "explanation": "Both generators read the same file, so both generated `Account` types change. Code that calls getBalance() or reads `.balance` stops compiling (lesson 26 shows the TS2322 error in accounts-api.ts)." },
+      { "text": "Only at runtime, when the Angular app shows an empty balance", "correct": false, "explanation": "That is what happens with hand-copied types (phase 3). Generating both sides turns the runtime surprise into a compile error." },
+      { "text": "Nowhere: the HTTP traffic is unchanged, so nothing breaks", "correct": false, "explanation": "The JSON key on the wire changes from balance to currentBalance, and the generated types change with it." },
+      { "text": "Only in `nx run api-contract:validate`, which rejects renamed properties", "correct": false, "explanation": "validate checks the document's structure against the OpenAPI rules. A renamed property is perfectly valid OpenAPI." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "23-q2",
+    "question": "Which part of an operation in the YAML decides the method name `deposit` on both the generated Java interface and the generated Angular service?",
+    "options": [
+      { "text": "The `summary` text", "correct": false, "explanation": "summary is human-readable documentation; it ends up in Javadoc/TSDoc comments, not in identifiers." },
+      { "text": "The `operationId`", "correct": true, "explanation": "operationId is the spec's \"Unique string used to identify the operation\", and both generators use it as the method name. The single tag picks the class (AccountsApi / AccountsService)." },
+      { "text": "The last segment of the path, `/deposits`", "correct": false, "explanation": "Generators fall back to path-derived names only when operationId is missing, which is exactly why Ledger sets it explicitly." },
+      { "text": "The HTTP method `post`", "correct": false, "explanation": "The method decides the @RequestMapping verb and the HttpClient call, not the Java/TypeScript method name." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "23-q3",
+    "question": "Why does the contract declare money as `type: string, format: number` instead of `type: number`?",
+    "options": [
+      { "text": "Because OpenAPI 3.0 has no numeric types", "correct": false, "explanation": "It has integer and number (with formats like int64, double). Ledger avoids number on purpose." },
+      { "text": "Because JavaScript parses JSON numbers as 64-bit floats, so exact decimal amounts must travel as strings; openapi-generator maps string+number to BigDecimal in Java and string in TypeScript", "correct": true, "explanation": "That is lesson 11's wire decision written into the contract: exact digits on the wire, BigDecimal on the server, no float parsing in the browser." },
+      { "text": "Because `format: number` makes the validator reject amounts without two decimals", "correct": false, "explanation": "format is an open-ended hint (\"can have any value\") that generators interpret; it is not a validation rule. A pattern would be, and lesson 25 explains why Ledger drops it." },
+      { "text": "Because Spring cannot deserialize JSON numbers into BigDecimal", "correct": false, "explanation": "Jackson binds both numbers and strings into BigDecimal. The problem is the JavaScript side, not Spring." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "23-q4",
+    "question": "`npx nx run api-contract:validate` prints `No validation issues detected.` but `Account.balance` is declared as `type: integer`. What does that tell you?",
+    "options": [
+      { "text": "The contract is correct, because validation passed", "correct": false, "explanation": "Validation proves the document is well-formed OpenAPI, not that it matches what the backend really returns." },
+      { "text": "The validator was not pinned in openapitools.json", "correct": false, "explanation": "Any version would accept an integer property; it is valid OpenAPI." },
+      { "text": "validate checks grammar (structure, $refs), not meaning, so a wrong type needs a separate check against the real API shapes", "correct": true, "explanation": "That is why the lesson has a second check that reads the YAML and asserts the money fields are string/number, and why lesson 25 reruns every controller test." },
+      { "text": "Nx served a cached result from an older, correct version of the file", "correct": false, "explanation": "The validate target has no cache setting here, and even a fresh run would pass: the file is valid OpenAPI." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "23-q5",
+    "question": "What does `$ref: '#/components/responses/NotFound'` under an operation's `'404'` response mean?",
+    "options": [
+      { "text": "Download the 404 definition from a remote URL at generation time", "correct": false, "explanation": "A reference starting with # is a pointer into the same document; nothing is downloaded." },
+      { "text": "Use the response object stored at components → responses → NotFound in this same file, instead of repeating it here", "correct": true, "explanation": "# is the document root and each segment is a key. Every operation's 404 points at one shared definition (problem+json with ProblemDetail)." },
+      { "text": "Return HTTP 404 whenever the referenced schema is missing", "correct": false, "explanation": "A dangling reference is a document error that validate reports; it has nothing to do with runtime status codes." },
+      { "text": "Mark the 404 response as optional", "correct": false, "explanation": "Responses listed in the contract are documentation of what can happen; $ref only says where the definition lives." }
+    ],
+    "multiple": false
+  }
+]

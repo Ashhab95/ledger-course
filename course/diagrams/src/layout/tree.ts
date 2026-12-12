@@ -17,7 +17,7 @@ const SIB_GAP = 14;
 const LEVEL_GAP = 40;
 
 function nodeSize(n: TreeNode): { w: number; h: number } {
-  const w = Math.max(64, measure(n.label, FONT.label, n.mono) + 22, n.sub ? measure(n.sub, FONT.tiny) + 22 : 0);
+  const w = Math.max(64, measure(n.label, FONT.label, n.mono, !!n.accent) + 22, n.sub ? measure(n.sub, FONT.tiny) + 22 : 0);
   return { w: Math.min(w, 220), h: n.sub ? 40 : 30 };
 }
 
@@ -95,7 +95,7 @@ export function layoutTree(spec: Omit<TreeSpec, 'figure' | 'caption' | 'look'> &
   }
   for (const l of all) {
     const r = rect(l);
-    parts.push(node({ ...r, label: l.n.label, sub: l.n.sub, role: l.n.role, mono: l.n.mono, accent: l.n.accent, dashed: l.n.dashed }));
+    parts.push(node({ ...r, ctx: _ctx, label: l.n.label, sub: l.n.sub, role: l.n.role, mono: l.n.mono, accent: l.n.accent, dashed: l.n.dashed }));
   }
 
   const w = right ? Math.max(width, depthTotal) : Math.max(width, breadth);

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { ApiService, type CheckEvent, type CheckResult, type DiffResponse, type Hint, type Lesson, errorMessage } from '../core/api.service';
 import { ToastService } from '../core/toast.service';
 import { MOD } from '../core/shortcuts.service';
@@ -62,6 +63,10 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
                 </div>
                 <button class="btn btn--primary" type="button" (click)="start()" [disabled]="busy()">@if (busy()) { <span class="spinner"></span> } Start lesson {{ l.id }}</button>
               </div>
+            }
+            @if (taskHtml(); as task) {
+              <h3 class="h">Your task</h3>
+              <div class="task lesson-body" [innerHTML]="task"></div>
             }
             <h3 class="h">Files to touch</h3>
             @if (l.files.length) {
@@ -152,9 +157,10 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
               <button class="btn" type="button" (click)="loadDiff()" [disabled]="diffLoading()">@if (diffLoading()) { <span class="spinner"></span> } {{ diff() ? 'Refresh diff' : 'Show solution diff' }}</button>
               @if (!expanded()) { <button class="btn btn--ghost" type="button" (click)="expand.emit()" title="Give the diff the whole pane">Expand</button> }
               <span class="grow"></span>
-              <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!practiceReady() || l.id === 'sample'" title="git reset --hard lesson-{{ l.id }}-start && git clean -fd">Reset to lesson start</button>
-              <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!practiceReady() || l.id === 'sample'">Apply solution</button>
+              <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!canMutate()" [title]="mutateReason() ?? ('git reset --hard lesson-' + l.id + '-start && git clean -fd')">Reset</button>
+              <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!canMutate()" [title]="mutateReason() ?? 'Copy the files the answer key changes in this lesson into practice/'">Apply solution</button>
             </div>
+            @if (mutateReason(); as why) { <p class="muted small reason">{{ why }}</p> }
             @if (diffError(); as err) { <div class="note note--warn">{{ err }}</div> }
             @if (diff(); as d) {
               <app-diff-view [diff]="d" />
@@ -243,7 +249,14 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .summary--ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); background: var(--success-soft); }
     .summary--bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-soft); }
     .summary .btn { margin-left: auto; }
-    .sol-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .sol-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .reason { margin: 0 0 12px; }
+    .task { font-size: 13.5px; line-height: 1.55; margin-bottom: 6px; }
+    .task :is(ol, ul) { padding-left: 20px; margin: 0 0 8px; }
+    .task p { margin: 0 0 8px; }
+    .task .callout { margin: 4px 0 10px; padding: 14px 14px 2px; }
+    .task .callout__tab { font-size: 10px; }
+    .task code { font-size: 12px; }
   `,
 })
 export class BuildDrawer {
@@ -278,6 +291,10 @@ export class BuildDrawer {
   protected readonly diffError = signal<string | undefined>(undefined);
   protected readonly confirm = signal<'reset' | 'apply' | undefined>(undefined);
   protected readonly lessonId = computed(() => this.lesson().id);
+  protected readonly canMutate = computed(() => this.practiceReady() && this.lesson().id !== 'sample');
+  protected readonly mutateReason = computed(() => !this.practiceReady() ? 'Reset and Apply solution become available once your practice repo is ready.' : this.lesson().id === 'sample' ? 'Reset and Apply solution are disabled for the development sample (it has no tags in the answer key).' : undefined);
+  private readonly sanitizer = inject(DomSanitizer);
+  protected readonly taskHtml = computed<SafeHtml | undefined>(() => { const t = this.lesson().taskHtml; return t ? this.sanitizer.bypassSecurityTrustHtml(t) : undefined; });
   private stop: (() => void) | undefined;
 
   constructor() {
@@ -383,6 +400,7 @@ export class BuildDrawer {
     this.diffError.set(undefined);
     try {
       this.diff.set(await this.api.diff(this.lessonId()));
+      if (!this.expanded()) this.expand.emit(); // a diff needs the whole pane
     } catch (e) {
       this.diffError.set(errorMessage(e));
     } finally {

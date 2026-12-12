@@ -19,9 +19,10 @@ const DIGIT = /[0-9]/;
  * Per-character-class advances calibrated against SF Pro Text in Chromium on macOS (2026-11-09), +3% safety:
  * lower 0.513 · narrow 0.279 · wide 0.821 · upper 0.625 · digit 0.576 · space 0.204 · mono 0.601 em.
  */
-export function measure(text: string, size: number, mono = false): number {
+export function measure(text: string, size: number, mono = false, bold = false): number {
   if (!text) return 0;
   if (mono) return text.length * size * 0.61;
+  const weight = bold ? 1.05 : 1; // SF Pro semibold runs ≈5% wider
   let em = 0;
   for (const ch of text) {
     if (ch === ' ') em += 0.22;
@@ -32,7 +33,7 @@ export function measure(text: string, size: number, mono = false): number {
     else if (/[→←↔↑↓]/.test(ch)) em += 0.93;
     else em += 0.53;
   }
-  return em * size;
+  return em * size * weight;
 }
 
 /** Greedy word wrap; honours explicit "\n". Never returns an empty array. */

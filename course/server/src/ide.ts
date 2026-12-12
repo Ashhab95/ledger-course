@@ -55,9 +55,60 @@ export function ideStatus(): IdeStatus {
 
 const JAVA_HOME = pickJavaHome() ?? '/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home';
 
+/** OLED colours for the embedded editor (page is #000, lesson column #0a0a0a). code-server 4.145 names its default theme
+ *  "Dark Modern" (theme-defaults/package.json); older builds used "Default Dark Modern", so both scopes are written. */
+const OLED_DARK_COLORS: Record<string, string> = {
+  'editor.background': '#0a0a0a',
+  'editorGutter.background': '#0a0a0a',
+  'editorLineNumber.foreground': '#6e6e73',
+  'minimap.background': '#0a0a0a',
+  'breadcrumb.background': '#0a0a0a',
+  'editorWidget.background': '#0a0a0a',
+  'editorGroupHeader.tabsBackground': '#000000',
+  'editorGroupHeader.tabsBorder': '#ffffff1a',
+  'editorGroup.border': '#ffffff1a',
+  'tab.activeBackground': '#0a0a0a',
+  'tab.inactiveBackground': '#000000',
+  'tab.border': '#ffffff1a',
+  'tab.activeBorderTop': '#8b95ff',
+  'sideBar.background': '#000000',
+  'sideBar.border': '#ffffff1a',
+  'sideBarSectionHeader.background': '#000000',
+  'sideBarSectionHeader.border': '#ffffff1a',
+  'activityBar.background': '#000000',
+  'activityBar.border': '#ffffff1a',
+  'activityBar.activeBorder': '#8b95ff',
+  'panel.background': '#0a0a0a',
+  'panel.border': '#ffffff1a',
+  'panelTitle.activeBorder': '#8b95ff',
+  'terminal.background': '#0a0a0a',
+  'titleBar.activeBackground': '#000000',
+  'titleBar.inactiveBackground': '#000000',
+  'titleBar.border': '#ffffff1a',
+  'statusBar.background': '#000000',
+  'statusBar.noFolderBackground': '#000000',
+  'statusBar.border': '#ffffff1a',
+  'statusBarItem.remoteBackground': '#000000',
+  'quickInput.background': '#0a0a0a',
+  'input.background': '#111111',
+  'dropdown.background': '#111111',
+  'list.hoverBackground': '#ffffff0d',
+  'list.activeSelectionBackground': '#ffffff1a',
+  'list.inactiveSelectionBackground': '#ffffff12',
+  'widget.border': '#ffffff1a',
+  'focusBorder': '#8b95ff',
+  'scrollbarSlider.background': '#ffffff1f',
+  'scrollbarSlider.hoverBackground': '#ffffff33',
+};
+const OLED_COLOR_CUSTOMIZATIONS: Record<string, Record<string, string>> = {
+  '[Dark Modern]': OLED_DARK_COLORS,
+  '[Default Dark Modern]': OLED_DARK_COLORS,
+};
+const COURSE_SCOPES = new Set(['[Dark Modern]', '[Default Dark Modern]']);
+
 const DEFAULT_SETTINGS = {
   'workbench.startupEditor': 'none',
-  'workbench.colorTheme': 'Default Dark Modern',
+  'workbench.colorTheme': 'Dark Modern',
   'telemetry.telemetryLevel': 'off',
   'security.workspace.trust.enabled': false,
   'update.mode': 'none',
@@ -88,51 +139,7 @@ const DEFAULT_SETTINGS = {
   'explorer.compactFolders': false,
   'extensions.ignoreRecommendations': true,
   // OLED: the embedded editor sits next to a #000 page and a #0a0a0a lesson column (DECISIONS.md D-P3-08)
-  'workbench.colorCustomizations': {
-    '[Default Dark Modern]': {
-      'editor.background': '#0a0a0a',
-      'editorGutter.background': '#0a0a0a',
-      'editorLineNumber.foreground': '#6e6e73',
-      'minimap.background': '#0a0a0a',
-      'breadcrumb.background': '#0a0a0a',
-      'editorWidget.background': '#0a0a0a',
-      'editorGroupHeader.tabsBackground': '#000000',
-      'editorGroupHeader.tabsBorder': '#ffffff1a',
-      'editorGroup.border': '#ffffff1a',
-      'tab.activeBackground': '#0a0a0a',
-      'tab.inactiveBackground': '#000000',
-      'tab.border': '#ffffff1a',
-      'tab.activeBorderTop': '#8b95ff',
-      'sideBar.background': '#000000',
-      'sideBar.border': '#ffffff1a',
-      'sideBarSectionHeader.background': '#000000',
-      'sideBarSectionHeader.border': '#ffffff1a',
-      'activityBar.background': '#000000',
-      'activityBar.border': '#ffffff1a',
-      'activityBar.activeBorder': '#8b95ff',
-      'panel.background': '#0a0a0a',
-      'panel.border': '#ffffff1a',
-      'panelTitle.activeBorder': '#8b95ff',
-      'terminal.background': '#0a0a0a',
-      'titleBar.activeBackground': '#000000',
-      'titleBar.inactiveBackground': '#000000',
-      'titleBar.border': '#ffffff1a',
-      'statusBar.background': '#000000',
-      'statusBar.noFolderBackground': '#000000',
-      'statusBar.border': '#ffffff1a',
-      'statusBarItem.remoteBackground': '#000000',
-      'quickInput.background': '#0a0a0a',
-      'input.background': '#111111',
-      'dropdown.background': '#111111',
-      'list.hoverBackground': '#ffffff0d',
-      'list.activeSelectionBackground': '#ffffff1a',
-      'list.inactiveSelectionBackground': '#ffffff12',
-      'widget.border': '#ffffff1a',
-      'focusBorder': '#8b95ff',
-      'scrollbarSlider.background': '#ffffff1f',
-      'scrollbarSlider.hoverBackground': '#ffffff33',
-    },
-  },
+  'workbench.colorCustomizations': OLED_COLOR_CUSTOMIZATIONS,
 };
 
 /** Write settings.json on first start; afterwards only ADD keys that are missing (never override the learner's choices). */
@@ -147,6 +154,21 @@ export function ensureSettings(): void {
     let changed = false;
     for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
       if (!(k in current)) { current[k] = v; changed = true; }
+    }
+    // one-time migrations for installs written by earlier course versions
+    const theme = current['workbench.colorTheme'];
+    if (theme === 'Default Dark Modern') { current['workbench.colorTheme'] = 'Dark Modern'; changed = true; }
+    if (theme === 'Default Light Modern') { current['workbench.colorTheme'] = 'Light Modern'; changed = true; }
+    const cc = current['workbench.colorCustomizations'];
+    if (cc && typeof cc === 'object' && !Array.isArray(cc)) {
+      const keys = Object.keys(cc as object);
+      const onlyCourseScopes = keys.length > 0 && keys.every((k) => COURSE_SCOPES.has(k));
+      const missingCurrentScope = !('[Dark Modern]' in (cc as object));
+      if (onlyCourseScopes && (missingCurrentScope || JSON.stringify((cc as Record<string, unknown>)['[Dark Modern]']) !== JSON.stringify(OLED_DARK_COLORS))) {
+        // the learner never edited this block (only our scopes) → replace it with the current palette
+        current['workbench.colorCustomizations'] = OLED_COLOR_CUSTOMIZATIONS;
+        changed = true;
+      }
     }
     if (changed) writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
   } catch {
@@ -284,7 +306,7 @@ export function setIdeTheme(theme: 'dark' | 'light'): boolean {
   ensureSettings();
   try {
     const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
-    const want = theme === 'light' ? 'Default Light Modern' : 'Default Dark Modern';
+    const want = theme === 'light' ? 'Light Modern' : 'Dark Modern';
     if (current['workbench.colorTheme'] === want) return true;
     current['workbench.colorTheme'] = want;
     writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));

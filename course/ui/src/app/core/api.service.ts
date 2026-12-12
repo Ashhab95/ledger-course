@@ -21,7 +21,7 @@ export interface Lesson {
   id: string; slug: string; title: string; phase: number; phaseTitle: string; index: number;
   available: boolean; placeholder?: string; minutes?: number;
   concepts: Array<{ name: string; url: string }>; files: string[]; prereqs: string[];
-  html: string; toc: TocEntry[]; diagrams: number; diagramErrors: string[];
+  html: string; taskHtml?: string; toc: TocEntry[]; diagrams: number; diagramErrors: string[];
   quiz: QuizQuestion[]; hintsCount: number; checks: Array<{ id: string; title: string }>;
   status: LessonStatus; hintsUsed: number; quizRecord?: { score: number; total: number };
   lastCheck?: { at: string; passed: number; total: number };

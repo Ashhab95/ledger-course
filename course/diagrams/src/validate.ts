@@ -1,4 +1,6 @@
 import type { DiagramSpec, LegendItem, SubSpec, ValidationResult } from './types.js';
+import { newCtx } from './svg.js';
+import { DEFAULT_WIDTH, layoutAny } from './layout/index.js';
 
 const TYPES = new Set(['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare']);
 const ROLES = new Set(['frontend', 'backend', 'build', 'infra', 'failure', 'neutral', 'tooling', 'db', 'database', 'files', 'nx', 'maven', 'error', 'errors']);
@@ -226,7 +228,18 @@ export function validateDiagram(spec: unknown): ValidationResult {
     errors.push(`legend is required because colour or line style carries meaning here (${[...tally.roles].join(', ') || 'line styles'})`);
   }
   if (tally.accents > 1) errors.push(`at most ONE accent element per figure (found ${tally.accents})`);
-  return { ok: errors.length === 0, errors };
+  const warnings: string[] = [];
+  if (errors.length === 0) {
+    // structural checks passed: lay the figure out once; auto-corrected layout problems come back as warnings
+    try {
+      const ctx = newCtx('validate');
+      layoutAny(spec as unknown as DiagramSpec, ctx, (spec['width'] as number | undefined) ?? DEFAULT_WIDTH);
+      warnings.push(...ctx.issues);
+    } catch (e) {
+      errors.push(`layout failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return { ok: errors.length === 0, errors, warnings };
 }
 
 export function assertSpec(spec: unknown): asserts spec is DiagramSpec {

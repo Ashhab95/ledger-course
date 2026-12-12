@@ -266,7 +266,7 @@ export class App {
     { "id": "dev", "label": "ng serve", "sub": "dev server", "x": 220, "y": 40, "w": 96, "h": 44, "role": "frontend", "mono": true },
     { "id": "api", "label": "Spring Boot", "sub": ":8080", "x": 376, "y": 40, "w": 92, "h": 44, "role": "backend" },
     { "id": "db", "label": "H2", "x": 376, "y": 150, "w": 92, "h": 40, "role": "infra" },
-    { "id": "cfg", "label": "proxy.conf.json", "x": 220, "y": 150, "w": 96, "h": 36, "role": "frontend", "mono": true, "accent": true }
+    { "id": "cfg", "label": "proxy.conf.json", "x": 200, "y": 150, "w": 136, "h": 36, "role": "frontend", "mono": true, "accent": true }
   ],
   "edges": [
     { "from": "browser", "to": "dev", "label": "GET /api/accounts", "mono": true },

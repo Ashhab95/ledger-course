@@ -7,7 +7,7 @@
             @if (l.id !== 'sample') {
               <span class="chip chip--accent">Phase {{ l.phase }} · Lesson {{ l.id }}</span>
             } @else {
-              <span class="chip chip--warning">Development sample</span>
+              <span class="chip chip--dev">dev sample</span>
             }
             @if (l.minutes) { <span class="chip">~{{ l.minutes }} min</span> }
             @if (l.status === 'passed' && l.lastCheck && l.lastCheck.passed < l.lastCheck.total) {

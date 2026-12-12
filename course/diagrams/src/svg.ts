@@ -7,6 +7,8 @@ export interface Ctx {
   id: string;
   /** Marker styles actually used, emitted in <defs>. */
   markers: Set<EdgeStyle>;
+  /** Layout diagnostics (label wider than its box, pill wider than its edge …) — surfaced by validateDiagram. */
+  issues: string[];
 }
 
 export interface Body {
@@ -21,7 +23,7 @@ export const SANS = 'var(--dk-font-sans, -apple-system, BlinkMacSystemFont, syst
 export const MONO = 'var(--dk-font-mono, ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace)';
 
 export function newCtx(prefix: string): Ctx {
-  return { id: prefix.replace(/[^a-zA-Z0-9_-]/g, '-'), markers: new Set() };
+  return { id: prefix.replace(/[^a-zA-Z0-9_-]/g, '-'), markers: new Set(), issues: [] };
 }
 
 export function normRole(role?: string): Role | undefined {
@@ -101,6 +103,8 @@ export function textLines(x: number, y: number, lines: string[], o: TextOpts = {
 }
 
 export interface NodeOpts extends Rect {
+  /** When given, layout problems are recorded on ctx.issues. */
+  ctx?: Ctx;
   label: string;
   sub?: string;
   role?: Role;
@@ -113,7 +117,8 @@ export interface NodeOpts extends Rect {
 }
 
 /** A role-filled box with a 1px ink outline and a centred (wrapped) label. */
-export function node(o: NodeOpts): string {
+export function node(input: NodeOpts): string {
+  let o = input;
   const muted = o.state === 'muted';
   const fill = muted ? 'var(--dk-fill-box)' : fillFor(o.role);
   let stroke = 'var(--dk-ink)';
@@ -124,11 +129,19 @@ export function node(o: NodeOpts): string {
   if (muted) { stroke = 'var(--dk-rule)'; }
   const textFill = muted ? 'var(--dk-slate)' : 'var(--dk-ink)';
   const pad = 10;
+  const bold = !!(o.accent || o.state === 'current');
   let size: number = FONT.label;
   let lines = wrap(o.label, o.w - pad, size, o.mono);
-  if (lines.length > 2 || lines.some((l) => measure(l, size, o.mono) > o.w - pad)) {
+  if (lines.length > 2 || lines.some((l) => measure(l, size, o.mono, bold) > o.w - pad)) {
     size = FONT.small; // never below 11px
     lines = wrap(o.label, o.w - 8, size, o.mono);
+  }
+  const widest = Math.max(...lines.map((l) => measure(l, size, o.mono, bold)));
+  if (widest > o.w - 6) {
+    // never let a label spill out of its box: widen symmetrically (the render-check reports any resulting overlap)
+    const extra = Math.ceil(widest + 10 - o.w);
+    o.ctx?.issues.push(`node "${o.label}" was widened from ${o.w}px to ${o.w + extra}px to fit its label${o.mono ? ' (mono)' : ''}${bold ? ' (bold)' : ''} — set w ≥ ${o.w + extra} in the spec`);
+    o = { ...o, x: o.x - extra / 2, w: o.w + extra };
   }
   const subLines = o.sub ? wrap(o.sub, o.w - 8, FONT.tiny, false) : [];
   const total = lines.length * size * 1.3 + (subLines.length ? subLines.length * FONT.tiny * 1.3 + 2 : 0);
@@ -143,12 +156,18 @@ export function node(o: NodeOpts): string {
     `</g>`;
 }
 
-/** Label on a background pill (so it never collides with the line it sits on). */
-export function pill(cx: number, cy: number, text: string, o: { mono?: boolean; fill?: string; size?: number } = {}): string {
+/** Geometry of a label pill centred at (cx, cy). */
+export function pillBox(cx: number, cy: number, text: string, o: { mono?: boolean; size?: number } = {}): Rect & { lines: string[]; size: number } {
   const size = o.size ?? FONT.small;
   const lines = wrap(text, 260, size, o.mono);
   const w = Math.max(...lines.map((l) => measure(l, size, o.mono))) + 10;
   const h = lines.length * size * 1.3 + 4;
+  return { x: cx - w / 2, y: cy - h / 2, w, h, lines, size };
+}
+
+/** Label on a background pill (so it never collides with the line it sits on). */
+export function pill(cx: number, cy: number, text: string, o: { mono?: boolean; fill?: string; size?: number } = {}): string {
+  const { w, h, lines, size } = pillBox(cx, cy, text, o);
   return `<g class="dk-pill">` +
     `<rect x="${fmt(cx - w / 2)}" y="${fmt(cy - h / 2)}" width="${fmt(w)}" height="${fmt(h)}" rx="3" fill="var(--dk-bg)"/>` +
     textLines(cx, cy, lines, { size, mono: o.mono, fill: o.fill ?? 'var(--dk-ink)' }) +
@@ -184,6 +203,40 @@ export interface EdgeOpts {
   labelOffset?: Point;
   /** Shorten the path at each end by this many px (room for arrowheads). */
   inset?: number;
+  /** Receives the label pill's rectangle (for layout extents / collision checks). */
+  extentsOut?: Rect[];
+}
+
+/** The polyline segment containing the point at `frac` of the total length. */
+export function segmentAt(pts: Point[], frac: number): { horizontal: boolean; length: number } | undefined {
+  if (pts.length < 2) return undefined;
+  const lens: number[] = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); lens.push(d); total += d; }
+  let target = total * Math.min(1, Math.max(0, frac));
+  for (let i = 0; i < lens.length; i++) {
+    if (target <= lens[i] || i === lens.length - 1) {
+      const a = pts[i], b = pts[i + 1];
+      return { horizontal: Math.abs(b.y - a.y) <= Math.abs(b.x - a.x), length: lens[i] };
+    }
+    target -= lens[i];
+  }
+  return undefined;
+}
+
+/**
+ * Port on the border of `r` facing point `p`: when `p` lies within the rectangle's vertical (or horizontal) band the
+ * port is placed at `p`'s y (or x) on the facing side, so the first segment is exactly horizontal/vertical.
+ */
+export function portTowards(r: Rect, p: Point): Point {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const inY = p.y >= r.y + 4 && p.y <= r.y + r.h - 4;
+  const inX = p.x >= r.x + 4 && p.x <= r.x + r.w - 4;
+  const outsideX = p.x < r.x || p.x > r.x + r.w;
+  const outsideY = p.y < r.y || p.y > r.y + r.h;
+  if (inY && outsideX) return { x: p.x > cx ? r.x + r.w : r.x, y: p.y };
+  if (inX && outsideY) return { x: p.x, y: p.y > cy ? r.y + r.h : r.y };
+  return anchorOnRect(r, p);
 }
 
 /** A polyline edge with arrowhead markers and an optional pill label. */
@@ -212,8 +265,20 @@ export function edge(ctx: Ctx, pts: Point[], o: EdgeOpts = {}, labelsOut?: strin
   if (o.label) {
     const at = pointAt(pts, o.labelPos ?? 0.5);
     const fill = style === 'accent' ? 'var(--dk-accent)' : style === 'primary' ? 'var(--dk-ink)' : 'var(--dk-slate)';
-    const label = pill(at.x + (o.labelOffset?.x ?? 0), at.y + (o.labelOffset?.y ?? 0), o.label, { mono: o.mono, fill });
+    let dx = o.labelOffset?.x ?? 0, dy = o.labelOffset?.y ?? 0;
+    const box = pillBox(at.x, at.y, o.label, { mono: o.mono });
+    const seg = segmentAt(pts, o.labelPos ?? 0.5);
+    if (!o.labelOffset && seg) {
+      // a pill that would swallow its own segment (incl. arrowhead) is moved off the line instead
+      if (seg.horizontal && box.w > seg.length - 16) dy = -(box.h / 2 + 4);
+      else if (!seg.horizontal && box.h > seg.length - 16) dx = box.w / 2 + 6;
+    }
+    if (seg && !o.labelOffset && seg.horizontal && box.w > seg.length - 16 && pts.length === 2) {
+      ctx.issues.push(`edge label "${o.label}" (~${Math.ceil(box.w)}px) is wider than its ${Math.round(seg.length)}px edge and was lifted above the line`);
+    }
+    const label = pill(at.x + dx, at.y + dy, o.label, { mono: o.mono, fill });
     if (labelsOut) labelsOut.push(label); else out += label;
+    if (o.extentsOut) o.extentsOut.push({ x: box.x + dx, y: box.y + dy, w: box.w, h: box.h });
   }
   return out;
 }

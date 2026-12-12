@@ -36,7 +36,7 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
   const parts: string[] = [];
   const labels: string[] = [];
   layers.forEach((l, i) => {
-    parts.push(node({ x: layerX, y: ys[i], w: layerW, h: hs[i], label: l.label, sub: l.sub, role: l.role, mono: l.mono, accent: l.accent, id: l.id ?? l.label }));
+    parts.push(node({ ctx, x: layerX, y: ys[i], w: layerW, h: hs[i], label: l.label, sub: l.sub, role: l.role, mono: l.mono, accent: l.accent, id: l.id ?? l.label }));
   });
 
   // adjacent arrows: spread horizontally in the gap

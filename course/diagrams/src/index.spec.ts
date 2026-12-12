@@ -18,7 +18,7 @@ const boxes: DiagramSpec = {
 
 describe('validateDiagram', () => {
   it('accepts a complete spec', () => {
-    expect(validateDiagram(boxes)).toEqual({ ok: true, errors: [] });
+    expect(validateDiagram(boxes)).toMatchObject({ ok: true, errors: [] });
   });
   it('requires figure, caption and a "Look at" paragraph', () => {
     const r = validateDiagram({ ...boxes, figure: 'x', caption: '', look: 'Notice the arrow.' });

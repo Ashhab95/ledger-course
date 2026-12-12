@@ -11,7 +11,6 @@ import { type DiagramSpec, renderDiagramSafe } from '../../../../diagrams/src/in
     :host ::ng-deep .dk-figure { margin: 0; }
     :host ::ng-deep .dk-node[data-node] { cursor: pointer; }
     :host ::ng-deep .dk-node[data-node]:hover rect { filter: brightness(1.15); }
-    :host ::ng-deep .dk-figure .dk-svg { background: var(--surface-figure); border-radius: 8px; }
   `,
 })
 export class Diagram {

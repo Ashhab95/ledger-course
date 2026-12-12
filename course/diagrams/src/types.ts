@@ -224,4 +224,6 @@ export interface RenderOptions {
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
+  /** Layout diagnostics that were auto-corrected (node widened, pill lifted off its edge) — worth a writer's look. */
+  warnings?: string[];
 }
