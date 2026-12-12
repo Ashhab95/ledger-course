@@ -1,0 +1,57 @@
+[
+  {
+    "id": "25-q1",
+    "question": "After `AccountController implements AccountsApi`, where does Spring MVC find that `getAccount` handles `GET /api/accounts/{id}`?",
+    "options": [
+      { "text": "On the generated interface method: the controller's overriding method inherits its @RequestMapping and @PathVariable", "correct": true, "explanation": "The generated AccountsApi carries @RequestMapping(method = GET, value = PATH_GET_ACCOUNT) and @PathVariable(\"id\"). The controller only overrides the method." },
+      { "text": "On a class-level @RequestMapping(\"/api/accounts\") that the controller must keep", "correct": false, "explanation": "The interface methods already carry the full path; a class-level prefix would double it to /api/accounts/api/accounts/…" },
+      { "text": "In application.yaml, where generated endpoints are registered", "correct": false, "explanation": "There is no configuration involved; mapping is still annotation-based, the annotations just live on the interface." },
+      { "text": "Spring cannot find it until you repeat @GetMapping on the override", "correct": false, "explanation": "Repeating the mapping is unnecessary and the lesson's check rejects it; inherited mappings work." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "25-q2",
+    "question": "The contract's `Money` schema had `pattern: '^-?\\d+\\.\\d{2}$'`. With `DepositRequest.amount` pointing at Money, what happened when a deposit request arrived?",
+    "options": [
+      { "text": "The pattern validated the two decimals as intended", "correct": false, "explanation": "The generated field is a BigDecimal, and @Pattern only validates CharSequence values." },
+      { "text": "The build failed because @Pattern cannot be placed on a BigDecimal", "correct": false, "explanation": "It compiles: annotations are not type-checked against their validator. That is what makes this bug nasty." },
+      { "text": "Every request failed at runtime with UnexpectedTypeException HV000030: no validator for @Pattern on java.math.BigDecimal", "correct": true, "explanation": "Checked: all three DepositControllerTest tests fail with exactly that message. The fix is to drop pattern from Money and express the rule with minimum instead." },
+      { "text": "openapi-generator refused to generate the model", "correct": false, "explanation": "Generation succeeds and emits @Pattern on the BigDecimal getter (visible in lesson 24's Account.java)." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "25-q3",
+    "question": "Which pair correctly describes how `required: [ownerName]` and `minimum: 0.01` on `amount` appear in the two generated code bases?",
+    "options": [
+      { "text": "Java: @NotNull and @DecimalMin(\"0.01\"); TypeScript: a property without `?`, and no trace of the minimum", "correct": true, "explanation": "Java can enforce rules at runtime with Bean Validation; the TypeScript generator only emits shapes, so value constraints vanish there." },
+      { "text": "Java: @NotNull and @DecimalMin; TypeScript: a runtime check that throws if amount < 0.01", "correct": false, "explanation": "typescript-angular emits interfaces, which are erased at runtime; there are no generated value checks." },
+      { "text": "Both ignore them; only the server's hand-written code enforces rules", "correct": false, "explanation": "The point of this lesson is that the hand-written @DecimalMin is gone and the generated one replaces it." },
+      { "text": "Java: Optional<String> for required fields; TypeScript: a `required` decorator", "correct": false, "explanation": "Required properties become @NotNull on a plain type in Java and a non-optional property in TypeScript." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "25-q4",
+    "question": "Why does `ContractConformanceTest` call `AopUtils.getTargetClass(controller)` before checking for `@RestController`?",
+    "options": [
+      { "text": "Because the bean is a CGLIB subclass created for @Validated method validation, and the subclass does not carry @RestController", "correct": true, "explanation": "Checked: the bean's class is AccountController$$SpringCGLIB$$0 and isAnnotationPresent(RestController.class) is false on it. getTargetClass returns AccountController." },
+      { "text": "Because generated interfaces cannot be injected directly", "correct": false, "explanation": "getBeansOfType(AccountsApi.class) works and returns exactly one bean; the issue is the bean's runtime class." },
+      { "text": "Because @RestController is only visible after the first HTTP request", "correct": false, "explanation": "Annotations are static metadata; the proxy subclass simply does not inherit this one." },
+      { "text": "To force Spring to create the controller lazily", "correct": false, "explanation": "getTargetClass only inspects the proxy; it creates nothing." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "25-q5",
+    "question": "Why does `ApiMapper` exist instead of returning the JPA entity `dev.ledger.account.Account` from the controller?",
+    "options": [
+      { "text": "Because Jackson cannot serialise JPA entities", "correct": false, "explanation": "It often can; the problem is coupling, not ability." },
+      { "text": "Because the controller method's return type is fixed by the generated interface (ResponseEntity<dev.ledger.api.model.Account>), and keeping entities off the wire lets the database and the contract change independently", "correct": true, "explanation": "The generated signature leaves no choice, and the separation is the design goal: the mapper is the only class that knows both worlds." },
+      { "text": "Because generated models are slower than entities", "correct": false, "explanation": "Performance is not the concern; both are plain Java objects." },
+      { "text": "Because Spring Data requires a mapper class named ApiMapper", "correct": false, "explanation": "The name is Ledger's choice; Spring Data has no such requirement." }
+    ],
+    "multiple": false
+  }
+]

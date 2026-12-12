@@ -1,0 +1,57 @@
+[
+  {
+    "id": "26-q1",
+    "question": "You run `npx nx run api-client:generate` twice without changing anything. What does the second run do?",
+    "options": [
+      { "text": "Runs openapi-generator again, because run-commands targets are never cached", "correct": false, "explanation": "run-commands targets are cached when the target sets \"cache\": true, as api-client:generate does." },
+      { "text": "Computes the same hash from the inputs, restores libs/api-client/src/generated from the cache and replays the stored terminal output, without starting the generator", "correct": true, "explanation": "Checked: \"[local cache]\", \"Nx read the output from the cache instead of running the command\", Run duration 7 ms instead of 1.2 s." },
+      { "text": "Does nothing at all, leaving whatever is in src/generated, even if it was deleted", "correct": false, "explanation": "A hit restores the declared outputs; that is why the check can delete src/generated first and still find accounts.service.ts after a cached run." },
+      { "text": "Asks the backend for its current OpenAPI document and compares it", "correct": false, "explanation": "The hash covers local files only (the contract, openapitools.json, the ignore file); no server is involved." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "26-q2",
+    "question": "A teammate removes `{workspaceRoot}/openapitools.json` from the generate target's `inputs`, then bumps the generator version in that file. What happens on the next `nx run api-client:generate`?",
+    "options": [
+      { "text": "A cache hit: the hash is unchanged, so Nx restores code produced by the old generator version", "correct": true, "explanation": "Nx only knows what inputs declare. A file that influences the output but is not an input gives stale results with a green tick." },
+      { "text": "A cache miss, because Nx always hashes every file in the workspace", "correct": false, "explanation": "The target's inputs are explicit here; Nx hashes those patterns, not the whole workspace." },
+      { "text": "An error, because openapitools.json must be listed in inputs", "correct": false, "explanation": "Nx does not know which files matter; leaving one out is legal, just wrong." },
+      { "text": "Nx regenerates because the command string changed", "correct": false, "explanation": "The command did not change; only the version inside openapitools.json did." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "26-q3",
+    "question": "Why does `apps/ledger-web/project.json` give `build`, `serve` and `test` a `dependsOn` of `{ \"projects\": [\"api-client\"], \"target\": \"generate\" }`?",
+    "options": [
+      { "text": "So Nx runs api-client:generate (usually a cache hit) before each of them, guaranteeing src/generated exists and matches the contract", "correct": true, "explanation": "The generated folder is git-ignored, so a fresh clone has none. Checked: run-many -t test prints api-client:generate [local cache] before the tests." },
+      { "text": "So that ledger-web's tests also run api-client's tests", "correct": false, "explanation": "dependsOn names the target to run first: generate, not test." },
+      { "text": "To add a project-graph edge from api-client to api-contract", "correct": false, "explanation": "That edge comes from implicitDependencies in libs/api-client/project.json." },
+      { "text": "Because Angular cannot import from libs/ without it", "correct": false, "explanation": "Importing is handled by the @ledger/api-client path alias in tsconfig.base.json; dependsOn is about task order." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "26-q4",
+    "question": "In the generated TypeScript, `Account.balance` is `string` while the Java model has `BigDecimal`, and the `minimum: 0.01` on `DepositRequest.amount` appears only in Java. Why?",
+    "options": [
+      { "text": "The TypeScript generator ignores the contract and copies the old hand-written interfaces", "correct": false, "explanation": "It reads the same YAML; that is why the names and required-ness match exactly." },
+      { "text": "Each generator maps string/number to its language's idiomatic type and expresses only what the language can: Java gets Bean Validation annotations, TypeScript interfaces carry shapes only", "correct": true, "explanation": "TypeScript interfaces are erased at runtime, so value rules have nowhere to live; the server enforces them, and the client keeps money as an exact string." },
+      { "text": "Because typescript-angular does not support format: number", "correct": false, "explanation": "It supports it by mapping to string, which is exactly the type Ledger wants for money in the browser." },
+      { "text": "Because useSingleRequestParameter removes validation", "correct": false, "explanation": "That option only changes method signatures to take one parameter object." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "26-q5",
+    "question": "What goes wrong if `app.config.ts` does not call `provideApi('')`?",
+    "options": [
+      { "text": "Nothing: the generated services always use relative URLs", "correct": false, "explanation": "Their BaseService defaults to the contract's servers URL, http://localhost:8080." },
+      { "text": "The generated services call http://localhost:8080 directly, bypassing the dev proxy, so the browser blocks the cross-origin request (CORS)", "correct": true, "explanation": "provideApi('') sets BASE_PATH to '', keeping URLs relative (/api/...) so lesson 17's proxy forwards them." },
+      { "text": "The generated services cannot be injected at all", "correct": false, "explanation": "providedIn=root makes them injectable without provideApi; only the base path changes." },
+      { "text": "The build fails because BASE_PATH is required", "correct": false, "explanation": "BASE_PATH is @Optional in the generated constructor; the default base path is used instead." }
+    ],
+    "multiple": false
+  }
+]

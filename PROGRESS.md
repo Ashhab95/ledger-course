@@ -48,7 +48,8 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] GATE P3: `npm start` launches everything; design reviewer approves
 
 ## P4 — Lessons
-- [ ] Lesson writers (opus): W1 L01–04, W2 L05–08, W3 L09–14, W4 L15–18, W5 L19–22 launched 2026-11-09; later phases as their tags finalise
+- [x] Lesson content written + validated for 01–26 and 43 (writers W1–W7); phases 5–8 (27–42, 44) as their tags finalise
+- [ ] Writer fix pass (opus): render-check width/overflow items (01–05, 08–14), L17 serve recipe → `nx serve ledger-api`, L11 check-file edits, deprecated `withFetch()`; CURRICULUM says ledger-contract's webmvc dep is `provided` but the key uses compile scope (fix CURRICULUM)
 - [x] Content validator built: course/tools/validate-content.mjs (+ render-check.mjs by P3); first run: 11 lessons pass, L10 (label length) and L15 (legends) need writer fixes, width warnings
 - [ ] GATE P4: validator passes for all lessons
 
@@ -90,6 +91,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-12-11 — W6 done: lessons 23–26 content. Content = 27/44 lessons. Only S1 (answer key 27–31) still running.
 - 2026-12-11 — P3 round-3 fixes done (aa6865d). Round-3 design review deferred to next session. Running: S1 (27–31), W6 (23–26).
 - 2026-12-11 — W7 done: lesson 43 content written (content = 01–22 + 43). Running: P3 round 3, S1 (27–31), W6 (23–26).
 - 2026-12-11 — Writers W2 (06/07 fixes), W4 (15–18), W5 (19–22) done; content now 01–22. Still running: P3 builder round 3, S1 (L27–31), W6 (L23–26), W7 (L43). User rule: stop at ~50% session usage → checkpoint here.

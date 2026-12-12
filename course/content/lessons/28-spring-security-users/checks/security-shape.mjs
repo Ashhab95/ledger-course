@@ -59,7 +59,7 @@ else {
 
 // 5. Earlier controller slices run as a user; the public bank slice stays anonymous.
 const testJava = (n) => files.find((f) => f.endsWith(`${path.sep}${n}.java`) && f.includes(`${path.sep}test${path.sep}`));
-const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); // comments do not count
+const code = (s) => s.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/[^\n]*/g, '$1'); // comments do not count
 for (const t of ['AccountControllerTest', 'ApiErrorsTest', 'DepositControllerTest', 'TransferControllerTest', 'TransactionControllerTest']) {
   const s = code(read(testJava(t) ?? ''));
   /@WithMockUser/.test(s) ? ok(`${t} runs @WithMockUser`) : bad(`${t} needs @WithMockUser (the slice is now secured)`);
