@@ -31,7 +31,8 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [x] L23 (contract) and L24 (Maven plugin → Spring interfaces) built, rebased onto lesson-22-solution, tagged
 - [ ] Lesson 43 (Maven troubleshooting lab) DELEGATED to a Fable subagent on worktree reference-lab43 (side branch from lesson-08-solution)
 - [x] L25 (implement the contract) and L26 (generated Angular client, cached target) tagged; history rewritten from L07 so `-pl ledger-app -am spring-boot:run` works (D-018); lesson 43 built on side branch (maven-lab) and re-based
-- [ ] L27–L31 DELEGATED to a Fable builder on main (springdoc, security, JWT, Angular auth, authorization); then L32–36, L37–39+44, L40–42
+- [x] L27–L31 built, verified and tagged (springdoc + drift test, security basics, JWT, Angular auth, authorization) — main = lesson-31-solution; D-P2S-01…04
+- [ ] NEXT: Fable builders for L32–36 (Nx deep-dive), then L37–39 + 44 (contract-first Express microservice, generated Java client, end-to-end walkthrough), then L40–42; writers (opus) for phases 5+ as tags finalise; round-3 design review (opus)
 - [ ] Build each lesson in order, tagging lesson-NN-start / lesson-NN-solution, with per-lesson checks
 - [ ] `npm run check -- NN` runs one lesson's checks; scripts/verify-all.sh
 - [ ] GATE P2: every lesson's checks FAIL at start, PASS at solution; earlier lessons still pass
@@ -65,6 +66,11 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ⏸ PAUSED BY USER (2026-12-11, after the L27–31 builder finished) — RESUME HERE
+**State:** answer key 32/44 lessons tagged (01–31 + 43), all verified start-fails/solution-passes at build time (full verify-all last run at 26: 0 problems). Content written + validated: 01–26 and 43. Course app: round-3 fixes landed (commit aa6865d), round-3 design review NOT yet run. No agents running.
+**Next actions, in order:** (1) history cleanup on reference main while quiet: scrub `libs/api-client/src/generated/**` from lesson-07-solution…lesson-26-start, move L11's AccountService constructor test edits into lesson-11-start, fix L21 TransactionsPage page-reset bug (+spec), then re-tag and spot-check; (2) launch the round-3 design reviewer (opus); (3) Fable builder for L32–36 (brief like the L27–31 one; CURRICULUM.md + check conventions; EARLIER_ONLY sets); (4) opus writers for L27–31; (5) writer fix pass (items 5–7 below); then L37–39+44, L40–42, full verify-all, P5 learner test + fact-checkers, P6 README + MORNING_REPORT. User rule: stop with ~50% session usage left.
+**Notes from the L27–31 builder:** `ContractDriftTest` is the one check file the learner edits by design (lesson text must say so); `ContractConformanceTest` could be extended to AuthApi/AdminApi; BCrypt hashes, 401/403 bodies in the L28/29/31 NOTES.md.
+
 ## ▶ RESUMED 2026-12-11 — all seven agents resumed via SendMessage; stale worktrees pruned; generated client files untracked in reference (L26 amended)
 ## (was) ⏸ PAUSED BY USER (2026-11-10 ~00:05)
 **State:** answer key = 27 lessons tagged on `reference` main (01–26 linear, 43 on branch `maven-lab`); `scripts/verify-all.sh --to 43 --skip-earlier` → **0 problems** (every built lesson fails at start, passes at solution; log: .course-state/verify-skip-earlier.log). Lesson content written: 01–14 (W1–W3 done); validator live (course/tools/validate-content.mjs); course app built, design review round 2 = NOT YET (2 majors: IDE theme scope "Dark Modern", diagram-kit label collisions + render-check) with fixes in progress.
@@ -91,6 +97,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-12-11 — S1 done: L27–31 tagged (main = lesson-31-solution). All agents finished. PAUSED by user; resume notes above.
 - 2026-12-11 — W6 done: lessons 23–26 content. Content = 27/44 lessons. Only S1 (answer key 27–31) still running.
 - 2026-12-11 — P3 round-3 fixes done (aa6865d). Round-3 design review deferred to next session. Running: S1 (27–31), W6 (23–26).
 - 2026-12-11 — W7 done: lesson 43 content written (content = 01–22 + 43). Running: P3 round 3, S1 (27–31), W6 (23–26).
