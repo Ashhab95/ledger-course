@@ -1,7 +1,7 @@
 // Lesson 18 check: the route table is declared the Angular 22 way (shape; the harness spec covers behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
+import { routeTable, webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
@@ -19,9 +19,21 @@ else {
   /export\s+const\s+appRoutes\s*:\s*Routes\b/.test(routes) ? ok('appRoutes is typed Routes') : bad('declare `export const appRoutes: Routes = [...]` (import Routes from @angular/router)');
   /path:\s*''[\s\S]*?redirectTo:\s*['"]\/?accounts['"]/.test(routes) ? ok("'' redirects to /accounts") : bad("add { path: '', redirectTo: 'accounts', pathMatch: 'full' }");
   /pathMatch:\s*['"]full['"]/.test(routes) ? ok("redirect uses pathMatch: 'full' (an empty path would otherwise match EVERY url as a prefix)") : bad("the '' redirect needs pathMatch: 'full'");
+  // Lesson 34+ ("feature mode"): the shell mounts feature libraries with loadChildren and the leaf routes live in the
+  // library's *.routes.ts. routeTable() flattens both shapes, so the same three facts are asserted in either world.
+  const table = routeTable(webDir);
+  if (table.featureMode) {
+    console.log('  ℹ feature mode (lesson 34+): leaf routes are read from the lazily loaded feature libraries');
+    const list = table.find('accounts');
+    list && list.component === 'AccountsPage' ? ok(`'accounts' renders AccountsPage (route '' of ${list.where}, mounted at 'accounts')`) : bad("the feature library mounted at 'accounts' needs { path: '', component: AccountsPage }");
+    const detail = table.find('accounts/:id');
+    detail ? ok("'accounts/:id' route exists (':id' inside the feature mounted at 'accounts')") : bad("add { path: ':id', component: AccountDetailPage } to the routes of the feature mounted at 'accounts'");
+    detail && detail.lazy && (detail.component === 'AccountDetailPage' || /account-detail-page/.test(detail.loadComponent ?? '')) ? ok('the detail page is lazy: its whole feature library is loaded with loadChildren: () => import(…)') : bad("the detail page must stay out of the main bundle: mount its feature with loadChildren: () => import('@ledger/web/feature-accounts').then((m) => m.accountsRoutes)");
+  } else {
   /path:\s*['"]accounts['"][\s\S]*?component:\s*AccountsPage/.test(routes) ? ok("'accounts' renders AccountsPage eagerly") : bad("add { path: 'accounts', component: AccountsPage }");
   /path:\s*['"]accounts\/:id['"]/.test(routes) ? ok("'accounts/:id' route exists") : bad("add a route with path: 'accounts/:id'");
   /loadComponent:\s*\(\)\s*=>\s*import\(\s*['"][^'"]*account-detail-page['"]\s*\)/.test(routes) ? ok('the detail page is lazy: loadComponent: () => import(…account-detail-page…)') : bad("use loadComponent: () => import('./accounts/account-detail-page').then((m) => m.AccountDetailPage)");
+  }
   !/^import\s.*AccountDetailPage.*from/m.test(routes) ? ok('AccountDetailPage is NOT statically imported in app.routes.ts (that would defeat lazy loading)') : bad('remove the static `import { AccountDetailPage }` from app.routes.ts — a static import pulls the lazy chunk into the main bundle');
   const wildcardIdx = routes.search(/path:\s*['"]\*\*['"]/);
   wildcardIdx >= 0 ? ok("wildcard '**' route exists") : bad("add { path: '**', component: NotFoundPage } as the LAST route");

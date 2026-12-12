@@ -3,7 +3,7 @@ id: "10"
 slug: "10-flyway-migrations"
 title: "Schema migrations with Flyway"
 phase: 2
-minutes: 50
+minutes: 65
 concepts:
   - { name: "Spring Boot — database initialization (Flyway on startup, ddl-auto defaults)", url: "https://docs.spring.io/spring-boot/how-to/data-initialization.html" }
   - { name: "Flyway — migrations", url: "https://documentation.red-gate.com/flyway/flyway-concepts/migrations" }
@@ -18,180 +18,314 @@ files:
   - "apps/ledger-api/ledger-app/src/main/resources/application.yaml"
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java"
 prereqs: ["05", "09"]
-figures: 3
+figures: 6
 ---
 
-## The one thing to remember
+:::questions
+1. **Restart, and Carol stays.** Point the app at a database file instead of memory, create Carol, restart. The log says `Schema "public" is up to date. No migration necessary.` and Carol is still there. How did Flyway know not to run `V1__create_accounts.sql` a second time?
+2. **One digit, no start.** Change Bob's seed balance in `V2__seed_demo_accounts.sql` from `50.0000` to `60.0000` and restart against that same file: `Migration checksum mismatch for migration version 2`, and the app does not start. The SQL is valid. Why is it refused?
+3. **Bob, twice.** Lesson 09's slice test saved a "Bob" and passed. With this lesson's code it fails with `IncorrectResultSizeDataAccessException: Query did not return a unique result: 2 results were returned`. Where did the second Bob come from?
 
-In lesson 09 the Java classes *were* the schema: Hibernate dropped and rebuilt the tables from the annotations on every start. That cannot survive contact with a real bank, where the tables already hold money and must change without losing it. From now on the schema is **a numbered list of SQL files**, applied in order, each exactly once, by **Flyway**, which records what it applied in a table of its own. Hibernate is demoted to **inspector**: with `ddl-auto: validate` it only checks that the entities match the tables and refuses to start if they do not.
-
-:::keyidea
-**The database's shape is history, not a snapshot.** You never edit the schema; you append the next change (`V3__…`), and every database, empty or years old, reaches the same state by replaying the list it has not seen yet.
+*Write a guess down. All three answers are rows in one table that Flyway keeps next to yours.*
 :::
 
-## Questions this lesson answers
+Lesson 09 put `Account` into an `accounts` table, but the table itself came from `ddl-auto: create-drop`: on every start Hibernate dropped it and rebuilt it from the annotations, and Lesson 09's first Common trap said that cannot last. A bank's tables hold money; they must change shape without losing a row, and every copy of the database (yours, the tests', production's) must end up with the same shape. After this lesson the schema is two SQL files that **Flyway** applies at startup, Hibernate only checks that `Account` still matches them, and Alice and Bob are inserted by a migration instead of by lesson 03's `DemoDataLoader`, which is deleted. Your repository starts red for a familiar reason: the new course test imports Flyway, and nothing provides it yet (`FlywayMigrationTest.java:[9,25] package org.flywaydb.core does not exist`).
 
-1. When Flyway starts against a database, how does it know which files to run?
-2. If Flyway builds the tables, what is Hibernate still doing at startup?
-3. Lesson 09's repository test saved a "Bob". Why did this lesson's start tag change it to "Carol"?
+## The schema is a list of changes
 
-Answered at the end.
+A **migration** is one file describing one change to the database. A **versioned migration** has a version number and runs exactly once on any database. The schema is no longer what the Java classes say; it is the result of applying every migration in version order. If you know Python's Alembic, a migration is a revision written in plain SQL, ordered by its number rather than by a `down_revision` chain. Ledger's first two:
 
-## Migrations: the schema as a numbered logbook
-
-*Who owns the schema now, and how does it get built?*
-
-:::intuition
-**A migration is a numbered page in the branch's renovation logbook; Flyway is the site foreman.** Every morning the foreman opens the logbook, checks which pages already carry a "done" stamp in the site register, and carries out only the new pages, in page order, stamping each one. Nobody tears out or rewrites a stamped page: if a wall must move again, that is a new page. In Ledger, the pages are `V1__create_accounts.sql`, `V2__seed_demo_accounts.sql`, …, and the register is the table `flyway_schema_history`.
-:::
-
-:::jargon migration · versioned migration · schema history table · checksum · baseline
-- **Migration**: one file describing one change to the database. Python analogy: an Alembic revision, with plain SQL instead of Python, and ordered by version number instead of a `down_revision` chain.
-- **Versioned migration**: a migration with a version (`1`, `2`, `2_1` …). It runs **once**; Flyway never runs version 2 again on a database that has it.
-- **Schema history table**: `flyway_schema_history`, created by Flyway in your schema; one row per applied migration (version, description, checksum, success). Alembic's equivalent is `alembic_version`.
-- **Checksum**: a fingerprint of the file's contents, stored at apply time and compared on every start.
-- **Baseline**: telling Flyway "this existing database is already at version N" when you adopt Flyway late. Our in-memory database starts empty, so we never need it.
-:::
-
-What happens at startup, step by step:
-
-1. `spring-boot-starter-flyway` is on the classpath, so Boot creates a `Flyway` bean wired to the same `DataSource` and runs `migrate` **before** JPA's `EntityManagerFactory` is built.
-2. Flyway scans `classpath:db/migration` (Boot's default location) for files named `V<version>__<description>.sql`.
-3. It reads `flyway_schema_history` (creating it if missing) and **validates**: every applied migration must still exist with the same checksum.
-4. It applies each pending migration **in version order**, each in its own transaction, and inserts a history row for it.
-5. Only then does Hibernate start and, with `ddl-auto: validate`, compare the entities with the tables Flyway built.
-
-```diagram
-{
-  "figure": "2.5",
-  "caption": "One start of an empty in-memory database: Flyway creates its history table, applies V1 then V2, and records each one.",
-  "look": "Look at the history table in the last panel: it is the only reason a second start against the same database would apply nothing.",
-  "type": "panels",
-  "width": 640,
-  "legend": [
-    { "role": "infra", "label": "table" },
-    { "line": "dashed", "label": "does not exist yet" }
-  ],
-  "panels": [
-    { "title": "t = 0 · empty schema", "spec": { "type": "boxes", "nodes": [
-      { "id": "a", "label": "accounts", "sub": "not created yet", "x": 6, "y": 10, "w": 180, "h": 48, "dashed": true, "mono": true },
-      { "id": "h", "label": "flyway_schema_history", "sub": "\"does not exist yet\"", "x": 6, "y": 92, "w": 180, "h": 62, "dashed": true, "mono": true } ] } },
-    { "title": "t = 1 · V1 applied", "spec": { "type": "boxes", "nodes": [
-      { "id": "a", "label": "accounts", "sub": "4 columns · 0 rows", "x": 6, "y": 10, "w": 180, "h": 48, "role": "infra", "mono": true },
-      { "id": "h", "label": "flyway_schema_history", "sub": "1 · create accounts ✓", "x": 6, "y": 92, "w": 180, "h": 62, "role": "infra", "mono": true } ] } },
-    { "title": "t = 2 · V2 applied", "spec": { "type": "boxes", "nodes": [
-      { "id": "a", "label": "accounts", "sub": "Alice 100.0000 · Bob 50.0000", "x": 6, "y": 10, "w": 180, "h": 48, "role": "infra", "mono": true },
-      { "id": "h", "label": "flyway_schema_history", "sub": "1 · create accounts ✓ / 2 · seed demo accounts ✓", "x": 6, "y": 92, "w": 180, "h": 62, "role": "infra", "mono": true, "accent": true } ] } }
-  ]
-}
-```
-
-Checked: one test start logged `Schema history table "public"."flyway_schema_history" does not exist yet`, `Migrating schema "public" to version "1 - create accounts"`, `… "2 - seed demo accounts"`, `Successfully applied 2 migrations to schema "public", now at version v2`. The description in the log is the file name after `__`, underscores turned into spaces.
-
-The two files. V1's column types are exactly what Hibernate generated in lesson 09 (copying Hibernate's DDL is a fine way to write a first migration):
-
-**`apps/ledger-api/ledger-core/src/main/resources/db/migration/V1__create_accounts.sql`**
 ```sql
--- V1: the accounts table. From now on Hibernate only VALIDATES the schema; these files define it.
--- Types match what Hibernate maps the Account entity to (Long -> bigint identity, BigDecimal(19,4) -> numeric,
--- Instant -> timestamp(6) with time zone).
+-- V1__create_accounts.sql
 CREATE TABLE accounts (
-    id         BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,  -- ← @GeneratedValue(IDENTITY)
-    owner_name VARCHAR(120)                NOT NULL,                  -- ← @Column(length = 120, nullable = false)
-    balance    NUMERIC(19, 4)              NOT NULL,                  -- ← precision = 19, scale = 4
-    opened_at  TIMESTAMP(6) WITH TIME ZONE NOT NULL                   -- ← Instant
+    id         BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,  -- @GeneratedValue(IDENTITY)
+    owner_name VARCHAR(120)                NOT NULL,                  -- @Column(length = 120)
+    balance    NUMERIC(19, 4)              NOT NULL,                  -- precision 19, scale 4
+    opened_at  TIMESTAMP(6) WITH TIME ZONE NOT NULL                   -- Instant
 );
 ```
 
-**`apps/ledger-api/ledger-core/src/main/resources/db/migration/V2__seed_demo_accounts.sql`**
 ```sql
--- V2: demo data. A migration is the right home for seed rows the application assumes exist.
-INSERT INTO accounts (owner_name, balance, opened_at) VALUES          -- ← no id: the identity column assigns 1, 2
+-- V2__seed_demo_accounts.sql
+INSERT INTO accounts (owner_name, balance, opened_at) VALUES          -- no id: the identity column assigns 1, 2
     ('Alice', 100.0000, TIMESTAMP WITH TIME ZONE '2026-01-05 09:00:00+00'),
     ('Bob',    50.0000, TIMESTAMP WITH TIME ZONE '2026-01-06 14:30:00+00');
 ```
 
-The name is the contract:
+(Excerpts: the answer key's files open with comment lines explaining their purpose.) V1's column types are exactly the DDL Hibernate printed in lesson 09; copying it is a fine way to write a first migration. The file name is the contract:
 
-| Part | `V` | `1` | `__` | `create_accounts` | `.sql` |
+| part | `V` | `1` | `__` | `create_accounts` | `.sql` |
 |---|---|---|---|---|---|
-| Meaning | versioned | version | separator (**two** underscores) | description | suffix |
+| meaning | versioned | version | separator, **two** underscores | description | suffix |
 
-:::gotcha
-**Never edit a migration that has been applied anywhere that matters.** Its checksum is in that database's history table; change one character and the next start fails validation (the Flyway docs list "Versioned migration checksum does not match schema history checksum record" as an error). Our in-memory database is rebuilt on every start, so you will not see this until a database outlives the JVM (the file-based prod profile in lesson 41). Fix forward with `V3__…` instead.
+Flyway keeps its own record in a table it creates next to yours, the **schema history table** `flyway_schema_history`: one row per applied migration, holding its version, description, a **checksum** (a fingerprint of the file's contents) and whether it succeeded. Alembic's counterpart is `alembic_version`, which keeps only the current revision. Figure 10.1 is the first start of an empty database.
+
+```diagram
+{
+  "figure": "10.1",
+  "caption": "On an empty database Flyway creates its history table, applies V1 then V2, and records each one as it goes.",
+  "look": "Look at the history table in panel (c): it is the only thing that will stop a second start from running V1 and V2 again.",
+  "type": "panels",
+  "width": 520,
+  "legend": [
+    { "role": "infra", "label": "table" },
+    { "box": "dashed", "label": "does not exist yet" },
+    { "box": "accent", "label": "Flyway's record" }
+  ],
+  "panels": [
+    { "title": "(a) empty", "spec": { "type": "boxes", "nodes": [
+      { "id": "a", "label": "accounts", "sub": "not created", "x": 0, "y": 0, "w": 160, "h": 42, "dashed": true, "mono": true },
+      { "id": "h", "label": "flyway_schema_history", "sub": "not created", "x": 0, "y": 80, "w": 160, "h": 42, "dashed": true, "mono": true } ] } },
+    { "title": "(b) V1 applied", "spec": { "type": "boxes", "nodes": [
+      { "id": "a", "label": "accounts", "sub": "4 columns, 0 rows", "x": 0, "y": 0, "w": 160, "h": 42, "role": "infra", "mono": true },
+      { "id": "h", "label": "flyway_schema_history", "sub": "row 1", "x": 0, "y": 80, "w": 160, "h": 42, "role": "infra", "mono": true } ] } },
+    { "title": "(c) V2 applied", "spec": { "type": "boxes", "nodes": [
+      { "id": "a", "label": "accounts", "sub": "Alice, Bob", "x": 0, "y": 0, "w": 160, "h": 42, "role": "infra", "mono": true },
+      { "id": "h", "label": "flyway_schema_history", "sub": "rows 1, 2", "x": 0, "y": 80, "w": 160, "h": 42, "role": "infra", "mono": true, "accent": true } ] } }
+  ]
+}
+```
+
+That is what the log of a first start says, line for line (Flyway 12.4):
+
+```text
+Schema history table "public"."flyway_schema_history" does not exist yet
+Successfully validated 2 migrations (execution time 00:00.004s)
+Creating Schema History table "public"."flyway_schema_history" ...
+Current version of schema "public": << Empty Schema >>
+Migrating schema "public" to version "1 - create accounts"
+Migrating schema "public" to version "2 - seed demo accounts"
+Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.001s)
+```
+
+The description in the log is the file name after `__`, with underscores turned into spaces. A harmless WARN also appears: Flyway 12.4 was verified with H2 2.3.232, and Boot ships 2.4.240.
+
+:::keyidea The database's shape is history, not a snapshot
+You never edit the schema; you append the next change as `V3__…`. Every database, empty or years old, reaches the same shape by replaying the migrations it has not seen yet, in version order.
 :::
 
-:::gotcha
-**Boot 3 → 4: add the starter, not just Flyway.** In Boot 3, `flyway-core` on the classpath was enough. Boot 4's migration guide: *"You now need to replace that with `spring-boot-starter-flyway` or `spring-boot-starter-liquibase`, respectively."* Checked: with `flyway-core` in place of the starter, nothing migrated and startup failed with `Schema validation: missing table [accounts]`.
+## Flyway runs only what the history table lacks
+
+Now the first question. Ledger's database lives in memory (`jdbc:h2:mem:ledger`), so it is empty at every start and the log above is all you ever see. To watch a database outlive the JVM we pointed the same app at a file, `jdbc:h2:file:…/ledger`, which is what lesson 41's `prod` profile will do. At each start, before anything else touches the database, Flyway does four things:
+
+1. It lists the files in `classpath:db/migration` (Boot's default location) named `V<version>__<description>.sql`.
+2. It reads `flyway_schema_history`, creating it if it is missing.
+3. It **validates**: every migration recorded in the history must still exist with the same checksum, and no file may have a version lower than the newest applied one without a row of its own.
+4. It applies each **pending** migration, a file with no history row, in version order, and adds a row for each.
+
+:::worked Three starts against one file
+We started the app three times against the same file database, creating Carol through `POST /api/accounts` after the first start and adding a file `V3__widen_owner_name.sql` before the third. What did Flyway do each time?
+
+**Solution.**
+
+| start | history before | files on the classpath | Flyway's log | accounts afterwards |
+|---|---|---|---|---|
+| 1 | no table | V1, V2 | `Migrating … "1 - create accounts"`, `… "2 - seed demo accounts"`, `now at version v2` | Alice, Bob; then Carol (id 3) |
+| 2 | 1, 2 | V1, V2 | `Current version of schema "public": 2`, `Schema "public" is up to date. No migration necessary.` | Alice, Bob, Carol |
+| 3 | 1, 2 | V1, V2, V3 | `Migrating schema "public" to version "3 - widen owner name"`, `now at version v3` | Alice, Bob, Carol |
+
+Each start applied exactly the files without a history row (Figure 10.2). Carol survived both restarts because nothing dropped the table: the file kept the rows and the history kept Flyway from re-running V1.
+:::
+
+```diagram
+{
+  "figure": "10.2",
+  "caption": "Pending migrations are the files on the classpath minus the versions already in the history table.",
+  "look": "Look at the one arrow that reaches the database: only V3 has no matching history row, so only V3 runs at the third start.",
+  "type": "boxes",
+  "width": 520,
+  "legend": [
+    { "role": "build", "label": "migration file" },
+    { "role": "infra", "label": "database" },
+    { "line": "accent", "label": "applied at this start" },
+    { "line": "dashed", "label": "already recorded" }
+  ],
+  "groups": [
+    { "label": "classpath:db/migration", "nodes": ["v1", "v2", "v3"], "role": "build" },
+    { "label": "flyway_schema_history", "nodes": ["h1", "h2"], "role": "infra" }
+  ],
+  "nodes": [
+    { "id": "v1", "label": "V1__create_accounts.sql", "x": 10, "y": 40, "w": 220, "h": 32, "role": "build", "mono": true },
+    { "id": "v2", "label": "V2__seed_demo_accounts.sql", "x": 10, "y": 90, "w": 220, "h": 32, "role": "build", "mono": true },
+    { "id": "v3", "label": "V3__widen_owner_name.sql", "x": 10, "y": 140, "w": 220, "h": 32, "role": "build", "mono": true },
+    { "id": "h1", "label": "1 · create accounts", "x": 320, "y": 40, "w": 180, "h": 32, "role": "infra", "mono": true },
+    { "id": "h2", "label": "2 · seed demo accounts", "x": 320, "y": 90, "w": 180, "h": 32, "role": "infra", "mono": true },
+    { "id": "db", "label": "accounts", "sub": "ALTER owner_name", "x": 320, "y": 210, "w": 180, "h": 40, "role": "infra", "mono": true }
+  ],
+  "edges": [
+    { "from": "v1", "to": "h1", "label": "match", "style": "dashed" },
+    { "from": "v2", "to": "h2", "label": "match", "style": "dashed" },
+    { "from": "v3", "to": "db", "label": "pending: run", "style": "accent", "via": [ { "x": 120, "y": 230 } ] }
+  ]
+}
+```
+
+:::yourturn A migration from an old branch
+A teammate's branch adds `V1_5__index_owner_name.sql` (version 1.5, a `CREATE INDEX`), and it is merged after your file database already reached v3. Predict what the next start does. What are the two ways out?
+
+---
+
+Validation fails and the app does not start. We ran it:
+
+```text
+Detected resolved migration not applied to database: 1.5.
+To ignore this migration, set -ignoreMigrationPatterns='*:ignored'. To allow executing this migration, set -outOfOrder=true.
+```
+
+Version 1.5 is lower than the newest applied version, 3, so applying it would mean some databases ran 1, 2, 3, 1.5 and others (built fresh) 1, 1.5, 2, 3. Flyway refuses by default rather than let databases diverge. The clean way out is to renumber the file as the next version, `V4__index_owner_name.sql`; the other is `outOfOrder=true`, which accepts that histories differ. Delete the file before you continue.
+:::
+
+:::tryit A database that remembers
+From `apps/ledger-api`, run the app against a file:
+
+```bash
+./mvnw -pl ledger-app -am spring-boot:run "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:$PWD/target/ledger-demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
+```
+
+Create Carol with lesson 09's `curl -X POST`, stop with Ctrl+C, and start the same command again.
+
+**Predict first.** Which Flyway lines appear at the second start, and is Carol in `GET /api/accounts`?
+
+**Where to look.** The lines starting `Current version of schema` and `Schema "public" is up to date`, then the account list. Delete `target/ledger-demo.mv.db` when you are done; the in-memory default is unchanged.
+:::
+
+## An applied migration is never edited
+
+The second question. The history row for V2 holds the checksum of V2's contents as they were when it ran. At every start Flyway recomputes the checksum of the file on the classpath and compares.
+
+:::worked The edited seed file
+Against the file database at v2, Bob's line in `V2__seed_demo_accounts.sql` is changed from `50.0000` to `60.0000`. What happens at the next start?
+
+**Solution.**
+
+| step | what happens |
+|---|---|
+| validate V1 | stored and computed checksums equal |
+| validate V2 | stored `388217840`, computed `-1826214368` |
+| outcome | `FlywayValidateException`; the `flywayInitializer` bean fails, so the `entityManagerFactory` that depends on it fails, so the app stops |
+
+The real message:
+
+```text
+Migration checksum mismatch for migration version 2
+-> Applied to database : 388217840
+-> Resolved locally    : -1826214368
+Either revert the changes to the migration, or run repair to update the schema history.
+```
+
+Flyway cannot know whether the database holds Bob at 50 or 60, so it stops rather than guess (Figure 10.3). Reverting the line made the next start succeed.
+:::
+
+```diagram
+{
+  "figure": "10.3",
+  "caption": "The history row remembers what V2 said when it ran, so any later edit to the file is caught at the next start.",
+  "look": "Look at the crimson comparison in panel (b): the database did not change at all; only the file did, and that alone stops the app.",
+  "type": "panels",
+  "width": 520,
+  "legend": [
+    { "role": "build", "label": "migration file" },
+    { "role": "infra", "label": "history row" },
+    { "role": "failure", "label": "startup refused" },
+    { "line": "accent", "label": "checksums differ" }
+  ],
+  "panels": [
+    { "title": "(a) as applied", "spec": { "type": "boxes", "nodes": [
+      { "id": "f", "label": "V2 file", "sub": "Bob 50.0000", "x": 0, "y": 0, "w": 200, "h": 42, "role": "build", "mono": true },
+      { "id": "h", "label": "history row 2", "sub": "checksum 388217840", "x": 0, "y": 100, "w": 200, "h": 42, "role": "infra", "mono": true },
+      { "id": "ok", "label": "app starts", "x": 0, "y": 190, "w": 200, "h": 32, "role": "infra" } ],
+      "edges": [ { "from": "f", "to": "h", "label": "same checksum" }, { "from": "h", "to": "ok" } ] } },
+    { "title": "(b) file edited", "spec": { "type": "boxes", "nodes": [
+      { "id": "f", "label": "V2 file", "sub": "Bob 60.0000", "x": 0, "y": 0, "w": 200, "h": 42, "role": "build", "mono": true },
+      { "id": "h", "label": "history row 2", "sub": "checksum 388217840", "x": 0, "y": 100, "w": 200, "h": 42, "role": "infra", "mono": true },
+      { "id": "no", "label": "checksum mismatch", "x": 0, "y": 190, "w": 200, "h": 32, "role": "failure" } ],
+      "edges": [ { "from": "f", "to": "h", "label": "-1826214368 ≠", "style": "accent" }, { "from": "h", "to": "no" } ] } }
+  ]
+}
+```
+
+:::trap An applied migration is not a document you keep up to date
+Once a migration has run anywhere that matters, its text is part of that database's history. Fix forward with a new version. `flyway repair` (the message's second suggestion) rewrites the stored checksum to match the file; it does not change any row, so after a repair the database still holds whatever the old file inserted. Ledger's in-memory database is rebuilt at every start, so you will not meet this until lesson 41 gives the app a file.
+:::
+
+:::yourturn Longer names, the right way
+Owners need up to 200 characters. (a) Write the migration. (b) The entity still says `length = 120`; does Hibernate's check (next section) stop the app? (c) Should you change the entity anyway? Do not keep the migration in your solution.
+
+---
+
+(a) A new file, `V3__widen_owner_name.sql`, leaving V1 untouched:
+
+```sql
+ALTER TABLE accounts ALTER COLUMN owner_name TYPE VARCHAR(200);
+```
+
+We ran it against the file database: `Migrating schema "public" to version "3 - widen owner name"`, `now at version v3`, and Alice, Bob and Carol were still there. (b) No, the app started. Hibernate's `validate` checks that each column exists with a compatible type; it did not compare the lengths 120 and 200. (c) Yes: set `length = 200` so the entity stays an honest description of the table, since nothing else will force it. Delete the file before you continue; lesson 11's first new migration is the real `V3`.
 :::
 
 ## Hibernate, demoted to inspector
 
-*If Flyway builds the tables, what does Hibernate still do at startup?*
+If Flyway builds the tables, Hibernate must stop building them. `spring.jpa.hibernate.ddl-auto` sets its role:
 
-:::intuition
-**Flyway is the builder; Hibernate is the inspector holding the blueprints.** The builder follows the logbook. The inspector walks through with your entity classes in hand, checks that every column they expect exists with a compatible type, and **refuses to open the branch** if anything is off. It never picks up a hammer.
-:::
-
-`spring.jpa.hibernate.ddl-auto` decides Hibernate's role:
-
-| Value | Hibernate at startup | Used in Ledger |
+| value | Hibernate at startup | in Ledger |
 |---|---|---|
-| `create-drop` | drop and create tables from the entities (drop again on shutdown) | lesson 09 only |
-| `validate` | compare entities with existing tables; fail on a mismatch; never write | from now on |
-| `none` | nothing at all | Boot's default once Flyway is present |
-
-We set `validate` explicitly because Boot's default would otherwise be `none`, which silently skips the inspection.
-
-```diagram
-{
-  "figure": "2.6",
-  "caption": "Lesson 09 let the code dictate the schema; lesson 10 lets versioned SQL dictate it and checks the code against it.",
-  "look": "Look at the dashed arrow on the right: Hibernate still touches the table, but only to compare, never to write.",
-  "type": "compare",
-  "width": 640,
-  "legend": [
-    { "role": "backend", "label": "Java / Hibernate" },
-    { "role": "infra", "label": "SQL files, Flyway, tables" },
-    { "role": "failure", "label": "data lost each start" },
-    { "line": "dashed", "label": "reads only" }
-  ],
-  "left": { "title": "ddl-auto: create-drop (lesson 09)", "spec": { "type": "boxes", "nodes": [
-    { "id": "e", "label": "Account.java", "sub": "annotations", "x": 80, "y": 10, "w": 150, "h": 42, "role": "backend", "mono": true },
-    { "id": "h", "label": "Hibernate", "x": 80, "y": 100, "w": 150, "h": 34, "role": "backend" },
-    { "id": "t", "label": "accounts", "sub": "dropped + recreated each start", "x": 55, "y": 186, "w": 200, "h": 42, "role": "failure", "mono": true } ],
-    "edges": [ { "from": "e", "to": "h", "label": "derives DDL" }, { "from": "h", "to": "t", "label": "DROP + CREATE" } ] } },
-  "right": { "title": "Flyway + ddl-auto: validate (lesson 10)", "spec": { "type": "boxes", "nodes": [
-    { "id": "s", "label": "V1, V2 … .sql", "x": 6, "y": 10, "w": 130, "h": 42, "role": "infra", "mono": true, "accent": true },
-    { "id": "f", "label": "Flyway", "x": 6, "y": 100, "w": 130, "h": 34, "role": "infra" },
-    { "id": "e", "label": "Account.java", "x": 170, "y": 10, "w": 130, "h": 42, "role": "backend", "mono": true },
-    { "id": "h", "label": "Hibernate", "sub": "validate", "x": 170, "y": 96, "w": 130, "h": 42, "role": "backend" },
-    { "id": "t", "label": "accounts", "sub": "survives, evolves by V3, V4 …", "x": 50, "y": 196, "w": 210, "h": 42, "role": "infra", "mono": true } ],
-    "edges": [ { "from": "s", "to": "f", "label": "in order" }, { "from": "f", "to": "t", "label": "CREATE / INSERT" }, { "from": "e", "to": "h", "label": "expects" }, { "from": "h", "to": "t", "label": "compares", "style": "dashed" } ] } },
-  "verdict": "Migrations are the source of truth; the entity mapping is checked against them at every start."
-}
-```
+| `create-drop` | drops and creates tables from the entities, drops again on shutdown | lesson 09 only |
+| `validate` | compares the entities with the existing tables; fails on a mismatch; never writes | from now on |
+| `none` | nothing | Boot's default once Flyway is present |
 
 :::docs https://docs.spring.io/spring-boot/how-to/data-initialization.html
 "If an embedded database is identified and no schema manager (Flyway or Liquibase) has been detected, `ddl-auto` defaults to `create-drop`. In all other cases, it defaults to `none`."
 :::
 
+So the lesson sets `validate` explicitly: left unset, the default `none` would silently skip the check. Figure 10.4 compares the two arrangements.
+
 ```diagram
 {
-  "figure": "2.7",
-  "caption": "Real startup of one @DataJpaTest: Flyway finishes migrating before Hibernate builds its EntityManagerFactory and validates the schema.",
-  "look": "Look at where the Hibernate bar starts: exactly where Flyway's ends. Hibernate never sees an empty database, because the EntityManagerFactory waits for Flyway.",
+  "figure": "10.4",
+  "caption": "Lesson 09 let the entity dictate the table; lesson 10 lets versioned SQL dictate it and checks the entity against it.",
+  "look": "Look at the dashed arrow on the right: Hibernate still reaches the table, but only to compare, never to write.",
+  "type": "compare",
+  "width": 520,
+  "legend": [
+    { "role": "backend", "label": "Java / Hibernate" },
+    { "role": "infra", "label": "Flyway and tables" },
+    { "role": "failure", "label": "rebuilt every start" },
+    { "line": "dashed", "label": "reads only" },
+    { "box": "accent", "label": "source of truth" }
+  ],
+  "left": { "title": "create-drop (lesson 09)", "spec": { "type": "boxes", "nodes": [
+    { "id": "e", "label": "Account.java", "x": 30, "y": 10, "w": 170, "h": 34, "role": "backend", "mono": true },
+    { "id": "h", "label": "Hibernate", "x": 30, "y": 96, "w": 170, "h": 34, "role": "backend" },
+    { "id": "t", "label": "accounts", "sub": "dropped each start", "x": 30, "y": 182, "w": 170, "h": 42, "role": "failure", "mono": true } ],
+    "edges": [ { "from": "e", "to": "h", "label": "derives DDL" }, { "from": "h", "to": "t", "label": "DROP, CREATE" } ] } },
+  "right": { "title": "Flyway + validate (lesson 10)", "spec": { "type": "boxes", "nodes": [
+    { "id": "s", "label": "V1, V2 .sql", "x": 0, "y": 10, "w": 110, "h": 34, "role": "infra", "mono": true, "accent": true },
+    { "id": "f", "label": "Flyway", "x": 0, "y": 96, "w": 110, "h": 34, "role": "infra" },
+    { "id": "e", "label": "Account.java", "x": 130, "y": 10, "w": 110, "h": 34, "role": "backend", "mono": true },
+    { "id": "h", "label": "Hibernate", "sub": "validate", "x": 130, "y": 92, "w": 110, "h": 42, "role": "backend" },
+    { "id": "t", "label": "accounts", "sub": "kept, grows by V3, V4", "x": 30, "y": 182, "w": 180, "h": 42, "role": "infra", "mono": true } ],
+    "edges": [ { "from": "s", "to": "f", "label": "in order" }, { "from": "f", "to": "t", "label": "CREATE, INSERT" }, { "from": "e", "to": "h", "label": "expects" }, { "from": "h", "to": "t", "label": "compares", "style": "dashed" } ] } },
+  "verdict": "Migrations are the truth; the mapping is checked against them at every start."
+}
+```
+
+The order matters too. Spring Boot makes Hibernate's `entityManagerFactory` depend on the `flywayInitializer` bean (the checksum failure above named exactly that dependency), so Hibernate never inspects a database Flyway has not finished (Figure 10.5).
+
+```diagram
+{
+  "figure": "10.5",
+  "caption": "In one real @DataJpaTest start, Flyway finished migrating before Hibernate built its EntityManagerFactory and validated the schema.",
+  "look": "Look at where the Hibernate bar starts: exactly where Flyway's ends. Hibernate never sees an empty database.",
   "type": "timeline",
-  "width": 640,
+  "width": 520,
   "legend": [
     { "role": "infra", "label": "database side: pool, Flyway" },
-    { "role": "backend", "label": "Hibernate / test" }
+    { "role": "backend", "label": "Hibernate, test" }
   ],
   "rows": [
     { "label": "HikariCP", "segments": [ { "from": 0, "to": 60, "label": "connect", "role": "infra" } ] },
     { "label": "Flyway", "segments": [ { "from": 60, "to": 105, "label": "V1, V2", "role": "infra", "accent": true } ] },
-    { "label": "Hibernate", "segments": [ { "from": 105, "to": 670, "label": "build EntityManagerFactory · validate schema", "role": "backend" } ] },
-    { "label": "Test", "segments": [ { "from": 820, "to": 900, "label": "tests run", "role": "backend" } ] }
+    { "label": "Hibernate", "segments": [ { "from": 105, "to": 670, "label": "EntityManagerFactory, validate", "role": "backend" } ] },
+    { "label": "Test", "segments": [ { "from": 820, "to": 900, "label": "tests", "role": "backend" } ] }
   ],
   "ticks": [0, 200, 400, 600, 800],
   "markers": [ { "t": 105, "label": "now at v2" } ],
@@ -199,30 +333,67 @@ We set `validate` explicitly because Boot's default would otherwise be `none`, w
 }
 ```
 
-Checked: the log lines `Successfully applied 2 migrations … now at version v2` and `Initialized JPA EntityManagerFactory` appear in that order, 0.57 s apart. Then, as an experiment, V1's `balance` was changed to `DOUBLE PRECISION`: startup failed with `Schema validation: wrong column type encountered in column [balance] in table [accounts]; found [double precision (Types#DOUBLE)], but expecting [numeric(19,4) (Types#NUMERIC)]`. That is the inspector catching floating-point money.
+:::worked The inspector at work
+V1's `balance` column is changed to `DOUBLE PRECISION` in a fresh in-memory start. What does `validate` do?
+
+**Solution.**
+
+| side | says |
+|---|---|
+| table, built by Flyway | `balance double precision` |
+| entity | `BigDecimal balance` with `precision = 19, scale = 4` |
+| Hibernate's verdict | `Schema validation: wrong column type encountered in column [balance] in table [accounts]; found [double precision (Types#DOUBLE)], but expecting [numeric(19,4) (Types#NUMERIC)]` |
+
+The app did not start. That is the inspector catching floating-point money before the first deposit.
+:::
+
+:::trap flyway-core is not Flyway support
+In Spring Boot 3, `flyway-core` on the classpath was enough. Boot 4's migration guide: "You now need to replace that with `spring-boot-starter-flyway` or `spring-boot-starter-liquibase`, respectively." With `flyway-core` alone, nothing migrated and startup failed with `Schema validation: missing table [accounts]`: the error comes from the inspector, about a table nobody built.
+:::
 
 ## Seed data is a migration too
 
-*Where do Alice and Bob come from now, and why did a lesson-09 test change?*
+The third question. `V2__seed_demo_accounts.sql` runs wherever Flyway runs, and Flyway runs in every Spring context that has a `DataSource`: the app's, `FlywayMigrationTest`'s, and each `@DataJpaTest` slice of lesson 09, which gets its own `ledger-core-<uuid>` database (Figure 10.6).
 
-:::intuition
-**Seed rows in a migration are the opening float written into the branch plan.** Every branch built from the plan opens with the same cash in the drawer, including the training branch where staff run drills. A drill that assumed an empty drawer now miscounts. In Ledger, the training branches are the test databases, and the drill is lesson 09's "Bob" test.
+```diagram
+{
+  "figure": "10.6",
+  "caption": "One seed migration fills every database Flyway touches, including each test's private one.",
+  "look": "Look at the slice-test database on the right: it already holds a Bob before lesson 09's test saves another, which is the whole story of the second Bob.",
+  "type": "tree",
+  "direction": "down",
+  "width": 520,
+  "legend": [
+    { "role": "build", "label": "migration" },
+    { "role": "infra", "label": "database" },
+    { "box": "accent", "label": "where the test saves Bob again" }
+  ],
+  "root": { "label": "V2__seed_demo_accounts.sql", "role": "build", "mono": true, "children": [
+    { "label": "mem:ledger", "sub": "Alice, Bob", "role": "infra", "mono": true, "edge": "app" },
+    { "label": "mem:ledger", "sub": "Alice, Bob", "role": "infra", "mono": true, "edge": "lesson 10 test" },
+    { "label": "ledger-core-<uuid>", "sub": "Bob, then Bob", "role": "infra", "mono": true, "accent": true, "edge": "@DataJpaTest" }
+  ] }
+}
+```
+
+Lesson 09's test saved "Bob" and then called `findByOwnerNameIgnoreCase("bOB")`, whose `Optional` promises at most one row. With the seeded Bob present there are two, and Spring Data throws `IncorrectResultSizeDataAccessException` (Lesson 09's second Common trap, now real). The lesson-10 start state therefore renamed the test's account to "Carol", a name no migration inserts; course-owned check files may change between lessons for exactly this reason. It also removed `DemoDataConditionTest`, the lesson 05 test of the switch you are about to delete.
+
+:::keyidea A seed migration ships everywhere
+Rows in a versioned migration exist in every database the application touches: development, every test context, production. Demo accounts are fine for Ledger; data only tests should see belongs in test-only migrations, which Boot lets you "place … in `src/test/resources`".
 :::
 
-1. `V2__seed_demo_accounts.sql` inserts them, so **every** database Flyway touches has them: the app's, and each test context's, including the `@DataJpaTest` slice (Flyway is part of that slice's auto-configuration).
-2. `DemoDataLoader` and the `ledger.demo-data.enabled` switch (lesson 05) become dead weight: delete the class, the YAML key and the `DemoData` part of `LedgerProperties`. The lesson-10 start tag already retired the lesson-05 test that exercised the switch.
-3. Lesson 09's test saved a second "Bob" and called `findByOwnerNameIgnoreCase("bOB")`, which promises at most one row. With the seeded Bob present there are two. The start tag (course-owned check files may be updated) switched it to "Carol", a name no migration inserts.
+:::yourturn Why delete DemoDataLoader?
+`DemoDataLoader` opens Alice and Bob only when `listAccounts()` is empty. With V2 in place, (a) what does it do at startup, and (b) what would `ledger.demo-data.enabled: false` now mean to a reader of `application.yaml`?
 
-Checked: restoring "Bob" in the slice test fails with `IncorrectResultSizeDataAccessException: Query did not return a unique result: 2 results were returned`.
+---
 
-:::gotcha
-A versioned seed migration ships **everywhere**, production included. Demo rows are fine for Ledger; for data only tests should see, Boot lets you *"place test-specific migrations in `src/test/resources`"* (on the test classpath only), or point `spring.flyway.locations` elsewhere per profile. A `{vendor}` placeholder in that property (`classpath:db/migration/{vendor}`) picks a folder per database type. Also harmless: Flyway 12.4 logs a WARN that H2 2.4.240 is newer than the version it was verified with (2.3.232).
+(a) Nothing: V2 has already inserted Alice and Bob before any `ApplicationRunner` runs, so the list is never empty and the loader is dead code. (b) It would lie. A reader would expect no demo accounts, yet V2 inserts them regardless of the property. Removing the class, the `ledger.demo-data` key and the `DemoData` part of `LedgerProperties` leaves one place that decides what data exists: the migrations.
 :::
 
 ## Your task
 
 :::recipe
-All paths are under `apps/ledger-api/`. The start tag already added `ledger-app/src/test/java/dev/ledger/FlywayMigrationTest.java`, deleted `DemoDataConditionTest`, and renamed Bob to Carol in `AccountRepositoryTest`; do not edit those.
+All paths are under `apps/ledger-api/`. The start state already added `ledger-app/src/test/java/dev/ledger/FlywayMigrationTest.java`, deleted `DemoDataConditionTest` and renamed Bob to Carol in `AccountRepositoryTest`; do not edit those.
 
 1. **`ledger-core/pom.xml`**: below `spring-boot-starter-data-jpa`, add
    ```xml
@@ -231,9 +402,9 @@ All paths are under `apps/ledger-api/`. The start tag already added `ledger-app/
      <artifactId>spring-boot-starter-flyway</artifactId>
    </dependency>
    ```
-2. **Create** the folder `ledger-core/src/main/resources/db/migration/` and in it `V1__create_accounts.sql` and `V2__seed_demo_accounts.sql` with the contents above (two underscores in each name).
-3. **`ledger-app/src/main/resources/application.yaml`**: change `ddl-auto: create-drop` to `ddl-auto: validate`, and delete the two lines `demo-data:` / `enabled: true` under `ledger:`.
-4. **`ledger-core/src/test/resources/application.yaml`**: change `ddl-auto: create-drop` to `ddl-auto: validate`.
+2. **Create** `ledger-core/src/main/resources/db/migration/` with `V1__create_accounts.sql` and `V2__seed_demo_accounts.sql` as listed above (two underscores in each name).
+3. **`ledger-app/src/main/resources/application.yaml`**: `ddl-auto: create-drop` becomes `ddl-auto: validate`; delete the two lines `demo-data:` / `enabled: true` under `ledger:`.
+4. **`ledger-core/src/test/resources/application.yaml`**: `ddl-auto: create-drop` becomes `ddl-auto: validate`.
 5. **Delete** `ledger-app/src/main/java/dev/ledger/DemoDataLoader.java`.
 6. **`ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java`**: remove the `@DefaultValue DemoData demoData` component and the nested `DemoData` record, leaving
    ```java
@@ -245,27 +416,30 @@ All paths are under `apps/ledger-api/`. The start tag already added `ledger-app/
      public record Limits(@DefaultValue("5000.00") BigDecimal dailyTransfer) {}
    }
    ```
-7. From `apps/ledger-api`, run the new test, then lesson 09's slice:
-   ```bash
-   ./mvnw -q -pl ledger-app -am test -Dtest=FlywayMigrationTest -Dsurefire.failIfNoSpecifiedTests=false
-   ./mvnw -q -pl ledger-core test -Dgroups=lesson-09
-   ```
-8. Press **Check my work**.
+7. **Run** from `apps/ledger-api`: `./mvnw -q -pl ledger-app -am test -Dtest=FlywayMigrationTest -Dsurefire.failIfNoSpecifiedTests=false`, then `./mvnw -q -pl ledger-core test -Dgroups=lesson-09`.
+8. **Check**: the course UI's **Check** button, or `npm run check -- 10 --repo practice`.
 :::
 
-Checked: against the answer key, `FlywayMigrationTest` reported `Tests run: 4, Failures: 0`, and all three lesson checks passed (`Checked: Flyway owns the schema.`).
+Checked: against the answer key, `FlywayMigrationTest` reported `Tests run: 4, Failures: 0` and all three checks passed. **Check** runs `FlywayMigrationTest` (versions 1 and 2 applied, `accounts` has exactly `id, owner_name, balance, opened_at` with `balance` `NUMERIC(19,4)`, Alice and Bob present, `ddl-auto` is `validate`), a shape check of the POM, file names, SQL and YAML, and lesson 09's slice test with Flyway owning the schema.
 
-What the checks verify:
-- **FlywayMigrationTest passes**: versions `1` and `2` appear in `flyway.info().applied()`, `accounts` has exactly `id, owner_name, balance, opened_at` with `balance` `NUMERIC(19,4)`, Alice and Bob exist, the history table has ≥ 2 successful rows, and `ddl-auto` is `validate`.
-- **Flyway starter, versioned migration files, ddl-auto=validate, demo loader removed**: reads the POM, file names (`V<n>__<name>.sql`), V1's `NUMERIC(19,4)` and `TIMESTAMP … WITH TIME ZONE`, V2's inserts, both YAML files, and that `DemoDataLoader.java` is gone.
-- **Lesson 09's @DataJpaTest still passes with Flyway owning the schema.**
+:::answers
+1. From its own history table. Flyway compared the files on the classpath with the rows in `flyway_schema_history`, found versions 1 and 2 already recorded, and had nothing pending; the file database kept Carol because nothing dropped the table.
+2. Because V2 is part of that database's history. Its row stores the checksum of the text that ran (`388217840`); the edited file computes to `-1826214368`, and Flyway will not guess which version of Bob the database holds. Fix forward with a new migration.
+3. From `V2__seed_demo_accounts.sql`, which Flyway applies to every database it touches, including the slice test's. The test's own Bob made two, and an `Optional` query cannot return two rows.
 
-## Where this fits
+*A schema with a history can be replayed anywhere, which is also why its past cannot be rewritten.*
+:::
 
-The tables now have a history, so every later change to the data model is one more file: lesson 11 adds `V3__create_transactions.sql`, 13 adds `V4` (a `version` column), 14 adds `V5` (an index). Each will be applied by exactly the mechanism in Figure 2.5, and lesson 13's start tag will relax `FlywayMigrationTest` to tolerate those added columns.
+## Takeaways
 
-## Answers to the opening questions
+1. Flyway applies versioned migrations (`V<n>__<description>.sql` in `db/migration`) in order, each exactly once, and records each in `flyway_schema_history`; pending means "on the classpath, not in the history".
+2. An applied migration is immutable: its checksum is stored, an edit stops the next start, and every change is a new version.
+3. With a schema manager present, Hibernate should only inspect: `ddl-auto: validate`, set explicitly because Boot's default would be `none`; and a seed migration's rows exist in every database, tests included.
 
-1. **From its own history table.** Flyway lists `classpath:db/migration`, reads `flyway_schema_history`, validates the applied files' checksums, and runs only the versions that have no row yet, in version order.
-2. **Inspecting.** With `ddl-auto: validate`, Hibernate compares every entity with the tables Flyway built and refuses to start on a mismatch (the `DOUBLE PRECISION` experiment). It never issues DDL.
-3. **Because the seed migration runs in every test database.** Bob already exists, so a second Bob makes `findByOwnerNameIgnoreCase("bOB")` match two rows, and an `Optional` result cannot hold two: `IncorrectResultSizeDataAccessException`. "Carol" is unseeded, so the test means what it says again.
+## Suggested reading
+
+- [Spring Boot: database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html): Flyway on startup, `db/migration`, `{vendor}` locations, test-only migrations and the `ddl-auto` defaults quoted above.
+- [Flyway: migrations](https://documentation.red-gate.com/flyway/flyway-concepts/migrations): versioned and repeatable migrations, side by side.
+- [Flyway: versioned migrations](https://documentation.red-gate.com/fd/versioned-migrations-273973333.html): version, description, checksum, and "exactly once".
+- [Flyway: schema history table](https://documentation.red-gate.com/fd/flyway-schema-history-table-273973417.html): its columns, checksum validation and `repair`.
+- [Spring Boot 4.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide): the starter change that breaks Boot 3 tutorials.

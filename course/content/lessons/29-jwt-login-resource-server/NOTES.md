@@ -27,3 +27,23 @@
 ## Real output
 - `-Dgroups=lesson-29,lesson-28,lesson-27` → 15 tests, 0 failures. `nx run api-client:generate` → `libs/api-client/src/generated/api/auth.service.ts` with `login(requestParameters: LoginRequestParams, …)`, `model/token-response.ts`, `model/login-request.ts`.
 - GOTCHA for the writer: `JwtClaimsSet` `issuer("ledger")` is a plain string, not a URL — fine for HS256; the decoder does NOT validate `iss` unless `JwtValidators.createDefaultWithIssuer` is configured (not done here; expiry IS validated with 60 s skew).
+
+## Prof-notes rewrite (2026-12-12) — lesson written from scratch
+- New lesson.md, quiz.json (5 q), hints.json (3 levels). Follows one login end to end: login → decoded token → Bearer GET → decoder checks → tampered → 401 → expiry/skew → secret rotation.
+- Re-verified by running lesson-29-solution in a throwaway worktree (backend on :8129, security TRACE):
+  - Startup filter list: 13 filters, `OAuth2ProtectedResourceMetadataFilter` + `BearerTokenAuthenticationFilter` replace `BasicAuthenticationFilter`.
+  - Login alice → 200 `{"accessToken":"eyJraWQi…","expiresAt":"2026-12-12T18:42:18.635884Z"}`; header decodes to `{"kid":"Pk4Hlq…","typ":"JWT","alg":"HS256"}`, payload `{"iss":"ledger","sub":"alice","exp":1797100938,"iat":1797097338,"roles":["ADMIN","USER","FACTOR_PASSWORD"]}` (segments 106/143/43 chars, signature 32 bytes). Bob: `["USER","FACTOR_PASSWORD"]`.
+  - Wrong password / unknown user → identical 401 problem body (quoted). Failed-login timing alice 78–80 ms (first 208 ms warm-up), mallory 78–82 ms (DaoAuthenticationProvider has a `userNotFoundEncodedPassword` — timing equalised).
+  - Anonymous / Basic → `401 WWW-Authenticate: Bearer resource_metadata="http://localhost:8129/.well-known/oauth-protected-resource"` (NOT a bare `Bearer` as the builder's note says). `/.well-known/oauth-protected-resource` is public and returns `{"resource":…,"bearer_methods_supported":["header"],…}`.
+  - Bearer GET → 200 in 4.1–4.7 ms (login 82–86 ms). TRACE: `Returning no authorities since could not find any claims that might contain scopes`; authorities = `[FACTOR_BEARER]` only.
+  - HMAC recomputed in Node with the dev secret = token's signature (`true`). Dev secret is 57 bytes (builder note said 58).
+  - Tampered payload (sub→bob) and tampered signature → `invalid_token … Signed JWT rejected: Invalid signature`; `abc` → `Malformed token`; `alg:none` → `Unsupported algorithm of none`.
+  - Hand-signed tokens: exp = now−30 s → 200 (skew), now−120 s → 401 `Jwt expired at …`; iss `somebody-else`, sub `mallory` (no such user) → 200 (issuer not validated, users not consulted).
+  - Token survives a restart (200); restart with `LEDGER_SECURITY_JWT_SECRET=<other>` → old token 401, new token signed with the env secret.
+  - `token-ttl: -PT2M` makes login fail with `IllegalArgumentException: expiresAt must be after issuedAt` (500) — not used in the lesson.
+  - Start tag: AuthFlowTest 6/6 fail (login answers 404, not 401 as the builder's note says), SecurityBaselineTest 2/4 fail (challenge still Basic). Solution: `-Dgroups=lesson-29,lesson-28,lesson-27` runs 17 tests, 0 failures (builder's note said 15). `nx run api-client:generate` writes `auth.service.ts` with `login(requestParameters: LoginRequestParams, …)`.
+- Docs quoted live: Spring Security resource-server JWT page (five steps, `withSecretKey`, 60 s clock skew, SCOPE_ default), RFC 7519 (abstract, iss/sub/exp/iat, leeway).
+- Unverified: the claim that Boot's canonical env-var form is `LEDGER_SECURITY_JWTSECRET` is from memory of the Boot externalized-configuration docs (the `_JWT_SECRET` spelling was verified to work by running).
+- Figures: 5 (29.1 sequence login + bearer, 29.2 token anatomy boxes, 29.3 compare HS256/RS256, 29.4 decoder-check snapshot panels, 29.5 expiry/skew timeline). Rendered locally through the kit in both palettes; no overlaps. Render-check pending (no course server on :4300).
+- Validator: 0 errors, 0 warnings; links 4/4 ok.
+- Answer-key observations (not fixed): (1) TokenService copies `FACTOR_PASSWORD` into `roles` — lesson 31's converter will turn it into an extra authority unless TokenService keeps only `ROLE_*` authorities. (2) The issuer is not validated (`JwtValidators.createDefaultWithIssuer` not configured); the lesson presents this honestly.

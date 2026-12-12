@@ -1,7 +1,7 @@
 // Lesson 21 check: the history view is built on httpResource driven by signals (shape; the spec covers behaviour).
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
+import { routeTable, webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
@@ -42,8 +42,16 @@ else {
 /export\s+interface\s+Page<\s*T\s*>/.test(read(path.join(app, 'transactions', 'transaction.ts'))) ? ok('transaction.ts exports Page<T> (mirrors PageResponse)') : bad('add `export interface Page<T> { content: T[]; page: { number; size; totalElements; totalPages } }` to transactions/transaction.ts');
 
 const routes = read(path.join(app, 'app.routes.ts'));
+// Lesson 34+ ("feature mode"): the route is ':id/transactions' inside the feature library mounted at 'accounts' with loadChildren.
+const table = routeTable(webDir);
+if (table.featureMode) {
+  const history = table.find('accounts/:id/transactions');
+  history ? ok("route 'accounts/:id/transactions' exists (':id/transactions' inside the feature mounted at 'accounts')") : bad("add { path: ':id/transactions', component: TransactionsPage } to the routes of the feature mounted at 'accounts'");
+  history && history.lazy && (history.component === 'TransactionsPage' || /transactions-page/.test(history.loadComponent ?? '')) ? ok('the history page is lazy-loaded (with its feature library, through loadChildren)') : bad('TransactionsPage must be reached through a lazily loaded route (loadChildren on the shell route)');
+} else {
 /path:\s*['"]accounts\/:id\/transactions['"]/.test(routes) ? ok("route 'accounts/:id/transactions' exists") : bad("add { path: 'accounts/:id/transactions', loadComponent: () => import('./transactions/transactions-page').then((m) => m.TransactionsPage) }");
 /loadComponent:\s*\(\)\s*=>\s*import\(\s*['"][^'"]*transactions-page['"]\s*\)/.test(routes) ? ok('the history page is lazy-loaded') : bad('lazy-load TransactionsPage with loadComponent');
+}
 /transactions/.test(read(path.join(app, 'accounts', 'account-detail-page.html'))) ? ok('the detail page links to the history') : bad('add a routerLink to [\'/accounts\', id(), \'transactions\'] on the detail page');
 
 console.log(failures === 0 ? '\nChecked: the history view is a signal-driven httpResource with loading, empty, error and paged states.' : `\n${failures} problem(s) found.`);

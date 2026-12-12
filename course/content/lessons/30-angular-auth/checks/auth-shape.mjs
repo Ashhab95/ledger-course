@@ -1,7 +1,7 @@
 // Lesson 30 check: the auth pieces are the Angular 22 idioms — functions, signals, inject() — wired where the docs say.
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { webLayout } from '../../../../../scripts/lib/web-layout.mjs';
+import { routeTable, webLayout } from '../../../../../scripts/lib/web-layout.mjs';
 const webDir = process.argv[2];
 const app = path.join(webDir, 'src', 'app');
 let failures = 0;
@@ -41,6 +41,17 @@ const guard = code(read(path.join(app, 'auth', 'auth-guard.ts')));
 /export\s+const\s+authGuard\s*:\s*CanActivateFn\b/.test(guard) ? ok('authGuard is a CanActivateFn') : bad('export const authGuard: CanActivateFn = (route, state) => { … }');
 /createUrlTree\(\s*\[\s*['"]\/login['"]\s*\]/.test(guard) && /returnUrl/.test(guard) ? ok("redirects with router.createUrlTree(['/login'], { queryParams: { returnUrl } }) — a UrlTree, not a side-effect navigation") : bad("return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }) when there is no token");
 /state\.url/.test(guard) ? ok('returnUrl comes from state.url (where the user wanted to go)') : bad('use state.url as the returnUrl');
+// Lesson 34+ ("feature mode"): leaf routes live in feature libraries mounted with loadChildren; a guard on the mount
+// protects every child (canActivate on a parent runs before any child activates; the L30 guard spec proves it on /transfer).
+const table = routeTable(webDir);
+if (table.featureMode) {
+  const login = table.find('login');
+  login ? ok("route 'login'") : bad("mount the auth feature at 'login' (its routes need { path: '', component: LoginPage })");
+  login && !login.hasCanActivate ? ok('login is NOT guarded (or nobody could ever log in)') : login && bad('remove canActivate from the login route');
+  const guardedLeaves = table.leaves.filter((l) => l.fullPath !== 'login' && !l.redirect);
+  const open = guardedLeaves.filter((l) => !l.guarded);
+  guardedLeaves.length >= 5 && open.length === 0 && !guardedLeaves.some((l) => l.unresolved) ? ok(`every other route (${guardedLeaves.length}) is behind canActivate: [authGuard] — on the route itself or on the shell route that mounts its feature`) : bad(`put canActivate: [authGuard] on every shell route except login (accounts, transfer and the ** wildcard); unguarded: ${open.map((l) => '/' + l.fullPath).join(', ') || '(could not read the feature routes)'}`);
+} else {
 const routes = code(read(path.join(app, 'app.routes.ts')));
 const routeObjects = routes.match(/\{[^{}]*path:\s*['"][^'"]*['"][^{}]*(\{[^{}]*\}[^{}]*)*\}/g) ?? [];
 const loginRoute = routeObjects.find((r) => /path:\s*['"]login['"]/.test(r));
@@ -48,6 +59,7 @@ loginRoute ? ok("route 'login'") : bad("add { path: 'login', component: LoginPag
 loginRoute && !/canActivate/.test(loginRoute) ? ok('login is NOT guarded (or nobody could ever log in)') : loginRoute && bad('remove canActivate from the login route');
 const guarded = routeObjects.filter((r) => !/path:\s*['"]login['"]/.test(r) && !/redirectTo/.test(r));
 guarded.length >= 5 && guarded.every((r) => /canActivate:\s*\[\s*authGuard\s*\]/.test(r)) ? ok(`every other route (${guarded.length}) carries canActivate: [authGuard]`) : bad('put canActivate: [authGuard] on EVERY route except login (accounts, accounts/:id, transactions, transfer and the ** wildcard)');
+}
 
 // 5. The login page: a Signal Form over the generated AuthService.
 const login = code(read(path.join(app, 'auth', 'login-page.ts')));

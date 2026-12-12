@@ -37,3 +37,15 @@
 - https://docs.spring.io/spring-framework/reference/testing/mockmvc/assertj.html (MockMvcTester)
 - https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html
 - https://www.rfc-editor.org/rfc/rfc9110.html §15.3.2 (201 Created + Location)
+
+## Prof-notes rewrite (2026-12-12)
+- **What changed:** body rewritten in the prof-notes style: `:::questions` (Carol's 201 + Location, Mallory's ignored id, the 1.16 s slice), connecting paragraph from lesson 03, four claim-titled sections, `:::answers`, three takeaways, annotated reading. Boxes: 1 keyidea, 2 worked (What curl sees; Mallory picks her own id), 3 yourturn, 2 trap, 1 tryit, 2 docs. Figures 2 → 5, numbered 4.1–4.5, width 520: route map (boxes), POST walkthrough as a `sequence` diagram (replaces the old 640-px stack), framework rejections (new), DTO flow (redrawn as a U so labels fit), app vs `@WebMvcTest` slice compare (new). Code listings are now verbatim from `lesson-04-solution` (the old `←` comments are gone); the test is shown as a marked excerpt (one of four tests).
+- **Re-verified by running** (worktree of reference @ lesson-04-solution, jar on port 8094; nothing installed into ~/.m2):
+  - `./mvnw test -Dgroups=lesson-04` → `Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.163 s -- in dev.ledger.account.AccountControllerTest`.
+  - list 200 (Alice, Bob); `/42` 404 `Content-Length: 0`; POST Carol → 201 `Location: …/api/accounts/3`; `"openingBalance":"10.50"` accepted (201).
+  - **New:** POST with `id` 99 and `openedAt` 2000 → 201, id 5, today's `openedAt`, `"balance":5` (Worked example "Mallory"); POST `{}` → 201 with `ownerName`/`balance` null (Your turn "An empty body"); `GET /api/accounts/abc` → 400, log `MethodArgumentTypeMismatchException … For input string: "abc"`.
+  - No Content-Type → 415 (`Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported`); truncated JSON → 400 (`JSON parse error: Unexpected end-of-input: expected close marker for Object`); DELETE → 405 `Allow: GET`.
+  - Missing `@MockitoBean` / missing webmvc-test starter messages reused from the previous writer's run.
+- **Unverified (unchanged):** Jackson annotations staying in `com.fasterxml.jackson.annotation` (inferred from the dependency tree); curl `-d` default content type (verified by the server log only). "a version number for locking (lesson 13)" follows CURRICULUM L13, not checked against that tag.
+- **Kit:** no further features needed. Validator 0 errors, 0 warnings, 2,065 words, links 11/11. **Render-check pending** (no server on :4300); figures inspected in both palettes with a local Playwright render of the kit.
+- quiz.json and hints.json unchanged (consistent with the new text).
