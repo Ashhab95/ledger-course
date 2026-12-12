@@ -3,7 +3,7 @@ id: "13"
 slug: "13-locking"
 title: "Locking: making transfers safe under concurrency"
 phase: 2
-minutes: 70
+minutes: 85
 concepts:
   - { name: "Spring Data JPA — locking (@Lock)", url: "https://docs.spring.io/spring-data/jpa/reference/jpa/locking.html" }
   - { name: "Jakarta Persistence 3.2 — locking and concurrency (§3.5)", url: "https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2052" }
@@ -18,194 +18,143 @@ files:
   - "apps/ledger-api/ledger-app/src/main/resources/application.yaml"
   - "apps/ledger-api/ledger-core/src/test/resources/application.yaml"
 prereqs: ["10", "11", "12"]
-figures: 3
+figures: 5
 ---
 
-## The one thing to remember
+:::questions
+1. **Money from nowhere.** This lesson's test gives Race A and Race B 1000.00 each and runs 40 transfers on 8 threads: 20 × A→B 10.00 and 20 × B→A 7.00. Against lesson 12's code, one run committed 10 each way, so A should have ended at 970.00. It ended at 984.00. Over eight runs the total of the two accounts ranged from 1980.00 to 2017.00. Where did the extra money come from?
+2. **Opposite orders.** In those runs about half the transfers also failed with `Transaction 8 has been chosen as a deadlock victim`. Locking both rows "from, then to" still killed 21 of 40. What is the cycle, and why does locking the lower id first remove it?
+3. **Detect or prevent.** With only a `@Version` column, every balance came out exactly right, but 33 of the 40 transfers were refused. With pessimistic locks taken in id order, all 40 succeed and A ends at 940.00. If the locks do the work, what is the `@Version` column still for?
 
-Lesson 12's transfer is a **read-modify-write**: read Gina's balance, check it, write the new one. Run two of those at the same instant and both can read 1000.00, both subtract, and one subtraction is **lost**. The cure is to make the second transfer **wait**: `SELECT … FOR UPDATE` (Spring Data: `@Lock(PESSIMISTIC_WRITE)`) locks the row until the first transaction commits. Waiting creates a new danger, the **deadlock**, where A→B and B→A each hold one lock and wait forever for the other; the cure for that is to **always lock in the same order** (ascending id). A `@Version` column adds a second line of defence that detects any stale write that slips through.
-
-:::keyidea
-**Correctness under concurrency is a property of the order in which locks are taken, not of the code inside the lock.** The `withdraw`/`deposit` lines did not change in this lesson; only how and in what order the two rows are fetched.
+*Guess first. The first answer is a write based on a value someone else had already changed. The second is two customers each holding the key the other needs. The third is a smoke detector in a house with a sprinkler.*
 :::
 
-## Questions this lesson answers
+Lesson 12 finished the transfer: two balances, two ledger rows, one transaction, and a 422 when the money is not there. Its trap box warned that it is correct for one request at a time. A bank never gets one request at a time: Spring Boot serves each request on its own thread, and Alice's phone and her rent payment can arrive in the same millisecond. This lesson makes transfers safe when they overlap, changing nothing in `withdraw` or `deposit` and everything about how the two rows are read. The example throughout is the test's Race A and Race B, and one A→B transfer of 10.00 meeting one B→A transfer of 7.00.
 
-1. With no locks at all, how can two correct transfers make money appear out of nowhere?
-2. Transfers A→B and B→A both lock "from, then to". What goes wrong, and why does locking by ascending id fix it?
-3. With pessimistic locks in place, what is the `@Version` column still for?
+## Two correct transfers can lose an update
 
-Answered at the end.
+Look at what a transfer does to row A in lesson 11's SQL log. It **reads** the row, **computes** the new balance in Java, and at commit **writes** it: `update accounts set balance=? … where id=?`, where `?` is a number computed from the value read. This **read-modify-write** has a gap: between the read and the write, another transaction can write the same row.
 
-## Lost updates: what concurrency does to read-modify-write
+Take two transfers that both touch A, which starts at 1000.00. T1 is A→B 10.00, so it lowers A. T2 is B→A 7.00, so it raises A. Either order, run one after the other, ends at 997.00.
 
-*How can two individually correct transfers corrupt the balances?*
+:::worked One shuffle that loses 10.00
+Give an interleaving of T1's and T2's work on row A that ends with A at 1007.00.
 
-:::intuition
-**Two tellers, one passbook, no rule about who holds it.** Both tellers glance at Gina's passbook (1000.00). Teller 1 pays out 10.00 and writes 990.00. Teller 2, still working from her glance, takes in 7.00 and writes 1007.00 over it. The 10.00 withdrawal has vanished from the books although the cash left the drawer. The fix at a real counter: whoever is serving Gina **holds the passbook** until finished, and the other teller waits.
+**Solution.** Let both read before either writes.
+
+| Time | T1 (A→B 10.00) | T2 (B→A 7.00) | Row A, committed |
+|---|---|---|---|
+| 1 | reads A: 1000.00 | | 1000.00 |
+| 2 | | reads A: 1000.00 | 1000.00 |
+| 3 | computes 990.00 | computes 1007.00 | 1000.00 |
+| 4 | writes 990.00, commits | | 990.00 |
+| 5 | | writes 1007.00, commits | **1007.00**: T1's withdrawal is lost |
+
+T2's 1007.00 was computed from the 1000.00 it read before T1 wrote, so T2 overwrites T1's change. T1 still credited B with 10.00, so that 10.00 now exists twice. This is a **lost update**: two transactions read the same row, both write it, and the second write erases the first.
 :::
-
-:::jargon race condition · lost update · isolation level · lock
-- **Race condition**: the outcome depends on the timing of concurrent operations.
-- **Lost update**: two transactions read the same row, both write, the second write erases the first.
-- **Isolation level**: how much of other transactions' work a transaction may see. H2 runs at `READ_COMMITTED` (the startup log prints `Isolation level: READ_COMMITTED`): you never see uncommitted data, but nothing stops two transactions reading the same committed value and overwriting each other.
-- **Lock**: a database marker on a row that makes other transactions **wait** before reading it for update or writing it, until the holder commits or rolls back.
-:::
-
-Checked (experiment on the answer key with `@Version` disabled and plain `findById`): the 40-transfer race test failed with `[money is conserved] expected: 2000.00 but was: 1993.0000` on one run and `… but was: 2010.0000` on another, and passed on a third. Money was destroyed, then created, then nothing; that non-determinism is what makes races so expensive to debug.
-
-## Two kinds of lock: optimistic and pessimistic
-
-*Should a transfer detect a conflict after the fact, or prevent it up front?*
-
-| | **Optimistic** (`@Version`) | **Pessimistic** (`@Lock(PESSIMISTIC_WRITE)`) |
-|---|---|---|
-| Idea | assume no conflict; detect one at write time | assume conflict; make others wait |
-| SQL | `update accounts set …, version=? where id=? and version=?` | `select … from accounts … where a1_0.id=? for update` |
-| Loser | 0 rows updated → `ObjectOptimisticLockingFailureException`, transaction rolls back; caller must retry | blocks until the holder commits, then reads the fresh row |
-| Good for | rare conflicts, long user "think time" | hot rows, short transactions such as transfers |
-
-:::jargon @Version · @Lock · LockModeType · JPQL · @Query · @Param
-- **`@Version`** (`jakarta.persistence`): a numeric field Hibernate increments on every update and checks in the `WHERE` clause.
-- **`@Lock(LockModeType.PESSIMISTIC_WRITE)`** (Spring Data + `jakarta.persistence.LockModeType`): run this query method with a write lock; on H2 that is `SELECT … FOR UPDATE` (checked in the SQL log).
-- **`@Query`**: the query text for a repository method, in **JPQL** (Jakarta Persistence Query Language), which names *entities and fields* (`Account a`, `a.id`) rather than tables and columns. **`@Param("id")`** binds the method argument to `:id`.
-:::
-
-Checked (experiments on the answer key): with `@Version` but no pessimistic lock, the race test failed with `ObjectOptimisticLockingFailureException: Unexpected row count (expected row count 1 but was 0) [update accounts set balance=?,opened_at=?,owner_name=?,version=? where id=? and version=?]`: no money lost, but transfers refused. With the lesson's solution, all 40 succeed and the log shows 84 `… for update` selects (42 transfers × 2 accounts).
 
 ```diagram
 {
-  "figure": "2.15",
-  "caption": "Optimistic locking lets both transactions run and refuses the late writer; pessimistic locking makes the late reader wait and then lets it succeed.",
-  "look": "Look at the last box on each side: on the left a valid transfer is refused and must be retried by someone; on the right it simply ran later.",
-  "type": "compare",
-  "width": 640,
+  "figure": "13.1",
+  "caption": "A lost update: both transfers read 1000.00, and the second commit overwrites the first with a balance computed from a stale value.",
+  "look": "Look at the crimson arrow in (c): T2 writes 1007.00 straight over T1's 990.00, and nothing in the database notices.",
+  "type": "panels",
+  "width": 520,
+  "columns": 3,
   "legend": [
-    {
-      "role": "backend",
-      "label": "proceeds"
-    },
-    {
-      "role": "infra",
-      "label": "waits"
-    },
-    {
-      "role": "failure",
-      "label": "refused"
-    }
+    { "role": "backend", "label": "a transaction's memory" },
+    { "role": "infra", "label": "row A in the database" }
   ],
-  "left": {
-    "title": "optimistic · @Version",
-    "spec": {
-      "type": "boxes",
-      "nodes": [
-        {
-          "id": "n1",
-          "label": "T1 and T2 read A",
-          "sub": "both see version 5",
-          "x": 30,
-          "y": 10,
-          "w": 250,
-          "h": 42,
-          "role": "backend"
-        },
-        {
-          "id": "n2",
-          "label": "T1: update … where version=5",
-          "sub": "1 row → version 6, commit",
-          "x": 30,
-          "y": 96,
-          "w": 250,
-          "h": 42,
-          "role": "backend",
-          "mono": true
-        },
-        {
-          "id": "n3",
-          "label": "T2: update … where version=5",
-          "sub": "0 rows → OptimisticLockingFailure",
-          "x": 30,
-          "y": 182,
-          "w": 250,
-          "h": 42,
-          "role": "failure",
-          "mono": true
-        }
-      ],
-      "edges": [
-        {
-          "from": "n1",
-          "to": "n2"
-        },
-        {
-          "from": "n2",
-          "to": "n3",
-          "label": "then"
-        }
-      ]
-    }
-  },
-  "right": {
-    "title": "pessimistic · FOR UPDATE",
-    "spec": {
-      "type": "boxes",
-      "nodes": [
-        {
-          "id": "m1",
-          "label": "T1: select … for update",
-          "sub": "gets the lock on A",
-          "x": 30,
-          "y": 10,
-          "w": 250,
-          "h": 42,
-          "role": "backend",
-          "mono": true
-        },
-        {
-          "id": "m2",
-          "label": "T2: select … for update",
-          "sub": "blocks until T1 ends",
-          "x": 30,
-          "y": 96,
-          "w": 250,
-          "h": 42,
-          "role": "infra",
-          "mono": true
-        },
-        {
-          "id": "m3",
-          "label": "T1 commits → T2 continues",
-          "sub": "reads the committed balance",
-          "x": 30,
-          "y": 182,
-          "w": 250,
-          "h": 42,
-          "role": "backend",
-          "accent": true
-        }
-      ],
-      "edges": [
-        {
-          "from": "m1",
-          "to": "m2",
-          "label": "T2 arrives"
-        },
-        {
-          "from": "m2",
-          "to": "m3"
-        }
-      ]
-    }
-  },
-  "verdict": "Transfers touch the same hot rows constantly, so Ledger waits (pessimistic) and keeps @Version as a tripwire."
+  "panels": [
+    { "title": "(a) both read", "spec": { "type": "boxes", "nodes": [
+      { "id": "t1", "label": "T1", "sub": "read 1000", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
+      { "id": "t2", "label": "T2", "sub": "read 1000", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
+      { "id": "a", "label": "row A", "sub": "1000.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
+      "edges": [ { "from": "a", "to": "t1", "style": "muted" }, { "from": "a", "to": "t2", "style": "muted" } ] } },
+    { "title": "(b) T1 commits", "spec": { "type": "boxes", "nodes": [
+      { "id": "t1", "label": "T1", "sub": "990", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
+      { "id": "t2", "label": "T2", "sub": "1007", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
+      { "id": "a", "label": "row A", "sub": "990.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
+      "edges": [ { "from": "t1", "to": "a", "label": "990" } ] } },
+    { "title": "(c) T2 commits", "spec": { "type": "boxes", "nodes": [
+      { "id": "t1", "label": "T1", "sub": "done", "role": "backend", "x": 0, "y": 6, "w": 70, "h": 44 },
+      { "id": "t2", "label": "T2", "sub": "1007", "role": "backend", "x": 84, "y": 6, "w": 70, "h": 44 },
+      { "id": "a", "label": "row A", "sub": "1007.00", "role": "infra", "mono": true, "x": 32, "y": 110, "w": 90, "h": 44 } ],
+      "edges": [ { "from": "t2", "to": "a", "label": "1007", "style": "accent" } ] } }
+  ]
 }
 ```
+
+:::keyidea A race lives between the read and the write
+A transaction that writes a value it computed from an earlier read is betting that nobody wrote in between. Under H2's default **isolation level**, `READ_COMMITTED` (its startup log says `Isolation level: READ_COMMITTED`), you never see another transaction's uncommitted work, but nothing stops two transactions from reading the same committed value and overwriting each other.
+:::
+
+:::yourturn How many final balances are possible?
+Reduce each transfer's work on row A to two steps: T1 = R1 (read), W1 (write 990.00-style: its read minus 10); T2 = R2, W2 (its read plus 7). Each transaction keeps its own order. (a) How many interleavings of the four steps are there? (b) List the final value of A for each. (c) What fraction is correct?
+
+---
+
+(a) Choose which 2 of the 4 time slots belong to T1: C(4, 2) = 6. (b) R1 W1 R2 W2 → 997.00. R2 W2 R1 W1 → 997.00. R1 R2 W1 W2 → 1007.00 (T2 writes last, T1 lost). R2 R1 W1 W2 → 1007.00. R1 R2 W2 W1 → 990.00 (T1 writes last, T2 lost). R2 R1 W2 W1 → 990.00. (c) 2 of 6. Three final balances are possible, and only the two interleavings in which one transfer finishes before the other starts are right. A scheduler rarely lands a switch inside the gap, which is why such bugs pass every single-user test.
+:::
+
+## What lesson 12's code actually did
+
+The start tag adds `ConcurrentTransferTest`, which does not compile against lesson 12's code (it calls `Account.getVersion()`). To see the race we ran a copy of its first test that prints both balances and counts failures. It hands the 40 transfers to an 8-thread `ExecutorService`, Java's thread pool, with `invokeAll`, which runs them all and waits up to 60 seconds. Six of our runs:
+
+| Run | Committed A→B / B→A | Failed (all deadlock victims) | A should be | A was | B was | A + B |
+|---|---|---|---|---|---|---|
+| 1 | 10 / 10 | 20 | 970.00 | 984.00 | 1016.00 | 2000.00 |
+| 2 | 10 / 10 | 20 | 970.00 | 1008.00 | 999.00 | 2007.00 |
+| 3 | 13 / 7 | 20 | 919.00 | 984.00 | 1016.00 | 2000.00 |
+| 4 | 15 / 5 | 20 | 885.00 | 977.00 | 1016.00 | 1993.00 |
+| 5 | 11 / 10 | 19 | 960.00 | 977.00 | 1016.00 | 1993.00 |
+| 6 | 20 / 1 | 19 | 807.00 | 967.00 | 1023.00 | 1990.00 |
+
+Two things went wrong at once. The balances never matched the transfers that committed: the lost update, many times over. And half the transfers did not commit at all. H2 locks each row as it updates it until commit, so transfers in opposite directions could each hold one row and wait for the other; H2 broke each cycle by aborting one transaction, which Spring surfaced as `CannotAcquireLockException`. Look at the last column: runs 1 and 3 total exactly 2000.00 with wrong balances. A conserved total is necessary, not sufficient.
+
+## Detect or prevent: optimistic and pessimistic locking
+
+There are two ways to close the gap: **detect** a conflict at write time, or **prevent** it by making the second transaction wait before it reads.
+
+**Optimistic locking** adds a version number to the row. Hibernate increments it on every update and checks the version it read: `update accounts set …, version=? where id=? and version=?`. If someone else wrote in between, the `UPDATE` changes 0 rows and Hibernate throws `ObjectOptimisticLockingFailureException`; the transaction rolls back and the caller must retry. JPA's **`@Version`** (package `jakarta.persistence`) marks the field.
+
+**Pessimistic locking** locks the row when it is read: `select … for update`. A second `for update` on the same row waits until the first transaction ends, then reads the fresh value. Spring Data's **`@Lock(LockModeType.PESSIMISTIC_WRITE)`** on a repository method asks for this.
 
 :::docs https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2052
 "Any such lock must be obtained immediately and retained until transaction T1 completes (commits or rolls back)." … "A lock with LockModeType.PESSIMISTIC_WRITE can be obtained on an entity instance to force serialization among transactions attempting to update the entity data."
 :::
 
-**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountRepository.java`**
+```diagram
+{
+  "figure": "13.2",
+  "caption": "Optimistic locking lets the second writer run and rejects its write; pessimistic locking stops the second reader until the first transaction is done.",
+  "look": "Look at where T2 stops: on the left at its UPDATE, after all its work; on the right at its SELECT, before it has read anything stale.",
+  "type": "compare",
+  "width": 520,
+  "legend": [
+    { "role": "backend", "label": "T2's steps" },
+    { "role": "failure", "label": "refused" },
+    { "box": "accent", "label": "where T2 stops" }
+  ],
+  "left": { "title": "optimistic: @Version", "spec": { "type": "boxes",
+    "nodes": [
+      { "id": "r", "label": "select A", "sub": "1000.00, version 7", "x": 20, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true },
+      { "id": "w", "label": "… where version=7", "sub": "T1 made it 8: 0 rows", "x": 20, "y": 96, "w": 200, "h": 44, "role": "failure", "mono": true, "accent": true }
+    ],
+    "edges": [ { "from": "r", "to": "w", "label": "compute 1007" } ] } },
+  "right": { "title": "pessimistic: FOR UPDATE", "spec": { "type": "boxes",
+    "nodes": [
+      { "id": "r", "label": "select A for update", "sub": "waits for T1", "x": 20, "y": 6, "w": 200, "h": 44, "role": "backend", "mono": true, "accent": true },
+      { "id": "w", "label": "update A", "sub": "from 990.00 → 997.00", "x": 20, "y": 96, "w": 200, "h": 44, "role": "backend", "mono": true }
+    ],
+    "edges": [ { "from": "r", "to": "w", "label": "reads 990" } ] } },
+  "verdict": "Optimistic: no wrong balances, but losers must retry. Pessimistic: no losers, but waiting."
+}
+```
+
+Ledger uses both: the pessimistic lock prevents, the version column detects. The repository gains a locking finder:
+
+**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountRepository.java`** (imports `jakarta.persistence.LockModeType`, `org.springframework.data.jpa.repository.Lock`, `org.springframework.data.jpa.repository.Query`, `org.springframework.data.repository.query.Param`, and the existing `Optional`, `JpaRepository`)
 ```java
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
@@ -215,13 +164,16 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
    * SELECT … FOR UPDATE: the row stays locked until the surrounding transaction ends, so a second
    * transfer touching the same account waits instead of reading a stale balance.
    */
-  @Lock(LockModeType.PESSIMISTIC_WRITE)                 // ← org.springframework.data.jpa.repository.Lock
-  @Query("select a from Account a where a.id = :id")    // ← JPQL: entity Account, field id
-  Optional<Account> findByIdForUpdate(@Param("id") Long id); // ← the name tells readers a lock is taken
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select a from Account a where a.id = :id")       // JPQL: entity Account, field id
+  Optional<Account> findByIdForUpdate(@Param("id") Long id);
 }
 ```
 
-**`Account.java`** gains (import `jakarta.persistence.Version`), and **`V4__add_account_version.sql`** gives it a column:
+`@Query` supplies the query text instead of deriving it from the name. The text is **JPQL**, the Jakarta Persistence Query Language, which names entities and fields (`Account a`, `a.id`) rather than tables and columns. `@Param("id")` binds the argument to `:id`. The name `findByIdForUpdate` is not magic; it warns the reader that a lock is taken.
+
+`Account` gains the version field (import `jakarta.persistence.Version`), and a migration gives it a column:
+
 ```java
   /** Optimistic lock: UPDATE ... WHERE id = ? AND version = ?; a mismatch means someone else wrote first. */
   @Version
@@ -231,62 +183,74 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     return version;
   }
 ```
+
+**`apps/ledger-api/ledger-core/src/main/resources/db/migration/V4__add_account_version.sql`**
 ```sql
 -- V4: optimistic-locking version column. Hibernate bumps it on every UPDATE and refuses to overwrite a row
 -- whose version changed underneath it (OptimisticLockingFailureException).
 ALTER TABLE accounts ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
 ```
 
-`DEFAULT 0` matters: Alice and Bob already exist from V2, and a `NOT NULL` column needs a value for them. Because V4 adds a fifth column, this lesson's start tag relaxed lesson 10's `FlywayMigrationTest` from "exactly these four columns" to "these four, in order".
+`DEFAULT 0` gives Alice's and Bob's existing rows a value. Because `V4` adds a fifth column, the start tag relaxed lesson 10's `FlywayMigrationTest` to "these four columns, in order".
 
-## Deadlocks, and the fix: lock in a fixed order
+:::yourturn Let the database do the arithmetic
+Someone proposes skipping locks and writing `update accounts set balance = balance - :amount where id = :id` instead. (a) Does this lose updates? (b) What happens to the rule in `Account.withdraw`?
 
-*If every transfer locks "from, then to", what happens when A→B meets B→A?*
+---
 
-:::intuition
-**A deadlock is two customers at the safe-deposit room, each holding one of the two keys the other needs.** Neither will hand over a key before getting the other one, so both stand there until the manager throws one of them out. The bank's fix is a house rule, not a faster customer: **always pick up the lower-numbered key first.** Then whoever gets key 1 also gets key 2, and the other customer queues at key 1.
+(a) No. The database computes the new value from the row as it is at write time, and its own row lock serialises the two `UPDATE`s, so 1000.00 − 10.00 + 7.00 always gives 997.00. (b) It breaks. `withdraw` checks `balance.compareTo(amount)` against the value read earlier, which may be stale; two withdrawals of 60.00 from 100.00 could both pass the check and leave −20.00. You would have to move the rule into the statement (`… where id = :id and balance >= :amount`, then check the row count), which takes the invariant out of the entity that lesson 12 put it in. Locking keeps the rule in Java and the read fresh.
+:::
+
+## Waiting creates a new danger: deadlock
+
+The obvious change to `TransferService` is to lock `from`, then `to`. We tried it: 21 of 40 transfers died with `Transaction 6 has been chosen as a deadlock victim`, and in that run **none** of the twenty A→B transfers committed.
+
+A **deadlock** is a cycle of transactions, each waiting for a lock the next one holds. T1 (A→B) locks A and asks for B; T2 (B→A) locks B and asks for A. Neither can proceed, so the database picks a victim and rolls it back (Figure 13.3a).
+
+:::keyidea Take locks in one global order
+Two customers at the safe-deposit room each hold the key the other needs, and both wait forever. The cure is a house rule, not a faster customer: always pick up the lower-numbered key first, so whoever gets key 1 also gets key 2 and the other queues at key 1. For Ledger: lock the smaller account id first, whichever way the money flows.
 :::
 
 ```diagram
 {
-  "figure": "2.16",
-  "caption": "Locking from-then-to lets A→B and B→A each grab one row and wait for the other's; locking the lower id first makes them queue on the same row instead.",
-  "look": "Look at the crossed arrows on the left: each transaction waits for a lock the other holds, a cycle no amount of waiting resolves. On the right both arrows point at row A, so the second transfer queues instead of grabbing B.",
-  "type": "compare",
-  "width": 640,
+  "figure": "13.3",
+  "caption": "Locking from-then-to lets two opposite transfers each hold one row and wait for the other; locking in id order makes them queue on the same first row.",
+  "look": "Look at panel (b): T2 has no arrow to row B, because it is still waiting for row A and so holds nothing anyone else needs.",
+  "type": "panels",
+  "width": 520,
   "legend": [
     { "role": "backend", "label": "transaction" },
     { "role": "infra", "label": "account row" },
     { "line": "primary", "label": "holds the lock" },
     { "line": "dashed", "label": "waits for the lock" }
   ],
-  "left": { "title": "from, then to → deadlock", "spec": { "type": "boxes", "nodes": [
-    { "id": "t1", "label": "T1: A → B", "x": 6, "y": 10, "w": 120, "h": 36, "role": "backend", "mono": true },
-    { "id": "t2", "label": "T2: B → A", "x": 180, "y": 10, "w": 120, "h": 36, "role": "backend", "mono": true },
-    { "id": "a", "label": "row A (id 1)", "x": 6, "y": 150, "w": 120, "h": 36, "role": "infra", "mono": true },
-    { "id": "b", "label": "row B (id 2)", "x": 180, "y": 150, "w": 120, "h": 36, "role": "infra", "mono": true } ],
-    "edges": [
-      { "from": "t1", "to": "a", "label": "holds" },
-      { "from": "t2", "to": "b", "label": "holds" },
-      { "from": "t1", "to": "b", "label": "waits", "style": "dashed", "labelPos": 0.3 },
-      { "from": "t2", "to": "a", "label": "waits", "style": "dashed", "labelPos": 0.3 } ] } },
-  "right": { "title": "lower id first → a queue", "spec": { "type": "boxes", "nodes": [
-    { "id": "t1", "label": "T1: A → B", "x": 6, "y": 10, "w": 120, "h": 36, "role": "backend", "mono": true },
-    { "id": "t2", "label": "T2: B → A", "x": 180, "y": 10, "w": 120, "h": 36, "role": "backend", "mono": true },
-    { "id": "a", "label": "row A (id 1)", "x": 6, "y": 150, "w": 120, "h": 36, "role": "infra", "mono": true, "accent": true },
-    { "id": "b", "label": "row B (id 2)", "x": 180, "y": 150, "w": 120, "h": 36, "role": "infra", "mono": true } ],
-    "edges": [
-      { "from": "t1", "to": "a", "label": "holds A (B next)" },
-      { "from": "t2", "to": "a", "label": "waits for A first", "style": "dashed", "labelPos": 0.35 } ] } },
-  "verdict": "A cycle needs two transactions taking the same two locks in opposite orders; a global order makes that impossible."
+  "panels": [
+    { "title": "(a) from, then to: a cycle", "spec": { "type": "boxes", "nodes": [
+      { "id": "t1", "label": "T1", "sub": "A→B 10.00", "role": "backend", "x": 0, "y": 6, "w": 96, "h": 44 },
+      { "id": "t2", "label": "T2", "sub": "B→A 7.00", "role": "backend", "x": 150, "y": 6, "w": 96, "h": 44 },
+      { "id": "a", "label": "row A", "sub": "id 1", "role": "infra", "x": 0, "y": 130, "w": 96, "h": 44 },
+      { "id": "b", "label": "row B", "sub": "id 2", "role": "infra", "x": 150, "y": 130, "w": 96, "h": 44 } ],
+      "edges": [
+        { "from": "t1", "to": "a", "label": "holds" },
+        { "from": "t2", "to": "b", "label": "holds" },
+        { "from": "t1", "to": "b", "style": "dashed", "labelPos": 0.3 },
+        { "from": "t2", "to": "a", "style": "accent", "labelPos": 0.3 } ] } },
+    { "title": "(b) lower id first: a queue", "spec": { "type": "boxes", "nodes": [
+      { "id": "t1", "label": "T1", "sub": "A→B 10.00", "role": "backend", "x": 0, "y": 6, "w": 96, "h": 44 },
+      { "id": "t2", "label": "T2", "sub": "B→A 7.00", "role": "backend", "x": 150, "y": 6, "w": 96, "h": 44 },
+      { "id": "a", "label": "row A", "sub": "id 1", "role": "infra", "x": 0, "y": 130, "w": 96, "h": 44 },
+      { "id": "b", "label": "row B", "sub": "id 2", "role": "infra", "x": 150, "y": 130, "w": 96, "h": 44 } ],
+      "edges": [
+        { "from": "t1", "to": "a", "label": "holds" },
+        { "from": "t1", "to": "b", "label": "holds", "labelPos": 0.7 },
+        { "from": "t2", "to": "a", "style": "dashed", "labelPos": 0.3 } ] } }
+  ]
 }
 ```
 
-:::jargon deadlock
-A **deadlock** is a cycle of transactions, each waiting for a lock held by the next. None can proceed; the database must pick a victim and roll it back. H2 detects the cycle and aborts one transaction (`Deadlock detected. The current transaction was rolled back.`), which Spring surfaces as `CannotAcquireLockException`.
-:::
+The fix changes only how the two accounts are loaded:
 
-**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java`** (the only change: how the two accounts are loaded)
+**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java`** (excerpt: replaces lesson 12's two `findById` lines; the class comment now ends "Both rows are locked (SELECT … FOR UPDATE) so transfers cannot race.")
 ```java
     // Lock both rows, ALWAYS in ascending id order. A→B and B→A then queue on the same first row
     // instead of each holding one lock and waiting for the other (the classic deadlock).
@@ -294,102 +258,181 @@ A **deadlock** is a cycle of transactions, each waiting for a lock held by the n
     Long secondId = Math.max(fromAccountId, toAccountId);
     Account first = accounts.findByIdForUpdate(firstId).orElseThrow(() -> new AccountNotFoundException(firstId));
     Account second = accounts.findByIdForUpdate(secondId).orElseThrow(() -> new AccountNotFoundException(secondId));
-    Account from = firstId.equals(fromAccountId) ? first : second;   // ← map back to roles
+    Account from = firstId.equals(fromAccountId) ? first : second;   // map back to roles
     Account to = from == first ? second : first;
 
     from.withdraw(amount); // throws InsufficientFundsException → whole transaction rolls back
     to.deposit(amount);
 ```
 
-Checked (experiment): locking `from` then `to` instead made the race test fail with 25 `Deadlock detected. The current transaction was rolled back.` messages and `CannotAcquireLockException`.
+The `withdraw` and `deposit` lines are lesson 12's, unchanged; correctness came entirely from how, and in what order, the rows were read.
 
-:::worked
-**T1 = A→B 10.00 and T2 = B→A 7.00, both starting with A = B = 1000.00, ordered locking.** A has id 1, B has id 2, so *both* lock A first.
+:::worked T1 and T2, with ordered locks
+A = B = 1000.00. T1 is A→B 10.00 and T2 is B→A 7.00, and they start together. A has id 1, so both lock A first. Trace the locks and the committed balances.
+
+**Solution.** Whoever reaches row A first goes first; the other waits before reading anything.
 
 | Time | T1 (A→B 10.00) | T2 (B→A 7.00) | Row A | Row B |
 |---|---|---|---|---|
-| 1 | `for update` A → gets it | `for update` A → **waits** | locked by T1, 1000.00 | free, 1000.00 |
-| 2 | `for update` B → gets it | waiting | T1 | T1 |
-| 3 | A 990.00, B 1010.00, 2 ledger rows, **commit** | waiting | 990.00, released | 1010.00, released |
-| 4 | done | gets A **reading 990.00**, then B (1010.00) | T2 | T2 |
-| 5 | | B 1003.00, A 997.00, commit | 997.00 | 1003.00 |
+| 1 | `for update` A: granted | `for update` A: **waits** | T1 holds, 1000.00 | free, 1000.00 |
+| 2 | `for update` B: granted | waiting | T1 | T1 |
+| 3 | A 990.00, B 1010.00, two ledger rows, commit | waiting | 990.00, released | 1010.00, released |
+| 4 | done | A granted, **reads 990.00**; then B (1010.00) | T2 | T2 |
+| 5 | | A 997.00, B 1003.00, commit | 997.00 | 1003.00 |
 
-Total 2000.00 throughout. The key line is time 4: T2 reads the balance T1 *committed*, never the stale 1000.00. With from-then-to locking, time 1 would instead be "T1 holds A, T2 holds B", and time 2 a deadlock.
+The total is 2000.00 at every step. Time 4 is the line that matters: T2 reads the balance T1 committed, never the stale 1000.00 of Figure 13.1.
 :::
 
 ```diagram
 {
-  "figure": "2.17",
-  "caption": "Under ordered locking the second transfer spends its time waiting for row A, then runs on the committed balances.",
-  "look": "Look at T2's first bar: it is pure waiting, and it ends exactly at T1's commit.",
+  "figure": "13.4",
+  "caption": "With ordered locks, the second transfer spends its waiting time before its first read, so it can only ever see the first transfer's committed result.",
+  "look": "Look at the crimson segment: T2's wait ends exactly where T1's commit does, and T2's read comes after it.",
   "type": "timeline",
-  "width": 640,
+  "width": 520,
   "legend": [
-    { "role": "backend", "label": "holding locks, working" },
-    { "role": "infra", "label": "waiting for a lock" }
+    { "role": "backend", "label": "working, holding locks" },
+    { "role": "neutral", "label": "waiting for row A" }
   ],
   "rows": [
-    { "label": "T1  A→B 10.00", "segments": [ { "from": 0, "to": 1, "label": "lock A", "role": "backend" }, { "from": 1, "to": 2, "label": "lock B", "role": "backend" }, { "from": 2, "to": 4, "label": "update, insert", "role": "backend" } ] },
-    { "label": "T2  B→A 7.00", "segments": [ { "from": 0.3, "to": 4, "label": "waits for A", "role": "infra", "accent": true }, { "from": 4, "to": 5, "label": "lock A", "role": "backend" }, { "from": 5, "to": 6, "label": "lock B", "role": "backend" }, { "from": 6, "to": 8, "label": "update · commit", "role": "backend" } ] }
+    { "label": "T1 A→B", "segments": [
+      { "from": 0, "to": 1, "label": "lock A", "role": "backend" },
+      { "from": 1, "to": 2, "label": "lock B", "role": "backend" },
+      { "from": 2, "to": 3, "label": "commit", "role": "backend" } ] },
+    { "label": "T2 B→A", "segments": [
+      { "from": 0, "to": 3, "label": "waits for A", "role": "neutral", "accent": true },
+      { "from": 3, "to": 4, "label": "lock A, B", "role": "backend" },
+      { "from": 4, "to": 5, "label": "commit", "role": "backend" } ] }
   ],
-  "markers": [ { "t": 4, "label": "T1 COMMIT" } ],
-  "axis": "time (one transfer ≈ 0.2 ms here) →"
+  "ticks": [0, 1, 2, 3, 4, 5],
+  "axis": "steps (one transfer ≈ 0.2 ms measured)"
 }
 ```
 
-## How long is a wait, and when to give up: `LOCK_TIMEOUT`
+:::yourturn Three accounts in a ring
+Three transfers start together: T1 = A→B, T2 = B→C, T3 = C→A, with ids A = 1, B = 2, C = 3. (a) With from-then-to locking, show that all three can deadlock. (b) With ascending-id locking, which row does each transfer lock first? Can there be a cycle?
 
-*How long may T2 wait before H2 gives up on it?*
+---
 
-H2 gives up after `LOCK_TIMEOUT` milliseconds; the default is 1000. Scaled so that **one method call takes one second** (measured: about 1.8 ns per loop iteration and about 207 µs per whole transfer on this machine):
+(a) T1 holds A and waits for B; T2 holds B and waits for C; T3 holds C and waits for A. Each waits for the next: a cycle of length three. (b) T1 locks A (1) then B (2); T2 locks B (2) then C (3); T3 locks A (1) then C (3). A cycle needs some transaction to hold a higher id while waiting for a lower one, and with ascending order nobody ever does that: every wait is for a higher id than anything the waiter holds, so the waits can only go "upwards" and can never close a loop. That argument works for any number of accounts.
+:::
 
-| What | Really | Scaled (1 call = 1 s) |
+We ran the race test against all four versions of `TransferService`. One representative run each:
+
+| Version | Committed / failed | Failure | A | A expected from what committed |
+|---|---|---|---|---|
+| lesson 12 (no locks) | 20 / 20 | deadlock victim | 984.00 | 970.00 |
+| `@Version` only | 7 / 33 | `ObjectOptimisticLockingFailureException` | 1015.00 | 1015.00 |
+| `FOR UPDATE`, from then to | 19 / 21 | deadlock victim | 1133.00 | 1133.00 |
+| `FOR UPDATE`, ascending id | **40 / 0** | none | **940.00** | 940.00 |
+
+Only the last row is correct and complete; the middle two are correct but refuse work. The optimistic failure names the query it guarded: `Unexpected row count (expected row count 1 but was 0) [update accounts set balance=?,opened_at=?,owner_name=?,version=? where id=? and version=?]`.
+
+:::tryit Break it, watch the test catch it
+Finish the task first so the test passes. Commit (`git add -A && git commit -m "lesson 13"`). Then, in `TransferService`, replace both `accounts.findByIdForUpdate(` with `accounts.findById(` and run `./mvnw -q test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false` from `apps/ledger-api`. Revert afterwards with `git checkout -- .`.
+
+**Predict first.** Does `fortyRacingTransfersPreserveTheTotalAndAllSucceed` fail on the balances or on an exception? Which exception? Does `versionIncrementsOnEveryCommittedChange` still pass?
+
+**Where to look.** The test output. With `@Version` still in place and no pessimistic lock, `f.get()` rethrows the first failed transfer's exception, an `ObjectOptimisticLockingFailureException` with the `… where id=? and version=?` message above; the balances are never compared. The version test runs its two transfers one after the other, so it still passes.
+:::
+
+## How long a wait is, and when to give up
+
+A waiting transaction cannot wait forever: H2 gives up after `LOCK_TIMEOUT` milliseconds, 1000 by default. How long is that for the code? We measured about 1.8 ns per iteration of a trivial loop and about 207 µs per whole transfer after warm-up. Scale it so that one method call takes one second:
+
+| What | Really | If a method call took 1 second |
 |---|---|---|
 | a method call | ~1 ns | 1 second |
-| one whole transfer transaction (measured) | ~0.2 ms | ~2.4 days |
+| one whole transfer (measured) | ~0.2 ms | ~2.4 days |
 | waiting behind 7 queued transfers | ~1.4 ms | ~17 days |
 | H2's default lock timeout | 1 s | ~32 years |
-| our `LOCK_TIMEOUT=10000` | 10 s | ~317 years |
+| Ledger's `LOCK_TIMEOUT=10000` | 10 s | ~317 years |
 
-The punchline is the second row: from a method's point of view, **a single lock wait is a long holiday**, and the timeout is a career. We raise it to 10 s anyway, as headroom for a slow CI machine or a paused debugger, not because normal waits approach it. Checked: on this machine the race test also passed with H2's 1 s default; the timeout is insurance, and it must be set on **both** datasource URLs (app and `ledger-core` tests).
+The second row is the point: one lock wait already lasts days on the code's own scale, and the timeout is a career. Ledger raises it to 10 s as headroom for a slow CI machine or a paused debugger; the race test also passed here with H2's 1 s default.
 
 :::docs https://www.h2database.com/html/commands.html#set_lock_timeout
 "Sets the lock timeout (in milliseconds) for the current session. The default value for this setting is 1000 (one second)." … "This setting can be appended to the database URL: jdbc:h2:./test;LOCK_TIMEOUT=10000"
 :::
 
-:::gotcha
-`@Lock` is only as good as the **transaction around it**: the lock is released when that transaction ends, so a locking query that is not inside the caller's `@Transactional` method protects nothing that happens after it returns. `findByIdForUpdate` is called from `TransferService.transfer`, which is `@Transactional`; never call it from a controller.
+:::yourturn Check the scale
+(a) Verify the "~2.4 days" and "~32 years" rows. (b) If the 40 racing transfers were perfectly serialised at the measured 207 µs each, how long would the last one wait, really and on the scale?
+
+---
+
+(a) 0.207 ms ÷ 1 ns = 207,000, so 207,000 s ÷ 86,400 s per day ≈ 2.4 days. 1 s ÷ 1 ns = 10⁹, so 10⁹ s ÷ (365.25 × 86,400 s per year ≈ 3.16 × 10⁷) ≈ 31.7 years. (b) Behind 39 others: 39 × 207 µs ≈ 8.1 ms really; on the scale 8.1 × 10⁶ s ≈ 94 days. Still under 1 % of the default 1 s timeout. The 8 threads mean at most 8 run at once, so real waits are shorter still.
+:::
+
+```diagram
+{
+  "figure": "13.5",
+  "caption": "A row lock lasts exactly as long as the transaction that took it, so the same query protects a transfer and protects nothing when called on its own.",
+  "look": "Look at the second row: the lock is gone after the first step, and everything the caller does with the Account afterwards is unprotected.",
+  "type": "timeline",
+  "width": 520,
+  "legend": [
+    { "role": "backend", "label": "row lock held" },
+    { "role": "neutral", "label": "working without a lock" }
+  ],
+  "rows": [
+    { "label": "inside transfer()", "segments": [
+      { "from": 0, "to": 1, "label": "for update ×2", "role": "backend" },
+      { "from": 1, "to": 3, "label": "withdraw, deposit, insert", "role": "backend" },
+      { "from": 3, "to": 4, "label": "commit", "role": "backend" } ] },
+    { "label": "from a controller", "segments": [
+      { "from": 0, "to": 1, "label": "for update", "role": "backend" },
+      { "from": 1, "to": 4, "label": "lock already released", "role": "neutral", "accent": true } ] }
+  ],
+  "ticks": [0, 1, 2, 3, 4],
+  "axis": "time →"
+}
+```
+
+:::trap A lock outside a transaction is not a lock
+`@Lock` takes the lock for the transaction that runs the query, and the lock is released when that transaction ends. `findByIdForUpdate` called from a controller, with no `@Transactional` around it, runs in the repository's own short transaction: the lock is taken and released before your code even sees the `Account`. Ledger calls it only from inside `TransferService.transfer`, which is `@Transactional`, so the locks last until the transfer commits.
 :::
 
 ## Your task
 
 :::recipe
-All paths under `apps/ledger-api/`. The start tag added `ledger-app/src/test/java/dev/ledger/transfer/ConcurrentTransferTest.java` and relaxed `FlywayMigrationTest`.
+All paths are under `apps/ledger-api/`. The start tag added `ledger-app/src/test/java/dev/ledger/transfer/ConcurrentTransferTest.java` and relaxed `FlywayMigrationTest`. The build does not compile until step 2 adds `Account.getVersion()`.
 
 1. Create `ledger-core/src/main/resources/db/migration/V4__add_account_version.sql` (listing above).
-2. `Account.java`: add the `@Version private Long version;` field (after `openedAt`) and `getVersion()`, importing `jakarta.persistence.Version`.
-3. `AccountRepository.java`: add `findByIdForUpdate` (listing above) with imports `jakarta.persistence.LockModeType`, `org.springframework.data.jpa.repository.Lock`, `org.springframework.data.jpa.repository.Query`, `org.springframework.data.repository.query.Param`.
+2. `Account.java`: add the `@Version private Long version;` field after `openedAt`, and `getVersion()` (listing above), importing `jakarta.persistence.Version`.
+3. `AccountRepository.java`: add `findByIdForUpdate` (listing above) with its four imports.
 4. `TransferService.java`: replace the two `accounts.findById(...)` lines with the ordered-locking block above.
-5. Append `;LOCK_TIMEOUT=10000` to the end of the datasource URL in **both** `ledger-app/src/main/resources/application.yaml` and `ledger-core/src/test/resources/application.yaml`, e.g.
+5. Append `;LOCK_TIMEOUT=10000` to the datasource URL in **both** YAML files:
    ```yaml
+   # ledger-app/src/main/resources/application.yaml
    url: jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000
+   # ledger-core/src/test/resources/application.yaml
+   url: jdbc:h2:mem:ledger-core-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000
    ```
-6. From `apps/ledger-api`: `./mvnw -q test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false`. Run it two or three times: a race-free implementation passes every time.
-7. Press **Check my work**.
+6. From `apps/ledger-api`: `./mvnw -q test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false`. Run it two or three times; a race-free version passes every time.
+7. Press **Check my work**, or run `npm run check -- 13 --repo practice` from the course root.
 :::
 
-Checked: against the answer key, the lesson-13 group ran `2 test(s) in 1 class(es)` and the shape check printed `Checked: transfers lock both rows, in order, with a sane timeout.`
+Checked: against the answer key, the lesson-13 group ran `2 test(s) in 1 class(es)` (three runs, all green, about 2.5 s each) and the shape check printed `Checked: transfers lock both rows, in order, with a sane timeout.`
 
-What the checks verify:
-- **V4 adds a version column, Account has @Version, repository locks with PESSIMISTIC_WRITE, transfers lock in id order, LOCK_TIMEOUT set**: reads the migration, `@Version`, `@Lock(LockModeType.PESSIMISTIC_WRITE)` on a method named `findByIdForUpdate`, its use plus an ordering construct (`Math.min`/`Math.max`, `compareTo`, …) in `TransferService`, and `LOCK_TIMEOUT=` in both YAML files.
-- **ConcurrentTransferTest: 40 concurrent transfers keep the total intact and never go negative**: 20 × A→B 10.00 and 20 × B→A 7.00 on an 8-thread `ExecutorService` (`invokeAll` with a 60 s limit); every transfer must succeed with a unique reference, A ends at 940.00 and B at 1060.00 (1000 − 200 + 140), and two sequential transfers bump `version` by exactly 2.
+The checks read your migration, `@Version`, the `@Lock` on `findByIdForUpdate`, an ordering construct in `TransferService` and both `LOCK_TIMEOUT=` settings, then run `ConcurrentTransferTest`: 40 successes with unique references, A 940.00 and B 1060.00 (1000 − 200 + 140), and `version` up by exactly 2 after two transfers. Lesson 14 turns to reading the ledger rows these transfers produce.
 
-## Where this fits
+:::answers
+1. From lost updates. Two transfers read the same committed balance, each computed a new one, and the later `UPDATE` overwrote the earlier. Whichever write landed last decided whether money vanished or appeared; even runs that totalled 2000.00 had wrong balances.
+2. T1 held row A and waited for B while T2 held B and waited for A; H2 broke each cycle by rolling one back (`CannotAcquireLockException`). Locking the lower id first makes both directions start at row A, so one simply waits for the other and no cycle can form.
+3. Detecting any stale write that bypasses the locking path: every account update carries `and version=?`, so a write from an outdated copy fails loudly instead of overwriting. Under the locks it never fires, which is what a second line of defence should do.
 
-Money movement is now atomic (lesson 11), rule-checked (12) and race-free (13). The last persistence lesson reads instead of writes: paging through an account's ledger rows. Lesson 38 will hook a notification onto the transfer's commit, which is only safe because the commit now means what it says.
+*Prevent the conflict where you can; detect it everywhere else.*
+:::
 
-## Answers to the opening questions
+## Takeaways
 
-1. **By losing an update.** Both transactions read the same committed balance, both compute a new one, and the second `UPDATE` overwrites the first. Depending on which write lands last, money disappears (1993.00) or appears (2010.00).
-2. **A deadlock.** T1 holds A and waits for B while T2 holds B and waits for A; H2 breaks the cycle by rolling one back (`CannotAcquireLockException`). Locking the lower id first makes both transfers start with row A, so one simply waits for the other.
-3. **Detection of stale writes that do not go through the locking path.** Hibernate bumps `version` on every update and adds `and version=?` to the `WHERE` clause, so any code that updates an account from an outdated copy fails loudly instead of silently overwriting. Under the pessimistic locks it never fires, which is the point of a second line of defence.
+1. A read-modify-write in two concurrent transactions can lose an update even under `READ_COMMITTED`; the race lives in the gap between the read and the write.
+2. `@Lock(LockModeType.PESSIMISTIC_WRITE)` (`select … for update`) makes the second transaction wait before it reads; `@Version` makes a stale write fail instead of overwrite. Ledger prevents with the first and detects with the second.
+3. Locks must be taken in one global order (ascending id) or opposite transfers deadlock, and they last only as long as the surrounding `@Transactional` method.
+
+## Suggested reading
+
+- [Spring Data JPA — Locking](https://docs.spring.io/spring-data/jpa/reference/jpa/locking.html): one short page on `@Lock`.
+- [Jakarta Persistence 3.2, §3.5](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2052): versioning and the pessimistic lock modes.
+- [H2 — SET LOCK_TIMEOUT](https://www.h2database.com/html/commands.html#set_lock_timeout): the default and the URL form.
+- [Spring Data JPA — Query methods](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html): `@Query` and named parameters, used again in lesson 14.
+- [Spring Framework — Using @Transactional](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html): the `isolation` attribute.

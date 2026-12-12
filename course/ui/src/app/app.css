@@ -1,86 +1,30 @@
+/* Docs-site shell: slim primary rail · collapsible secondary sidebar (phases → lessons) · main column. */
 .shell {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-rows: var(--topbar-h) 1fr;
-  grid-template-columns: 0 1fr;
+  grid-template-columns: var(--rail-w) 0 minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
-}
-.shell--sidebar { grid-template-columns: var(--sidebar-w) 1fr; }
-
-/* restrained aurora backdrop: slow drifting blobs behind the glass; calm (static) in the lesson view */
-.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
-.backdrop .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-opacity); }
-.blob--1 { width: 56vw; height: 56vw; left: -14vw; top: -22vw; background: radial-gradient(circle at 40% 40%, var(--aurora-1), transparent 65%); transform: translate(4vw, 3vh); }
-.blob--2 { width: 48vw; height: 48vw; right: -16vw; top: 8vh; background: radial-gradient(circle at 50% 50%, var(--aurora-2), transparent 65%); transform: translate(-3vw, 5vh); }
-.blob--3 { width: 44vw; height: 44vw; left: 28vw; bottom: -26vw; background: radial-gradient(circle at 50% 50%, var(--aurora-3), transparent 65%); transform: translate(-5vw, -3vh); }
-@keyframes drift1 { to { transform: translate(10vw, 8vh) scale(1.08); } }
-@keyframes drift2 { to { transform: translate(-8vw, 12vh) scale(0.94); } }
-@keyframes drift3 { to { transform: translate(-12vw, -6vh) scale(1.06); } }
-.shell--calm .backdrop .blob { opacity: calc(var(--aurora-opacity) * 0.55); }
-.shell--calm .blob--1 { transform: translate(4vw, 2vh); }
-.shell--calm .blob--3 { transform: translate(-6vw, -4vh); }
-.shell__top { grid-row: 1; grid-column: 1 / -1; }
-.shell__side { grid-row: 2; grid-column: 1; min-width: 0; overflow: hidden; }
-.shell--sidebar .shell__side { animation: side-in var(--t) var(--ease-sheet) both; }
-.shell__main {
-  grid-row: 2;
-  grid-column: 2;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   background: var(--bg);
 }
+.shell--sidebar { grid-template-columns: var(--rail-w) var(--sidebar-w) minmax(0, 1fr); }
+.shell__rail { grid-column: 1; min-height: 0; z-index: 41; }
+.shell__side { grid-column: 2; min-width: 0; min-height: 0; overflow: hidden; }
+.shell--sidebar .shell__side { animation: side-in var(--t) var(--ease-sheet) both; }
+.shell__main { grid-column: 3; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 
-.banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 20px;
-  font-size: 13px;
-  border-bottom: 1px solid var(--glass-border);
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  color: var(--text);
-  flex: none;
-}
-.banner--accent { background: color-mix(in srgb, var(--accent) 14%, var(--glass-bg-strong)); }
-.banner--danger { background: color-mix(in srgb, var(--danger) 14%, var(--glass-bg-strong)); }
+.banner { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 13px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text); flex: none; }
+.banner--accent { background: var(--accent-soft); }
+.banner--danger { background: var(--danger-soft); }
 .banner__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
-.banner__log {
-  margin-left: auto;
-  max-width: 44%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: 11.5px;
-}
+.banner__log { margin-left: auto; max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
 .banner .btn { margin-left: auto; }
 .banner__log + .btn { margin-left: 0; }
 
-/* Narrow viewports: the curriculum sidebar becomes an overlay drawer so the split pane keeps its minimum widths. */
+/* Narrow windows: the lesson list becomes an overlay so the reading column keeps its width. */
 @media (max-width: 1180px) {
-  .shell--sidebar { grid-template-columns: 0 1fr; }
-  .shell__side {
-    position: fixed;
-    top: var(--topbar-h);
-    bottom: 0;
-    left: 0;
-    z-index: 40;
-    width: var(--sidebar-w);
-    transform: translateX(-100%);
-    opacity: 0;
-    transition: transform var(--t-slow) var(--ease-sheet), opacity var(--t) var(--ease-hover);
-    overflow: visible;
-    will-change: transform;
-  }
+  .shell--sidebar { grid-template-columns: var(--rail-w) 0 minmax(0, 1fr); }
+  .shell__side { position: fixed; top: 0; bottom: 0; left: var(--rail-w); z-index: 40; width: var(--sidebar-w); transform: translateX(-100%); opacity: 0; transition: transform var(--t-slow) var(--ease-sheet), opacity var(--t) var(--ease); overflow: visible; }
   .shell--sidebar .shell__side { transform: none; opacity: 1; box-shadow: var(--shadow-pop); animation: none; }
-  .shell__scrim { position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 39; background: rgba(5, 7, 12, 0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: scrim var(--t) ease-out; }
-  @keyframes scrim { from { opacity: 0; } }
+  .shell__scrim { position: fixed; inset: 0 0 0 var(--rail-w); z-index: 39; background: var(--scrim); animation: fade-in var(--t) ease-out; }
 }
 @media (min-width: 1181px) { .shell__scrim { display: none; } }

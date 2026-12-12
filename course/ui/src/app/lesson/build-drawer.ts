@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
-import { ApiService, type CheckEvent, type CheckResult, type DiffResponse, type Hint, type Lesson, errorMessage } from '../core/api.service';
+import { ApiService, type CheckEvent, type CheckResult, type CompareResult, type DiffResponse, type Hint, type Lesson, type RevealFile, type RevealResult, type Verdict, errorMessage } from '../core/api.service';
 import { ToastService } from '../core/toast.service';
 import { MOD } from '../core/shortcuts.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
@@ -10,7 +10,7 @@ import { DiffView } from './diff-view';
 type Tab = 'task' | 'hints' | 'checks' | 'solution';
 interface CheckRow { id: string; title: string; state: 'pending' | 'running' | 'pass' | 'fail' | 'timeout'; durationMs?: number; output?: string; open?: boolean }
 
-/** The build drawer: task + files, hints 1–3, streamed checks, solution diff, reset / apply with confirmation. */
+/** The build drawer: task + files, hints 1–3, "Check my work" (streamed checks + a file-by-file comparison with the answer key), and the deliberate "Reveal solution" step with per-file diffs, apply and reset. */
 @Component({
   selector: 'app-build-drawer',
   imports: [ConfirmDialog, DiffView, DatePipe],
@@ -32,13 +32,13 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
         }
         </div>
         <span class="grow"></span>
-        <button class="btn btn--sm btn--gradient run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'" aria-label="Check my work">
-          @if (running()) { <span class="spinner spinner--dark"></span> } @else {
+        <button class="btn btn--sm btn--primary run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'" aria-label="Check my work">
+          @if (running()) { <span class="spinner spinner--on-accent"></span> } @else {
             <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.4 2.7a.6.6 0 0 0-.9.5Z"/></svg>
           }
           <span class="run__label">Check my work</span><span class="run__short">Check</span>
         </button>
-        <button class="btn btn--ghost btn--sm btn--icon" type="button" (click)="expand.emit()" [attr.aria-label]="expanded() ? 'Collapse the drawer to half height' : 'Expand the drawer to full height'" [title]="expanded() ? 'Collapse' : 'Expand'">
+        <button class="btn btn--ghost btn--sm btn--icon expand" type="button" (click)="expand.emit()" [attr.aria-label]="expanded() ? 'Collapse the drawer to half height' : 'Expand the drawer to full height'" [title]="expanded() ? 'Collapse' : 'Expand'">
           @if (expanded()) {
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
           } @else {
@@ -151,112 +151,203 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
                 <div class="note note--warn">{{ err }}</div>
               }
             }
+            @if (l.id !== 'sample' && (comparing() || comparison() || compareError())) {
+              <section class="cmp" aria-label="Your files compared with the solution">
+                <h3 class="h">Compared with the solution</h3>
+                @if (comparing()) {
+                  <p class="muted"><span class="spinner"></span> Comparing your files with the answer key…</p>
+                } @else if (compareError(); as err) {
+                  <div class="note note--warn">{{ err }}</div>
+                } @else if (comparison(); as c) {
+                  <p class="cmp__summary cmp__summary--{{ c.outcome }}" role="status">{{ c.summary }}</p>
+                  <ul class="verdicts">
+                    @for (f of c.files; track f.path) {
+                      <li class="verdict verdict--{{ tone(f.verdict, c) }}">
+                        <span class="verdict__icon" aria-hidden="true">{{ icon(f.verdict) }}</span>
+                        <button class="verdict__path" type="button" (click)="openFile.emit(f.path)" [title]="'Open ' + f.path + ' in the IDE'"><code>{{ f.path }}</code></button>
+                        <span class="verdict__label">{{ c.labels[f.verdict] }}</span>
+                      </li>
+                    } @empty { <li class="muted">The solution changes no comparable files in this lesson.</li> }
+                  </ul>
+                  <div class="cmp__actions">
+                    <button class="btn btn--sm" type="button" (click)="askReveal()">{{ revealedOnce() ? 'Show the solution' : 'Reveal solution…' }}</button>
+                    <span class="muted small">No solution code is shown until you reveal it.</span>
+                  </div>
+                }
+              </section>
+            }
           }
           @case ('solution') {
-            <div class="sol-actions">
-              <button class="btn" type="button" (click)="loadDiff()" [disabled]="diffLoading()">@if (diffLoading()) { <span class="spinner"></span> } {{ diff() ? 'Refresh diff' : 'Show solution diff' }}</button>
-              @if (!expanded()) { <button class="btn btn--ghost" type="button" (click)="expand.emit()" title="Give the diff the whole pane">Expand</button> }
-              <span class="grow"></span>
-              <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!canMutate()" [title]="mutateReason() ?? ('git reset --hard lesson-' + l.id + '-start && git clean -fd')">Reset</button>
-              <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!canMutate()" [title]="mutateReason() ?? 'Copy the files the answer key changes in this lesson into practice/'">Apply solution</button>
-            </div>
-            @if (mutateReason(); as why) { <p class="muted small reason">{{ why }}</p> }
-            @if (diffError(); as err) { <div class="note note--warn">{{ err }}</div> }
-            @if (diff(); as d) {
-              <app-diff-view [diff]="d" />
-            } @else if (!diffLoading() && !diffError()) {
-              <p class="muted">The diff shows exactly what changes between <code>lesson-{{ l.id }}-start</code> and <code>lesson-{{ l.id }}-solution</code> in the answer key. Try the task first.</p>
+            @if (l.id === 'sample') {
+              <div class="sol-actions">
+                <button class="btn" type="button" (click)="loadDiff()" [disabled]="diffLoading()">@if (diffLoading()) { <span class="spinner"></span> } {{ diff() ? 'Refresh diff' : 'Show solution diff' }}</button>
+                @if (!expanded()) { <button class="btn btn--ghost" type="button" (click)="expand.emit()" title="Give the diff the whole pane">Expand</button> }
+              </div>
+              <p class="muted small reason">{{ mutateReason() }}</p>
+              @if (diffError(); as err) { <div class="note note--warn">{{ err }}</div> }
+              @if (diff(); as d) { <app-diff-view [diff]="d" /> }
+            } @else if (!reveal()) {
+              <div class="gate">
+                <strong>The solution is one deliberate click away.</strong>
+                <p>Run <em>Check my work</em> first: it tells you, file by file, whether your work matches the answer key or is a valid alternative, without showing any solution code. Revealing shows your version beside the solution for every file.</p>
+                <p class="muted small">{{ revealedOnce() ? 'You have revealed this lesson before, so it no longer counts as solved unaided.' : 'Once revealed, this lesson no longer counts as "solved unaided" on the dashboard.' }}</p>
+                <div class="sol-actions">
+                  <button class="btn btn--primary" type="button" (click)="askReveal()" [disabled]="revealing() || !practiceReady()">@if (revealing()) { <span class="spinner spinner--on-accent"></span> } {{ revealedOnce() ? 'Show the solution' : 'Reveal solution…' }}</button>
+                  <button class="btn" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()">Check my work first</button>
+                  <span class="grow"></span>
+                  <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!canMutate()" [title]="'git reset --hard lesson-' + l.id + '-start && git clean -fd'">Reset to lesson start</button>
+                </div>
+                @if (revealError(); as err) { <div class="note note--warn">{{ err }}</div> }
+              </div>
+            } @else {
+              @let r = reveal()!;
+              <div class="sol-actions">
+                <span class="chip chip--warning">Solution revealed</span>
+                <button class="btn btn--sm" type="button" (click)="doReveal()" [disabled]="revealing()">@if (revealing()) { <span class="spinner"></span> } Refresh</button>
+                @if (!expanded()) { <button class="btn btn--ghost btn--sm" type="button" (click)="expand.emit()" title="Give the diffs the whole pane">Expand</button> }
+                <span class="grow"></span>
+                <button class="btn btn--danger btn--sm" type="button" (click)="confirm.set('reset')" [disabled]="!canMutate()" [title]="'git reset --hard lesson-' + l.id + '-start && git clean -fd'">Reset to lesson start</button>
+                <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!canMutate()" title="Copy every file the answer key changes in this lesson into practice/">Apply whole solution</button>
+              </div>
+              <p class="cmp__summary cmp__summary--{{ r.outcome }}">{{ r.summary }}</p>
+              @if (r.note) { <p class="muted small reason">Answer key note: {{ r.note }}</p> }
+              <p class="muted small reason">Each diff reads <strong>yours → solution</strong>: red lines are in your file only, green lines are in the solution only.</p>
+              @for (f of r.reveal; track f.path) {
+                <section class="rfile">
+                  <header class="rfile__head">
+                    <span class="verdict__icon verdict--{{ tone(f.verdict, r) }}" aria-hidden="true">{{ icon(f.verdict) }}</span>
+                    <button class="verdict__path" type="button" (click)="openFile.emit(f.path)" [title]="'Open ' + f.path + ' in the IDE'"><code>{{ f.path }}</code></button>
+                    <span class="verdict__label">{{ f.label }}</span>
+                    <span class="grow"></span>
+                    @if (f.verdict !== 'matches' && f.verdict !== 'extra') {
+                      <button class="btn btn--sm" type="button" (click)="applyFile(f)" [disabled]="applying() === f.path">@if (applying() === f.path) { <span class="spinner"></span> } Apply solution to this file</button>
+                    }
+                  </header>
+                  @if (f.binary) { <p class="muted small">Binary file — not shown.</p> }
+                  @else if (f.diff) { <app-diff-view [diff]="one(f)" [summaryBar]="false" /> }
+                  @else if (f.verdict === 'extra') { <p class="muted small">Your own file; the solution does not have it. Nothing to compare.</p> }
+                  @else { <p class="muted small">Identical to the solution.</p> }
+                </section>
+              }
             }
           }
         }
       </div>
     </div>
 
-    @if (confirm() === 'reset') {
+    @if (confirm() === 'reveal') {
+      <app-confirm-dialog title="Reveal the solution?" body="You will see your version of every file beside the answer key's. This lesson will no longer count as solved unaided. You are asked only once per lesson." confirmLabel="Reveal solution" [danger]="false" (confirm)="doReveal()" (cancel)="confirm.set(undefined)" />
+    } @else if (confirm() === 'reset') {
       <app-confirm-dialog title="Reset to the lesson start?" body="This discards every change you made since starting this lesson and deletes untracked files in practice/. Your commits before the lesson start are untouched." [detail]="'git reset --hard lesson-' + l.id + '-start && git clean -fd'" confirmLabel="Reset my repo" (confirm)="doReset()" (cancel)="confirm.set(undefined)" />
     } @else if (confirm() === 'apply') {
       <app-confirm-dialog title="Apply the solution?" body="Copies every file the answer key changes in this lesson into practice/ (overwriting yours) and commits. Use it when you are stuck and have read the diff." confirmLabel="Apply solution" [danger]="false" (confirm)="doApply()" (cancel)="confirm.set(undefined)" />
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; container-type: inline-size; background: rgba(10, 10, 10, 0.78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-bottom: 0; border-radius: inherit; box-shadow: 0 -18px 60px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08) inset; }
-    :host::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 120px; background: var(--glass-highlight); pointer-events: none; }
-    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 8px 0 2px; cursor: ns-resize; touch-action: none; }
-    .grab span { width: 40px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transition: transform var(--t-fast) var(--ease-hover), opacity var(--t-fast); }
-    .grab:hover span, .grab:focus-visible span { transform: scaleX(1.15); opacity: 0.9; }
+    :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; container-type: inline-size; background: var(--bg); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: inherit; }
+    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 7px 0 3px; cursor: ns-resize; touch-action: none; }
+    .grab span { width: 40px; height: 4px; border-radius: var(--pill); background: var(--border-strong); transition: transform var(--t-fast) var(--ease); }
+    .grab:hover span, .grab:focus-visible span { transform: scaleX(1.2); }
     .grab:focus-visible { outline: none; }
     .grab:focus-visible span { background: var(--accent); }
+    :host-context(.lp--build) .grab { display: none; }
+    :host-context(.lp--build) .tabs { padding-top: 10px; }
+    :host-context(.lp--build) .tabs .expand, :host-context(.lp--build) .tabs .close { display: none; }
     .run__short { display: none; }
     @container (max-width: 620px) { .run .run__label { display: none; } .run .run__short { display: inline; } .segmented__item { padding: 0 10px; } }
-    @container (max-width: 520px) { .tabs .close { display: none; } .segmented__item { padding: 0 8px; font-size: 12.5px; } .tab__badge { padding: 0 4px; } }
-    @container (max-width: 470px) { .run .run__short { display: none; } .run { padding: 0 10px; } }
+    @container (max-width: 500px) { .tabs .close { display: none; } .segmented__item { padding: 0 8px; font-size: 12.5px; } .tab__badge { padding: 0 4px; } }
     .drawer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-    .tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--glass-border-soft); flex: none; }
+    .tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--border); flex: none; }
     .tabs .run { margin-left: auto; }
-    .tab__badge { font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: 6px; background: var(--glass-bg-strong); color: var(--text-2); }
-    .tab__badge--ok { background: var(--success-soft); color: var(--success); }
-    .tab__badge--bad { background: var(--danger-soft); color: var(--danger); }
+    .tab__badge { font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); color: var(--text-2); }
+    .tab__badge--ok { border-color: var(--success); color: var(--success); }
+    .tab__badge--bad { border-color: var(--danger); color: var(--danger); }
     .grow { flex: 1; }
-    .run { height: 30px; border-radius: 999px; padding: 0 14px; }
-    .spinner--dark { border-color: rgba(11, 13, 18, 0.25); border-top-color: #0b0d12; }
-    .panel { position: relative; flex: 1; min-height: 0; padding: 14px 16px 20px; font-size: 13.5px; overflow-x: hidden; }
-    .h { margin: 14px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .run { height: 30px; }
+    .spinner--on-accent { border-color: var(--accent-soft); border-top-color: var(--accent-ink); }
+    .panel { position: relative; flex: 1; min-height: 0; padding: 16px 18px 24px; font-size: 14px; overflow-x: hidden; }
+    .h { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
     .h:first-child { margin-top: 0; }
     .muted { color: var(--muted); }
-    .small { font-size: 12px; }
-    .hint-text { margin: 6px 0 10px; font-size: 12.5px; color: var(--muted); }
-    .note { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: var(--surface); font-size: 13px; }
-    .note--warn { border-color: color-mix(in srgb, var(--warning) 45%, transparent); background: var(--warning-soft); }
-    .start { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--glass-border)); border-radius: var(--radius); background: var(--accent-soft); }
-    .start p { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); }
+    .small { font-size: 12.5px; }
+    .hint-text { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+    .note { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13.5px; }
+    .note--warn { border-color: var(--warning); background: var(--warning-soft); }
+    .start { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); }
+    .start p { margin: 4px 0 0; font-size: 13px; color: var(--text-2); }
     .start .btn { margin-left: auto; flex: none; }
-    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-    .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text); text-align: left; transition: background var(--t-fast) var(--ease-hover), border-color var(--t-fast), transform var(--t-fast) var(--ease-hover); }
-    .file:hover { background: var(--glass-bg-strong); border-color: var(--glass-border-soft); }
-    .file:active { transform: scale(0.98); }
+    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; }
+    .file:hover { background: var(--fill); }
     .file svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
-    .file code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .checklist { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 13px; }
+    .file code { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .checklist { margin: 0; padding-left: 20px; color: var(--text-2); }
     .checklist li { margin: 3px 0; }
     .hints { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-    .hint { padding: 10px 12px; border: 1px solid var(--glass-border); border-left: 3px solid var(--accent-2); border-radius: var(--radius-sm); background: var(--surface); animation: reveal var(--t-slow) var(--ease-sheet) both; }
-    .hint__lvl { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 4px; }
+    .hint { padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--bx-recipe); border-radius: var(--radius-sm); animation: reveal var(--t) var(--ease) both; }
+    .hint__lvl { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bx-recipe); margin-bottom: 4px; }
     .hint__text { line-height: 1.55; }
-    .hint__text code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    .hint__text code { font-size: 12.5px; background: var(--inline-code-bg); padding: 1px 5px; border-radius: var(--radius-xs); }
     .empty { display: grid; gap: 10px; justify-items: start; color: var(--text-2); }
     .empty p { margin: 0; }
     .results { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
-    .result { border: 1px solid var(--glass-border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; transition: border-color var(--t); animation: reveal 260ms var(--ease-hover) both; animation-delay: calc(var(--i, 0) * 40ms); }
+    .result { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; animation: reveal var(--t) var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
     @keyframes reveal { from { opacity: 0; transform: translateY(6px); } }
-    .result--pass { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
-    .result--fail, .result--timeout { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
-    .result--running { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-    .result__head { width: 100%; display: grid; grid-template-columns: 20px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: transparent; color: var(--text); text-align: left; font-size: 13px; }
+    .result--pass { border-color: var(--success); }
+    .result--fail, .result--timeout { border-color: var(--danger); }
+    .result--running { border-color: var(--accent); }
+    .result__head { width: 100%; display: grid; grid-template-columns: 20px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: transparent; color: var(--text); text-align: left; font-size: 13.5px; }
     .result__head:disabled { cursor: default; }
-    .result__head:not(:disabled):hover { background: var(--surface-2); }
+    .result__head:not(:disabled):hover { background: var(--fill); }
     .result__icon { display: inline-grid; place-items: center; width: 20px; height: 20px; }
     .result__icon svg { width: 15px; height: 15px; }
     .result--pass .result__icon { color: var(--success); }
     .result--fail .result__icon, .result--timeout .result__icon { color: var(--danger); }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
-    .result__state { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .result__state { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
     .result--pass .result__state { color: var(--success); }
     .result--fail .result__state, .result--timeout .result__state { color: var(--danger); }
     .result--running .result__state { color: var(--accent); }
-    .result__dur { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 44px; text-align: right; }
-    .result__out { margin: 0; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--code-bg); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; color: var(--text-2); }
-    .summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: var(--surface); animation: reveal 260ms var(--ease-hover) both; }
-    .summary--ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); background: var(--success-soft); }
-    .summary--bad { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: var(--danger-soft); }
+    .result__dur { font-family: var(--mono); font-size: 11.5px; color: var(--muted); min-width: 44px; text-align: right; }
+    .result__out { margin: 0; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--code-bg); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; color: var(--text-2); }
+    .summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); animation: reveal var(--t) var(--ease) both; }
+    .summary--ok { border-color: var(--success); background: var(--success-soft); }
+    .summary--bad { border-color: var(--danger); background: var(--danger-soft); }
     .summary .btn { margin-left: auto; }
-    .sol-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .cmp { margin-top: 18px; animation: reveal var(--t) var(--ease) both; }
+    .cmp .spinner { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+    .cmp__summary { margin: 0 0 10px; padding: 9px 12px; border-left: 3px solid var(--border-strong); font-weight: 600; }
+    .cmp__summary--passes, .cmp__summary--alternative { border-color: var(--success); background: var(--success-soft); }
+    .cmp__summary--not-yet { border-color: var(--danger); background: var(--danger-soft); }
+    .cmp__summary--unknown { border-color: var(--warning); background: var(--warning-soft); }
+    .verdicts { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--border); }
+    .verdict { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--border); }
+    .verdict__icon { font-family: var(--mono); font-weight: 700; text-align: center; }
+    .verdict__path { min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; color: var(--text); }
+    .verdict__path code { font-size: 13px; overflow-wrap: anywhere; }
+    .verdict__path:hover code { text-decoration: underline; }
+    .verdict__label { grid-column: 2; font-size: 12.5px; color: var(--muted); }
+    .verdict--ok .verdict__icon, .verdict__icon.verdict--ok { color: var(--success); }
+    .verdict--ok .verdict__label { color: var(--success); }
+    .verdict--bad .verdict__icon, .verdict__icon.verdict--bad { color: var(--danger); }
+    .verdict--bad .verdict__label { color: var(--danger); }
+    .verdict--warn .verdict__icon, .verdict__icon.verdict--warn { color: var(--warning); }
+    .verdict--warn .verdict__label { color: var(--warning); }
+    .verdict--info .verdict__icon, .verdict__icon.verdict--info { color: var(--muted); }
+    .cmp__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .gate { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); }
+    .gate p { margin: 0; color: var(--text-2); line-height: 1.55; }
+    .rfile { margin: 0 0 18px; }
+    .rfile__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 0 8px; border-top: 1px solid var(--border); }
+    .rfile__head .verdict__label { grid-column: auto; }
+    .rfile__head .btn { align-self: center; }
+    .sol-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .reason { margin: 0 0 12px; }
-    .task { font-size: 13.5px; line-height: 1.55; margin-bottom: 6px; }
+    .task { font-family: var(--sans); font-size: 14px; line-height: 1.55; margin-bottom: 6px; }
     .task :is(ol, ul) { padding-left: 20px; margin: 0 0 8px; }
     .task p { margin: 0 0 8px; }
-    .task .callout { margin: 4px 0 10px; padding: 14px 14px 2px; }
-    .task .callout__tab { font-size: 10px; }
-    .task code { font-size: 12px; }
+    .task .callout { margin: 22px 0 12px; }
+    .task .code-block pre.shiki { font-size: 13px; }
   `,
 })
 export class BuildDrawer {
@@ -289,7 +380,15 @@ export class BuildDrawer {
   protected readonly diff = signal<DiffResponse | undefined>(undefined);
   protected readonly diffLoading = signal(false);
   protected readonly diffError = signal<string | undefined>(undefined);
-  protected readonly confirm = signal<'reset' | 'apply' | undefined>(undefined);
+  protected readonly confirm = signal<'reset' | 'apply' | 'reveal' | undefined>(undefined);
+  protected readonly comparing = signal(false);
+  protected readonly comparison = signal<CompareResult | undefined>(undefined);
+  protected readonly compareError = signal<string | undefined>(undefined);
+  protected readonly reveal = signal<RevealResult | undefined>(undefined);
+  protected readonly revealing = signal(false);
+  protected readonly revealError = signal<string | undefined>(undefined);
+  protected readonly applying = signal<string | undefined>(undefined);
+  protected readonly revealedOnce = computed(() => this.lesson().revealed || !!this.reveal());
   protected readonly lessonId = computed(() => this.lesson().id);
   protected readonly canMutate = computed(() => this.practiceReady() && this.lesson().id !== 'sample');
   protected readonly mutateReason = computed(() => !this.practiceReady() ? 'Reset and Apply solution become available once your practice repo is ready.' : this.lesson().id === 'sample' ? 'Reset and Apply solution are disabled for the development sample (it has no tags in the answer key).' : undefined);
@@ -311,6 +410,10 @@ export class BuildDrawer {
         this.revealed.set([]);
         this.diff.set(undefined);
         this.diffError.set(undefined);
+        this.comparison.set(undefined);
+        this.compareError.set(undefined);
+        this.reveal.set(undefined);
+        this.revealError.set(undefined);
         this.tab.set('task');
         void id;
       });
@@ -349,7 +452,76 @@ export class BuildDrawer {
       // mark anything still pending/running as not run
       this.rows.update((rows) => rows.map((r) => (r.state === 'running' || r.state === 'pending' ? (this.summary() ? r : { ...r, state: r.state === 'running' ? 'fail' : r.state, output: r.output ?? 'The connection closed before this check finished.' }) : r)));
       this.changed.emit();
+      void this.compare();
     });
+  }
+
+  /** Step 1 of "Check my work": per-file verdicts against the answer key — no solution code. */
+  async compare(): Promise<void> {
+    const l = this.lesson();
+    if (l.id === 'sample') return;
+    this.comparing.set(true);
+    this.compareError.set(undefined);
+    try {
+      this.comparison.set(await this.api.compare(l.id));
+    } catch (e) {
+      this.comparison.set(undefined);
+      this.compareError.set(errorMessage(e));
+    } finally {
+      this.comparing.set(false);
+    }
+  }
+
+  /** Step 2: a deliberate second click. Confirmed once per lesson (the server remembers). */
+  askReveal(): void {
+    if (this.revealedOnce()) void this.doReveal();
+    else this.confirm.set('reveal');
+  }
+
+  async doReveal(): Promise<void> {
+    this.confirm.set(undefined);
+    this.tab.set('solution');
+    this.revealing.set(true);
+    this.revealError.set(undefined);
+    try {
+      const r = await this.api.reveal(this.lessonId(), true);
+      this.reveal.set(r);
+      this.comparison.set(r);
+      if (!this.expanded()) this.expand.emit(); // diffs need the whole pane
+      this.changed.emit();
+    } catch (e) {
+      this.revealError.set(errorMessage(e));
+    } finally {
+      this.revealing.set(false);
+    }
+  }
+
+  async applyFile(f: RevealFile): Promise<void> {
+    this.applying.set(f.path);
+    try {
+      const r = await this.api.applySolutionFile(this.lessonId(), f.path);
+      this.toasts.success(r.action === 'deleted' ? `${r.path} removed, as in the solution.` : `${r.path} now matches the solution.`);
+      await this.doReveal();
+    } catch (e) {
+      this.toasts.error(errorMessage(e));
+    } finally {
+      this.applying.set(undefined);
+    }
+  }
+
+  one(f: RevealFile): DiffResponse {
+    return { lesson: this.lessonId(), raw: '', files: f.diff ? [f.diff] : [] };
+  }
+
+  icon(v: Verdict): string {
+    return v === 'matches' ? '=' : v === 'differs' ? '~' : v === 'missing' ? '−' : v === 'extra' ? '+' : '×';
+  }
+
+  tone(v: Verdict, c: CompareResult): 'ok' | 'bad' | 'warn' | 'info' {
+    if (v === 'matches') return 'ok';
+    if (v === 'extra') return 'info';
+    if (v === 'differs') return !c.checks.known ? 'warn' : c.checks.allPass ? 'ok' : 'bad';
+    return c.checks.known && c.checks.allPass ? 'warn' : 'bad';
   }
 
   private onEvent(ev: CheckEvent): void {
@@ -415,6 +587,8 @@ export class BuildDrawer {
       this.toasts.success(`Reset to lesson-${r.lesson}-start (${r.head}).`);
       this.rows.set([]);
       this.summary.set(undefined);
+      this.comparison.set(undefined);
+      if (this.reveal()) await this.doReveal();
       this.changed.emit();
     } catch (e) {
       this.toasts.error(errorMessage(e));
@@ -426,6 +600,7 @@ export class BuildDrawer {
     try {
       const r = await this.api.applySolution(this.lessonId());
       this.toasts.success(`Solution applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}.`);
+      if (this.reveal()) await this.doReveal();
       this.changed.emit();
     } catch (e) {
       this.toasts.error(errorMessage(e));

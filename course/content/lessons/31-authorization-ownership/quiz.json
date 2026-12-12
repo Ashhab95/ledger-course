@@ -1,0 +1,57 @@
+[
+  {
+    "id": "31-q1",
+    "question": "Bob (token sub = bob) requests `GET /api/accounts/1`, which is Alice's account. What does Ledger answer, and why?",
+    "options": [
+      { "text": "404 account-not-found, identical to a non-existent id, so the response does not confirm that account 1 exists", "correct": true, "explanation": "getAccount uses findByIdAndOwnerUserId(id, ownerId): a foreign account is simply not found. Checked: the bodies for 1 and 999 differ only in the id." },
+      { "text": "403 forbidden, because Bob is authenticated but not the owner", "correct": false, "explanation": "A 403 would tell Bob the account exists. Ledger reserves 403 for debiting an account you do not own." },
+      { "text": "401, so that lesson 30's interceptor sends Bob to the login page", "correct": false, "explanation": "Bob's token is valid; a 401 would make his browser throw it away." },
+      { "text": "200 with the balance hidden", "correct": false, "explanation": "No partial views exist; the row is never selected for Bob." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "31-q2",
+    "question": "Why does `V7__accounts_owner_user.sql` add `owner_user_id` as nullable, backfill it, and only then `SET NOT NULL`?",
+    "options": [
+      { "text": "The table already has rows; adding a NOT NULL column without a default fails on them, and SET NOT NULL fails while any row is still null", "correct": true, "explanation": "Checked in H2: ADD COLUMN … NOT NULL → \"NULL not allowed for column owner_user_id\"; SET NOT NULL before the UPDATEs → \"Column owner_user_id contains null values\"." },
+      { "text": "Flyway forbids NOT NULL in ALTER TABLE statements", "correct": false, "explanation": "Flyway runs whatever SQL you give it; the final statement of V7 is exactly such an ALTER." },
+      { "text": "To make the migration faster on large tables", "correct": false, "explanation": "The order is about correctness on existing data, not speed." },
+      { "text": "Because Hibernate validates the schema after each statement", "correct": false, "explanation": "Hibernate validates once, at startup, after all migrations have run." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "31-q3",
+    "question": "Without the custom `JwtAuthenticationConverter`, Alice (roles claim `[\"ADMIN\",\"USER\",\"FACTOR_PASSWORD\"]`) calls `GET /api/admin/accounts`. What happens?",
+    "options": [
+      { "text": "403: the default converter reads the scope/scp claim with a SCOPE_ prefix, so Alice has no ROLE_ADMIN and hasRole('ADMIN') fails", "correct": true, "explanation": "Resource Server coerces scopes into authorities prefixed SCOPE_. Ledger's tokens carry roles, not scope, so the role check has nothing to match." },
+      { "text": "200: Spring reads the roles claim automatically", "correct": false, "explanation": "Only scope and scp are read by default; the claim name must be configured with setAuthoritiesClaimName(\"roles\")." },
+      { "text": "401: the token is rejected because it has no scope claim", "correct": false, "explanation": "The token is still valid; authentication succeeds and only authorization fails." },
+      { "text": "500: hasRole throws when there are no authorities", "correct": false, "explanation": "A failed expression is an ordinary denial: AccessDeniedException, answered as a 403 problem." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "31-q4",
+    "question": "With plain `@EnableMethodSecurity`, `AdminAccountsControllerTest` got 404 for `/api/admin/accounts` while the full application served it. What explains the difference?",
+    "options": [
+      { "text": "The @WebMvcTest slice does not load AopAutoConfiguration (spring.aop.proxy-target-class defaults to true), so the controller, which implements AdminApi, got a JDK interface proxy that MVC did not map", "correct": true, "explanation": "Checked: the slice's auto-configuration list has no AOP entry, Boot's metadata gives proxy-target-class default true, and proxyTargetClass = true made all 3 slice tests pass." },
+      { "text": "@PreAuthorize returns 404 instead of 403 when the role is missing", "correct": false, "explanation": "The admin test (which has the role) got 404 too, and a denial is a 403." },
+      { "text": "The slice did not import SecurityConfig", "correct": false, "explanation": "It does, with @Import(SecurityConfig.class); the anonymous test still got its 401 from that chain." },
+      { "text": "The generated AdminApi interface was missing in the test classpath", "correct": false, "explanation": "The test compiled and the anonymous request reached the filter chain; the interface was there." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "31-q5",
+    "question": "Bob transfers 40.00 from Alice's account 1 to his account 2. Which status and why?",
+    "options": [
+      { "text": "403 forbidden: both accounts exist, and money may only leave an account the caller owns", "correct": true, "explanation": "Checked: 403 with detail \"Account 1 does not belong to bob\". The destination may belong to anyone." },
+      { "text": "404, to hide that account 1 exists", "correct": false, "explanation": "A transfer already reveals existence (2 → 1 succeeds, 2 → 999 is a 404), so Ledger gives the honest 403 for the source." },
+      { "text": "201, because the money ends up in Bob's own account", "correct": false, "explanation": "Ownership is checked on the source, not the destination." },
+      { "text": "409, because both rows are locked", "correct": false, "explanation": "Locking (lesson 13) serialises concurrent transfers; it is not a refusal." }
+    ],
+    "multiple": false
+  }
+]

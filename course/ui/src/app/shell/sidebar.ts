@@ -13,11 +13,12 @@ const KEY = 'ledger-course.sidebar.phases';
   selector: 'app-sidebar',
   imports: [RouterLink],
   template: `
-    <aside class="side glass scroll" [attr.aria-hidden]="!open()" [inert]="!open() ? true : null">
+    <aside class="side scroll" [attr.aria-hidden]="!open()" [inert]="!open() ? true : null">
       <div class="side__head">
-        <span class="side__title">Curriculum</span>
-        <span class="chip">{{ store.passedCount() }} / {{ store.totalCount() }}</span>
+        <span class="side__title">Lessons</span>
+        <span class="side__count">{{ store.passedCount() }} of {{ store.totalCount() }} passed</span>
       </div>
+      <div class="progress side__bar"><span [style.--p]="store.percent() / 100"></span></div>
       @if (store.curriculum(); as cur) {
         @for (phase of cur.phases; track phase.id) {
           @let expanded = isOpen(phase.id);
@@ -70,36 +71,35 @@ const KEY = 'ledger-course.sidebar.phases';
   `,
   styles: `
     :host { display: block; height: 100%; }
-    .side { width: var(--sidebar-w); height: 100%; padding: 10px 8px 28px; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, 0.03); }
-    .side::before { border-radius: 0; height: 160px; inset: 0 0 auto 0; }
-    .side__head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; }
-    .side__title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .side { width: var(--sidebar-w); height: 100%; padding: 22px 14px 28px 16px; border-right: 1px solid var(--border); background: var(--bg); }
+    .side__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 10px; }
+    .side__title { font-size: 15px; font-weight: 650; color: var(--text); }
+    .side__count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .side__bar { margin: 0 4px 16px; }
     .side__empty { display: flex; gap: 8px; align-items: center; color: var(--muted); padding: 12px; font-size: 13px; }
-    .phase { margin-bottom: 4px; }
-    .phase__head { display: grid; grid-template-columns: 14px 16px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 600; text-align: left; line-height: 1.3; transition: background var(--t-fast) var(--ease-hover), color var(--t-fast); }
-    .phase__head:hover { background: var(--glass-bg-strong); color: var(--text); }
+    .phase { margin-bottom: 2px; }
+    .phase__head { display: grid; grid-template-columns: 12px 16px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); font-size: 13.5px; font-weight: 600; text-align: left; line-height: 1.3; }
+    .phase__head:hover { background: var(--fill); color: var(--text); }
     .phase--active .phase__head { color: var(--text); }
-    .chev { width: 12px; height: 12px; color: var(--faint); transition: transform var(--t-fast) var(--ease-hover); }
+    .chev { width: 12px; height: 12px; color: var(--faint); transition: transform var(--t-fast) var(--ease); }
     .chev--open { transform: rotate(90deg); }
-    .phase__num { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+    .phase__num { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
     .phase__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .phase__count { font-family: var(--mono); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .phase__count { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
     .phase__count--done { color: var(--success); }
-    .lessons { list-style: none; margin: 2px 0 6px 14px; padding: 0 0 0 6px; border-left: 1px solid var(--border); animation: side-in var(--t) var(--ease-sheet) both; }
-    .lesson { position: relative; display: grid; grid-template-columns: 16px 20px 1fr; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; margin-left: -7px; border-radius: 10px; color: var(--text-2); font-size: 13px; line-height: 1.3; transition: background var(--t-fast) var(--ease-hover), color var(--t-fast), transform var(--t-fast) var(--ease-hover); }
-    .lesson:hover { background: var(--glass-bg-strong); color: var(--text); text-decoration: none; }
-    .lesson:active { transform: scale(0.99); }
-    .lesson--current { background: var(--accent-soft); color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent) inset; }
-    .lesson--current::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--accent); }
+    .lessons { list-style: none; margin: 2px 0 8px 11px; padding: 0; border-left: 1px solid var(--border); animation: fade-in var(--t) var(--ease) both; }
+    .lesson { position: relative; display: grid; grid-template-columns: 16px 22px 1fr; align-items: center; gap: 6px; min-height: 34px; padding: 5px 8px 5px 12px; margin-left: -1px; border-left: 1px solid transparent; color: var(--muted); font-size: 13.5px; line-height: 1.3; }
+    .lesson:hover { color: var(--text); text-decoration: none; }
+    .lesson--current { color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
     .lesson--soon { color: var(--faint); }
     .lesson__mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--success); }
     .lesson__mark svg { width: 14px; height: 14px; }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
-    .dot--started { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .dot--started { background: var(--accent); }
     .dot--soon { background: transparent; border: 1.5px solid var(--faint); width: 7px; height: 7px; }
-    .lesson__num { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    .lesson__num { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .lesson--current .lesson__num { color: var(--accent); }
     .lesson__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .lesson--passed .lesson__title { color: var(--text-2); }
     .phase--dev .lessons { border-left-color: transparent; margin-top: 8px; }
     .legend { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 0 10px; font-size: 11.5px; color: var(--faint); }
   `,

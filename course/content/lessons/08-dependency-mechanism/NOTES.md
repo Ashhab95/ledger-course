@@ -29,3 +29,17 @@
 ## Unverified / inferred
 - "A direct dependency's missing version is filled in from dependencyManagement before resolution, so no 'managed from' note": inferred from the observed output (note absent in core's tree, present in app's) plus Maven's model-building behaviour; not quoted from a doc page.
 - Quiz q2 mentions the Enforcer plugin's dependency-convergence rule as an example of failing on conflicts; not fetched in this pass.
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style around one carried example: `commons-text` and `guava` entering `ledger-core`. 8 figures (8.1–8.8), was 2: the transitive tree; mediation before/after in panels (guava alone / direct 1.0.2 / managed 1.0.2); the version-selection decision list; two BOMs merging into one table; the exclusion before/after; scope visibility as a timeline; what reaches BOOT-INF/lib; scope propagation. Boxes: 1 keyidea (plus the decision list), 2 worked, 3 yourturn, 3 trap, 1 tryit, 2 docs.
+- Fixed the known issue: the old scopes figure's note overflowed its viewBox. It is redrawn without the note as 8.7. Every figure is now 484px wide, min text 11.0px (render check, scratch server on 4391, both palettes).
+- New real output, from a throwaway worktree of `lesson-08-solution` (removed afterwards), all via `./mvnw -pl ledger-core dependency:tree -Dverbose`:
+  - direct `failureaccess` 1.0.2 → `+- com.google.guava:failureaccess:jar:1.0.2:compile` at the top level and `(com.google.guava:failureaccess:jar:1.0.3:compile - omitted for conflict with 1.0.2)` under guava. This is the real mediation example the old notes said Ledger lacked.
+  - `failureaccess` 1.0.2 in the parent's dependencyManagement → `failureaccess:jar:1.0.2:compile (version managed from 1.0.3)`.
+  - exclusion removed → `com.google.j2objc:j2objc-annotations:jar:3.1:compile` under guava.
+  - ledger-core tree: `io.micrometer:micrometer-observation:jar:1.17.2:compile (version managed from 1.16.8)`.
+  - `-pl ledger-app -am dependency:list`: 53 compile-scope and 33 test-scope artifacts for ledger-app; BOOT-INF/lib has 46 jars. The difference: the configuration processor (optional) and 7 `spring-boot-starter-*` jars are left out, and `spring-boot-jarmode-tools-4.1.2.jar` is added. The starter jars contain only the manifest and licence files; their manifest has `Spring-Boot-Jar-Type: dependencies-starter`.
+  - Warning: `-pl ledger-app dependency:list` WITHOUT `-am` resolved a later-lesson ledger-core from `~/.m2` (89 compile+runtime artifacts, including H2/JPA). See the lesson 07 NOTES about the stale `~/.m2/repository/dev/ledger` install.
+- Inferred, not quoted: "1,912 entries from spring-boot-dependencies" is 1,913 (measured at lesson 07) minus our own ledger-core entry. The claim that the packager leaves out starters *because* of `dependencies-starter` is inferred from the manifest plus the observed jar; no docs sentence was fetched.
+- Kit wishes: 8.2 wants arrows between panels; 8.4 would read better with curved edges.
+- Validator: 0 errors, 0 warnings.

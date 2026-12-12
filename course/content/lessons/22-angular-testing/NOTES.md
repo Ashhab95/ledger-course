@@ -34,3 +34,16 @@
 - https://angular.dev/guide/testing/component-harnesses-overview (definition and benefits of harnesses)
 - https://angular.dev/guide/zoneless (testing section; FROM THE DOCS quote on avoiding detectChanges; TestBed zoneless by default)
 - https://angular.dev/guide/http/testing (provider order, expectOne/expectNone/match, flush with status, verify in afterEach)
+
+## Prof-notes rewrite (2026-12-12)
+**What changed.** lesson.md rewritten: questions, connecting paragraph, three claim-titled sections (a spec builds a tiny app around one component → the bank can be replaced by a notepad → a test earns its keep by failing), answers, three takeaways, annotated reading. Boxes: 2 keyidea, 2 worked, 4 yourturn, 2 trap, 1 tryit, 1 docs. Figures 2 → 5 (22.1 spec stack; 22.2 fixture snapshot panels createComponent/setInput/whenStable; 22.3 the deposit spec with HttpTestingController in place of Spring; 22.4 real vs mutant; 22.5 which assertion kills which mutant). Prose 2,591 words. The seven required `it()` titles are kept verbatim in the recipe (checked against `checks/required-specs.json`). quiz.json and hints.json unchanged.
+**Correction to the old text.** The old lesson said `createComponent` creates a `<ledger-account-card>` host element; a probe showed `fixture.nativeElement.tagName` is `DIV` (TestBed's root host). The new text says so.
+**Verified (throwaway worktree @ lesson-22-solution, 2026-12-12):**
+- Three learner specs → `Test Files 3 passed (3)`, `Tests 7 passed (7)`.
+- `checks/sabotage.mjs` on the answer key → `✔ threshold flipped …`, `✔ your account-card.spec.ts FAILED against the sabotaged component — it really checks the badge rule`, `✔ account-card.ts restored`.
+- Weak badge assertion (`toContain('$5.00')`) + sabotage.mjs → `✘ your account-card.spec.ts still PASSES with the threshold flipped — the "below 10" test is not asserting the badge`.
+- Mutants vs answer-key specs: `> 10` → `TypeError: .toMatch() expects to receive a string, but got undefined`, `Tests 1 failed | 2 passed (3)`; `<= 10` → `AssertionError: expected <span …(2)></span> to be null`; total without cents → `AssertionError: expected 0.30000000000000004 to be 0.3`; upsert always appends → `expected [ { id: 1, …(3) }, …(2) ] to have a length of 2 but got 3`. Without the 10.00 case, `<= 10` survives: `Tests 3 passed (3)`.
+- Probe: after `createComponent` host `DIV` text `""`; after `setInput` (Bob 5.00) still `""`; after `await whenStable()` `Bob$5.00Low balance`; `setInput` 50.00 → badge still present until the next `whenStable()`, then gone.
+- Missing `await` and fresh-store-per-test results are from the earlier notes (not re-run).
+**Unverified.** Try-it (mutant on the running app) not run in a browser; badge outcome derived from the rule and the demo balances (Alice 100.00, Bob 50.00). Earlier unverified items (CDK/Material harness packaging, "Vitest default since v21" version) still stand; the harness sentence no longer names packages.
+**Validator.** 0 errors, 0 warnings (link check run once). Render-check pending (no course server on 4300).

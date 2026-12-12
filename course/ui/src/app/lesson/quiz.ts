@@ -6,7 +6,7 @@ import { ToastService } from '../core/toast.service';
 @Component({
   selector: 'app-quiz',
   template: `
-    <section class="quiz" aria-labelledby="quiz-title">
+    <section class="quiz" id="quiz" aria-labelledby="quiz-title">
       <header class="quiz__head">
         <h2 id="quiz-title">Check your understanding</h2>
         <span class="muted">{{ questions().length }} questions · pick one answer each</span>
@@ -66,19 +66,19 @@ import { ToastService } from '../core/toast.service';
     .muted { color: var(--muted); font-size: 13px; }
     .qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
     .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color var(--t); }
-    .q--right { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
-    .q--wrong { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+    .q--right { border-color: var(--success); }
+    .q--wrong { border-color: var(--danger); }
     .q__text { margin: 0 0 12px; font-size: 15px; font-weight: 500; line-height: 1.55; }
     .q__num { color: var(--accent); font-family: var(--mono); font-size: 13px; margin-right: 4px; }
     .opts { display: grid; gap: 8px; }
-    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elev); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), opacity var(--t-fast), transform var(--t-fast) var(--ease-hover); }
+    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), opacity var(--t-fast), transform var(--t-fast) var(--ease); }
     .opt:active { transform: scale(0.99); }
     .opt:hover { border-color: var(--border-strong); }
     .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
     .opt input { position: absolute; opacity: 0; width: 0; height: 0; }
     .opt--picked { border-color: var(--accent); background: var(--accent-soft); }
-    .opt--correct { border-color: color-mix(in srgb, var(--success) 55%, transparent); background: var(--success-soft); cursor: default; }
-    .opt--incorrect { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: var(--danger-soft); cursor: default; }
+    .opt--correct { border-color: var(--success); background: var(--success-soft); cursor: default; }
+    .opt--incorrect { border-color: var(--danger); background: var(--danger-soft); cursor: default; }
     .opt--muted { opacity: 0.8; cursor: default; }
     .opt__mark { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface); }
     .opt--picked .opt__mark { border-color: var(--accent); color: var(--accent); }

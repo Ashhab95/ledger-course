@@ -13,7 +13,7 @@ import { ToastService } from '../core/toast.service';
       <iframe class="ide" [src]="src()" title="Embedded VS Code (code-server) on your practice repository" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
     } @else {
       <div class="placeholder">
-        <div class="placeholder__card glass-strong">
+        <div class="placeholder__card">
           @if (preparing()) {
             <span class="spinner spinner--lg"></span>
             <h3>Preparing your practice repository</h3>
@@ -49,14 +49,14 @@ import { ToastService } from '../core/toast.service';
     :host { display: block; height: 100%; min-height: 0; }
     .ide { display: block; width: 100%; height: 100%; border: 0; background: #000; }
     .placeholder { height: 100%; display: grid; place-items: center; padding: 24px; background: transparent; }
-    .placeholder__card { max-width: 380px; text-align: center; padding: 28px 26px; border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); display: grid; gap: 10px; justify-items: center; animation: pop var(--t-slow) var(--ease-sheet); }
+    .placeholder__card { max-width: 380px; text-align: center; padding: 28px 26px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); box-shadow: var(--shadow-pop); display: grid; gap: 10px; justify-items: center; animation: pop var(--t) var(--ease-sheet); }
     @keyframes pop { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
     h3 { margin: 0; font-size: 15px; font-weight: 600; }
     p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
     .muted { color: var(--muted); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     .spinner--lg { width: 22px; height: 22px; border-width: 2.5px; }
-    code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    code { font-size: 12px; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
   `,
 })
 export class IdePane {

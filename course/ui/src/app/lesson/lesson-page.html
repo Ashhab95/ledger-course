@@ -1,28 +1,41 @@
 @if (lesson(); as l) {
-  <div class="split" #split [class.split--ide-hidden]="ideHidden()" [style.--left.%]="splitPct()">
-    <section class="pane pane--lesson scroll" #lessonCol aria-label="Lesson">
+  <div class="lp lp--{{ mode() }}" #split [style.--left.%]="splitPct()">
+    <section class="pane pane--lesson scroll" #lessonCol aria-label="Lesson" (scroll)="onScroll()">
       <article class="lesson">
-        <header class="lesson__head">
+        <header class="lesson__head card">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a routerLink="/">Course</a>
+            <span aria-hidden="true">›</span>
+            <span>Phase {{ l.phase }} · {{ l.phaseTitle }}</span>
+          </nav>
+          @if (l.id !== 'sample') {
+            <p class="lesson__eyebrow">Lesson {{ l.id }}</p>
+            <p class="lesson__no" aria-hidden="true">{{ l.id }}</p>
+          } @else {
+            <p class="lesson__eyebrow">Development sample</p>
+            <p class="lesson__no" aria-hidden="true">00</p>
+          }
+          <h1 class="lesson__title">{{ l.title }}</h1>
+          <div class="lesson__rule" aria-hidden="true"></div>
           <div class="lesson__meta">
-            @if (l.id !== 'sample') {
-              <span class="chip chip--accent">Phase {{ l.phase }} · Lesson {{ l.id }}</span>
-            } @else {
-              <span class="chip chip--dev">dev sample</span>
-            }
             @if (l.minutes) { <span class="chip">~{{ l.minutes }} min</span> }
             @if (l.status === 'passed' && l.lastCheck && l.lastCheck.passed < l.lastCheck.total) {
               <span class="chip chip--warning">Passed before · last check {{ l.lastCheck.passed }}/{{ l.lastCheck.total }}</span>
             } @else {
               @switch (l.status) {
-                @case ('passed') { <span class="chip chip--success">Passed</span> }
+                @case ('passed') { <span class="chip chip--success">{{ l.revealed ? 'Passed · solution revealed' : 'Passed unaided' }}</span> }
                 @case ('started') { <span class="chip chip--accent">In progress</span> }
                 @default { <span class="chip">Not started</span> }
               }
             }
+            @if (l.status !== 'passed' && l.revealed) { <span class="chip chip--warning">Solution revealed</span> }
             @if (l.quizRecord; as q) { <span class="chip" [class.chip--success]="q.score === q.total">Quiz {{ q.score }}/{{ q.total }}</span> }
+            <span class="grow"></span>
+            <button class="btn btn--primary btn--sm" type="button" (click)="checkMyWork()" [disabled]="!l.checks.length || !practiceReady()" title="Run the checks and compare your files with the solution (⌘ Enter)">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.4 2.7a.6.6 0 0 0-.9.5Z"/></svg>
+              Check my work
+            </button>
           </div>
-          <h1 class="lesson__title">{{ l.title }}</h1>
-          <p class="lesson__phase">{{ l.phaseTitle }}</p>
           @if (l.concepts.length) {
             <ul class="concepts" aria-label="Official docs for this lesson">
               @for (c of l.concepts; track c.url) {
@@ -55,31 +68,42 @@
       </article>
     </section>
 
-    <div class="handle" role="separator" aria-orientation="vertical" aria-label="Resize lesson and IDE panes" tabindex="0" [attr.aria-valuenow]="splitPct()" aria-valuemin="25" aria-valuemax="75" (pointerdown)="startDrag($event)" (keydown)="onHandleKey($event)" (dblclick)="resetSplit()" title="Drag to resize · double-click to reset"></div>
+    <div class="handle" role="separator" aria-orientation="vertical" aria-label="Resize the lesson and IDE panes" [attr.tabindex]="mode() === 'ide' ? 0 : -1" [attr.aria-valuenow]="splitPct()" aria-valuemin="25" aria-valuemax="75" (pointerdown)="startDrag($event)" (keydown)="onHandleKey($event)" (dblclick)="resetSplit()" title="Drag to resize · double-click to reset"></div>
 
-    <section class="pane pane--ide" aria-label="Workbench">
-      <header class="ide-bar">
-        <span class="ide-bar__title">
-          <span class="ide-dot" [class.ide-dot--ok]="store.ide()?.ready" [class.ide-dot--warn]="store.ide() && !store.ide()?.ready"></span>
-          practice/
-          <span class="ide-bar__sub">{{ store.ide()?.ready ? 'code-server' : store.preparing() ? 'preparing' : store.ide() ? 'starting…' : 'connecting…' }}</span>
-        </span>
-        @if (iframeFocused()) {
-          <span class="chip chip--warning ide-hint" role="status">Shortcuts pause while the editor has focus — click the lesson to use them</span>
-        }
-        <div class="ide-bar__actions">
-          <button class="btn btn--sm" type="button" (click)="toggleDrawer()" [attr.aria-pressed]="drawerOpen()" title="Toggle the build drawer (⌘⇧B)">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 9.5h12"/></svg>
-            Build
-          </button>
-          <button class="btn btn--ghost btn--sm btn--icon" type="button" (click)="toggleIde()" [title]="ideHidden() ? 'Show the IDE' : 'Hide the IDE (lesson full width)'" [attr.aria-label]="ideHidden() ? 'Show the IDE' : 'Hide the IDE'">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M9.5 3v10"/></svg>
-          </button>
+    <section class="pane pane--side" aria-label="Side pane">
+      <header class="side-bar">
+        <div class="segmented" role="tablist" aria-label="Side pane">
+          @for (m of modes; track m.id) {
+            <button class="segmented__item" type="button" role="tab" [attr.aria-selected]="mode() === m.id" [class.segmented__item--active]="mode() === m.id" (click)="setMode(m.id)" [title]="m.title">
+              @if (m.id === 'ide') { <span class="ide-dot" [class.ide-dot--ok]="store.ide()?.ready" [class.ide-dot--warn]="store.ide() && !store.ide()?.ready"></span> }
+              {{ m.label }}
+            </button>
+          }
         </div>
+        @if (mode() === 'ide') {
+          @if (iframeFocused()) {
+            <span class="ide-hint" role="status">Shortcuts pause while the editor has focus</span>
+          }
+          <span class="grow"></span>
+          <button class="btn btn--sm" type="button" (click)="toggleDrawer()" [attr.aria-pressed]="drawerOpen()" title="Show or hide the build sheet over the IDE (⌘⇧B)">Build sheet</button>
+        }
       </header>
-      <div class="ide-stack" #ideStack>
-        <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="ideHidden()" />
-        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen()" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() ? null : ''" [attr.aria-hidden]="!drawerOpen()" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
+
+      @if (mode() === 'toc') {
+        <nav class="toc scroll" aria-label="On this page">
+          <p class="toc__title">On this page</p>
+          <ul>
+            @for (t of l.toc; track t.id) {
+              <li [class.toc__sub]="t.depth === 3"><a [href]="'#' + t.id" [class.is-active]="activeToc() === t.id" [attr.aria-current]="activeToc() === t.id ? 'location' : null" (click)="goTo($event, t.id)">{{ t.text }}</a></li>
+            }
+            @if (l.quiz.length) { <li><a href="#quiz" [class.is-active]="activeToc() === 'quiz'" (click)="goTo($event, 'quiz')">Quiz</a></li> }
+          </ul>
+          <button class="toc__top" type="button" (click)="goTop()">↑ Back to the top</button>
+        </nav>
+      }
+      <div class="ide-stack" #ideStack [hidden]="mode() === 'toc'">
+        <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="mode() !== 'ide'" />
+        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen() || mode() === 'build'" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() || mode() === 'build' ? null : ''" [attr.aria-hidden]="!(drawerOpen() || mode() === 'build')" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
       </div>
     </section>
   </div>

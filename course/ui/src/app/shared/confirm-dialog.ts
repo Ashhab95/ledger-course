@@ -5,7 +5,7 @@ import { Component, input, output } from '@angular/core';
   selector: 'app-confirm-dialog',
   template: `
     <div class="backdrop" (click)="cancel.emit()">
-      <div class="dialog glass-strong" role="alertdialog" aria-modal="true" [attr.aria-labelledby]="'cd-title'" (click)="$event.stopPropagation()" (keydown.escape)="cancel.emit()">
+      <div class="dialog" role="alertdialog" aria-modal="true" [attr.aria-labelledby]="'cd-title'" (click)="$event.stopPropagation()" (keydown.escape)="cancel.emit()">
         <h2 id="cd-title">{{ title() }}</h2>
         <p class="body">{{ body() }}</p>
         @if (detail(); as d) {
@@ -19,9 +19,9 @@ import { Component, input, output } from '@angular/core';
     </div>
   `,
   styles: `
-    .backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5, 7, 12, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade var(--t) ease-out; }
+    .backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--scrim); animation: fade var(--t) ease-out; }
     @keyframes fade { from { opacity: 0; } }
-    .dialog { width: min(460px, calc(100vw - 32px)); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); padding: 20px 22px; animation: pop var(--t-slow) var(--ease-sheet); }
+    .dialog { width: min(460px, calc(100vw - 32px)); border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); box-shadow: var(--shadow-pop); padding: 20px 22px; animation: pop var(--t) var(--ease-sheet); }
     @keyframes pop { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
     h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
     .body { margin: 0 0 14px; color: var(--text-2); font-size: 14px; line-height: 1.6; }

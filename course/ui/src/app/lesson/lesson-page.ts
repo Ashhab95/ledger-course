@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, type Lesson, errorMessage } from '../core/api.service';
 import { CourseStore } from '../core/course.store';
+import { SettingsService } from '../core/settings.service';
 import { ShortcutsService } from '../core/shortcuts.service';
 import { ToastService } from '../core/toast.service';
 import { LessonArticle } from './lesson-article';
@@ -12,10 +13,14 @@ import { IdePane } from './ide-pane';
 
 const SPLIT_KEY = 'ledger-course.split';
 const DRAWER_KEY = 'ledger-course.drawer';
-const IDE_KEY = 'ledger-course.ide-hidden';
 const SHEET_KEY = 'ledger-course.sheet-full';
-const MIN_LEFT = 420;
-const MIN_RIGHT = 360;
+const MIN_LEFT = 480;
+const MIN_RIGHT = 380;
+const DEFAULT_SPLIT = 50;
+/** Below this window width the lesson list is collapsed while the IDE is open, so the lesson column keeps ≥ ~700px on a 14-inch screen. */
+const AUTO_COLLAPSE_BELOW = 1800;
+
+export type PaneMode = 'toc' | 'build' | 'ide';
 
 @Component({
   selector: 'app-lesson-page',
@@ -32,15 +37,26 @@ export class LessonPage implements OnDestroy {
   private readonly shortcuts = inject(ShortcutsService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly settings = inject(SettingsService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly lesson = signal<Lesson | undefined>(undefined);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly dragging = signal(false);
-  protected readonly splitPct = signal<number>(LessonPage.readNum(SPLIT_KEY, 54));
+  protected readonly splitPct = signal<number>(LessonPage.readNum(SPLIT_KEY, DEFAULT_SPLIT));
   protected readonly drawerOpen = signal<boolean>(LessonPage.readBool(DRAWER_KEY, true));
-  protected readonly ideHidden = signal<boolean>(LessonPage.readBool(IDE_KEY, false));
+  /** What the right-hand pane shows: the page contents, the build tools, or the IDE (with the build tools as a sheet). */
+  protected readonly mode = signal<PaneMode>(LessonPage.queryMode() ?? (this.settings.settings().ideOpenByDefault ? 'ide' : 'toc'));
+  protected readonly modes: Array<{ id: PaneMode; label: string; title: string }> = [
+    { id: 'toc', label: 'On this page', title: 'Wide reading column with the page contents' },
+    { id: 'build', label: 'Build', title: 'Task, hints, checks and solution beside the lesson' },
+    { id: 'ide', label: 'IDE', title: 'The embedded editor on your practice repository' },
+  ];
+  protected readonly activeToc = signal<string | undefined>(undefined);
+  private modeTouched = LessonPage.queryMode() !== undefined;
+  private collapsedSidebar = false;
+  private scrollRaf = 0;
   protected readonly ideUrl = signal<string | undefined>(undefined);
   protected readonly sheetFull = signal<boolean>(LessonPage.readBool(SHEET_KEY, false));
   protected readonly sheetDragging = signal(false);
@@ -58,6 +74,25 @@ export class LessonPage implements OnDestroy {
       const id = this.id();
       untracked(() => void this.load(id));
     });
+    // the Settings default decides the pane until the reader picks one on this page
+    effect(() => {
+      const open = this.settings.settings().ideOpenByDefault;
+      untracked(() => { if (!this.modeTouched) this.mode.set(open ? 'ide' : 'toc'); });
+    });
+    // with the IDE open on a laptop-sized window, fold the lesson list away so the lesson column stays wide
+    effect(() => {
+      const ide = this.mode() === 'ide';
+      untracked(() => {
+        if (ide && window.innerWidth < AUTO_COLLAPSE_BELOW && window.innerWidth > 1180 && this.store.sidebarOpen()) { this.store.sidebarOpen.set(false); this.collapsedSidebar = true; }
+        else if (!ide && this.collapsedSidebar) { this.store.sidebarOpen.set(true); this.collapsedSidebar = false; }
+      });
+    });
+    // "Your turn" solutions follow the Settings default
+    effect(() => {
+      const open = this.settings.settings().solutionsExpanded;
+      this.lesson();
+      setTimeout(() => this.lessonCol()?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.solution').forEach((d) => { d.open = open; }), 0);
+    });
     // keyboard shortcuts cannot reach us while the code-server iframe has focus: surface a hint
     const onBlur = () => setTimeout(() => this.iframeFocused.set(document.activeElement?.tagName === 'IFRAME'), 0);
     const onFocus = () => this.iframeFocused.set(false);
@@ -65,14 +100,64 @@ export class LessonPage implements OnDestroy {
     window.addEventListener('focus', onFocus);
     this.destroyRef.onDestroy(() => { window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); });
     this.shortcuts.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((a) => {
-      if (a === 'check') void this.drawer()?.runChecks();
-      else if (a === 'hint') void this.drawer()?.nextHint();
+      if (a === 'check') this.checkMyWork();
+      else if (a === 'hint') { this.showDrawer(); void this.drawer()?.nextHint(); }
       else if (a === 'toggle-drawer') this.toggleDrawer();
     });
   }
 
   ngOnDestroy(): void {
     this.store.activeLesson.set(undefined);
+    if (this.collapsedSidebar) this.store.sidebarOpen.set(true);
+    cancelAnimationFrame(this.scrollRaf);
+  }
+
+  setMode(m: PaneMode): void {
+    this.modeTouched = true;
+    this.mode.set(m);
+  }
+
+  /** Make the build tools visible in whatever layout is active. */
+  private showDrawer(): void {
+    if (this.mode() === 'toc') this.setMode('build');
+    else if (this.mode() === 'ide' && !this.drawerOpen()) this.drawerOpen.set(true);
+  }
+
+  /** The prominent button: run the checks, then compare the files with the answer key. */
+  checkMyWork(): void {
+    this.showDrawer();
+    setTimeout(() => void this.drawer()?.runChecks(), 0);
+  }
+
+  // ---------------------------------------------------------------- "On this page"
+  onScroll(): void {
+    if (this.scrollRaf) return;
+    this.scrollRaf = requestAnimationFrame(() => { this.scrollRaf = 0; this.trackToc(); });
+  }
+
+  private trackToc(): void {
+    const pane = this.lessonCol()?.nativeElement;
+    const l = this.lesson();
+    if (!pane || !l) return;
+    const top = pane.getBoundingClientRect().top + 120;
+    let current: string | undefined;
+    for (const id of [...l.toc.map((t) => t.id), 'quiz']) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= top) current = id;
+    }
+    // at the very bottom the last entry wins even if its heading never reaches the top
+    if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 4) current = l.quiz.length ? 'quiz' : l.toc.at(-1)?.id ?? current;
+    this.activeToc.set(current);
+  }
+
+  goTo(ev: Event, id: string): void {
+    ev.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    history.replaceState(null, '', `#${id}`);
+  }
+
+  goTop(): void {
+    this.lessonCol()?.nativeElement.scrollTo({ top: 0 });
   }
 
   private async load(id: string): Promise<void> {
@@ -84,7 +169,8 @@ export class LessonPage implements OnDestroy {
       this.lesson.set(l);
       this.store.activeLesson.set({ id: l.id, title: l.title, phase: l.phase, phaseTitle: l.phaseTitle, prev: l.prev, next: l.next });
       document.title = `${l.id !== 'sample' ? l.id + ' · ' : ''}${l.title} — Ledger course`;
-      this.lessonCol()?.nativeElement.scrollTo({ top: 0 });
+      this.lessonCol()?.nativeElement.scrollTo({ top: 0, behavior: 'instant' });
+      this.activeToc.set(undefined);
       void this.store.refresh();
     } catch (e) {
       this.error.set(errorMessage(e));
@@ -111,22 +197,16 @@ export class LessonPage implements OnDestroy {
       if (!r.exists) { this.toasts.show(r.message ?? `${path} does not exist yet — create it in the IDE`, 'info'); return; }
       // fall back: reload the iframe with a URL that opens the file
       this.ideUrl.set(r.url + `&t=${Date.now()}`);
-      this.ideHidden.set(false);
+      this.setMode('ide');
     } catch (e) {
       this.toasts.error(errorMessage(e));
     }
   }
 
   toggleDrawer(): void {
+    if (this.mode() !== 'ide') { this.setMode(this.mode() === 'build' ? 'toc' : 'build'); return; }
     this.drawerOpen.update((v) => !v);
     try { localStorage.setItem(DRAWER_KEY, String(this.drawerOpen())); } catch { /* ignore */ }
-  }
-
-  toggleIde(): void {
-    this.ideHidden.update((v) => !v);
-    // the build panel must stay usable without the IDE
-    if (this.ideHidden() && !this.drawerOpen()) this.drawerOpen.set(true);
-    try { localStorage.setItem(IDE_KEY, String(this.ideHidden())); } catch { /* ignore */ }
   }
 
   toggleSheetFull(): void {
@@ -138,7 +218,7 @@ export class LessonPage implements OnDestroy {
   /** Drag the sheet's grab handle: live height while dragging, then snap to closed / 48% / full. */
   startSheetDrag(ev: PointerEvent): void {
     const stack = this.ideStack()?.nativeElement;
-    if (!stack || this.ideHidden()) return;
+    if (!stack || this.mode() !== 'ide') return;
     ev.preventDefault();
     const rect = stack.getBoundingClientRect();
     const startY = ev.clientY;
@@ -211,10 +291,16 @@ export class LessonPage implements OnDestroy {
   }
 
   resetSplit(): void {
-    this.splitPct.set(54);
-    try { localStorage.setItem(SPLIT_KEY, '54'); } catch { /* ignore */ }
+    this.splitPct.set(DEFAULT_SPLIT);
+    try { localStorage.setItem(SPLIT_KEY, String(DEFAULT_SPLIT)); } catch { /* ignore */ }
   }
 
+  private static queryMode(): PaneMode | undefined {
+    try {
+      const q = new URLSearchParams(window.location.search).get('pane');
+      return q === 'toc' || q === 'build' || q === 'ide' ? q : undefined;
+    } catch { return undefined; }
+  }
   private static readNum(key: string, fallback: number): number {
     try { const v = Number(localStorage.getItem(key)); return Number.isFinite(v) && v >= 25 && v <= 75 ? v : fallback; } catch { return fallback; }
   }

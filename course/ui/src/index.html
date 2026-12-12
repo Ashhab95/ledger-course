@@ -5,17 +5,25 @@
   <title>Ledger course</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
-    // OLED dark is the only exposed theme; the light palette is reachable through the hidden ?theme=light flag
-    // (kept for the diagram kit's dual-palette render-check). Applied before first paint to avoid a flash.
-    try {
-      var q = new URLSearchParams(location.search).get('theme');
-      if (q === 'light' || q === 'dark') sessionStorage.setItem('ledger-course.theme', q);
-      var t = sessionStorage.getItem('ledger-course.theme') === 'light' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', t);
-    } catch (e) {}
+    // Apply the cached reader settings before first paint (no flash). The helper server's copy in .course-state/ is the
+    // source of truth and is fetched right after boot; localStorage is only this cache. Keep in step with settings.service.ts.
+    (function () {
+      var root = document.documentElement, s = {};
+      try { s = JSON.parse(localStorage.getItem('ledger-course.settings') || '{}') || {}; } catch (e) {}
+      var pref = s.theme === 'light' || s.theme === 'system' ? s.theme : 'dark';
+      try { var q = new URLSearchParams(location.search).get('theme'); if (q === 'light' || q === 'dark') pref = q; } catch (e) {}
+      var theme = pref === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
+      root.setAttribute('data-theme', theme);
+      root.setAttribute('data-theme-pref', pref);
+      if (s.reduceMotion === true) root.setAttribute('data-motion', 'reduce');
+      if (s.readingFont === 'serif' || s.readingFont === 'dyslexic') root.setAttribute('data-reading-font', s.readingFont);
+      var px = { readingSize: '--reading-size', codeSize: '--code-size', columnWidth: '--reading-col' };
+      for (var k in px) if (typeof s[k] === 'number') root.style.setProperty(px[k], s[k] + 'px');
+      if (typeof s.lineHeight === 'number') root.style.setProperty('--reading-lh', String(s.lineHeight));
+    })();
   </script>
 </head>
 <body>

@@ -4,10 +4,10 @@
       <section class="hero">
         <div class="hero__text">
           <p class="eyebrow">Ledger · full-stack course</p>
-          <h1 class="hero__title">Build one bank.<br><span class="hero__grad">Learn the whole stack.</span></h1>
+          <h1 class="hero__title">Build one bank.<br><span class="hero__accent">Learn the whole stack.</span></h1>
           <p class="hero__lede">Angular 22 · Spring Boot 4 · Maven · Nx 24 · OpenAPI · Express 5. {{ p.total }} lessons in {{ p.phases.length }} phases, each one adding a step to the same app.</p>
           <div class="hero__actions">
-            <a class="btn btn--gradient btn--lg" [routerLink]="['/lesson', p.currentLesson]">
+            <a class="btn btn--primary btn--lg" [routerLink]="['/lesson', p.currentLesson]">
               {{ continueLabel() }}
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
             </a>
@@ -24,6 +24,7 @@
           </div>
           <dl class="stats">
             <div><dt>Passed</dt><dd>{{ p.passed }}<span class="of">/{{ p.total }}</span></dd></div>
+            <div><dt>Solved unaided</dt><dd>{{ p.unaided }}<span class="of">/{{ p.passed }}</span></dd></div>
             <div><dt>In progress</dt><dd>{{ p.started }}</dd></div>
             <div><dt>Parts built</dt><dd>{{ builtCount() }}<span class="of">/{{ map()?.nodes?.length ?? 0 }}</span></dd></div>
           </dl>
@@ -48,7 +49,7 @@
       <section class="phases">
         <header class="section__head">
           <h2>Phases</h2>
-          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon</span>
+          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon</span>
         </header>
         <ol class="phase-grid">
           @for (ph of p.phases; track ph.id) {
@@ -62,7 +63,7 @@
               <ul class="lesson-dots" aria-label="Lessons">
                 @for (l of ph.lessons; track l.id) {
                   <li>
-                    <a class="ld" [routerLink]="['/lesson', l.id]" [attr.data-status]="l.status" [class.ld--unavailable]="!l.available" [title]="l.id + ' · ' + l.title + (l.status === 'passed' ? ' — passed' : l.status === 'started' ? ' — in progress' : '')">
+                    <a class="ld" [routerLink]="['/lesson', l.id]" [attr.data-status]="l.status" [attr.data-revealed]="l.revealed ? 'true' : null" [class.ld--unavailable]="!l.available" [title]="l.id + ' · ' + l.title + (l.status === 'passed' ? (l.revealed ? ' — passed, solution revealed' : ' — passed unaided') : l.status === 'started' ? (l.revealed ? ' — in progress, solution revealed' : ' — in progress') : '')">
                       @if (l.status === 'passed') {
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
                       } @else {

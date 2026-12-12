@@ -2,15 +2,15 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { CourseStore } from './core/course.store';
 import { ShortcutsService } from './core/shortcuts.service';
-import { ThemeService } from './core/theme.service';
-import { TopBar } from './shell/top-bar';
+import { SettingsService } from './core/settings.service';
+import { Rail } from './shell/rail';
 import { Sidebar } from './shell/sidebar';
 import { ShortcutsOverlay } from './shell/shortcuts-overlay';
 import { Toasts } from './shell/toasts';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TopBar, Sidebar, ShortcutsOverlay, Toasts],
+  imports: [RouterOutlet, Rail, Sidebar, ShortcutsOverlay, Toasts],
   templateUrl: './app.html',
   styleUrl: './app.css',
   host: { '(document:keydown)': 'onKeydown($event)' },
@@ -19,8 +19,8 @@ export class App implements OnInit {
   protected readonly store = inject(CourseStore);
   protected readonly shortcuts = inject(ShortcutsService);
   private readonly router = inject(Router);
-  // instantiate early so the theme attribute is applied
-  private readonly theme = inject(ThemeService);
+  // instantiate early so the reader settings (theme, type sizes) are applied and synced with the helper server
+  private readonly settings = inject(SettingsService);
 
   ngOnInit(): void {
     void this.store.refresh();

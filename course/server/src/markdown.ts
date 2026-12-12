@@ -102,7 +102,18 @@ function codeBlock(code: string, lang: string | undefined, meta?: string): strin
   const label = (lang ?? '').trim().split(/\s+/)[0] || 'text';
   const terminal = TERMINAL_LANGS.has(label.toLowerCase());
   const name = meta ? `<span class="code-block__title">${escapeHtml(meta)}</span>` : `<span class="code-block__lang">${escapeHtml(terminal ? 'terminal' : label)}</span>`;
-  return `<div class="code-block${terminal ? ' code-block--terminal' : ''}" data-lang="${escapeHtml(l)}"><div class="code-block__bar">${name}<button type="button" class="code-copy" data-copy aria-label="Copy code to clipboard">Copy</button></div>${blockLines(highlightCode(code, lang))}</div>`;
+  const body = terminal ? terminalLines(code) : blockLines(highlightCode(code, lang));
+  return `<div class="code-block${terminal ? ' code-block--terminal' : ''}" data-lang="${escapeHtml(l)}"><div class="code-block__bar">${name}<button type="button" class="code-copy" data-copy aria-label="Copy code to clipboard">Copy</button></div>${body}</div>`;
+}
+
+/** Terminal blocks are not syntax-highlighted (a shell grammar miscolours program output): prompts are dimmed, commands bright, output plain. */
+function terminalLines(code: string): string {
+  const lines = code.replace(/\n$/, '').split('\n').map((ln) => {
+    const m = /^(\s*[$#>] )(.*)$/.exec(ln);
+    if (m) return `<span class="line term-cmd"><span class="term-prompt">${escapeHtml(m[1])}</span>${escapeHtml(m[2])}</span>`;
+    return `<span class="line">${escapeHtml(ln)}</span>`;
+  }).join('');
+  return `<pre class="shiki shiki-plain"><code>${lines}</code></pre>`;
 }
 
 /** Split a :::yourturn body at the first line that is exactly `---` and not inside a code fence. */

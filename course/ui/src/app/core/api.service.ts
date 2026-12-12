@@ -2,16 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { BoxesSpec } from '../../../../diagrams/src/index';
+import type { NumericSetting, Range, Settings } from './settings.service';
 
 export type LessonStatus = 'not-started' | 'started' | 'passed';
 
-export interface CurriculumLesson { id: string; title: string; slug: string; status: LessonStatus; available: boolean; hasChecks?: boolean; quiz?: { score: number; total: number } }
+export interface CurriculumLesson { id: string; title: string; slug: string; status: LessonStatus; revealed?: boolean; available: boolean; hasChecks?: boolean; quiz?: { score: number; total: number } }
 export interface CurriculumPhase { id: number; slug: string; title: string; lessons: CurriculumLesson[] }
 export interface Curriculum { title: string; phases: CurriculumPhase[]; currentLesson: string; firstRunDone: boolean; sample: boolean }
 
 export interface PhaseProgress extends CurriculumPhase { passed: number; total: number; percent: number }
 export interface ProgressSummary {
-  title: string; total: number; passed: number; started: number; percent: number;
+  title: string; total: number; passed: number; started: number; unaided: number; revealed: number; percent: number;
   currentLesson: string; currentTitle: string; firstRunDone: boolean; phases: PhaseProgress[]; map: BoxesSpec; updatedAt?: string;
 }
 
@@ -24,7 +25,7 @@ export interface Lesson {
   html: string; taskHtml?: string; toc: TocEntry[]; diagrams: number; diagramErrors: string[];
   quiz: QuizQuestion[]; hintsCount: number; checks: Array<{ id: string; title: string }>;
   status: LessonStatus; hintsUsed: number; quizRecord?: { score: number; total: number };
-  lastCheck?: { at: string; passed: number; total: number };
+  lastCheck?: { at: string; passed: number; total: number }; revealed: boolean;
   prev?: { id: string; title: string }; next?: { id: string; title: string };
   practicePresent: boolean; referencePresent: boolean;
 }
@@ -37,6 +38,17 @@ export interface DiffLine { kind: 'add' | 'del' | 'ctx' | 'meta'; oldNo: number 
 export interface DiffHunk { header: string; lines: DiffLine[] }
 export interface DiffFile { oldPath: string; newPath: string; status: 'added' | 'deleted' | 'modified' | 'renamed'; binary: boolean; additions: number; deletions: number; lang: string; hunks: DiffHunk[] }
 export interface DiffResponse { lesson: string; raw: string; files: DiffFile[]; from?: string; to?: string; sample?: boolean }
+
+export type Verdict = 'matches' | 'differs' | 'missing' | 'extra' | 'should-not-exist';
+export interface FileVerdict { path: string; verdict: Verdict; change: 'A' | 'M' | 'D' | 'listed' | 'yours' }
+export interface CompareResult {
+  lesson: string; files: FileVerdict[]; counts: Record<Verdict, number>;
+  checks: { known: boolean; passed: number; total: number; allPass: boolean };
+  outcome: 'passes' | 'alternative' | 'not-yet' | 'unknown'; summary: string; labels: Record<string, string>; revealed: boolean;
+}
+export interface RevealFile extends FileVerdict { label: string; binary: boolean; yours?: string; solution?: string; diff?: DiffFile }
+export interface RevealResult extends CompareResult { reveal: RevealFile[]; note?: string }
+export interface SettingsResponse { settings: Settings; defaults: Settings; ranges: Record<NumericSetting, Range> }
 
 export interface StartResult { lesson: string; added: string[]; patched: string[]; overwritten: string[]; checkFiles?: string[]; deleted: string[]; alreadyStarted: boolean; commit?: string; sample?: boolean }
 export interface IdeStatus { enabled: boolean; installed: boolean; running: boolean; ready: boolean; url: string; folder: string; pid?: number; restarts: number; lastError?: string; openMethod: 'cli' | 'url' | 'none'; embedUrl: string }
@@ -64,6 +76,12 @@ export class ApiService {
   applySolution(id: string) { return firstValueFrom(this.http.post<{ lesson: string; files: string[]; deleted: string[]; commit?: string }>(`/api/lessons/${id}/solution/apply`, { confirm: true })); }
   reset(id: string) { return firstValueFrom(this.http.post<{ lesson: string; head: string }>(`/api/lessons/${id}/reset`, { confirm: true })); }
   quiz(id: string, answers: Record<string, number>) { return firstValueFrom(this.http.post<QuizResult>(`/api/quiz/${id}`, { answers })); }
+  compare(id: string) { return firstValueFrom(this.http.get<CompareResult>(`/api/lessons/${id}/compare`)); }
+  reveal(id: string, confirm: boolean) { return firstValueFrom(this.http.post<RevealResult>(`/api/lessons/${id}/reveal`, { confirm })); }
+  applySolutionFile(id: string, path: string) { return firstValueFrom(this.http.post<{ lesson: string; path: string; action: 'written' | 'deleted' }>(`/api/lessons/${id}/solution/apply-file`, { confirm: true, path })); }
+  settings() { return firstValueFrom(this.http.get<SettingsResponse>('/api/settings')); }
+  settingsSave(s: Settings) { return firstValueFrom(this.http.put<SettingsResponse>('/api/settings', s)); }
+  settingsReset() { return firstValueFrom(this.http.post<SettingsResponse>('/api/settings/reset', {})); }
   ideStatus() { return firstValueFrom(this.http.get<IdeStatus>('/api/ide/status')); }
   ideStart() { return firstValueFrom(this.http.post<IdeStatus>('/api/ide/start', {})); }
   ideOpen(path: string, line?: number) { return firstValueFrom(this.http.post<{ ok: boolean; method: 'cli' | 'url'; url: string; exists: boolean; message?: string }>('/api/ide/open', { path, line })); }

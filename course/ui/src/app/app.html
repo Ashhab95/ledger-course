@@ -1,7 +1,6 @@
-<div class="shell" [class.shell--sidebar]="store.sidebarOpen()" [class.shell--calm]="!!store.activeLesson()">
-  <div class="backdrop" aria-hidden="true"><i class="blob blob--1"></i><i class="blob blob--2"></i><i class="blob blob--3"></i></div>
-  <app-top-bar class="shell__top" />
-  <app-sidebar class="shell__side" [open]="store.sidebarOpen()" />
+<div class="shell" [class.shell--sidebar]="store.sidebarOpen()">
+  <app-rail class="shell__rail" />
+  <app-sidebar class="shell__side" id="curriculum" [open]="store.sidebarOpen()" />
   @if (store.sidebarOpen()) {
     <div class="shell__scrim" (click)="store.toggleSidebar()" aria-hidden="true"></div>
   }

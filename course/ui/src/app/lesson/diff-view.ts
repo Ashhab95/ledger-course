@@ -7,6 +7,7 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
   selector: 'app-diff-view',
   template: `
     @let d = diff();
+    @if (summaryBar()) {
     <div class="summary">
       <span>{{ d.files.length }} file{{ d.files.length === 1 ? '' : 's' }} changed</span>
       <span class="add">+{{ totalAdd(d) }}</span>
@@ -15,6 +16,7 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
       <span class="grow"></span>
       <button class="btn btn--ghost btn--sm" type="button" (click)="toggleAll()">{{ collapsed().size ? 'Expand all' : 'Collapse all' }}</button>
     </div>
+    }
     @for (f of d.files; track f.newPath + f.oldPath) {
       <section class="diff-file">
         <button class="diff-file__head" type="button" (click)="toggle(f)" [attr.aria-expanded]="!collapsed().has(key(f))">
@@ -58,11 +60,11 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
     .add { color: var(--success); font-family: var(--mono); }
     .del { color: var(--danger); font-family: var(--mono); }
     .grow { flex: 1; }
-    .diff-file__head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface-2); border: 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; text-align: left; color: var(--text); cursor: pointer; }
-    .diff-file__head:hover { background: var(--surface-3); }
+    .diff-file__head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--code-bg); border: 0; border-bottom: 1px solid var(--code-border); font-family: var(--mono); font-size: 12px; text-align: left; color: var(--text); cursor: pointer; }
+    .diff-file__head:hover { background: var(--fill); }
     .chev { width: 12px; height: 12px; color: var(--muted); transition: transform var(--t); flex: none; }
     .chev--open { transform: rotate(90deg); }
-    .status { font-family: var(--sans); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--surface-3); color: var(--muted); flex: none; }
+    .status { font-family: var(--sans); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--fill-2); color: var(--muted); flex: none; }
     .status--added { color: var(--success); background: var(--success-soft); }
     .status--deleted { color: var(--danger); background: var(--danger-soft); }
     .status--modified { color: var(--warning); background: var(--warning-soft); }
@@ -71,6 +73,8 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
 })
 export class DiffView {
   readonly diff = input.required<DiffResponse>();
+  /** Hide the "n files changed" bar (used when one file is shown under its own heading). */
+  readonly summaryBar = input<boolean>(true);
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly collapsed = signal(new Set<string>());
 

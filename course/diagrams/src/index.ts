@@ -35,7 +35,7 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
   const H = h + MARGIN * 2;
   const titleId = `${ctx.id}-title`;
   const svg =
-    `<svg class="dk-svg dk-svg--${spec.type}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(W)} ${fmt(H)}" width="${fmt(W)}" height="${fmt(H)}" data-width="${fmt(W)}" role="img" aria-labelledby="${titleId}">` +
+    `<svg class="dk-svg dk-svg--${spec.type}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(W)} ${fmt(H)}" width="${fmt(W)}" height="${fmt(H)}" data-width="${fmt(W)}" style="--dk-w:${fmt(W)}" role="img" aria-labelledby="${titleId}">` +
     `<title id="${titleId}">Figure ${esc(spec.figure)} — ${esc(spec.caption.replace(/`/g, ''))}</title>` +
     defs(ctx) +
     `<g font-family="${SANS}" font-size="12.5">${parts.join('')}</g>` +

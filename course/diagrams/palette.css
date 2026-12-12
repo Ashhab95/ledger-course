@@ -7,7 +7,7 @@
 html[data-theme="dark"] {
   --dk-accent: #FF5A6A;
   /* dashboard "in progress" outline: the UI accent, so crimson stays reserved for the one taught thing */
-  --dk-active: #8b95ff;
+  --dk-active: #6ea8ff;
   --dk-ink: #E8E8E8;
   --dk-slate: #A3ACB9;
   --dk-text: #E6E6E6;
@@ -19,14 +19,14 @@ html[data-theme="dark"] {
   --dk-fill-box: #121417;
   --dk-rule: #3A3F47;
   /* background behind the figure: arrow-label pills are filled with this so they "cut" the line */
-  --dk-bg: var(--surface-figure, #0a0a0a);
-  --dk-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", "Inter Variable", Inter, sans-serif;
-  --dk-font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono Variable", "JetBrains Mono", monospace;
+  --dk-bg: var(--surface-figure, #000000);
+  --dk-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --dk-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
 html[data-theme="light"] {
   --dk-accent: #C8102E;
-  --dk-active: #4f5bd5;
+  --dk-active: #1d5fd6;
   --dk-ink: #15181D;
   --dk-slate: #5A6472;
   --dk-text: #15181D;
@@ -47,21 +47,20 @@ html[data-theme="light"] {
   color: var(--dk-text);
 }
 .dk-figure .dk-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
+  /* the wrapper never scrolls: the SVG below always fits its column */
   max-width: 100%;
-  -webkit-overflow-scrolling: touch;
 }
 .dk-figure .dk-svg {
   display: block;
   margin: 0 auto;
-  /* natural size: text is never scaled below the kit's minimum sizes; wider figures scroll inside .dk-scroll.
-     content-box so a border/padding from the page never shrinks the SVG viewport (that would scale text down). */
-  box-sizing: content-box;
-  max-width: none;
+  /* viewBox scaling: the figure grows with the reading column up to 1.8x its natural width (labels grow with it) and
+     shrinks to fit a narrower one, so nothing is ever clipped and nothing scrolls sideways. --dk-w is the natural width. */
+  width: 100%;
+  max-width: calc(var(--dk-w, 484) * 1.8px);
+  height: auto;
   background: var(--dk-bg);
-  border-radius: 6px;
 }
+.dk-figure--compact .dk-svg { max-width: calc(var(--dk-w, 316) * 1.4px); }
 .dk-figure .dk-caption {
   margin: 0.75rem 0 0.35rem;
   font-size: 0.875rem;

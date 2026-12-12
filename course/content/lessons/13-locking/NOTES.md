@@ -23,3 +23,24 @@
 ## Unverified / judgement calls
 - The worked example's interleaving (T2 queued on row A while T1 completes) is the logical consequence of ordered locking; it is not a captured log of one specific run.
 - Figure 2.17's time axis is schematic (equal-width steps), labelled with the measured ~0.2 ms per transfer.
+
+## Prof-notes rewrite (2026-12-12)
+
+**What changed.** lesson.md rewritten in the prof-notes style around the race-condition treatment of the COMP 310 notes: an interleaving table (Worked 13.1), snapshot panels of row A (Figure 13.1), "how many final balances are possible?" (Your turn 13.1: C(4,2) = 6 interleavings, 2 → 997.00, 2 → 990.00, 2 → 1007.00), a deadlock cycle vs queue panel (13.3), an ordered-lock timeline (13.4) and a lock-lifetime timeline (13.5). Carried example: the test's Race A / Race B (1000.00 each), one A→B 10.00 meeting one B→A 7.00. Figures 13.1–13.5, all width ≤ 520 (were 640). Boxes: 2 keyidea, 2 worked, 4 yourturn, 1 trap, 1 tryit, 2 docs. `minutes` 70 → 85. quiz.json q1: example totals changed to the ones measured now (1993.00 / 2017.00); file re-serialised with indent 2. hints.json unchanged.
+
+**New real numbers (throwaway worktree of the reference, removed afterwards).** `ConcurrentTransferTest#fortyRacingTransfersPreserveTheTotalAndAllSucceed` copied with a probe (collects failures instead of rethrowing, prints balances, counts successes per direction; `futures` are in task order, so even index = A→B):
+- **lesson-13-start code (= lesson 12's TransferService, version test removed because it calls `getVersion()`)**, 14 runs. Every run 18–22 of 40 failed with `CannotAcquireLockException`, root message `Transaction N has been chosen as a deadlock victim. Details:`. Balances (A, B): 974/1043, 1008/982, 960/1030, 994/1023, 977/1016, 984/996, 977/1016, 1001/1006 (first batch, 8 runs: totals 1980–2017), then with per-direction counts: okAB/okBA 10/10 → expected A 970, got 984/1016; 10/10 → 970, got 1008/999; 13/7 → 919, got 984/1016; 15/5 → 885, got 977/1016; 11/10 → 960, got 977/1016; 20/1 → 807, got 967/1023. The lesson's table shows the second batch.
+- **lesson-13-solution with `findByIdForUpdate` → `findById` (ordered, `@Version` kept)**, 4 runs: 7, 7, 8, 6 succeeded; 33, 33, 32, 34 `ObjectOptimisticLockingFailureException`, message `Unexpected row count (expected row count 1 but was 0) [update accounts set balance=?,opened_at=?,owner_name=?,version=? where id=? and version=?]`; balances always equal the expected value from the committed transfers (e.g. 2 A→B + 5 B→A → A 1015.00).
+- **lesson-13-solution with locking from-then-to (pessimistic, unordered)**, 3 runs: 0/19, 19/0, 0/20 committed (okAB/okBA); 21, 21, 20 deadlock victims; balances consistent with what committed (A 1133.00, 810.00, 1140.00).
+- **lesson-13-solution as is**: 40/40, A 940.00, B 1060.00 (twice); `ConcurrentTransferTest` 2 tests green three times, 2.3–2.9 s.
+- Timing/scaled table (207 µs per transfer, 1.76 ns per loop iteration) reused from the earlier notes above; arithmetic re-checked.
+
+**Unverified / reasoned.**
+- "H2 locks each row as it updates it until commit, so transfers in opposite directions could each hold one row" explains the deadlock victims at lesson-12 code; the exact order in which Hibernate flushes the two UPDATEs was not inspected.
+- Your turn 13.2 (`balance = balance - :amount` serialises but breaks the invariant check), 13.3 (ascending-order argument for three accounts) and 13.4 (8.1 ms ≈ 94 days) are reasoned.
+- Try it: the failure of the race test with `findById` was run (probe), but the exact surefire text the learner sees (ExecutionException wrapping it) and "the version test still passes" are reasoned, not captured.
+- Worked 13.2's interleaving is the logical consequence of ordered locking, not a captured log (as before).
+
+**Kit wishes.** Figure 13.3(a) has two crossing "waits for" arrows inherent to the cycle; curved edges could separate them but would still cross. Render-check pending (no course server on :4300).
+
+**Validator:** 0 errors, 0 warnings, 2598 prose words (at the cap), 5 figures, 5/5 links ok.
