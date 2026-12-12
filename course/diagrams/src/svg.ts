@@ -15,6 +15,8 @@ export interface Body {
   body: string;
   w: number;
   h: number;
+  /** Rectangles of addressable elements (boxes node ids, stack layer ids/labels, sequence actor ids) in body coordinates — used by `panels.links`. */
+  anchors?: Map<string, Rect>;
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -156,22 +158,37 @@ export function node(input: NodeOpts): string {
     `</g>`;
 }
 
-/** Geometry of a label pill centred at (cx, cy). */
-export function pillBox(cx: number, cy: number, text: string, o: { mono?: boolean; size?: number } = {}): Rect & { lines: string[]; size: number } {
+/** Diameter of a numbered step badge (its numeral is 11px, the kit's minimum). */
+export const BADGE = 17;
+
+export interface PillOpts { mono?: boolean; size?: number; fill?: string; step?: number | string; badgeFill?: string }
+
+/** Geometry of a label pill centred at (cx, cy). With `step`, a numbered badge sits at the pill's left end (or is the whole pill when there is no text). */
+export function pillBox(cx: number, cy: number, text: string | undefined, o: PillOpts = {}): Rect & { lines: string[]; size: number; badge: boolean } {
   const size = o.size ?? FONT.small;
-  const lines = wrap(text, 260, size, o.mono);
-  const w = Math.max(...lines.map((l) => measure(l, size, o.mono))) + 10;
-  const h = lines.length * size * 1.3 + 4;
-  return { x: cx - w / 2, y: cy - h / 2, w, h, lines, size };
+  const badge = o.step !== undefined && o.step !== null && String(o.step) !== '';
+  const lines = text ? wrap(text, 260, size, o.mono) : [];
+  const textW = lines.length ? Math.max(...lines.map((l) => measure(l, size, o.mono))) : 0;
+  const w = (lines.length ? textW + 10 : 0) + (badge ? BADGE + (lines.length ? 3 : 2) : 0);
+  const h = Math.max(lines.length * size * 1.3 + 4, badge ? BADGE + 2 : 0);
+  return { x: cx - w / 2, y: cy - h / 2, w, h, lines, size, badge };
 }
 
-/** Label on a background pill (so it never collides with the line it sits on). */
-export function pill(cx: number, cy: number, text: string, o: { mono?: boolean; fill?: string; size?: number } = {}): string {
-  const { w, h, lines, size } = pillBox(cx, cy, text, o);
-  return `<g class="dk-pill">` +
-    `<rect x="${fmt(cx - w / 2)}" y="${fmt(cy - h / 2)}" width="${fmt(w)}" height="${fmt(h)}" rx="3" fill="var(--dk-bg)"/>` +
-    textLines(cx, cy, lines, { size, mono: o.mono, fill: o.fill ?? 'var(--dk-ink)' }) +
-    `</g>`;
+/** Label on a background pill (so it never collides with the line it sits on), optionally led by a numbered step badge. */
+export function pill(cx: number, cy: number, text: string | undefined, o: PillOpts = {}): string {
+  const { w, h, lines, size, badge } = pillBox(cx, cy, text, o);
+  const x = cx - w / 2;
+  let inner = `<rect x="${fmt(x)}" y="${fmt(cy - h / 2)}" width="${fmt(w)}" height="${fmt(h)}" rx="${badge && !lines.length ? fmt(h / 2) : 3}" fill="var(--dk-bg)"/>`;
+  let textCx = cx;
+  if (badge) {
+    const bx = x + 1 + BADGE / 2;
+    const bf = o.badgeFill ?? 'var(--dk-ink)';
+    inner += `<circle class="dk-badge" cx="${fmt(bx)}" cy="${fmt(cy)}" r="${fmt(BADGE / 2)}" fill="${bf}"/>` +
+      textLines(bx, cy + 0.5, [String(o.step)], { size: FONT.tiny, fill: 'var(--dk-bg)', weight: 700, cls: 'dk-badge-n' });
+    textCx = x + BADGE + 3 + (w - BADGE - 3) / 2 - 1;
+  }
+  if (lines.length) inner += textLines(textCx, cy, lines, { size, mono: o.mono, fill: o.fill ?? 'var(--dk-ink)' });
+  return `<g class="dk-pill${badge ? ' dk-pill--step' : ''}">${inner}</g>`;
 }
 
 export function pointAt(pts: Point[], frac: number): Point {
@@ -205,6 +222,88 @@ export interface EdgeOpts {
   inset?: number;
   /** Receives the label pill's rectangle (for layout extents / collision checks). */
   extentsOut?: Rect[];
+  /** Numbered step badge shown with (or instead of) the label. */
+  step?: number | string;
+  /** Force the label pill off the line: 'above' lifts it over a horizontal run. */
+  place?: 'on' | 'above';
+}
+
+function labelFill(style: EdgeStyle): string {
+  return style === 'accent' ? 'var(--dk-accent)' : style === 'primary' ? 'var(--dk-ink)' : 'var(--dk-slate)';
+}
+
+function edgePath(ctx: Ctx, d: string, style: EdgeStyle, dir: EdgeDir, start: Point, end: Point): string {
+  const stroke = strokeFor(style);
+  const sw = style === 'accent' ? 1.5 : 1;
+  const dash = style === 'dashed' ? ' stroke-dasharray="5 3"' : '';
+  const mEnd = dir !== 'none' ? ` marker-end="url(#${markerId(ctx, style)})"` : '';
+  const mStart = dir === 'both' ? ` marker-start="url(#${markerId(ctx, style)})"` : '';
+  return `<path class="dk-edge dk-edge--${style}" d="${d}" data-start="${fmt(start.x)},${fmt(start.y)}" data-end="${fmt(end.x)},${fmt(end.y)}" fill="none" stroke="${stroke}" stroke-width="${sw}"${dash}${mEnd}${mStart} stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+/**
+ * A curved edge: a quadratic Bézier from `a` to `b` whose peak sits `bend` px to the left of the direction of travel
+ * (negative = to the right). The label pill sits on the curve at `labelPos`.
+ */
+export function curvedEdge(ctx: Ctx, a: Point, b: Point, bend: number, o: EdgeOpts = {}, labelsOut?: string[]): string {
+  const style = o.style ?? 'primary';
+  const dir = o.dir ?? 'fwd';
+  const c = curveControl(a, b, bend);
+  const d = `M${fmt(a.x)},${fmt(a.y)} Q${fmt(c.x)},${fmt(c.y)} ${fmt(b.x)},${fmt(b.y)}`;
+  let out = edgePath(ctx, d, style, dir, a, b);
+  if (o.label || o.step !== undefined) {
+    const t = o.labelPos ?? 0.5;
+    const at = { x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y };
+    const dx = o.labelOffset?.x ?? 0, dy = o.labelOffset?.y ?? 0;
+    const po = { mono: o.mono, fill: labelFill(style), step: o.step, badgeFill: style === 'accent' ? 'var(--dk-accent)' : undefined };
+    const box = pillBox(at.x + dx, at.y + dy, o.label, po);
+    const label = pill(at.x + dx, at.y + dy, o.label, po);
+    if (labelsOut) labelsOut.push(label); else out += label;
+    if (o.extentsOut) o.extentsOut.push({ x: box.x, y: box.y, w: box.w, h: box.h });
+  }
+  if (o.extentsOut) { const peak = { x: (a.x + 2 * c.x + b.x) / 4, y: (a.y + 2 * c.y + b.y) / 4 }; o.extentsOut.push({ x: peak.x - 1, y: peak.y - 1, w: 2, h: 2 }); }
+  return out;
+}
+
+/** Control point of the quadratic curve a→b with a peak offset of `bend` px. */
+export function curveControl(a: Point, b: Point, bend: number): Point {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  // left normal of the direction of travel (SVG y grows downwards)
+  const nx = (b.y - a.y) / len, ny = -(b.x - a.x) / len;
+  return { x: mx + nx * bend * 2, y: my + ny * bend * 2 };
+}
+
+export type LoopSide = 'top' | 'right' | 'bottom' | 'left';
+
+/** A self-loop on one side of `r` (an edge whose from and to are the same node); the label sits just outside the loop. */
+export function selfLoop(ctx: Ctx, r: Rect, side: LoopSide, o: EdgeOpts = {}, labelsOut?: string[]): string {
+  const style = o.style ?? 'primary';
+  const dir = o.dir ?? 'fwd';
+  const R = 30, half = 11, peak = R * 0.75;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  let a: Point, b: Point, c1: Point, c2: Point, lab: Point;
+  const po = { mono: o.mono, fill: labelFill(style), step: o.step, badgeFill: style === 'accent' ? 'var(--dk-accent)' : undefined };
+  const pb = pillBox(0, 0, o.label, po);
+  switch (side) {
+    case 'right': a = { x: r.x + r.w, y: cy - half }; b = { x: r.x + r.w, y: cy + half }; c1 = { x: a.x + R, y: a.y - 12 }; c2 = { x: b.x + R, y: b.y + 12 }; lab = { x: r.x + r.w + peak + 5 + pb.w / 2, y: cy }; break;
+    case 'left': a = { x: r.x, y: cy + half }; b = { x: r.x, y: cy - half }; c1 = { x: a.x - R, y: a.y + 12 }; c2 = { x: b.x - R, y: b.y - 12 }; lab = { x: r.x - peak - 5 - pb.w / 2, y: cy }; break;
+    case 'bottom': a = { x: cx + half, y: r.y + r.h }; b = { x: cx - half, y: r.y + r.h }; c1 = { x: a.x + 12, y: a.y + R }; c2 = { x: b.x - 12, y: b.y + R }; lab = { x: cx, y: r.y + r.h + peak + 4 + pb.h / 2 }; break;
+    default: a = { x: cx - half, y: r.y }; b = { x: cx + half, y: r.y }; c1 = { x: a.x - 12, y: a.y - R }; c2 = { x: b.x + 12, y: b.y - R }; lab = { x: cx, y: r.y - peak - 4 - pb.h / 2 };
+  }
+  const d = `M${fmt(a.x)},${fmt(a.y)} C${fmt(c1.x)},${fmt(c1.y)} ${fmt(c2.x)},${fmt(c2.y)} ${fmt(b.x)},${fmt(b.y)}`;
+  let out = edgePath(ctx, d, style, dir, a, b);
+  const ext: Rect = { x: Math.min(a.x, b.x, (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8) - 2, y: Math.min(a.y, b.y, (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8) - 2, w: 0, h: 0 };
+  ext.w = Math.max(a.x, b.x, (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8) + 2 - ext.x;
+  ext.h = Math.max(a.y, b.y, (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8) + 2 - ext.y;
+  if (o.extentsOut) o.extentsOut.push(ext);
+  if (o.label || o.step !== undefined) {
+    lab.x += o.labelOffset?.x ?? 0; lab.y += o.labelOffset?.y ?? 0;
+    const label = pill(lab.x, lab.y, o.label, po);
+    if (labelsOut) labelsOut.push(label); else out += label;
+    if (o.extentsOut) o.extentsOut.push({ x: lab.x - pb.w / 2, y: lab.y - pb.h / 2, w: pb.w, h: pb.h });
+  }
+  return out;
 }
 
 /** The polyline segment containing the point at `frac` of the total length. */
@@ -239,13 +338,10 @@ export function portTowards(r: Rect, p: Point): Point {
   return anchorOnRect(r, p);
 }
 
-/** A polyline edge with arrowhead markers and an optional pill label. */
+/** A polyline edge with arrowhead markers and an optional pill label (and/or numbered step badge). */
 export function edge(ctx: Ctx, pts: Point[], o: EdgeOpts = {}, labelsOut?: string[]): string {
   const style = o.style ?? 'primary';
   const dir = o.dir ?? 'fwd';
-  const stroke = strokeFor(style);
-  const sw = style === 'accent' ? 1.5 : 1;
-  const dash = style === 'dashed' ? ' stroke-dasharray="5 3"' : '';
   let p = pts.map((q) => ({ ...q }));
   const inset = o.inset ?? 1.5;
   if (inset && p.length >= 2) {
@@ -259,24 +355,22 @@ export function edge(ctx: Ctx, pts: Point[], o: EdgeOpts = {}, labelsOut?: strin
     }
   }
   const d = p.map((q, i) => `${i === 0 ? 'M' : 'L'}${fmt(q.x)},${fmt(q.y)}`).join(' ');
-  const mEnd = dir !== 'none' ? ` marker-end="url(#${markerId(ctx, style)})"` : '';
-  const mStart = dir === 'both' ? ` marker-start="url(#${markerId(ctx, style)})"` : '';
-  let out = `<path class="dk-edge dk-edge--${style}" d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}"${dash}${mEnd}${mStart} stroke-linejoin="round"/>`;
-  if (o.label) {
+  let out = edgePath(ctx, d, style, dir, p[0], p[p.length - 1]);
+  if (o.label || o.step !== undefined) {
     const at = pointAt(pts, o.labelPos ?? 0.5);
-    const fill = style === 'accent' ? 'var(--dk-accent)' : style === 'primary' ? 'var(--dk-ink)' : 'var(--dk-slate)';
     let dx = o.labelOffset?.x ?? 0, dy = o.labelOffset?.y ?? 0;
-    const box = pillBox(at.x, at.y, o.label, { mono: o.mono });
+    const po = { mono: o.mono, fill: labelFill(style), step: o.step, badgeFill: style === 'accent' ? 'var(--dk-accent)' : undefined };
+    const box = pillBox(at.x, at.y, o.label, po);
     const seg = segmentAt(pts, o.labelPos ?? 0.5);
     if (!o.labelOffset && seg) {
       // a pill that would swallow its own segment (incl. arrowhead) is moved off the line instead
-      if (seg.horizontal && box.w > seg.length - 16) dy = -(box.h / 2 + 4);
+      if (seg.horizontal && (o.place === 'above' || box.w > seg.length - 16)) dy = -(box.h / 2 + 4);
       else if (!seg.horizontal && box.h > seg.length - 16) dx = box.w / 2 + 6;
     }
-    if (seg && !o.labelOffset && seg.horizontal && box.w > seg.length - 16 && pts.length === 2) {
+    if (seg && !o.labelOffset && o.place !== 'above' && seg.horizontal && box.w > seg.length - 16 && pts.length === 2 && o.label) {
       ctx.issues.push(`edge label "${o.label}" (~${Math.ceil(box.w)}px) is wider than its ${Math.round(seg.length)}px edge and was lifted above the line`);
     }
-    const label = pill(at.x + dx, at.y + dy, o.label, { mono: o.mono, fill });
+    const label = pill(at.x + dx, at.y + dy, o.label, po);
     if (labelsOut) labelsOut.push(label); else out += label;
     if (o.extentsOut) o.extentsOut.push({ x: box.x + dx, y: box.y + dy, w: box.w, h: box.h });
   }

@@ -1,8 +1,10 @@
 import type { DiagramSpec, LegendItem, SubSpec, ValidationResult } from './types.js';
 import { newCtx } from './svg.js';
-import { DEFAULT_WIDTH, layoutAny } from './layout/index.js';
+import { COMPACT_WIDTH, DEFAULT_WIDTH, layoutAny } from './layout/index.js';
 
-const TYPES = new Set(['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare']);
+const TYPES = new Set(['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare', 'sequence']);
+const LOOPS = new Set(['top', 'right', 'bottom', 'left']);
+const isStep = (v: unknown) => v === undefined || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length >= 1 && v.length <= 2);
 const ROLES = new Set(['frontend', 'backend', 'build', 'infra', 'failure', 'neutral', 'tooling', 'db', 'database', 'files', 'nx', 'maven', 'error', 'errors']);
 const EDGE_STYLES = new Set(['primary', 'muted', 'accent', 'dashed']);
 const DIRS = new Set(['fwd', 'both', 'none']);
@@ -28,7 +30,7 @@ function checkRole(role: unknown, where: string, errors: string[], tally: Tally)
 function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, allowCompound: boolean): void {
   if (!isObj(spec)) { errors.push(`${where}: spec must be an object`); return; }
   const type = spec['type'];
-  if (!isStr(type) || !TYPES.has(type)) { errors.push(`${where}: type must be one of boxes|stack|timeline|panels|tree|compare`); return; }
+  if (!isStr(type) || !TYPES.has(type)) { errors.push(`${where}: type must be one of boxes|stack|timeline|panels|tree|compare|sequence`); return; }
   if (!allowCompound && (type === 'panels' || type === 'compare')) {
     errors.push(`${where}: nested ${type} is not allowed inside panels/compare`);
     return;
@@ -70,6 +72,9 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
           if (e['dir'] !== undefined && !DIRS.has(String(e['dir']))) errors.push(`${w}: dir must be fwd|both|none`);
           if (e['style'] === 'accent') tally.accents++;
           if (e['style'] === 'dashed' || e['style'] === 'muted') tally.styledLines = true;
+          if (!isStep(e['step'])) errors.push(`${w}: step must be a number (or a 1–2 character string)`);
+          if (e['curve'] !== undefined && !isNum(e['curve'])) errors.push(`${w}: curve must be a number (peak offset in px; negative bends the other way)`);
+          if (e['loop'] !== undefined && !LOOPS.has(String(e['loop']))) errors.push(`${w}: loop must be top|right|bottom|left`);
           if (e['via'] !== undefined && (!Array.isArray(e['via']) || e['via'].some((p: unknown) => !isObj(p) || !isNum(p['x']) || !isNum(p['y'])))) errors.push(`${w}: via must be [{x,y}]`);
         });
       }
@@ -119,6 +124,7 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
           if (a['style'] !== undefined && !EDGE_STYLES.has(String(a['style']))) errors.push(`${w}: style must be primary|muted|accent|dashed`);
           if (a['style'] === 'accent') tally.accents++;
           if (a['style'] === 'dashed' || a['style'] === 'muted') tally.styledLines = true;
+          if (!isStep(a['step'])) errors.push(`${w}: step must be a number (or a 1–2 character string)`);
         });
       }
       const side = spec['side'];
@@ -187,6 +193,79 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
         if (!isStr(p['title'])) errors.push(`${w}: title required`);
         checkSub(p['spec'], `${w}.spec`, errors, tally, false);
       });
+      const links = spec['links'];
+      if (links !== undefined) {
+        if (!Array.isArray(links)) errors.push(`${where}: links must be an array`);
+        else links.forEach((l, i) => {
+          const w = `${where}.links[${i}]`;
+          if (!isObj(l)) { errors.push(`${w}: must be an object`); return; }
+          for (const k of ['from', 'to']) {
+            const ref = l[k];
+            if (!isObj(ref) || !isNum(ref['panel']) || !isStr(ref['node'])) { errors.push(`${w}: ${k} must be { "panel": <0-based index>, "node": "<id>" }`); continue; }
+            const panel = panels[ref['panel'] as number];
+            if (!isObj(panel)) { errors.push(`${w}: ${k}.panel ${ref['panel']} is out of range (0…${panels.length - 1})`); continue; }
+            const ids = anchorIds(panel['spec']);
+            if (ids && !ids.has(ref['node'] as string)) errors.push(`${w}: ${k}.node "${ref['node']}" is not an element of panel ${ref['panel']} (boxes: node id · stack: layer id/label · sequence: actor id)`);
+            if (!ids) errors.push(`${w}: panel ${ref['panel']} is a ${isObj(panel['spec']) ? panel['spec']['type'] : '?'} — links need a boxes, stack or sequence panel`);
+          }
+          if (l['style'] !== undefined && !EDGE_STYLES.has(String(l['style']))) errors.push(`${w}: style must be primary|muted|accent|dashed`);
+          if (l['dir'] !== undefined && !DIRS.has(String(l['dir']))) errors.push(`${w}: dir must be fwd|both|none`);
+          if (!isStep(l['step'])) errors.push(`${w}: step must be a number (or a 1–2 character string)`);
+          if (l['curve'] !== undefined && !isNum(l['curve'])) errors.push(`${w}: curve must be a number`);
+          if (l['style'] === 'accent') tally.accents++;
+          if (l['style'] === 'dashed' || l['style'] === 'muted') tally.styledLines = true;
+        });
+      }
+      break;
+    }
+    case 'sequence': {
+      const actors = spec['actors'];
+      if (!Array.isArray(actors) || actors.length < 2) { errors.push(`${where}: sequence needs at least 2 actors`); break; }
+      if (actors.length > 6) errors.push(`${where}: at most 6 actors (the lifelines would be too close to label)`);
+      const ids = new Set<string>();
+      actors.forEach((a, i) => {
+        const w = `${where}.actors[${i}]`;
+        if (!isObj(a) || !isStr(a['id']) || !isStr(a['label'])) { errors.push(`${w}: id and label required`); return; }
+        if (ids.has(a['id'])) errors.push(`${w}: duplicate id "${a['id']}"`);
+        ids.add(a['id']);
+        checkRole(a['role'], w, errors, tally);
+        if (a['accent'] === true) tally.accents++;
+      });
+      const messages = spec['messages'];
+      if (!Array.isArray(messages) || messages.length === 0) { errors.push(`${where}: sequence needs a non-empty messages[]`); break; }
+      messages.forEach((m, i) => {
+        const w = `${where}.messages[${i}]`;
+        if (!isObj(m)) { errors.push(`${w}: must be an object`); return; }
+        for (const k of ['from', 'to']) {
+          if (!isStr(m[k])) errors.push(`${w}: ${k} required`);
+          else if (!ids.has(m[k] as string)) errors.push(`${w}: ${k} "${m[k]}" is not an actor id`);
+        }
+        if (m['style'] !== undefined && !EDGE_STYLES.has(String(m['style']))) errors.push(`${w}: style must be primary|muted|accent|dashed`);
+        if (m['dir'] !== undefined && !DIRS.has(String(m['dir']))) errors.push(`${w}: dir must be fwd|both|none`);
+        if (!isStep(m['step'])) errors.push(`${w}: step must be a number (or a 1–2 character string)`);
+        if (m['style'] === 'accent') tally.accents++;
+        if (m['style'] === 'dashed' || m['style'] === 'muted') tally.styledLines = true;
+      });
+      const acts = spec['activations'];
+      if (acts !== undefined) {
+        if (!Array.isArray(acts)) errors.push(`${where}: activations must be an array`);
+        else acts.forEach((a, i) => {
+          const w = `${where}.activations[${i}]`;
+          if (!isObj(a) || !isStr(a['actor']) || !ids.has(a['actor']) || !isNum(a['from']) || !isNum(a['to'])) { errors.push(`${w}: needs actor (an actor id), from and to (0-based message indexes)`); return; }
+          if (a['from'] < 0 || a['to'] >= messages.length || a['to'] < a['from']) errors.push(`${w}: from/to must satisfy 0 ≤ from ≤ to ≤ ${messages.length - 1}`);
+        });
+      }
+      const notes = spec['notes'];
+      if (notes !== undefined) {
+        if (!Array.isArray(notes)) errors.push(`${where}: notes must be an array`);
+        else notes.forEach((nt, i) => {
+          const w = `${where}.notes[${i}]`;
+          if (!isObj(nt) || !isStr(nt['text'])) { errors.push(`${w}: needs over and text`); return; }
+          const over = Array.isArray(nt['over']) ? nt['over'] : [nt['over']];
+          if (over.length < 1 || over.length > 2 || over.some((o: unknown) => !isStr(o) || !ids.has(o))) errors.push(`${w}: over must be an actor id or a pair of actor ids`);
+          if (nt['after'] !== undefined && (!isNum(nt['after']) || nt['after'] < -1 || nt['after'] >= messages.length)) errors.push(`${w}: after must be a message index (−1…${messages.length - 1})`);
+        });
+      }
       break;
     }
     case 'compare': {
@@ -202,6 +281,16 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
   }
 }
 
+/** Ids a `panels.links` endpoint may name inside a sub-spec (undefined = that type has no addressable elements). */
+function anchorIds(sub: unknown): Set<string> | undefined {
+  if (!isObj(sub)) return undefined;
+  const out = new Set<string>();
+  if (sub['type'] === 'boxes' && Array.isArray(sub['nodes'])) { for (const n of sub['nodes']) if (isObj(n) && isStr(n['id'])) out.add(n['id']); return out; }
+  if (sub['type'] === 'stack' && Array.isArray(sub['layers'])) { sub['layers'].forEach((l: unknown, i: number) => { if (isObj(l)) { out.add(String(i)); if (isStr(l['label'])) out.add(l['label']); if (isStr(l['id'])) out.add(l['id']); } }); return out; }
+  if (sub['type'] === 'sequence' && Array.isArray(sub['actors'])) { for (const a of sub['actors']) if (isObj(a) && isStr(a['id'])) out.add(a['id']); return out; }
+  return undefined;
+}
+
 /** Validate a top-level diagram spec (figure/caption/look required, legend when colour or line style carries meaning, ≤1 accent). */
 export function validateDiagram(spec: unknown): ValidationResult {
   const errors: string[] = [];
@@ -210,6 +299,8 @@ export function validateDiagram(spec: unknown): ValidationResult {
   if (!isStr(spec['caption'])) errors.push('caption is required (the punchline sentence)');
   if (!isStr(spec['look'])) errors.push('look is required (one short paragraph starting with "Look at")');
   else if (!/^look at\b/i.test(spec['look'].trim())) errors.push('look must start with "Look at"');
+
+  if (spec['size'] !== undefined && spec['size'] !== 'compact' && spec['size'] !== 'normal') errors.push('size must be "compact" or "normal"');
 
   const tally: Tally = { accents: 0, roles: new Set(), styledLines: false };
   checkSub(spec, 'spec', errors, tally, true);
@@ -233,7 +324,7 @@ export function validateDiagram(spec: unknown): ValidationResult {
     // structural checks passed: lay the figure out once; auto-corrected layout problems come back as warnings
     try {
       const ctx = newCtx('validate');
-      layoutAny(spec as unknown as DiagramSpec, ctx, (spec['width'] as number | undefined) ?? DEFAULT_WIDTH);
+      layoutAny(spec as unknown as DiagramSpec, ctx, (spec['width'] as number | undefined) ?? (spec['size'] === 'compact' ? COMPACT_WIDTH : DEFAULT_WIDTH));
       warnings.push(...ctx.issues);
     } catch (e) {
       errors.push(`layout failed: ${e instanceof Error ? e.message : String(e)}`);

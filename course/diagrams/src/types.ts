@@ -51,6 +51,12 @@ export interface BoxEdge {
   labelOffset?: Point;
   /** Monospace label (e.g. "POST /transfers"). */
   mono?: boolean;
+  /** Numbered step badge drawn at the label (e.g. 1, 2, 3 for a walkthrough). Works with or without `label`. */
+  step?: number | string;
+  /** Curved edge: peak offset in px, to the LEFT of the direction of travel (negative = right). Ignored when `via` is given. */
+  curve?: number;
+  /** Side for a self-loop (an edge whose `from` equals `to`). Default "top". */
+  loop?: 'top' | 'right' | 'bottom' | 'left';
 }
 
 export interface BoxGroup {
@@ -82,6 +88,8 @@ export interface DiagramBase {
   look: string;
   width?: number;
   legend?: LegendItem[];
+  /** "compact" = a small inline figure: default width 300px instead of 468px, smaller caption. */
+  size?: 'compact' | 'normal';
 }
 
 export interface BoxesSpec extends DiagramBase {
@@ -112,6 +120,8 @@ export interface StackArrow {
   style?: EdgeStyle;
   dir?: EdgeDir;
   mono?: boolean;
+  /** Numbered step badge at the label. */
+  step?: number | string;
 }
 
 export interface StackSide {
@@ -162,8 +172,55 @@ export interface TimelineSpec extends DiagramBase {
   axis?: string;
 }
 
+export interface SequenceActor {
+  id: string;
+  label: string;
+  role?: Role;
+  /** Small secondary line under the label. */
+  sub?: string;
+  mono?: boolean;
+  accent?: boolean;
+}
+
+export interface SequenceMessage {
+  from: string;
+  /** Same as `from` = a self-call (drawn as a small loop beside the lifeline). */
+  to: string;
+  label?: string;
+  /** "dashed" is the convention for a return/response. */
+  style?: EdgeStyle;
+  dir?: EdgeDir;
+  mono?: boolean;
+  step?: number | string;
+}
+
+export interface SequenceActivation {
+  actor: string;
+  /** 0-based message indexes: the bar runs from message `from` to message `to` (inclusive). */
+  from: number;
+  to: number;
+}
+
+export interface SequenceNote {
+  /** Actor id, or two ids to span from one lifeline to another. */
+  over: string | [string, string];
+  /** 0-based index of the message the note follows (-1 or omitted = before the first message). */
+  after?: number;
+  text: string;
+}
+
+/** `sequence`: lifelines + labelled messages in time order (request/response walkthroughs across layers). */
+export interface SequenceSpec extends DiagramBase {
+  type: 'sequence';
+  actors: SequenceActor[];
+  messages: SequenceMessage[];
+  activations?: SequenceActivation[];
+  notes?: SequenceNote[];
+}
+
 /** A spec usable inside panels/compare (no figure/caption needed). */
 export type SubSpec =
+  | (Omit<SequenceSpec, keyof DiagramBase> & Partial<DiagramBase>)
   | (Omit<BoxesSpec, keyof DiagramBase> & Partial<DiagramBase>)
   | (Omit<StackSpec, keyof DiagramBase> & Partial<DiagramBase>)
   | (Omit<TreeSpec, keyof DiagramBase> & Partial<DiagramBase>)
@@ -174,9 +231,31 @@ export interface Panel {
   spec: SubSpec;
 }
 
+export interface PanelRef {
+  /** 0-based panel index. */
+  panel: number;
+  /** boxes: node id · stack: layer id or label · sequence: actor id. */
+  node: string;
+}
+
+/** An arrow from an element in one panel to an element in another (e.g. "the same row, after the commit"). */
+export interface PanelLink {
+  from: PanelRef;
+  to: PanelRef;
+  label?: string;
+  style?: EdgeStyle;
+  dir?: EdgeDir;
+  mono?: boolean;
+  step?: number | string;
+  /** Curve peak offset in px (left of travel; negative = right). */
+  curve?: number;
+}
+
 export interface PanelsSpec extends DiagramBase {
   type: 'panels';
   panels: Panel[];
+  /** Arrows between elements of different panels. */
+  links?: PanelLink[];
   /** Force a layout; default: row if it fits, else wrap. */
   columns?: number;
 }
@@ -207,7 +286,7 @@ export interface CompareSpec extends DiagramBase {
   verdict?: string;
 }
 
-export type DiagramSpec = BoxesSpec | StackSpec | TimelineSpec | PanelsSpec | TreeSpec | CompareSpec;
+export type DiagramSpec = BoxesSpec | StackSpec | TimelineSpec | PanelsSpec | TreeSpec | CompareSpec | SequenceSpec;
 export type DiagramType = DiagramSpec['type'];
 
 export interface RenderOptions {

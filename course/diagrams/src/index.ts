@@ -7,7 +7,7 @@
 import type { DiagramSpec, RenderOptions, ValidationResult } from './types.js';
 import { esc, fmt } from './text.js';
 import { SANS, defs, legend as legendRow, newCtx, translate } from './svg.js';
-import { DEFAULT_WIDTH, layoutAny } from './layout/index.js';
+import { COMPACT_WIDTH, DEFAULT_WIDTH, layoutAny } from './layout/index.js';
 import { DiagramError, assertSpec, validateDiagram } from './validate.js';
 
 export * from './types.js';
@@ -19,7 +19,8 @@ const MARGIN = 8;
 /** Render a validated spec to an SVG string plus caption markup. Throws DiagramError when the spec is invalid. */
 export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): string {
   assertSpec(spec);
-  const width = spec.width ?? DEFAULT_WIDTH;
+  const compact = spec.size === 'compact';
+  const width = spec.width ?? (compact ? COMPACT_WIDTH : DEFAULT_WIDTH);
   const ctx = newCtx(opts.idPrefix ?? `dk-${spec.figure}`);
   const body = layoutAny(spec, ctx, width);
   const innerW = Math.max(width, body.w);
@@ -44,8 +45,8 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
   const caption = opts.caption === false ? '' :
     `<figcaption class="dk-caption"><span class="dk-figno">Figure ${esc(spec.figure)}</span><span class="dk-dash"> — </span>${esc(spec.caption)}</figcaption>` +
     `<p class="dk-look">${lookHtml(spec.look)}</p>`;
-  const cls = ['dk-figure', `dk-figure--${spec.type}`, opts.className ?? ''].filter(Boolean).join(' ');
-  // the svg keeps its natural size (text never shrinks below the kit's minimums); a too-wide figure scrolls sideways
+  const cls = ['dk-figure', `dk-figure--${spec.type}`, compact ? 'dk-figure--compact' : '', opts.className ?? ''].filter(Boolean).join(' ');
+  // the svg has its natural size as width/height; the page CSS lets it scale DOWN to the reading column (never up)
   return `<figure class="${cls}" data-figure="${esc(spec.figure)}"><div class="dk-scroll">${svg}</div>${caption}</figure>`;
 }
 

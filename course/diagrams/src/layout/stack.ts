@@ -1,6 +1,6 @@
 import type { StackSpec } from '../types.js';
 import { FONT, measure, wrap } from '../text.js';
-import { type Body, type Ctx, edge, node, rule, textLines } from '../svg.js';
+import { type Body, type Ctx, type Rect, edge, node, rule, textLines } from '../svg.js';
 
 /** `stack`: layers top→bottom, arrows in the gaps (adjacent) or along a left gutter (spanning), side notes on the right. */
 export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'> & { width?: number }, ctx: Ctx, width: number): Body {
@@ -27,7 +27,7 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
     const h = layers[i].sub ? 44 : 34;
     ys.push(y); hs.push(h);
     const between = arrows.filter((a) => Math.min(a.fi, a.ti) === i && Math.max(a.fi, a.ti) === i + 1);
-    const labelled = between.some((a) => a.label);
+    const labelled = between.some((a) => a.label || a.step !== undefined);
     const gap = between.length ? (labelled ? 36 : 22) : 12;
     y += h + (i < layers.length - 1 ? gap : 0);
   }
@@ -56,7 +56,7 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
       const yTop = ys[Math.min(a.fi, a.ti)] + hs[Math.min(a.fi, a.ti)];
       const yBot = ys[Math.max(a.fi, a.ti)];
       const pts = down ? [{ x: cx, y: yTop }, { x: cx, y: yBot }] : [{ x: cx, y: yBot }, { x: cx, y: yTop }];
-      parts.push(edge(ctx, pts, { style: a.style, dir: a.dir, label: a.label, mono: a.mono }));
+      parts.push(edge(ctx, pts, { style: a.style, dir: a.dir, label: a.label, mono: a.mono, step: a.step }));
     });
   }
 
@@ -67,7 +67,7 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
     const y1 = ys[a.fi] + hs[a.fi] / 2;
     const y2 = ys[a.ti] + hs[a.ti] / 2;
     const pts = [{ x: layerX, y: y1 }, { x: gx, y: y1 }, { x: gx, y: y2 }, { x: layerX, y: y2 }];
-    parts.push(edge(ctx, pts, { style: a.style ?? 'muted', dir: a.dir, label: a.label, mono: a.mono, labelPos: 0.5 }, labels));
+    parts.push(edge(ctx, pts, { style: a.style ?? 'muted', dir: a.dir, label: a.label, mono: a.mono, step: a.step, labelPos: 0.5 }, labels));
   });
   parts.push(...labels);
 
@@ -83,5 +83,10 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
   }
 
   void measure;
-  return { body: parts.join(''), w: width, h: totalH };
+  const anchors = new Map<string, Rect>();
+  layers.forEach((l, i) => {
+    const r = { x: layerX, y: ys[i], w: layerW, h: hs[i] };
+    anchors.set(String(i), r); anchors.set(l.label, r); if (l.id) anchors.set(l.id, r);
+  });
+  return { body: parts.join(''), w: width, h: totalH, anchors };
 }

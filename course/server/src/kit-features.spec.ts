@@ -1,0 +1,119 @@
+// Kit feature tests live here (not in course/diagrams) because they read the README and need Node types.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { renderDiagram, validateDiagram, type DiagramSpec } from '../../diagrams/src/index.js';
+
+const README = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'diagrams', 'README.md'), 'utf8');
+const examples: DiagramSpec[] = [...README.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]) as DiagramSpec);
+const byFig = (f: string) => examples.find((e) => e.figure === f)!;
+
+describe('README examples', () => {
+  it('has one example per new feature', () => expect(examples.length).toBeGreaterThanOrEqual(5));
+  for (const ex of examples) {
+    it(`figure ${ex.figure} (${ex.type}) validates without warnings and renders`, () => {
+      const v = validateDiagram(ex);
+      expect(v.errors).toEqual([]);
+      expect(v.warnings).toEqual([]);
+      expect(renderDiagram(ex)).toContain('<svg');
+    });
+  }
+});
+
+describe('step badges', () => {
+  it('draws a numbered badge inside the label pill', () => {
+    const html = renderDiagram(byFig('0.20'));
+    expect(html.match(/class="dk-pill dk-pill--step"/g)?.length).toBe(2);
+    expect(html).toMatch(/dk-badge-n[^>]*>.*?<tspan[^>]*>1<\/tspan>/);
+  });
+  it('works without a label', () => {
+    const spec = { ...byFig('0.20'), edges: [{ from: 'browser', to: 'dev', step: 7 }] } as DiagramSpec;
+    expect(validateDiagram(spec).ok).toBe(true);
+    expect(renderDiagram(spec)).toContain('>7</tspan>');
+  });
+  it('rejects a bad step', () => {
+    const spec = { ...byFig('0.20'), edges: [{ from: 'browser', to: 'dev', step: 'three' }] };
+    expect(validateDiagram(spec).errors.join()).toMatch(/step/);
+  });
+});
+
+describe('curved edges and self-loops', () => {
+  const html = renderDiagram(byFig('0.21'));
+  it('renders quadratic curves and a cubic loop with start/end data for the render-check', () => {
+    expect(html.match(/d="M[^"]* Q/g)?.length).toBe(2);
+    expect(html.match(/d="M[^"]* C/g)?.length).toBe(1);
+    expect(html.match(/data-end="/g)?.length).toBe(3);
+  });
+  it('shifts the drawing so the loop label stays inside the viewBox', () => {
+    const top = { ...byFig('0.21'), nodes: [{ id: 'svc', label: 'Service', x: 0, y: 0, w: 100, h: 40 }], edges: [{ from: 'svc', to: 'svc', label: 'retry', loop: 'top' }, { from: 'svc', to: 'svc', label: 'again', loop: 'left' }], legend: undefined } as unknown as DiagramSpec;
+    const out = renderDiagram(top);
+    expect(out).toMatch(/<g transform="translate\([1-9]/);
+  });
+  it('rejects an unknown loop side and a non-numeric curve', () => {
+    const bad = { ...byFig('0.21'), edges: [{ from: 'ui', to: 'svc', curve: 'big' }, { from: 'svc', to: 'svc', loop: 'up' }] };
+    const e = validateDiagram(bad).errors.join('\n');
+    expect(e).toMatch(/curve/);
+    expect(e).toMatch(/loop/);
+  });
+});
+
+describe('panels.links', () => {
+  it('draws an arrow between elements of two panels', () => {
+    const html = renderDiagram(byFig('0.22'));
+    expect(html).toContain('dk-panel-links');
+    expect(html).toContain('40.00');
+  });
+  it('rejects unknown panels and nodes', () => {
+    const spec = { ...byFig('0.22'), links: [{ from: { panel: 0, node: 'carol' }, to: { panel: 5, node: 'bob' } }] };
+    const e = validateDiagram(spec).errors.join('\n');
+    expect(e).toMatch(/"carol" is not an element of panel 0/);
+    expect(e).toMatch(/out of range/);
+  });
+  it('still renders panels without links exactly as before (no link group content)', () => {
+    const { links: _l, ...rest } = byFig('0.22') as DiagramSpec & { links?: unknown };
+    expect(renderDiagram(rest as DiagramSpec)).toContain('<g class="dk-panel-links"></g>');
+  });
+});
+
+describe('sequence', () => {
+  const seq = byFig('0.23');
+  it('renders lifelines, an activation bar, a note and step badges', () => {
+    const html = renderDiagram(seq);
+    expect(html.match(/class="dk-lifeline"/g)?.length).toBe(4);
+    expect(html).toContain('dk-activation');
+    expect(html).toContain('dk-seq-note');
+    expect(html.match(/dk-pill--step/g)?.length).toBe(5);
+  });
+  it('validates actors, message endpoints, activations and notes', () => {
+    const bad = { ...seq, messages: [{ from: 'ui', to: 'nobody', label: 'x' }], activations: [{ actor: 'svc', from: 3, to: 1 }], notes: [{ over: 'ghost', text: 'n' }] };
+    const e = validateDiagram(bad).errors.join('\n');
+    expect(e).toMatch(/"nobody" is not an actor id/);
+    expect(e).toMatch(/activations\[0\]/);
+    expect(e).toMatch(/notes\[0\]/);
+  });
+  it('counts an accent message towards the one-accent rule', () => {
+    const two = { ...seq, messages: seq.type === 'sequence' ? seq.messages.map((m) => ({ ...m, style: 'accent' })) : [] };
+    expect(validateDiagram(two).errors.join()).toMatch(/at most ONE accent/);
+  });
+  it('keeps every label pill inside the figure width', () => {
+    const wide = { ...seq, messages: [{ from: 'svc', to: 'db', label: 'SELECT * FROM account WHERE id = ? FOR UPDATE', mono: true }], activations: [], notes: [] } as DiagramSpec;
+    const html = renderDiagram(wide);
+    const rects = [...html.matchAll(/<g class="dk-pill[^"]*"><rect x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)"/g)];
+    expect(rects.length).toBe(1);
+    expect(Number(rects[0][1])).toBeGreaterThanOrEqual(0);
+    expect(Number(rects[0][1]) + Number(rects[0][2])).toBeLessThanOrEqual(468);
+  });
+});
+
+describe('sub labels and compact size', () => {
+  it('renders the sub line and uses the compact default width', () => {
+    const html = renderDiagram(byFig('0.24'));
+    expect(html).toContain('asked on 4200');
+    expect(html).toContain('dk-figure--compact');
+    expect(html).toContain('data-width="316"');
+  });
+  it('rejects an unknown size', () => {
+    expect(validateDiagram({ ...byFig('0.24'), size: 'tiny' }).errors.join()).toMatch(/size/);
+  });
+});

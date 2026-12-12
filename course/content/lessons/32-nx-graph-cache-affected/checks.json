@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "graph-shape", "title": "nx.json namedInputs (default, production, maven) + targetDefaults.build ^build; ledger-api: cache/inputs/outputs, implicit dependency on api-contract; affected follows the contract; nx graph has the edges", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/graph-shape.mjs\" \"$PWD\"", "timeoutSec": 180 },
+    { "id": "validate-cache-hit", "title": "The second nx run ledger-api:validate is a cache hit (Maven does not start)", "cwd": ".", "cmd": "npx nx run ledger-api:validate --output-style=static >/dev/null && npx nx run ledger-api:validate --output-style=static 2>&1 | grep -qiE 'read the output from the cache|\\[local cache\\]|existing outputs match the cache'", "timeoutSec": 300 },
+    { "id": "cache-miss-on-contract-change", "title": "Touching the contract invalidates ledger-api:validate (miss), restoring it brings the hit back", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/cache-follows-contract.mjs\" \"$PWD\"", "timeoutSec": 300 }
+  ]
+}
