@@ -36,14 +36,14 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
   const titleId = `${ctx.id}-title`;
   const svg =
     `<svg class="dk-svg dk-svg--${spec.type}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(W)} ${fmt(H)}" width="${fmt(W)}" height="${fmt(H)}" data-width="${fmt(W)}" role="img" aria-labelledby="${titleId}">` +
-    `<title id="${titleId}">Figure ${esc(spec.figure)} — ${esc(spec.caption)}</title>` +
+    `<title id="${titleId}">Figure ${esc(spec.figure)} — ${esc(spec.caption.replace(/`/g, ''))}</title>` +
     defs(ctx) +
     `<g font-family="${SANS}" font-size="12.5">${parts.join('')}</g>` +
     `</svg>`;
   if (opts.bare) return svg;
 
   const caption = opts.caption === false ? '' :
-    `<figcaption class="dk-caption"><span class="dk-figno">Figure ${esc(spec.figure)}</span><span class="dk-dash"> — </span>${esc(spec.caption)}</figcaption>` +
+    `<figcaption class="dk-caption"><span class="dk-figno">Figure ${esc(spec.figure)}</span><span class="dk-dash"> — </span>${inlineCode(spec.caption)}</figcaption>` +
     `<p class="dk-look">${lookHtml(spec.look)}</p>`;
   const cls = ['dk-figure', `dk-figure--${spec.type}`, compact ? 'dk-figure--compact' : '', opts.className ?? ''].filter(Boolean).join(' ');
   // the svg has its natural size as width/height; the page CSS lets it scale DOWN to the reading column (never up)
@@ -53,8 +53,13 @@ export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): stri
 /** Bold the leading "Look at" of the look paragraph. */
 export function lookHtml(look: string): string {
   const m = /^(\s*)(look at)\b([\s\S]*)$/i.exec(look);
-  if (!m) return esc(look);
-  return `<strong>${esc(m[2])}</strong>${esc(m[3])}`;
+  if (!m) return inlineCode(look);
+  return `<strong>${esc(m[2])}</strong>${inlineCode(m[3])}`;
+}
+
+/** Escape text and turn `backtick` spans into <code>. */
+export function inlineCode(text: string): string {
+  return esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 /** Render, but never throw: invalid specs become a visible error box. */

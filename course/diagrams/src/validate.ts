@@ -191,7 +191,11 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
         const w = `${where}.panels[${i}]`;
         if (!isObj(p)) { errors.push(`${w}: must be an object`); return; }
         if (!isStr(p['title'])) errors.push(`${w}: title required`);
-        checkSub(p['spec'], `${w}.spec`, errors, tally, false);
+        // snapshot panels: each panel may highlight its own change, so the one-accent rule applies PER PANEL
+        const own: Tally = { accents: 0, roles: tally.roles, styledLines: false };
+        checkSub(p['spec'], `${w}.spec`, errors, own, false);
+        if (own.accents > 1) errors.push(`${w}: at most ONE accent element per panel (found ${own.accents})`);
+        if (own.styledLines) tally.styledLines = true;
       });
       const links = spec['links'];
       if (links !== undefined) {
@@ -273,7 +277,10 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
         const p = spec[side];
         if (!isObj(p)) { errors.push(`${where}: ${side} required`); continue; }
         if (!isStr(p['title'])) errors.push(`${where}.${side}: title required`);
-        checkSub(p['spec'], `${where}.${side}.spec`, errors, tally, false);
+        const own: Tally = { accents: 0, roles: tally.roles, styledLines: false };
+        checkSub(p['spec'], `${where}.${side}.spec`, errors, own, false);
+        if (own.accents > 1) errors.push(`${where}.${side}: at most ONE accent element per side (found ${own.accents})`);
+        if (own.styledLines) tally.styledLines = true;
       }
       if (spec['verdict'] !== undefined && typeof spec['verdict'] !== 'string') errors.push(`${where}: verdict must be a string`);
       break;
@@ -318,7 +325,7 @@ export function validateDiagram(spec: unknown): ValidationResult {
   if (needsLegend && (!Array.isArray(legend) || legend.length === 0)) {
     errors.push(`legend is required because colour or line style carries meaning here (${[...tally.roles].join(', ') || 'line styles'})`);
   }
-  if (tally.accents > 1) errors.push(`at most ONE accent element per figure (found ${tally.accents})`);
+  if (tally.accents > 1) errors.push(`at most ONE accent element per figure (found ${tally.accents}; in panels/compare the limit is one per panel plus one accent link)`);
   const warnings: string[] = [];
   if (errors.length === 0) {
     // structural checks passed: lay the figure out once; auto-corrected layout problems come back as warnings

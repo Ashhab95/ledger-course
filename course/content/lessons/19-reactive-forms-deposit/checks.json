@@ -4,7 +4,7 @@
       "id": "vitest-lesson-19",
       "title": "Lesson 19 spec passes (deposit-form.lesson-19.spec.ts: validation, money string body, store update, ProblemDetail banner)",
       "cwd": ".",
-      "cmd": "npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --output-style=static",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 19",
       "timeoutSec": 300
     },
     {

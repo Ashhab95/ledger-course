@@ -34,7 +34,7 @@ describe('validateDiagram', () => {
   });
   it('allows at most one accent element per figure', () => {
     const r = validateDiagram({ ...boxes, edges: [{ from: 'a', to: 'b', style: 'accent' }] });
-    expect(r.errors).toContain('at most ONE accent element per figure (found 2)');
+    expect(r.errors.join('\n')).toMatch(/at most ONE accent element per figure \(found 2/);
   });
   it('rejects edges to unknown nodes', () => {
     const r = validateDiagram({ ...boxes, edges: [{ from: 'a', to: 'zzz' }] });

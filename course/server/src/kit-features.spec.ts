@@ -117,3 +117,24 @@ describe('sub labels and compact size', () => {
     expect(validateDiagram({ ...byFig('0.24'), size: 'tiny' }).errors.join()).toMatch(/size/);
   });
 });
+
+describe('accents per panel and inline code', () => {
+  const panel = (accent: boolean) => ({ type: 'boxes', nodes: [{ id: 'a', label: 'a', x: 0, y: 0, w: 60, h: 30, accent }, { id: 'b', label: 'b', x: 100, y: 0, w: 60, h: 30 }] });
+  const base = { figure: '0.30', caption: 'After `close(1)` entry 1 is free.', look: 'Look at `fd 1` in each panel.', type: 'panels', legend: [{ box: 'accent', label: 'changed' }] };
+  it('allows one accent in each panel', () => {
+    const spec = { ...base, panels: [{ title: '(a) after `open()`', spec: panel(true) }, { title: '(b)', spec: panel(true) }] };
+    expect(validateDiagram(spec).errors).toEqual([]);
+  });
+  it('still rejects two accents inside one panel and two in a single figure', () => {
+    const two = { type: 'boxes', nodes: [{ id: 'a', label: 'a', x: 0, y: 0, w: 60, h: 30, accent: true }, { id: 'b', label: 'b', x: 100, y: 0, w: 60, h: 30, accent: true }] };
+    expect(validateDiagram({ ...base, panels: [{ title: 'a', spec: two }, { title: 'b', spec: panel(false) }] }).errors.join()).toMatch(/per panel/);
+    expect(validateDiagram({ ...base, ...two }).errors.join()).toMatch(/at most ONE accent/);
+  });
+  it('renders backtick spans as monospace in captions, look and panel titles', () => {
+    const html = renderDiagram({ ...base, panels: [{ title: '(a) after `open()`', spec: panel(true) }, { title: '(b)', spec: panel(false) }] } as unknown as DiagramSpec);
+    expect(html).toContain('After <code>close(1)</code>');
+    expect(html).toContain('<code>fd 1</code>');
+    expect(html).toMatch(/<tspan font-family="var\(--dk-font-mono[^>]*>open\(\)<\/tspan>/);
+    expect(html).not.toContain('`');
+  });
+});

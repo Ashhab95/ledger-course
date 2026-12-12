@@ -57,8 +57,11 @@ const LIMITS = {
   linkOkTtlMs: 24 * 3600_000,
   linkBadTtlMs: 3600_000,
 };
-const CALLOUTS = ['keyidea', 'intuition', 'jargon', 'definition', 'gotcha', 'recipe', 'worked', 'docs'];
-const KIT_TYPES = ['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare'];
+const CALLOUTS = ['keyidea', 'intuition', 'jargon', 'definition', 'gotcha', 'trap', 'recipe', 'worked', 'docs', 'questions', 'answers', 'yourturn', 'tryit'];
+const KIT_TYPES = ['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare', 'sequence'];
+// New-style ("prof-notes") lessons open with :::questions; see CLAUDE.md "PROF-NOTES STYLE".
+const NEW_STYLE = { words: [1800, 2600], yourturnMin: 3, figuresWarn: 4, items: 3 };
+const ORDERED_ITEM_RE = /^\d+[.)][ \t]+\S/;
 const REQUIRED_H2 = ['the one thing to remember', 'questions this lesson answers', 'your task', 'where this fits', 'answers to the opening questions'];
 const PLACEHOLDER_RE = /\bTODO\b|\bTBD\b|lorem ipsum|FIXME|XXX|\?\?\?|<placeholder>|coming soon/i;
 const URL_RE = /https?:\/\/[^\s<>"'`\\)\]}]+/g;
@@ -255,7 +258,7 @@ async function loadKit() {
  *             prose: Array<{line:number,text:string}>, errors: Array<{line:number,message:string}>, warnings: Array<{line:number,message:string}> }}
  */
 function scanMarkdown(lines, firstLineNo) {
-  const out = { headings: [], callouts: [], fences: [], prose: [], errors: [], warnings: [] };
+  const out = { headings: [], callouts: [], fences: [], prose: [], solutionProse: [], errors: [], warnings: [] };
   let fence = null;
   let callout = null;
 
@@ -293,6 +296,7 @@ function scanMarkdown(lines, firstLineNo) {
     if (fo && !(fo[1][0] === '`' && fo[2].includes('`'))) {
       const info = fo[2].trim();
       fence = { char: fo[1][0], len: fo[1].length, info, lang: info.split(/\s+/)[0] ?? '', start: ln, code: [], inCallout: callout ? callout.kind : null };
+      if (callout) (callout.sep ? callout.solutionFences++ : callout.questionFences++);
       continue;
     }
 
@@ -302,7 +306,7 @@ function scanMarkdown(lines, firstLineNo) {
         if (callout) {
           out.errors.push({ line: ln, message: `:::${co[1]} opens inside :::${callout.kind} (line ${callout.start}) — callouts cannot nest; the server would close the outer one at the inner's ::: and print the rest as text` });
         } else {
-          callout = { kind: co[1], arg: co[2].trim(), start: ln, lines: [], closed: false, fences: 0 };
+          callout = { kind: co[1], arg: co[2].trim(), start: ln, lines: [], closed: false, fences: 0, sep: 0, solutionLines: [], questionFences: 0, solutionFences: 0 };
           continue;
         }
       } else if (CALLOUT_CLOSE_RE.test(line)) {
@@ -322,6 +326,9 @@ function scanMarkdown(lines, firstLineNo) {
       out.headings.push({ depth: h[1].length, text, line: ln, inCallout: !!callout });
     }
 
+    // :::yourturn — the first line that is exactly "---" (outside a code fence) splits question from solution
+    if (callout && callout.kind === 'yourturn' && !callout.sep && /^---[ \t]*$/.test(line)) { callout.sep = ln; continue; }
+    if (callout && callout.sep) { callout.solutionLines.push(line); out.solutionProse.push({ line: ln, text: line }); continue; }
     if (callout) callout.lines.push(line);
     out.prose.push({ line: ln, text: line });
   }
@@ -460,11 +467,90 @@ function checkStructure(scan, rep) {
   return { h2, found };
 }
 
+/** New-style ("prof-notes") lesson: :::questions first, :::answers, ## Takeaways, Your turns with solutions, traps, Try it. */
+function checkNewStyle(scan, bodyLines, firstLineNo, rep) {
+  const R = 'structure';
+  for (const e of scan.errors) rep.error(R, `line ${e.line}: ${e.message}`);
+  for (const w of scan.warnings) rep.warn(R, `line ${w.line}: ${w.message}`);
+  const N = NEW_STYLE.items;
+  const items = (lines) => lines.filter((l) => ORDERED_ITEM_RE.test(l)).length;
+  const of = (kind) => scan.callouts.filter((c) => c.kind === kind);
+
+  const firstIdx = bodyLines.findIndex((l) => l.trim() !== '');
+  if (firstIdx === -1 || !/^:::questions[ \t]*$/.test(bodyLines[firstIdx])) rep.error(R, `the body must open with :::questions (first non-blank line is line ${firstLineNo + Math.max(0, firstIdx)}: "${short((bodyLines[firstIdx] ?? '').trim(), 50)}")`);
+  const qs = of('questions');
+  if (qs.length !== 1) rep.error(R, `exactly one :::questions block is required; found ${qs.length}`);
+  for (const q of qs) {
+    const n = items(q.lines);
+    if (n !== N) rep.error(R, `line ${q.start}: :::questions needs exactly ${N} numbered items ("1. **Short title.** The question."); found ${n}`);
+    const untitled = q.lines.filter((l) => ORDERED_ITEM_RE.test(l) && !/^\d+[.)][ \t]+\*\*[^*]+\*\*/.test(l)).length;
+    if (untitled) rep.error(R, `line ${q.start}: every question starts with a bold short title ("1. **Short title.** …"); ${untitled} item(s) do not`);
+    if (!q.lines.some((l) => /^\*[^*].*\*[ \t]*$/.test(l.trim()))) rep.warn(R, `line ${q.start}: :::questions has no italic teaser line under the three questions`);
+  }
+  const as = of('answers');
+  if (as.length !== 1) rep.error(R, `exactly one :::answers block is required; found ${as.length}`);
+  for (const a of as) {
+    const n = items(a.lines);
+    if (n !== N) rep.error(R, `line ${a.start}: :::answers needs exactly ${N} numbered answers (one per opening question); found ${n}`);
+    if (!a.lines.some((l) => /^\*[^*].*\*[ \t]*$/.test(l.trim()))) rep.warn(R, `line ${a.start}: :::answers has no italic one-line moral`);
+    if (qs[0] && a.start < qs[0].start) rep.error(R, `line ${a.start}: :::answers must come after :::questions`);
+  }
+
+  const h1 = scan.headings.filter((h) => h.depth === 1);
+  if (h1.length) rep.warn(R, `H1 heading at line ${h1[0].line} — the course UI shows the title itself; use H2 for sections`);
+  const h2 = scan.headings.filter((h) => h.depth === 2 && !h.inCallout).map((h) => ({ ...h, key: normHeading(h.text) }));
+  rep.stats.h2 = h2.length;
+  const sectionLines = (h) => { const next = scan.headings.find((x) => x.depth <= 2 && !x.inCallout && x.line > h.line); return scan.prose.filter((p) => p.line > h.line && (!next || p.line < next.line)).map((p) => p.text); };
+
+  const tk = h2.filter((h) => h.key === 'takeaways');
+  if (tk.length !== 1) rep.error(R, `exactly one "## Takeaways" section is required; found ${tk.length}`);
+  else {
+    const n = items(sectionLines(tk[0]));
+    if (n !== N) rep.error(R, `line ${tk[0].line}: "## Takeaways" needs an ordered list of exactly ${N} items; found ${n}`);
+    if (as[0] && tk[0].line < as[0].start) rep.warn(R, `line ${tk[0].line}: "## Takeaways" should come after :::answers (line ${as[0].start})`);
+  }
+  const sr = h2.filter((h) => h.key === 'suggested reading');
+  if (sr.length === 0) rep.warn(R, 'no "## Suggested reading" section (annotated links to the official docs pages used)');
+  else if (!sectionLines(sr[0]).some((l) => /https?:\/\//.test(l))) rep.warn(R, `line ${sr[0].line}: "## Suggested reading" has no link`);
+  if (!h2.some((h) => h.key === 'your task')) rep.warn(R, 'no "## Your task" section — the build drawer\'s Task tab shows that section');
+  else if (of('recipe').length === 0) rep.warn(R, 'the "## Your task" section has no :::recipe');
+
+  const FIXED = new Set(['takeaways', 'suggested reading', 'your task', 'more problems', 'solutions']);
+  const sections = h2.filter((h) => !FIXED.has(h.key));
+  rep.stats.conceptSections = sections.length;
+  if (sections.length === 0) rep.error(R, 'needs at least one section (an H2 whose title is a claim or a problem)');
+  for (const h of sections) {
+    if (h.key.split(/\s+/).filter(Boolean).length <= 1) rep.warn(R, `line ${h.line}: H2 "${h.text}" is a bare topic label — section titles are claims or problems ("The browser refuses, and it is right to", not "CORS")`);
+  }
+
+  const C = 'callouts';
+  const yts = of('yourturn');
+  if (yts.length < NEW_STYLE.yourturnMin) rep.error(C, `at least ${NEW_STYLE.yourturnMin} :::yourturn exercises are required; found ${yts.length}`);
+  for (const y of yts) {
+    if (!y.arg) rep.warn(C, `line ${y.start}: :::yourturn has no title`);
+    if (!y.sep) rep.error(C, `line ${y.start}: :::yourturn has no line that is exactly "---" separating the question from its solution`);
+    else if (y.solutionLines.every((l) => l.trim() === '') && y.solutionFences === 0) rep.error(C, `line ${y.start}: :::yourturn has an empty solution after the "---" line`);
+    if (y.lines.every((l) => l.trim() === '') && y.questionFences === 0) rep.error(C, `line ${y.start}: :::yourturn has no question before the "---" line`);
+  }
+  const traps = of('trap').length + of('gotcha').length;
+  if (traps < 1) rep.error(C, 'at least one :::trap (or :::gotcha) is required; found 0');
+  for (const t of of('trap')) if (!t.arg) rep.warn(C, `line ${t.start}: :::trap has no title — state the misconception as a correction ("X is not Y")`);
+  const tis = of('tryit');
+  if (tis.length < 1) rep.error(C, 'at least one :::tryit ("Try it on the running app") is required; found 0');
+  for (const t of tis) {
+    const text = t.lines.join('\n');
+    for (const lead of ['Predict first.', 'Where to look.']) if (!text.includes(`**${lead}**`)) rep.error(C, `line ${t.start}: :::tryit must contain a bold "**${lead}**"`);
+  }
+  if (of('keyidea').length > 4) rep.error(C, `at most 4 :::keyidea per lesson; found ${of('keyidea').length}`);
+  for (const k of ['keyidea', 'worked']) for (const c of of(k)) if (!c.arg) rep.warn(C, `line ${c.start}: :::${k} has no title (new-style boxes carry a title that states their content)`);
+  return { h2 };
+}
+
 function titleCase(key) {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-function checkCallouts(scan, structure, rep) {
+function checkCallouts(scan, structure, rep, newStyle = false) {
   const R = 'callouts';
   const counts = Object.fromEntries(CALLOUTS.map((k) => [k, 0]));
   for (const c of scan.callouts) {
@@ -473,15 +559,18 @@ function checkCallouts(scan, structure, rep) {
       continue;
     }
     counts[c.kind]++;
-    if (c.lines.every((l) => l.trim() === '') && c.fences === 0) rep.error(R, `line ${c.start}: :::${c.kind} has an empty body`);
+    if (c.kind !== 'yourturn' && c.lines.every((l) => l.trim() === '') && c.fences === 0 && c.questionFences === 0) rep.error(R, `line ${c.start}: :::${c.kind} has an empty body`);
     if (c.kind === 'docs' && !/^https?:\/\/\S+$/i.test(c.arg)) rep.warn(R, `line ${c.start}: :::docs should carry the source URL after a space (:::docs https://…) so the server can render the "source ↗" link`);
   }
   rep.stats.callouts = counts;
+  if (newStyle) return;
 
   const recipes = scan.callouts.filter((c) => c.kind === 'recipe');
   if (recipes.length !== 1) rep.error(R, `exactly one :::recipe is required; found ${recipes.length}${recipes.length ? ` (lines ${recipes.map((c) => c.start).join(', ')})` : ''}`);
   if (counts.keyidea > LIMITS.keyideaMax) rep.error(R, `at most ${LIMITS.keyideaMax} :::keyidea per lesson; found ${counts.keyidea}`);
-  for (const k of ['intuition', 'gotcha', 'docs']) if (counts[k] < 1) rep.error(R, `at least one :::${k} is required; found 0`);
+  if (counts.intuition < 1) rep.error(R, 'at least one :::intuition is required; found 0');
+  if (counts.gotcha + counts.trap < 1) rep.error(R, 'at least one :::gotcha (or :::trap) is required; found 0');
+  if (counts.docs < 1) rep.error(R, 'at least one :::docs is required; found 0');
 
   // the recipe belongs to "Your task", and that section says what the learner should observe ("Checked: …" lines)
   const task = structure?.found?.[2]?.[0];
@@ -527,6 +616,7 @@ function collectLabels(spec, where, out = []) {
       walk(spec.root, `${where}.root`);
       break;
     }
+    case 'sequence': (spec.actors ?? []).forEach((a, i) => isObj(a) && out.push({ label: a.label, where: `${where}.actors[${i}]` })); break;
     case 'panels': (spec.panels ?? []).forEach((p, i) => isObj(p) && collectLabels(p.spec, `${where}.panels[${i}].spec`, out)); break;
     case 'compare': for (const side of ['left', 'right']) if (isObj(spec[side])) collectLabels(spec[side].spec, `${where}.${side}.spec`, out); break;
     default: break;
@@ -543,6 +633,7 @@ function checkDiagram(spec, idx, kit, rep) {
 
   const v = kit.validateDiagram(spec);
   for (const e of v.errors) err(`kit: ${e}`);
+  for (const w of v.warnings ?? []) warn(`kit auto-corrected: ${w}`);
   if (!isObj(spec)) return;
 
   if (typeof spec.figure !== 'string' || !/^\d+\.\d+$/.test(spec.figure)) err(`figure must match N.M (e.g. "3.2"); found ${JSON.stringify(spec.figure)}`);
@@ -554,17 +645,17 @@ function checkDiagram(spec, idx, kit, rep) {
   if (spec.width !== undefined) {
     if (typeof spec.width !== 'number') err(`width must be a number; found ${JSON.stringify(spec.width)}`);
     else if (spec.width > LIMITS.widthMax) err(`width ${spec.width} exceeds the lesson column (max ${LIMITS.widthMax}; ≤ ${LIMITS.widthOk} recommended)`);
-    else if (spec.width > LIMITS.widthOk) warn(`width ${spec.width} is wider than the lesson column (${LIMITS.widthOk}); it will scroll sideways on narrow windows`);
+    else if (spec.width > LIMITS.widthOk) warn(`width ${spec.width} is wider than the lesson column (${LIMITS.widthOk}); it is scaled down to fit and its text shrinks`);
   }
 
-  // accents (recursive) and roles → legend requirement
+  // roles → legend requirement; accents: one per figure, or one per panel / per compare side (the kit enforces the per-panel count)
   let accents = 0;
   const roles = new Set();
   walkObjects(spec, (o, p) => {
-    if (o.accent === true) accents++;
+    if (o.accent === true || ((/\.(edges|arrows|messages|links)\[\d+\]$/.test(p)) && o.style === 'accent')) accents++;
     if (p !== 'spec' && typeof o.role === 'string' && o.role !== 'neutral') roles.add(o.role);
   });
-  if (accents > 1) err(`at most ONE element may have accent:true (found ${accents}) — the accent is the one thing being taught`);
+  if (accents > 1 && spec.type !== 'panels' && spec.type !== 'compare') err(`at most ONE accent element (found ${accents}) — the accent is the one thing being taught`);
   const hasLegend = Array.isArray(spec.legend) && spec.legend.length > 0;
   if (!hasLegend && (roles.size > 0 || accents > 0)) {
     const why = [roles.size ? `role fill${roles.size > 1 ? 's' : ''} ${[...roles].join(', ')}` : '', accents ? 'an accent' : ''].filter(Boolean).join(' and ');
@@ -588,10 +679,10 @@ function checkDiagram(spec, idx, kit, rep) {
       const m = /data-width="([\d.]+)"/.exec(html);
       const margin = 16; // the kit adds an 8px margin on each side
       const contentW = m ? Number(m[1]) - margin : NaN;
-      const requested = typeof spec.width === 'number' ? spec.width : 520; // the kit's DEFAULT_WIDTH
+      const requested = typeof spec.width === 'number' ? spec.width : spec.size === 'compact' ? 300 : 468; // the kit's COMPACT_WIDTH / DEFAULT_WIDTH
       rep.stats.renderedWidths = rep.stats.renderedWidths ?? [];
       rep.stats.renderedWidths.push(Math.round(contentW));
-      // the kit never shrinks text, so content wider than `width` makes the figure scroll sideways
+      // content wider than the reading column is scaled down, which shrinks its text
       if (contentW > LIMITS.widthMax + margin) err(`content renders ${Math.round(contentW)}px wide, beyond the ${LIMITS.widthMax}px lesson column (requested width ${requested}) — tighten the layout or shorten labels`);
       else if (contentW > requested + 1) warn(`content renders ${Math.round(contentW)}px wide, ${Math.round(contentW - requested)}px past the requested width ${requested}`);
     } catch (e) {
@@ -951,12 +1042,22 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   // 2. frontmatter
   if (isObj(data)) checkFrontmatter(data, ctx, curriculum, rep, diagrams.length);
 
-  const structure = checkStructure(scan, rep);
-  checkCallouts(scan, structure, rep);
-
+  const newStyle = scan.callouts.some((c) => c.kind === 'questions');
+  rep.stats.style = newStyle ? 'prof-notes' : 'old';
   const words = countWords(scan.prose);
   rep.stats.words = words;
-  if (words < LIMITS.words[0] || words > LIMITS.words[1]) rep.error('structure', `prose word count ${words} is outside ${LIMITS.words[0]}–${LIMITS.words[1]} (code fences, diagram JSON and frontmatter excluded)`);
+  if (newStyle) {
+    checkNewStyle(scan, lines.slice(bodyStart), bodyStart + 1, rep);
+    checkCallouts(scan, null, rep, true);
+    const [lo, hi] = NEW_STYLE.words;
+    if (words < lo || words > hi) rep.error('structure', `prose word count ${words} is outside ${lo}–${hi} (code fences, diagram JSON, frontmatter and Your-turn solutions excluded)`);
+    if (diagrams.length < NEW_STYLE.figuresWarn) rep.warn('diagram', `${plural(diagrams.length, 'figure')} — a lesson should have at least ${NEW_STYLE.figuresWarn} and typically 5–8 (CLAUDE.md "DIAGRAM DENSITY")`);
+  } else {
+    rep.warn('structure', 'old style — pending prof-notes rewrite');
+    const structure = checkStructure(scan, rep);
+    checkCallouts(scan, structure, rep, false);
+    if (words < LIMITS.words[0] || words > LIMITS.words[1]) rep.error('structure', `prose word count ${words} is outside ${LIMITS.words[0]}–${LIMITS.words[1]} (code fences, diagram JSON and frontmatter excluded)`);
+  }
 
   // 4. diagrams
   diagrams.forEach((f, i) => {
@@ -969,16 +1070,19 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
     }
     checkDiagram(spec, i, kit, rep);
   });
-  const figNos = diagrams.map((f) => { try { return JSON.parse(f.code.join('\n')).figure; } catch { return undefined; } }).filter((x) => typeof x === 'string');
-  const dupFig = figNos.find((f, i) => figNos.indexOf(f) !== i);
-  if (dupFig) rep.warn('diagram', `figure number ${dupFig} is used more than once in this lesson`);
-  if (isObj(data) && typeof data.phase === 'number' && ctx.inCurriculum) {
-    const wrong = figNos.filter((f) => Number(f.split('.')[0]) !== data.phase);
-    if (wrong.length) rep.warn('diagram', `figure numbers should start with the phase number (${data.phase}.M); found ${wrong.join(', ')}`);
-  }
+  // figure numbers are per lesson: "N.M" with N = the lesson number, M = 1, 2, 3… in reading order
+  const figNos = diagrams.map((f) => { try { return JSON.parse(f.code.join('\n')).figure; } catch { return undefined; } }).filter((x) => typeof x === 'string' && /^\d+\.\d+$/.test(x));
+  const lessonNo = /^\d+$/.test(ctx.id) ? Number(ctx.id) : 0;
+  const figIssue = (m) => (newStyle ? rep.error('diagram', m) : rep.warn('diagram', m));
+  const dupFig = [...new Set(figNos.filter((f, i) => figNos.indexOf(f) !== i))];
+  if (dupFig.length) figIssue(`figure number${dupFig.length > 1 ? 's' : ''} ${dupFig.join(', ')} used more than once in this lesson`);
+  const wrongLesson = figNos.filter((f) => Number(f.split('.')[0]) !== lessonNo);
+  if (wrongLesson.length) figIssue(`figure numbers must start with the lesson number (${lessonNo}.M); found ${wrongLesson.join(', ')}`);
+  const outOfOrder = figNos.filter((f, i) => i > 0 && Number(f.split('.')[1]) <= Number(figNos[i - 1].split('.')[1]));
+  if (outOfOrder.length) figIssue(`figure numbers must increase in reading order; out of order: ${outOfOrder.join(', ')}`);
 
   // 5. placeholders — lesson.md outside code fences (frontmatter included), quiz.json, hints.json
-  const proseLineNos = new Set(scan.prose.map((p) => p.line));
+  const proseLineNos = new Set([...scan.prose, ...scan.solutionProse].map((p) => p.line));
   checkPlaceholders('lesson.md', lines.map((l, i) => (i < bodyStart || proseLineNos.has(i + 1) ? l : '')), rep);
   for (const name of ['quiz.json', 'hints.json']) if (json[name]?.raw) checkPlaceholders(name, json[name].raw.split('\n'), rep);
 
@@ -991,7 +1095,7 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   if (isObj(data)) checkFilesAgainstReference(data.files, ctx, refDir, rep);
 
   // 10. links — collected here, requested once for all lessons
-  const sources = [fmLines.join('\n'), scan.prose.map((p) => p.text).join('\n'), scan.callouts.map((c) => c.arg).join('\n'), json['quiz.json']?.raw ?? '', json['hints.json']?.raw ?? ''];
+  const sources = [fmLines.join('\n'), scan.prose.map((p) => p.text).join('\n'), scan.solutionProse.map((p) => p.text).join('\n'), scan.callouts.map((c) => c.arg).join('\n'), json['quiz.json']?.raw ?? '', json['hints.json']?.raw ?? ''];
   const urls = new Set();
   const skipped = [];
   for (const u of extractUrls(sources.join('\n'))) {

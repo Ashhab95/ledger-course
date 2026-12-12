@@ -33,3 +33,16 @@
 - https://angular.dev/guide/forms/signals/comparison (Signal Forms column of the table)
 - https://angular.dev/guide/http/testing (HttpTestingController semantics used in the spec description)
 - https://angular.dev/guide/http/making-requests ("Backend errors have the failing status code returned by the backend, and the error response as the error."; status 0 for network errors; no request until subscribed)
+
+## Prof-notes rewrite (2026-12-12)
+**What changed.** lesson.md rewritten in the prof-notes style: `:::questions` opener, connecting paragraph, four claim-titled sections (form lives in the class → invalid is not shown → number in the form, string on the wire → the server's sentence is in the body), `:::answers`, three takeaways, annotated reading. Boxes: 2 keyidea, 3 worked, 5 yourturn, 2 trap, 1 tryit, 1 docs. Figures renumbered per lesson and grown from 2 to 6 (19.1 before/after map of the detail page; 19.2 class vs view; 19.3 flag timeline; 19.4 the deposit down the stack; 19.5 store before/after upsert with the GET that never happens; 19.6 HttpErrorResponse anatomy). Prose 2,588 words. quiz.json and hints.json unchanged (still consistent).
+**Answer key.** Listings re-checked line for line against `reference@lesson-19-solution` (only `// ←` annotation comments added). No answer-key change affected L19.
+**Re-verified / newly captured (throwaway worktree of reference@lesson-19-solution, Node 24, 2026-12-12):**
+- Lesson-19 spec: `Tests 4 passed (4)`.
+- Sabotage runs used in the Your-turns (file restored after each): no `markAllAsTouched()` → `does not call the API…` fails, `AssertionError: expected null not to be null`, `Tests 1 failed | 3 passed (4)`; `String(amount)` instead of `toFixed(2)` → `expected { amount: '25' } to deeply equal { amount: '25.00' }`; `(err as Error).message` → `expected 'Http failure response for /api/accoun…' to contain 'Amount must be positive'`, Received `"Http failure response for /api/accounts/1/deposits: 400 Bad Request"`; no `store.upsert` → `expected '100.00' to be '125.00'`.
+- Node 24: `(25).toFixed(2)`=`25.00`, `(25.5).toFixed(2)`=`25.50`, `(1.005).toFixed(2)`=`1.00`, `String(25)`=`25`.
+- Live backend (reference@lesson-21-solution, `./mvnw -pl ledger-app -am spring-boot:run -Dspring-boot.run.arguments=--server.port=8091`, stopped afterwards), with curl: `{"amount":"0.00"}` → 400 `{"detail":"One or more fields are invalid.",…,"errors":[{"field":"amount","message":"amount must be at least 0.01"}]}`; `{"amount":25}` → 201 (`DepositRequest` binds number or string); `{"amount":"25.00"}` → 201 `balanceAfter "150.00"` (second deposit).
+- Throwaway spec: `problemMessage` on that 400 body → `One or more fields are invalid. — amount: amount must be at least 0.01`; on a 502 text body → fallback; `err.message` → `Http failure response for /api/accounts/1/deposits: 400 Bad Request`.
+**Unverified.** The Try-it (browser Network tab against `nx serve`) was not run in a browser; it is predicted from the code and from the curl run. Zoneless repaint triggers still rest on the zoneless guide (see earlier notes).
+**Validator.** `validate-content.mjs --lesson 19` (with link check): 0 errors, 0 warnings. Render-check pending (no course server on 4300).
+**Kit.** Figure 19.4 would read better as a `sequence` figure (request down, 201 back up) once the validator accepts that type.

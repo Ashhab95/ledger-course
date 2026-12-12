@@ -22,6 +22,10 @@ const DIGIT = /[0-9]/;
 export function measure(text: string, size: number, mono = false, bold = false): number {
   if (!text) return 0;
   if (mono) return text.length * size * 0.61;
+  if (text.includes('`')) {
+    // `code` spans are monospace; the backticks themselves are not drawn
+    return text.split('`').reduce((w, part, k) => w + (k % 2 ? part.length * size * 0.61 : measure(part, size, false, bold)), 0);
+  }
   const weight = bold ? 1.05 : 1; // SF Pro semibold runs ≈5% wider
   let em = 0;
   for (const ch of text) {

@@ -29,3 +29,18 @@
 
 ## Unverified
 - Nothing load-bearing. The statement that Boot's own auto-configuration classes are guarded by the same kind of conditions is from the developing-auto-configuration page (paraphrased, not quoted).
+
+## Prof-notes rewrite (2026-12-12)
+- Rewritten in the prof-notes style: `:::questions`/`:::answers`, claim-titled sections, one example carried through (the `bankName` lookup and the demo seeder). Boxes: 2 keyidea, 3 worked, 5 yourturn, 2 trap, 1 tryit, 3 docs, 1 jargon. 7 figures (5.1–5.7), was 3. Code listings unchanged from the solution tag; `← ` comments are marked as ours.
+- Fixed: old figure 3 (condition panels) rendered at 10.3px; redrawn as 5.6 with 132px nodes and sans labels (min text now 11.0px). Old figure 2 scrolled (536px); the side notes were shortened.
+- Re-verified in a throwaway worktree of `lesson-05-solution` (port 8471, removed afterwards):
+  - runs A–D: `Ledger Bank`, `Ledger Bank (dev)`, `Env Bank`, `CLI Bank` (worked example 5.1).
+  - `LEDGER_LIMITS_DAILYTRANSFER=750.00` → `"dailyTransferLimit":750.00` (scale kept; YAML float gives 5000.0).
+  - `--ledger.demo-data.enabled=yes` → `GET /api/accounts` `[]`; a throwaway `@SpringBootTest(properties="ledger.demo-data.enabled=yes")` printed `enabled()=true beans=0` (worked example 5.2, the trap). `=TRUE` seeded both accounts.
+  - Surefire times for `-Dgroups=lesson-05`: Defaults 1.916 s, DevProfile 0.201 s, Binding 0.175 s, BankControllerTest 0.319 s, DemoDataConditionTest 0.148 s.
+  - Try-it command `LEDGER_BANK_NAME="Env Bank" ./mvnw -pl ledger-app spring-boot:run -Dspring-boot.run.arguments="--ledger.bank-name=CLI --debug"` → dev profile, `"bankName":"CLI"`, `DemoDataLoader matched` under Positive matches. A value with a space is split by the plugin, so the try-it uses one word.
+- Docs re-fetched 2026-12-12 (external-config): "Later property sources can override…", "profile-specific files always overriding the non-specific ones", "If the `security` property is not present at all, then the `Security` instance will be `null`."
+- Render check: the course server was not running on 4300, so I ran `course/tools/render-check.mjs --base http://localhost:4391` against a scratch server that serves the server's own `devDiagramsHtml` (course/server/src/dev-diagrams.ts). Result: pass, min text 11.0px, all 484px.
+- Validator passes with no errors (the validator already accepts the new directives).
+- Kit wishes: 5.2 would read better with curved edges (the routed right-side edges stand in for them), and 5.7 would be better drawn as a `sequence` diagram (Environment → conditions → binding → runners).
+- Unverified: "the condition compares without regard to case" is inferred from the `TRUE` run, not quoted from docs.

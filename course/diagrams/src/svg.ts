@@ -100,7 +100,17 @@ export function textLines(x: number, y: number, lines: string[], o: TextOpts = {
     o.letterSpacing ? `letter-spacing="${o.letterSpacing}"` : '',
     o.cls ? `class="${o.cls}"` : '',
   ].filter(Boolean).join(' ');
-  const t = lines.map((ln, i) => `<tspan x="${fmt(x)}" y="${fmt(first + i * lh)}">${esc(o.upper ? ln.toUpperCase() : ln)}</tspan>`).join('');
+  // `backtick` spans render in monospace (captions, notes, panel titles, any label); a span may continue across wrapped lines
+  let code = false;
+  const rich = (ln: string): string => {
+    if (o.mono || !lines.some((l) => l.includes('`'))) return esc(o.upper ? ln.toUpperCase() : ln);
+    return ln.split('`').map((part, k) => {
+      if (k > 0) code = !code;
+      if (!part) return '';
+      return code ? `<tspan font-family="${MONO}" font-size="${fmt(Math.max(FONT.tiny, size - 0.5))}">${esc(part)}</tspan>` : esc(o.upper ? part.toUpperCase() : part);
+    }).join('');
+  };
+  const t = lines.map((ln, i) => `<tspan x="${fmt(x)}" y="${fmt(first + i * lh)}">${rich(ln)}</tspan>`).join('');
   return `<text ${attrs}>${t}</text>`;
 }
 

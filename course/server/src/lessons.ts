@@ -76,14 +76,15 @@ function escape(s: string): string {
 /** Pull one <h2>/<h3> section (by heading text) out of rendered lesson HTML, heading excluded. */
 export function extractSection(html: string, heading: RegExp): string | undefined {
   const re = /<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g;
+  const clean = (h: string) => h.replace(/<span class="sec-no">[^<]*<\/span>/, "").replace(/<a class="heading-anchor"[\s\S]*?<\/a>/, "").replace(/<[^>]+>/g, "").trim();
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
-    const text = m[3].replace(/<[^>]+>/g, '').trim();
+    const text = clean(m[3]);
     if (!heading.test(text)) continue;
     const level = Number(m[1]);
     const from = m.index + m[0].length;
     const rest = html.slice(from);
-    const next = new RegExp(`<h[1-${level}] `).exec(rest);
+    const next = new RegExp(`<h[1-${level}] |<section class="answers"`).exec(rest);
     const body = (next ? rest.slice(0, next.index) : rest).trim();
     return body || undefined;
   }
@@ -127,7 +128,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
   const raw = readFileSync(lessonFile(meta, 'lesson.md'), 'utf8');
   const fm = matter(raw);
   const data = fm.data as Record<string, unknown>;
-  const rendered = renderMarkdown(fm.content, { idPrefix: `l${meta.id}` });
+  const rendered = renderMarkdown(fm.content, { idPrefix: `l${meta.id}`, lessonNo: /^\d+$/.test(meta.id) ? Number(meta.id) : 0 });
   const quiz = readQuiz(meta);
   return {
     ...base,
@@ -137,7 +138,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     files: Array.isArray(data['files']) ? (data['files'] as string[]) : [],
     prereqs: Array.isArray(data['prereqs']) ? (data['prereqs'] as string[]).map(String) : [],
     html: rendered.html,
-    taskHtml: extractSection(rendered.html, /your[- ]task|the task|task/i),
+    taskHtml: extractSection(rendered.html, /^(your[- ]task|the task)\b/i),
     toc: rendered.toc,
     diagrams: rendered.diagrams,
     diagramErrors: rendered.diagramErrors,

@@ -19,7 +19,8 @@ server renders it to inline SVG (`course/diagrams/src`). Every example below is 
 
 - Roles (fills): `frontend` (blue) · `backend` (green) · `build` (violet) · `infra` (grey) · `failure` (red) · `neutral`.
 - Edge styles: `primary` (ink) · `muted` (slate) · `dashed` (slate, dashed) · `accent` (crimson).
-- **At most ONE accent per figure** (an `accent: true` element or one `style: "accent"` edge/message/link).
+- **At most ONE accent per figure** (an `accent: true` element or one `style: "accent"` edge/message). In `panels` and `compare` the limit is **one accent per panel / per side** (each snapshot highlights its own change), plus at most one accent `link`.
+- `` `backticks` `` inside `caption`, `look`, notes, panel titles and labels render as monospace.
 - Text is never smaller than 11px. Labels that do not fit are auto-corrected (a node is widened, a pill is lifted off its
   line) and reported as a warning by the validator; fix the spec when you see one.
 - Arrow labels always sit on a pill. Keep them short (≤ 28 characters is a good limit).

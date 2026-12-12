@@ -49,7 +49,8 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
   for (const t of ticks) {
     const x = sx(t.t);
     parts.push(`<path d="M${fmt(x)},${fmt(axisY)} L${fmt(x)},${fmt(axisY + 5)}" stroke="var(--dk-ink)" stroke-width="1"/>`);
-    parts.push(textLines(x, axisY + 14, [t.label], { size: FONT.tiny, fill: 'var(--dk-slate)' }));
+    const tw = measure(t.label, FONT.tiny) / 2 + 1;
+    parts.push(textLines(Math.min(width - tw, Math.max(tw, x)), axisY + 14, [t.label], { size: FONT.tiny, fill: 'var(--dk-slate)' }));
   }
   let h = axisY + (ticks.length ? 24 : 8);
   if (spec.axis) {
@@ -61,7 +62,9 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
     const x = sx(m.t);
     const color = m.accent ? 'var(--dk-accent)' : 'var(--dk-slate)';
     parts.push(`<path d="M${fmt(x)},${fmt(top - 4)} L${fmt(x)},${fmt(axisY)}" stroke="${color}" stroke-width="${m.accent ? 1.5 : 1}" stroke-dasharray="4 3"/>`);
-    parts.push(textLines(x, 8, [m.label], { size: FONT.small, fill: color, weight: m.accent ? 600 : 500 }));
+    // keep the marker label inside the drawing even when the marker sits at either end of the axis
+    const mw = measure(m.label, FONT.small, false, !!m.accent) / 2 + 2;
+    parts.push(textLines(Math.min(width - mw, Math.max(mw, x)), 8, [m.label], { size: FONT.small, fill: color, weight: m.accent ? 600 : 500 }));
   });
 
   return { body: parts.join(''), w: width, h };
