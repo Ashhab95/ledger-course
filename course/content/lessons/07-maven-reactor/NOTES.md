@@ -19,13 +19,20 @@
 - `-pl ledger-app -am test -Dtest=AccountServiceTest` → fails in app: `No tests matching pattern "AccountServiceTest" were executed! (Set -Dsurefire.failIfNoSpecifiedTests=false to ignore this error.)`; passes with the flag.
 - `help:evaluate -N project.modules` → ledger-core, ledger-app. reactor-structure.mjs passes on the solution.
 
-## ANSWER-KEY DEFECT (reported to the orchestrator)
-- `./mvnw -pl ledger-app -am spring-boot:run` (the `serve` target, and the command CLAUDE.md documents) FAILS on lesson-07-solution and every later tag checked (08, 09, 12, main):
-  `Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:4.1.2:run (default-cli) on project ledger-api: Unable to find a suitable main class, please add a 'mainClass' property`.
-  Cause: `-am` also selects the parent `ledger-api` (it is a reactor project), which has no `spring-boot.run.skip`.
-- Working CLI form today (checked): `./mvnw -pl ledger-core,ledger-app spring-boot:run` (core skipped, app starts, `/api/bank` answers).
-- Suggested answer-key fix (checked in a scratch copy, not committed): parent `<properties>` gets `<spring-boot.run.skip>true</spring-boot.run.skip>`, ledger-app gets `<properties><spring-boot.run.skip>false</spring-boot.run.skip></properties>`; then `-pl ledger-app -am spring-boot:run` starts the app (parent and core skipped).
-- The lesson currently (a) instructs the serve command exactly as the answer key/check require and (b) has a GOTCHA in "Running the app from the reactor" stating the observed failure and the `-pl ledger-core,ledger-app` workaround. If the answer key is fixed, replace that GOTCHA with one sentence explaining the parent/app skip properties, and add them to the recipe.
+## Answer-key defect: found, fixed by the orchestrator, lesson updated
+- Originally `./mvnw -pl ledger-app -am spring-boot:run` failed: `Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:4.1.2:run (default-cli) on project ledger-api: Unable to find a suitable main class`. `-am` also selects the parent, and only ledger-core skipped the run goal.
+- Fix in the rewritten lesson-07-solution: the parent `<build><pluginManagement>` configures `spring-boot-maven-plugin` with `<skip>true</skip>`, and `ledger-app`'s plugin `<configuration>` has `<skip>false</skip>`. `ledger-core` keeps its `spring-boot.run.skip` property.
+- Re-verified in a new worktree of the moved tag:
+  - `-pl ledger-app -am spring-boot:run` runs the goal in ledger-api and ledger-core (skipped silently), then starts the app; `/api/bank` answers.
+  - `-DskipTests package` still repackages ledger-app (`Start-Class: dev.ledger.LedgerApplication`).
+  - reactor-structure.mjs passes, including its new checks for the two `skip` settings.
+- Lesson changes:
+  - The "Running the app from the reactor" section now shows both POM edits and explains why `-am` pulls in the parent.
+  - New JARGON box: pluginManagement vs plugins.
+  - The gotcha now explains what happens without the skips and that `-pl ledger-core,ledger-app spring-boot:run` also works.
+  - The recipe has new steps 4 and 5 for the two edits.
+  - The description of the reactor-structure check mentions both `skip` settings.
+- Observed: `git diff lesson-07-start lesson-07-solution` now also lists `libs/api-client/src/generated/**` (about 30 files), probably a side effect of the history rewrite. The lesson ignores them.
 
 ## Deviations / observations
 - Fig 1.16 uses kit type `boxes` instead of the plan's `tree`, because the tree type cannot draw the cross edge ledger-app → ledger-core that the figure is about.

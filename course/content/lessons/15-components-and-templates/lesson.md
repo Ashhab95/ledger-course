@@ -82,7 +82,8 @@ When Angular meets `<ledger-account-card [account]="account" />` in the list's t
   "look": "Look at what the cards do not know: none of them knows where its account came from. Today App holds a hard-coded array; in lesson 17 the API fills it. AccountCard does not change by a single line, and Carol's card (outlined) is the only one with a badge.",
   "type": "tree",
   "width": 520,
-  "root": { "label": "App", "sub": "<ledger-root> · owns the array", "role": "frontend", "mono": true, "children": [
+  "legend": [ { "role": "frontend", "label": "Angular component" }, { "box": "accent", "label": "the card with the badge" } ],
+    "root": { "label": "App", "sub": "<ledger-root> · owns the array", "role": "frontend", "mono": true, "children": [
     { "label": "AccountList", "sub": "<ledger-account-list>", "role": "frontend", "mono": true, "edge": "[accounts]", "children": [
       { "label": "AccountCard", "sub": "Alice · 100.00", "role": "frontend", "mono": true, "edge": "[account]" },
       { "label": "AccountCard", "sub": "Bob · 50.00", "role": "frontend", "mono": true, "edge": "[account]" },
@@ -154,11 +155,12 @@ Templates look like Jinja2, but are compiled to JavaScript and type-checked agai
   "look": "Look at what is missing: no arrow climbs back up to account-list.html. An input is read-only inside the card, so the only way to change Carol's card is for the parent to bind a different account.",
   "type": "boxes",
   "width": 520,
+  "legend": [ { "role": "frontend", "label": "Angular component" }, { "box": "accent", "label": "the input (today's new piece)" } ],
   "groups": [ { "label": "AccountCard class · account-card.ts", "nodes": ["input", "computed"], "role": "frontend" } ],
   "nodes": [
     { "id": "parent", "label": "AccountList's template", "sub": "account-list.html", "role": "frontend", "x": 280, "y": 0, "w": 210, "h": 46 },
     { "id": "input", "label": "account", "sub": "input.required<Account>()", "role": "frontend", "mono": true, "accent": true, "x": 280, "y": 110, "w": 210, "h": 46 },
-    { "id": "computed", "label": "lowBalance", "sub": "computed(() => … < 10)", "role": "frontend", "mono": true, "x": 30, "y": 110, "w": 200, "h": 46 },
+    { "id": "computed", "label": "lowBalance", "sub": "computed(() => … < 10)", "role": "frontend", "mono": true, "x": 20, "y": 110, "w": 180, "h": 46 },
     { "id": "template", "label": "AccountCard's template", "sub": "account-card.html", "role": "frontend", "x": 280, "y": 236, "w": 210, "h": 46 }
   ],
   "edges": [

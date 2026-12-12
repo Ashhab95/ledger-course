@@ -292,14 +292,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   "left": { "title": "Blank owner (validation)", "spec": { "type": "stack", "layers": [
     { "label": "POST /api/accounts", "sub": "ownerName: \"   \"", "role": "frontend", "mono": true },
     { "label": "@Valid fails", "sub": "open() body never runs", "role": "backend", "accent": true },
-    { "label": "MethodArgumentNotValidException", "sub": "thrown by Spring MVC", "role": "failure", "mono": true },
+    { "label": "Spring MVC throws", "sub": "MethodArgumentNotValidException", "role": "failure" },
     { "label": "handleMethodArgumentNotValid", "sub": "overridden base-class method", "role": "failure", "mono": true },
     { "label": "400 problem", "sub": "…/validation-failed · errors[]", "role": "failure" }
   ], "arrows": [ { "from": 0, "to": 1 }, { "from": 1, "to": 2 }, { "from": 2, "to": 3 }, { "from": 3, "to": 4 } ] } },
   "right": { "title": "Unknown id (domain)", "spec": { "type": "stack", "layers": [
     { "label": "GET /api/accounts/42", "sub": "a well-formed request", "role": "frontend", "mono": true },
     { "label": "getAccount(42)", "sub": "repository returns empty", "role": "backend", "mono": true },
-    { "label": "AccountNotFoundException", "sub": "thrown by AccountService", "role": "failure", "mono": true },
+    { "label": "AccountService throws", "sub": "AccountNotFoundException", "role": "failure" },
     { "label": "handleAccountNotFound", "sub": "@ExceptionHandler method", "role": "failure", "mono": true },
     { "label": "404 problem", "sub": "…/account-not-found · accountId", "role": "failure" }
   ], "arrows": [ { "from": 0, "to": 1 }, { "from": 1, "to": 2 }, { "from": 2, "to": 3 }, { "from": 3, "to": 4 } ] } },

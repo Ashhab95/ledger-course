@@ -240,7 +240,56 @@ From `./mvnw --help` (Maven 3.9.15): **`-pl`, `--projects`**: "Comma-delimited l
 
 ## Running the app from the reactor
 
-`spring-boot:run` is a goal, so with several modules selected it runs in **each** of them. A library has no `main`, which is why `ledger-core` sets `spring-boot.run.skip`: the property behind the goal's `skip` parameter ("Skip the execution", default `false`). The Nx `serve` target becomes:
+*Why does `-pl ledger-app -am spring-boot:run` need two extra settings?*
+
+`spring-boot:run` is a goal you type on the command line, so Maven runs it in **every** project of the reactor. With `-pl ledger-app -am` that is three projects, not two: `ledger-app` *inherits* from the parent POM, and a parent that is part of the build counts as something the module needs. Checked: the reactor order starts with `Ledger API (parent) [pom]`. Neither the parent nor `ledger-core` has a `main` class, so the Boot plugin must do nothing there:
+
+1. The parent's `<pluginManagement>` configures `spring-boot-maven-plugin` with `<skip>true</skip>`: off everywhere by default.
+2. `ledger-app`'s own plugin `<configuration>` says `<skip>false</skip>`: the one application switches it back on, for `run` and for `repackage`.
+3. `ledger-core` also keeps the `spring-boot.run.skip` property (the user property behind the `run` goal's `skip` parameter: "Skip the execution", default `false`). Belt and braces.
+
+**`apps/ledger-api/pom.xml`** (start of `<build>`)
+```xml
+<build>
+  <!-- pluginManagement: configuration applied to a plugin WHEREVER it runs in the reactor, without declaring it.
+       `./mvnw -pl ledger-app -am spring-boot:run` also selects this parent and ledger-core, which have no main class,
+       so the Boot plugin is skipped everywhere by default; ledger-app switches it back on. -->
+  <pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>   <!-- ← configured, NOT declared: it does not run because of this -->
+        <configuration>
+          <skip>true</skip>                                <!-- ← the default for every project in the reactor -->
+        </configuration>
+      </plugin>
+    </plugins>
+  </pluginManagement>
+  <plugins>
+    <!-- the maven-enforcer-plugin from lesson 02, unchanged -->
+```
+
+**`apps/ledger-api/ledger-app/pom.xml`** (the Boot plugin)
+```xml
+<plugin>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-maven-plugin</artifactId>
+  <configuration>
+    <!-- The parent's pluginManagement skips the Boot plugin for library modules; this is THE application. -->
+    <skip>false</skip>                                     <!-- ← child value wins over the parent's true -->
+    <!-- `./mvnw spring-boot:run` starts with the dev profile; override with -Dspring-boot.run.profiles=... -->
+    <profiles>
+      <profile>dev</profile>
+    </profiles>
+  </configuration>
+</plugin>
+```
+
+:::jargon pluginManagement vs plugins
+`<build><plugins>` **declares** a plugin: it runs in this project and, from a parent, in every child (lesson 02's enforcer). `<build><pluginManagement>` only **configures** it: the version and `<configuration>` apply wherever the plugin *does* run, either because a module declares it or because you typed one of its goals (`spring-boot:run`), but pluginManagement never makes it run by itself. Configuration merges from parent to child, and the child's value wins: that is how `ledger-app`'s `<skip>false</skip>` beats the parent's `true`.
+:::
+
+Checked: `./mvnw -pl ledger-app -am spring-boot:run` runs the goal `@ ledger-api` and `@ ledger-core` (both skipped silently), then starts the app from `ledger-app`; `/api/bank` answers `{"bankName":"Ledger Bank (dev)",…}`. The Nx `serve` target uses exactly that command:
 
 **`apps/ledger-api/project.json`** (`serve` target; the other targets were only reformatted)
 ```json
@@ -255,7 +304,7 @@ From `./mvnw --help` (Maven 3.9.15): **`-pl`, `--projects`**: "Comma-delimited l
 ```
 
 :::gotcha
-**Checked: as of this lesson's answer key, that command stops at the parent.** `-am` also selects `ledger-api` itself (the parent is in the reactor), and the parent has no skip flag: `Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:4.1.2:run (default-cli) on project ledger-api: Unable to find a suitable main class`. To start the API, select the two modules without the parent: `./mvnw -pl ledger-core,ledger-app spring-boot:run`. Checked: core is skipped, the app starts, and `/api/bank` answers. Write the `serve` command as shown anyway; the check expects it.
+**Without the two skips, the run dies at the first project.** Checked on the POMs without them: `Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:4.1.2:run (default-cli) on project ledger-api: Unable to find a suitable main class`. `ledger-core`'s property alone does not help, because the parent is in the reactor too. Another way out is to leave the parent out of the run: `./mvnw -pl ledger-core,ledger-app spring-boot:run` (a comma-separated `-pl` list, no `-am`) also worked. The parent POM is still *read* through `relativePath` for inheritance, it is just not *built*, and core skips via its property. The skip settings let the standard `-am` form work instead.
 :::
 
 ## Your task
@@ -276,18 +325,19 @@ git mv ledger-app/src/main/java/dev/ledger/support/ReferenceGenerator.java ledge
 git mv ledger-app/src/test/java/dev/ledger/account/AccountServiceTest.java ledger-core/src/test/java/dev/ledger/account/
 ```
 3. **`pom.xml`** (parent): put `<module>ledger-core</module>` before `ledger-app`, and add the `<dependencyManagement>` block after `</modules>` (both shown above).
-4. **`ledger-app/pom.xml`**: add the `ledger-core` dependency (no `<version>`) as the first entry in `<dependencies>`.
-5. **`project.json`**: change the `serve` command to `./mvnw -B -ntp -pl ledger-app -am spring-boot:run`.
-6. See the failure once: `./mvnw -pl ledger-app test` (expect `Could not find artifact dev.ledger:ledger-core`). Then run `./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-07 -Dsurefire.failIfNoSpecifiedTests=false`.
-7. One class in one module: `./mvnw -q -B -pl ledger-core test -Dtest=AccountServiceTest`.
-8. Everything still green: `./mvnw -q -B test`.
+4. **`pom.xml`** (parent): at the start of `<build>`, before `<plugins>`, add the `<pluginManagement>` block that sets the Boot plugin's `<skip>true</skip>` (shown in "Running the app from the reactor").
+5. **`ledger-app/pom.xml`**: add the `ledger-core` dependency (no `<version>`) as the first entry in `<dependencies>`, and add `<skip>false</skip>` as the first element of `spring-boot-maven-plugin`'s `<configuration>`.
+6. **`project.json`**: change the `serve` command to `./mvnw -B -ntp -pl ledger-app -am spring-boot:run`.
+7. See the failure once: `./mvnw -pl ledger-app test` (expect `Could not find artifact dev.ledger:ledger-core`). Then run `./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-07 -Dsurefire.failIfNoSpecifiedTests=false`.
+8. One class in one module: `./mvnw -q -B -pl ledger-core test -Dtest=AccountServiceTest`.
+9. Everything still green: `./mvnw -q -B test`. Then start the API with `./mvnw -pl ledger-app -am spring-boot:run` and `curl localhost:8080/api/bank`; stop with Ctrl+C.
 :::
 
-Checked: step 6 (with `-am`, without `-q`) shows the three-module build order and `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0` for `ReactorSmokeTest`; step 7 shows `Tests run: 3` when run without `-q`.
+Checked: step 7 (with `-am`, without `-q`) shows the three-module build order and `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0` for `ReactorSmokeTest`; step 8 shows `Tests run: 3` when run without `-q`.
 
 What **Check my work** runs:
 
-- **Reactor has ledger-core then ledger-app; app depends on core; core skips spring-boot:run; serve uses -pl ledger-app -am**: asks Maven for `project.modules` with `help:evaluate -N`, then reads the POMs: both module POMs exist, `ledger-app` declares `ledger-core` without a version, the parent manages it at `${project.version}`, `ledger-core` sets `spring-boot.run.skip` and has no `spring-boot-starter-webmvc`, `AccountService` and `AccountServiceTest` live only in `ledger-core`, and `project.json`'s `serve` runs `-pl ledger-app -am spring-boot:run`.
+- **Reactor has ledger-core then ledger-app; app depends on core; core skips spring-boot:run; serve uses -pl ledger-app -am**: asks Maven for `project.modules` with `help:evaluate -N`, then reads the POMs: both module POMs exist, `ledger-app` declares `ledger-core` without a version, the parent manages it at `${project.version}`, `ledger-core` sets `spring-boot.run.skip` and has no `spring-boot-starter-webmvc`, the parent's `<pluginManagement>` gives `spring-boot-maven-plugin` `<skip>true</skip>` and `ledger-app` sets `<skip>false</skip>`, `AccountService` and `AccountServiceTest` live only in `ledger-core`, and `project.json`'s `serve` runs `-pl ledger-app -am spring-boot:run`.
 - **./mvnw -pl ledger-app -am test runs core before app and ReactorSmokeTest passes**: the `lesson-07` tests in a `-pl ledger-app -am` reactor.
 - **./mvnw -pl ledger-core test -Dtest=AccountServiceTest runs just that class in just that module**: and at least 3 tests must actually have run in `ledger-core`.
 

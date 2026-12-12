@@ -108,7 +108,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 
 ### L10 · Schema migrations with Flyway
 - **Concepts:** migrations vs `ddl-auto`, `spring-boot-starter-flyway` (Boot 4), `V<version>__<name>.sql` and `classpath:db/migration`, `flyway_schema_history`, `ddl-auto=validate`, `{vendor}` locations, test-only migrations, baseline, immutability of applied migrations.
-  Docs: https://docs.spring.io/spring-boot/how-to/data-initialization.html · https://documentation.red-gate.com/flyway/flyway-concepts/migrations · https://documentation.red-gate.com/flyway/flyway-concepts/migrations/migration-command-naming-patterns
+  Docs: https://docs.spring.io/spring-boot/how-to/data-initialization.html · https://documentation.red-gate.com/flyway/flyway-concepts/migrations · https://documentation.red-gate.com/flyway/flyway-concepts/migrations/versioned-migrations
 - **Step:** add `spring-boot-starter-flyway` to `ledger-core`; `V1__create_accounts.sql`, `V2__seed_demo_accounts.sql` (Alice 100.00, Bob 50.00); `ddl-auto: validate`; delete `DemoDataLoader` and the `demo-data` property (L05's `DemoDataConditionTest` is replaced at start by a Flyway-based variant).
 - **Files:** [ledger-core] `pom.xml`, `src/main/resources/db/migration/V1__create_accounts.sql`, `V2__seed_demo_accounts.sql` · [ledger-app] `application.yaml`, `DemoDataLoader.java` (deleted).
 - **Checks:** `FlywayMigrationTest`: versions 1 and 2 are applied (not a count), `accounts` columns `id, owner_name, balance NUMERIC(19,4), opened_at`, two seeded rows · `ddl-auto` is `validate` · `DemoDataLoader` removed.
@@ -132,7 +132,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 
 ### L13 · Locking: making transfers safe under concurrency
 - **Concepts:** lost updates and races, isolation levels, **optimistic locking** (`@Version`, `OptimisticLockingFailureException`) vs **pessimistic locking** (`@Lock(PESSIMISTIC_WRITE)`, `SELECT … FOR UPDATE`), deadlocks and consistent lock ordering, `LOCK_TIMEOUT`, testing concurrency with an `ExecutorService`. Scaled analogy: a lock wait vs a method call.
-  Docs: https://docs.spring.io/spring-data/jpa/reference/jpa/locking.html · https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#locking-and-concurrency · https://www.h2database.com/html/commands.html#set_lock_timeout
+  Docs: https://docs.spring.io/spring-data/jpa/reference/jpa/locking.html · https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#locking-and-concurrency · https://www.h2database.com/html/commands.html#set_lock_timeout
 - **Step:** `V4__add_account_version.sql` + `@Version`; `AccountRepository.findByIdForUpdate` with `@Lock(PESSIMISTIC_WRITE)`; `TransferService` locks both accounts in ascending-id order; `;LOCK_TIMEOUT=10000` on the datasource URL.
 - **Files:** [ledger-core] `V4__add_account_version.sql`, `Account.java`, `AccountRepository.java`, `TransferService.java`, `application.yaml` (test + app).
 - **Checks:** `ConcurrentTransferTest`: 40 concurrent transfers in both directions preserve the total and never go negative · `AccountRepository` declares a `@Lock(PESSIMISTIC_WRITE)` query · `accounts.version` column exists.
