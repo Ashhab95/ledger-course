@@ -101,6 +101,7 @@ const KEY = 'ledger-course.sidebar.phases';
     .lesson--current .lesson__num { color: var(--accent); }
     .lesson__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .phase--dev .lessons { border-left-color: transparent; margin-top: 8px; }
+    @media (min-width: 2200px) { .side__title { font-size: 17px; } .side__count { font-size: 14px; } .phase__head { font-size: 15.5px; padding: 9px 6px; } .lesson { font-size: 15.5px; min-height: 38px; } .lesson__num, .phase__num, .phase__count { font-size: 13.5px; } }
     .legend { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 0 10px; font-size: 11.5px; color: var(--faint); }
   `,
 })

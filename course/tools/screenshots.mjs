@@ -120,6 +120,8 @@ async function runChecks(page) {
 try {
   seed();
   for (const theme of THEMES) {
+    // pages opened with ?theme= do not touch the shared IDE theme, so set it for this pass explicitly
+    await fetch(`${BASE}/api/ide/theme`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ theme }) });
     for (const size of SIZES) {
       const tag = `${theme}-${size[0]}`;
       const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });

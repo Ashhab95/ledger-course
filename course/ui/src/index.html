@@ -20,8 +20,9 @@
       root.setAttribute('data-theme-pref', pref);
       if (s.reduceMotion === true) root.setAttribute('data-motion', 'reduce');
       if (s.readingFont === 'serif' || s.readingFont === 'dyslexic') root.setAttribute('data-reading-font', s.readingFont);
-      var px = { readingSize: '--reading-size', codeSize: '--code-size', columnWidth: '--reading-col' };
-      for (var k in px) if (typeof s[k] === 'number') root.style.setProperty(px[k], s[k] + 'px');
+      // sizes at their default mean "automatic": the stylesheet picks them from the viewport (17/18/22px text …)
+      var px = { readingSize: ['--reading-size', 18], codeSize: ['--code-size', 15], columnWidth: ['--reading-col', 1100] };
+      for (var k in px) if (typeof s[k] === 'number' && s[k] !== px[k][1]) root.style.setProperty(px[k][0], s[k] + 'px');
       if (typeof s.lineHeight === 'number') root.style.setProperty('--reading-lh', String(s.lineHeight));
     })();
   </script>

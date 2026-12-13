@@ -94,9 +94,9 @@
           <p class="toc__title">On this page</p>
           <ul>
             @for (t of l.toc; track t.id) {
-              <li [class.toc__sub]="t.depth === 3"><a [href]="'#' + t.id" [class.is-active]="activeToc() === t.id" [attr.aria-current]="activeToc() === t.id ? 'location' : null" (click)="goTo($event, t.id)">{{ t.text }}</a></li>
+              <li [class.toc__sub]="t.depth === 3" [class.is-active]="activeToc() === t.id"><a [href]="'#' + t.id" [class.is-active]="activeToc() === t.id" [attr.aria-current]="activeToc() === t.id ? 'location' : null" (click)="goTo($event, t.id)">{{ t.text }}</a></li>
             }
-            @if (l.quiz.length) { <li><a href="#quiz" [class.is-active]="activeToc() === 'quiz'" (click)="goTo($event, 'quiz')">Quiz</a></li> }
+            @if (l.quiz.length) { <li [class.is-active]="activeToc() === 'quiz'"><a href="#quiz" [class.is-active]="activeToc() === 'quiz'" (click)="goTo($event, 'quiz')">Quiz</a></li> }
           </ul>
           <button class="toc__top" type="button" (click)="goTop()">↑ Back to the top</button>
         </nav>

@@ -40,31 +40,35 @@ Lesson 29 locked the API: without a token `GET /api/accounts` answers `401`, and
 ```diagram
 {
   "figure": "30.1",
-  "caption": "Logging in is six hand-offs between four small pieces of the frontend and two endpoints of the API, and only one piece ever touches the Authorization header.",
-  "look": "Look at step 5, the only crimson arrow. The interceptor is the one place the token leaves the browser; the login page and the store never send it, and AccountsPage never sees it. Step 6 closes the loop: a 401 sends Alice back to step 1.",
-  "type": "boxes",
+  "caption": "Logging in is six hand-offs between four small pieces of the frontend and two endpoints of the API, and only one piece ever touches the `Authorization` header.",
+  "look": "Look at step 5, the only crimson arrow. The interceptor is the one place the token leaves the browser; the login page and the store never send it, and `AccountsPage` never sees it. Step 6 closes the loop: a 401 sends Alice back to the guard of step 1.",
+  "type": "sequence",
   "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular (ledger-web)" },
     { "role": "backend", "label": "Spring Boot (ledger-api)" },
-    { "line": "dashed", "label": "later, when the server refuses" }
+    { "line": "dashed", "label": "answer, or later" }
   ],
-  "nodes": [
-    { "id": "guard", "label": "authGuard", "sub": "on every route but /login", "role": "frontend", "mono": true, "x": 50, "y": 0, "w": 160, "h": 46 },
-    { "id": "login", "label": "LoginPage", "sub": "Signal Form", "role": "frontend", "mono": true, "x": 50, "y": 110, "w": 160, "h": 46 },
-    { "id": "store", "label": "AuthStore", "sub": "signal + sessionStorage", "role": "frontend", "mono": true, "x": 50, "y": 220, "w": 160, "h": 46 },
-    { "id": "icp", "label": "authInterceptor", "sub": "every HttpClient request", "role": "frontend", "mono": true, "x": 50, "y": 330, "w": 160, "h": 46 },
-    { "id": "s1", "label": "POST /api/auth/login", "sub": "lesson 29", "role": "backend", "mono": true, "x": 330, "y": 110, "w": 190, "h": 46 },
-    { "id": "s2", "label": "GET /api/accounts", "sub": "resource server", "role": "backend", "mono": true, "x": 330, "y": 330, "w": 190, "h": 46 }
+  "actors": [
+    { "id": "guard", "label": "authGuard", "sub": "every route", "role": "frontend", "mono": true },
+    { "id": "login", "label": "LoginPage", "sub": "Signal Form", "role": "frontend", "mono": true },
+    { "id": "store", "label": "AuthStore", "sub": "signal + storage", "role": "frontend", "mono": true },
+    { "id": "icp", "label": "interceptor", "sub": "authInterceptor", "role": "frontend" },
+    { "id": "api", "label": "Spring Boot", "sub": ":8080", "role": "backend" }
   ],
-  "edges": [
-    { "from": "guard", "to": "login", "label": "1 no token: UrlTree" },
-    { "from": "login", "to": "s1", "label": "2 login ⇄ JWT", "dir": "both" },
-    { "from": "login", "to": "store", "label": "3 setToken(…)", "mono": true },
-    { "from": "store", "to": "icp", "label": "4 token()", "mono": true },
-    { "from": "icp", "to": "s2", "label": "5 Bearer ⇄ 200", "style": "accent", "dir": "both" },
-    { "from": "icp", "to": "guard", "label": "6 401", "style": "dashed", "via": [ { "x": 24, "y": 353 }, { "x": 24, "y": 23 } ] }
-  ]
+  "messages": [
+    { "from": "guard", "to": "login", "label": "no token: UrlTree", "step": 1 },
+    { "from": "login", "to": "api", "label": "POST /api/auth/login", "mono": true, "step": 2 },
+    { "from": "api", "to": "login", "label": "200 accessToken", "mono": true, "style": "dashed" },
+    { "from": "login", "to": "store", "label": "setToken(…)", "mono": true, "step": 3 },
+    { "from": "icp", "to": "store", "label": "token()", "mono": true, "step": 4 },
+    { "from": "icp", "to": "api", "label": "Bearer eyJ…", "mono": true, "style": "accent", "step": 5 },
+    { "from": "api", "to": "icp", "label": "200", "mono": true, "style": "dashed" },
+    { "from": "api", "to": "icp", "label": "401", "mono": true, "style": "dashed", "step": 6 },
+    { "from": "icp", "to": "store", "label": "logout()", "mono": true },
+    { "from": "icp", "to": "guard", "label": "navigate to /login", "style": "dashed" }
+  ],
+  "notes": [ { "over": ["login", "api"], "after": 6, "text": "later: the token expires" } ]
 }
 ```
 
@@ -128,8 +132,8 @@ export class AuthStore {
 ```diagram
 {
   "figure": "30.2",
-  "caption": "The signal and its sessionStorage mirror change together, so the only moment they disagree is the instant a reload has wiped the signal and the constructor has not yet read the mirror back.",
-  "look": "Look at panel (c): the reload changed nothing that matters. The crimson box in (b) is the only write the login makes; (c) is that same value read back, and (d) is logout() clearing both.",
+  "caption": "The signal and its `sessionStorage` mirror change together, so the only moment they disagree is the instant a reload has wiped the signal and the constructor has not yet read the mirror back.",
+  "look": "Look at panel (c): the reload changed nothing that matters. The crimson box in (b) is the only write the login makes; (c)'s crimson arrow is that same value read back, and (d) is `logout()` clearing both.",
   "type": "panels",
   "width": 520,
   "columns": 2,
@@ -142,18 +146,18 @@ export class AuthStore {
     { "title": "(a) new tab, before login", "spec": { "type": "boxes", "nodes": [
       { "id": "sig", "label": "_token: null", "role": "frontend", "mono": true, "dashed": true, "x": 0, "y": 0, "w": 230, "h": 36 },
       { "id": "ss", "label": "ledger.token: (absent)", "role": "infra", "mono": true, "dashed": true, "x": 0, "y": 62, "w": 230, "h": 36 } ] } },
-    { "title": "(b) after setToken(token)", "spec": { "type": "boxes", "nodes": [
+    { "title": "(b) after `setToken(token)`", "spec": { "type": "boxes", "nodes": [
       { "id": "sig", "label": "_token: \"eyJraWQi…\"", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 36 },
       { "id": "ss", "label": "ledger.token: \"eyJraWQi…\"", "role": "infra", "mono": true, "accent": true, "x": 0, "y": 62, "w": 230, "h": 36 } ],
-      "edges": [ { "from": "sig", "to": "ss", "label": "setItem" } ] } },
+      "edges": [ { "from": "sig", "to": "ss", "label": "setItem", "mono": true } ] } },
     { "title": "(c) after a reload", "spec": { "type": "boxes", "nodes": [
       { "id": "sig", "label": "_token: \"eyJraWQi…\"", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 36 },
       { "id": "ss", "label": "ledger.token: \"eyJraWQi…\"", "role": "infra", "mono": true, "x": 0, "y": 62, "w": 230, "h": 36 } ],
-      "edges": [ { "from": "ss", "to": "sig", "label": "getItem, once" } ] } },
-    { "title": "(d) after logout() or a 401", "spec": { "type": "boxes", "nodes": [
+      "edges": [ { "from": "ss", "to": "sig", "label": "getItem, once", "style": "accent" } ] } },
+    { "title": "(d) after `logout()` or a 401", "spec": { "type": "boxes", "nodes": [
       { "id": "sig", "label": "_token: null", "role": "frontend", "mono": true, "dashed": true, "x": 0, "y": 0, "w": 230, "h": 36 },
       { "id": "ss", "label": "ledger.token: (absent)", "role": "infra", "mono": true, "dashed": true, "x": 0, "y": 62, "w": 230, "h": 36 } ],
-      "edges": [ { "from": "sig", "to": "ss", "label": "removeItem" } ] } }
+      "edges": [ { "from": "sig", "to": "ss", "label": "removeItem", "mono": true, "style": "accent" } ] } }
   ]
 }
 ```
@@ -326,7 +330,7 @@ That sets the header only when the client's `Configuration` holds a credential, 
 {
   "figure": "30.3",
   "caption": "The generated client builds the request, the interceptor is the last Angular code it passes through, and from there on the token is just a header that the proxy forwards and Spring verifies.",
-  "look": "Look at what sits above the crimson layer: AccountsPage and AccountsService are lesson 17 and lesson 26 code, unchanged in this lesson. The header is added below them, so none of them can forget it.",
+  "look": "Look at what sits above the crimson layer: `AccountsPage` and `AccountsService` are lesson 17 and lesson 26 code, unchanged in this lesson. The header is added below them, so none of them can forget it.",
   "type": "stack",
   "width": 520,
   "legend": [
@@ -520,7 +524,7 @@ Someone adds `canActivate: [authGuard]` to the `login` route "for consistency". 
 {
   "figure": "30.6",
   "caption": "Three pieces write the token and three read it, and every one of them goes through the store's methods and signals, never through sessionStorage directly.",
-  "look": "Look at the arrows into AuthStore: only LoginPage, the Log out button and the interceptor's 401 branch write. The guard and the top bar only read, which is why they can never get out of step.",
+  "look": "Look at the arrows into `AuthStore`: only LoginPage, the Log out button and the interceptor's 401 branch write. The guard and the top bar only read, which is why they can never get out of step.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -534,7 +538,7 @@ Someone adds `canActivate: [authGuard]` to the `login` route "for consistency". 
     { "id": "icp401", "label": "authInterceptor", "sub": "401 branch", "role": "frontend", "mono": true, "x": 0, "y": 160, "w": 130, "h": 44 },
     { "id": "store", "label": "AuthStore", "sub": "one token signal", "role": "frontend", "mono": true, "accent": true, "x": 195, "y": 70, "w": 130, "h": 60 },
     { "id": "guard", "label": "authGuard", "role": "frontend", "mono": true, "x": 390, "y": 0, "w": 130, "h": 40 },
-    { "id": "bar", "label": "app.html top bar", "role": "frontend", "mono": true, "x": 390, "y": 80, "w": 130, "h": 40 },
+    { "id": "bar", "label": "app.html", "sub": "top bar", "role": "frontend", "mono": true, "x": 390, "y": 78, "w": 130, "h": 44 },
     { "id": "icpout", "label": "authInterceptor", "sub": "outgoing", "role": "frontend", "mono": true, "x": 390, "y": 160, "w": 130, "h": 44 }
   ],
   "edges": [

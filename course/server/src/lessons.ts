@@ -3,7 +3,7 @@ import path from 'node:path';
 import matter from 'gray-matter';
 import { PATHS } from './config.js';
 import { type LessonMeta, lessonAvailable, lessonMeta, neighbours, readJson } from './curriculum.js';
-import { renderMarkdown, type TocEntry } from './markdown.js';
+import { renderInline, renderMarkdown, type TocEntry } from './markdown.js';
 import { type LessonStatus, lessonProgress, readProgress } from './progress.js';
 
 export interface QuizOption { text: string; correct?: boolean; explanation: string }
@@ -30,7 +30,7 @@ export interface LessonPayload {
   toc: TocEntry[];
   diagrams: number;
   diagramErrors: string[];
-  quiz: Array<{ id: string; question: string; options: Array<{ text: string }>; multiple: boolean }>;
+  quiz: Array<{ id: string; question: string; questionHtml: string; options: Array<{ text: string; html: string }>; multiple: boolean }>;
   hintsCount: number;
   checks: Array<{ id: string; title: string }>;
   status: LessonStatus;
@@ -145,7 +145,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     toc: rendered.toc,
     diagrams: rendered.diagrams,
     diagramErrors: rendered.diagramErrors,
-    quiz: quiz.map((q) => ({ id: q.id, question: q.question, multiple: !!q.multiple, options: q.options.map((o) => ({ text: o.text })) })),
+    quiz: quiz.map((q) => ({ id: q.id, question: q.question, questionHtml: renderInline(q.question), multiple: !!q.multiple, options: q.options.map((o) => ({ text: o.text, html: renderInline(o.text) })) })),
     hintsCount: readHints(meta).length,
     checks: readChecks(meta).map((c) => ({ id: c.id, title: c.title })),
   };
@@ -166,7 +166,7 @@ export interface GradedQuestion {
   correctIndex: number;
   chosen: number | null;
   correct: boolean;
-  options: Array<{ text: string; correct: boolean; explanation: string }>;
+  options: Array<{ text: string; correct: boolean; explanation: string; explanationHtml: string }>;
 }
 
 export function gradeQuiz(meta: LessonMeta, answers: Record<string, number>): { score: number; total: number; results: GradedQuestion[] } {
@@ -180,17 +180,17 @@ export function gradeQuiz(meta: LessonMeta, answers: Record<string, number>): { 
       correctIndex,
       chosen,
       correct: chosen === correctIndex,
-      options: q.options.map((o) => ({ text: o.text, correct: !!o.correct, explanation: o.explanation })),
+      options: q.options.map((o) => ({ text: o.text, correct: !!o.correct, explanation: o.explanation, explanationHtml: renderInline(o.explanation) })),
     };
   });
   return { score: results.filter((r) => r.correct).length, total: results.length, results };
 }
 
-export function getHint(meta: LessonMeta, level: number): { level: number; text: string; total: number } | undefined {
+export function getHint(meta: LessonMeta, level: number): { level: number; text: string; html: string; total: number } | undefined {
   const hints = readHints(meta).sort((a, b) => a.level - b.level);
   const h = hints.find((x) => x.level === level) ?? hints[level - 1];
   if (!h) return undefined;
-  return { level, text: h.text, total: hints.length };
+  return { level, text: h.text, html: renderInline(h.text), total: hints.length };
 }
 
 /** Shape expected by scripts/check.mjs → runChecks({ lesson }). */

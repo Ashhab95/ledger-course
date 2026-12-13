@@ -127,7 +127,7 @@ export function createApp(): express.Express {
   app.get('/api/lessons/:id', wrap((req, res) => {
     const lesson = getLesson(String(req.params['id']));
     if (!lesson) return res.status(404).json({ error: 'unknown-lesson', message: `Unknown lesson "${req.params['id']}"` });
-    if (lesson.id !== SAMPLE_ID) setCurrent(lesson.id);
+    if (lesson.id !== SAMPLE_ID && req.query['track'] !== '0') setCurrent(lesson.id);
     const practiceStarted = practicePresent();
     res.json({ ...lesson, practicePresent: practiceStarted, referencePresent: referencePresent() });
   }));

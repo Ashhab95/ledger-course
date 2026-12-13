@@ -41,7 +41,7 @@ import type { DiffFile, DiffResponse } from '../core/api.service';
                     <td class="no">{{ l.oldNo ?? '' }}</td>
                     <td class="no">{{ l.newNo ?? '' }}</td>
                     <td class="sign">{{ l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' ' }}</td>
-                    <td class="code" [innerHTML]="safe(l.html)"></td>
+                    <td class="code" [style.--ind]="l.ind ?? 0" [innerHTML]="safe(l.html)"></td>
                   </tr>
                 }
               </tbody>

@@ -605,7 +605,7 @@ public record PageResponse<T>(List<T> content, PageMeta page) {
 ```diagram
 {
   "figure": "14.4",
-  "caption": "Returning Page hands the client whatever Spring Data's implementation class looks like; PageResponse hands it a shape Ledger chose and can keep.",
+  "caption": "Returning `Page` hands the client whatever Spring Data's implementation class looks like; `PageResponse` hands it a shape Ledger chose and can keep.",
   "look": "Look at the right-hand box: four named numbers, which is all lesson 21's history view reads.",
   "type": "compare",
   "width": 468,
@@ -620,7 +620,7 @@ public record PageResponse<T>(List<T> content, PageMeta page) {
     }
   ],
   "left": {
-    "title": "return Page<Transaction>",
+    "title": "return `Page<Transaction>`",
     "spec": {
       "type": "boxes",
       "nodes": [
@@ -656,13 +656,13 @@ public record PageResponse<T>(List<T> content, PageMeta page) {
     }
   },
   "right": {
-    "title": "return PageResponse",
+    "title": "return `PageResponse`",
     "spec": {
       "type": "boxes",
       "nodes": [
         {
           "id": "p",
-          "label": "PageResponse.of(page, …)",
+          "label": "PageResponse.of(…)",
           "x": 21,
           "y": 6,
           "w": 178,
@@ -673,7 +673,7 @@ public record PageResponse<T>(List<T> content, PageMeta page) {
         {
           "id": "j",
           "label": "content[] + page",
-          "sub": "number · size · totalElements · totalPages",
+          "sub": "number, size, totalElements, totalPages",
           "x": 0,
           "y": 100,
           "w": 221,
@@ -731,7 +731,7 @@ CREATE INDEX idx_transactions_account_occurred ON transactions (account_id, occu
 ```diagram
 {
   "figure": "14.5",
-  "caption": "Without an index the history query reads every row of every account; with the (account_id, occurred_at) index it reads only Alice's entries, already in time order.",
+  "caption": "Without an index the history query reads every row of every account; with the `(account_id, occurred_at)` index it reads only Alice's entries, already in time order.",
   "look": "Look at the left side's arrow: it touches Bob's rows too, and the cost grows with the whole bank, not with Alice's history.",
   "type": "compare",
   "width": 468,

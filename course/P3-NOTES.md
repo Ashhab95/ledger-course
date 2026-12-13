@@ -19,8 +19,9 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   drawing instead of being clipped; sequence labels are lifted above short arrows and clamped inside the figure; timeline
   tick and marker labels are clamped inside the drawing.
 - Sizing: the SVG has a viewBox and its natural width as `--dk-w`; `palette.css` sets `width: 100%; max-width:
-  calc(var(--dk-w) * 1.8px)` (compact: 1.4×), so a figure grows with the reading column up to 1.8× and shrinks to fit a
-  narrower one. Nothing scrolls sideways. Minimum natural text 11px.
+  calc(var(--dk-w) / 13.5 * var(--rs))`, so a figure grows with the BODY TEXT SIZE (≈1.26× at 17px, 1.33× at 18px, 1.63×
+  at 22px: a 13px label is never larger than the prose) and shrinks to fit a narrower column. Nothing scrolls sideways.
+  Minimum natural text 11px. Node `sub` lines use `--dk-sub` (≥ 4.5:1 on every role fill, tested).
 - Tests: `course/diagrams/src/index.spec.ts`, `course/server/src/kit-features.spec.ts` (validates and renders every
   JSON example in the kit README).
 
@@ -62,7 +63,11 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   through the server. `?theme=light|dark` overrides the theme for one page load (tools).
 - Tokens in `src/styles.css`: both palettes; dark is `#000` on every large surface with hairline borders `#262626`;
   the only translucent colour is `--scrim` (dimmer behind modal dialogs). System font stacks only.
-- Type: body `--reading-size` 18px (17px at viewport ≤ 1700px), code 15px, captions 0.84em.
+- Type is viewport-aware until the reader sets a value (a size left at its default is "Auto" and is not written inline):
+  text 17px (≤ 1700px wide) / 18px / 22px (≥ 2200px); code 15px / 16px; text measure 1100px / 1200px; captions 0.84em /
+  16px. Components read `--rs`, `--cs`, `--rc`. At ≥ 2200px code blocks, tables, question cards and the answers panel
+  may use a 1440px "wide track" (`--track`); prose, boxes and figures keep the text measure; buttons, chips, sidebar
+  and drawer text scale up too.
 
 ### Tools — `course/tools/`
 - `validate-content.mjs` (+ README): accepts both lesson styles; see the README for the full rule list.
@@ -70,15 +75,36 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 - `screenshots.mjs`: both themes × both viewports + 1280×800 sanity pair; OLED assertions; seeds and restores progress.
 
 ## Verified by running (2026-12-12)
-- `tsc` clean for `course/diagrams` and `course/server`; `ng build` clean; `npm test` → 66 tests in 5 files (kit,
+- `tsc` clean for `course/diagrams` and `course/server`; `ng build` clean; `npm test` → 84 tests in 5 files (kit,
   kit features/README examples, markdown directives, compare + endpoints + settings on temp git fixtures, curriculum).
 - `render-check`: sample (11 figures), lessons 02, 17, 25 pass. Lesson 01 fails on a real overlap in the writer's
   figure 1.6 (two pills, "<parent>: inherit" × "<modules>: build too") — a spec fix for the lesson owner.
 - `screenshots.mjs`: 48 OLED/theme assertions pass, no console errors from the course app.
 - Token contrast (text/background pairs in both palettes): minimum 5.9:1 dark, 4.5:1 light.
 
+## Design review round 4 → fixes (2026-12-12, report in `.course-state/review4/REPORT.md`)
+- **M1 27-inch layout:** viewport-aware type and measure (above); in "On this page" mode the column and the contents
+  list are centred as one group (`--free` in `lesson-page.css`, container query units); dashboard `max-width: 1900px`.
+  Measured at 2560×1440, lesson 17: text 22px in a 1200px measure, code 16px in a 1440px track, TOC 358px directly
+  beside the track; empty width 618px (24%) beside prose and 378px (15%) beside wide blocks (was 768px, 30%);
+  dashboard 276px empty of 2176px (was 688px). 1512×982 unchanged (17px, 804px text).
+- **M2:** seven `one-light` token colours are darkened on the server (`LIGHT_TOKEN_FIXES`); comments 2.42:1 → 5.44:1;
+  a test checks every light token on the code background, white and both diff tints.
+- **M3:** `--dk-sub` (light `#2F3642`, dark `#C3CAD4`); worst case 2.64:1 → 5.36:1 light, 4.46:1 → 6.2:1 dark; test over
+  every role fill in both palettes.
+- **M4:** quiz questions, options, explanations and hints are rendered with inline Markdown on the server.
+- **M5:** code lines carry their indentation as `--ind`; continuation lines hang 4ch inside it; `<wbr>` after `.` `(`
+  `,`; `overflow-wrap: break-word`; a right-edge comment is its own flex item that keeps its column (`--k`) or drops to
+  its own indented line. Copy uses the original source kept in `data-code`. Diff lines use the same `--ind`.
+- Minors: no sideways scroll at 1280×800 (pane tabs shrink, TOC ≥ 270px, file rows ellipsise); TOC clamp moved to the
+  link with padding on the `<li>`; question cards go single-column below 720px; figure growth tied to text size; diff
+  parser drops git's "No newline" marker and the phantom trailing row; one primary run button (lesson header) — the
+  drawer's is secondary and the Checks tab keeps only "Compare files only"; build sheet opens at 36% (max 340px);
+  every `transition` is transform/opacity only; verdict paths ellipsise from the left.
+- Tools opened with `?theme=` no longer flip the shared IDE theme or move the learner's current lesson (`track=0`);
+  `screenshots.mjs` sets the IDE theme per pass explicitly.
+
 ## Known limitations / to watch
-- Shiki's `one-light` comment colour on the light code background is below 4.5:1 (third-party theme; not overridden).
 - Cross-panel links are straight or single-arc; there is no orthogonal routing between panels.
 - The "answer key note" on the reveal screen is the solution tag's commit subject (one line per lesson, not per file);
   the reference repo has no per-file reasons.

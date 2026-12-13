@@ -123,3 +123,43 @@ describe('sections, takeaways, reading, code blocks', () => {
     expect(task).not.toContain('answers');
   });
 });
+
+describe('code wrapping, light contrast, inline markdown', () => {
+  const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+  it('moves each line\'s indentation into --ind and keeps the text', async () => {
+    const html = render('```java\npublic class A {\n        return accounts.findAll().stream().map(AccountResponse::from).toList();\n}\n```\n');
+    expect(html).toContain('style="--ind:8"');
+    expect(html).toContain('style="--ind:0"');
+    expect(html).toMatch(/\.<wbr>/);
+    expect(html).toMatch(/\(<wbr>/);
+    const m = /data-code="([^"]*)"/.exec(html)!;
+    expect(m[1]).toContain('        return accounts.findAll()');
+  });
+  it('turns a right-edge comment into its own flex item and remembers its column', () => {
+    const html = render('```ts\n  private readonly base = \'/api/accounts\';        // relative: no host\nconst x = 1; // not aligned\n```\n');
+    expect(html).toMatch(/class="line has-cmt" style="--ind:2;--k:\d+"/);
+    expect(html).toMatch(/<span class="cmt">.*relative: no host/);
+    expect(html.match(/has-cmt/g)?.length).toBe(1);
+  });
+  it('splitHtmlAt re-opens the span it cuts through', async () => {
+    const { splitHtmlAt } = await import('./markdown.js');
+    expect(splitHtmlAt('<span style="a">abcd</span><span>ef</span>', 2)).toEqual(['<span style="a">ab</span>', '<span style="a">cd</span><span>ef</span>']);
+    expect(splitHtmlAt('a&#x3C;b', 2)).toEqual(['a&#x3C;', 'b']);
+  });
+  it('light-theme token colours reach 4.5:1 on the code background, white and the diff tints', async () => {
+    const { LIGHT_TOKEN_FIXES } = await import('./markdown.js');
+    const html = render('```java\n// a comment\n@RestController\npublic class A { String s = "x"; int n = 42; }\n```\n\n```ts\nconst a: Account[] = await get<Account[]>(`/api/${id}`); // c\n```\n\n```xml\n<!-- c --><a b="c">d</a>\n```\n\n```yaml\nserver:\n  port: 8080 # c\n```\n');
+    const colours = new Set([...html.matchAll(/--shiki-light:(#[0-9a-fA-F]{6})/g)].map((x) => x[1].toUpperCase()));
+    expect(colours.size).toBeGreaterThan(3);
+    for (const c of [...colours, ...Object.values(LIGHT_TOKEN_FIXES)]) {
+      for (const bg of ['#F6F8FB', '#FFFFFF', '#E6F4EC', '#FDECEF']) expect(contrast(c, bg), `${c} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(html).not.toContain('#A0A1A7');
+  });
+  it('renders inline Markdown for quiz and hint strings', async () => {
+    const { renderInline } = await import('./markdown.js');
+    expect(renderInline('In `ngOnInit` someone writes **twice**')).toBe('In <code>ngOnInit</code> someone writes <strong>twice</strong>');
+  });
+});

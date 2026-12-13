@@ -5,7 +5,7 @@ import { PATHS } from './config.js';
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system';
-  /** Reading font size in px on a large screen (the 14-inch layout uses 1px less). */
+  /** Reading font size in px. The default (18) means AUTOMATIC: 17px on a 14-inch laptop, 18px mid-size, 22px on screens ≥ 2200px wide. Same idea for codeSize (15 → 16 on large screens) and columnWidth (1100 → 1200). */
   readingSize: number;
   codeSize: number;
   readingFont: 'sans' | 'serif' | 'dyslexic';
@@ -34,10 +34,10 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const SETTING_RANGES = {
-  readingSize: { min: 14, max: 26, step: 1 },
+  readingSize: { min: 14, max: 28, step: 1 },
   codeSize: { min: 12, max: 22, step: 1 },
   lineHeight: { min: 1.3, max: 2, step: 0.05 },
-  columnWidth: { min: 640, max: 1400, step: 20 },
+  columnWidth: { min: 640, max: 1600, step: 20 },
   ideFontSize: { min: 11, max: 22, step: 1 },
 } as const;
 

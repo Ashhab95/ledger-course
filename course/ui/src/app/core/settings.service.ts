@@ -20,10 +20,10 @@ export type NumericSetting = 'readingSize' | 'codeSize' | 'lineHeight' | 'column
 // Mirrors course/server/src/settings.ts; the server's copy wins as soon as it answers.
 export const DEFAULTS: Settings = { theme: 'dark', readingSize: 18, codeSize: 15, readingFont: 'sans', lineHeight: 1.6, columnWidth: 1100, reduceMotion: false, ideFontSize: 14, ideFollowsTheme: true, ideOpenByDefault: true, solutionsExpanded: false };
 export const RANGES: Record<NumericSetting, Range> = {
-  readingSize: { min: 14, max: 26, step: 1 },
+  readingSize: { min: 14, max: 28, step: 1 },
   codeSize: { min: 12, max: 22, step: 1 },
   lineHeight: { min: 1.3, max: 2, step: 0.05 },
-  columnWidth: { min: 640, max: 1400, step: 20 },
+  columnWidth: { min: 640, max: 1600, step: 20 },
   ideFontSize: { min: 11, max: 22, step: 1 },
 };
 const CACHE = 'ledger-course.settings';
@@ -58,7 +58,8 @@ export class SettingsService {
     // keep the embedded VS Code in the same colour scheme (when the reader wants that)
     effect(() => {
       const t = this.theme();
-      if (!this.loaded() || !this.settings().ideFollowsTheme || this.lastIdeTheme === t) return;
+      // a ?theme= override is a tool looking at one page (render-check, screenshots): it must not flip the shared IDE theme
+      if (this.override || !this.loaded() || !this.settings().ideFollowsTheme || this.lastIdeTheme === t) return;
       this.lastIdeTheme = t;
       this.api.ideTheme(t).catch(() => { this.lastIdeTheme = undefined; });
     });
@@ -123,10 +124,14 @@ export class SettingsService {
     root.dataset['themePref'] = this.override ?? s.theme;
     if (s.reduceMotion) root.dataset['motion'] = 'reduce'; else delete root.dataset['motion'];
     if (s.readingFont === 'sans') delete root.dataset['readingFont']; else root.dataset['readingFont'] = s.readingFont;
-    root.style.setProperty('--reading-size', `${s.readingSize}px`);
-    root.style.setProperty('--code-size', `${s.codeSize}px`);
+    // A size left at its default is AUTOMATIC: nothing is written inline and the stylesheet's viewport-aware value applies
+    // (text 17px on a 14-inch laptop, 18px mid-size, 22px on ≥2200px screens; code 15/16px; column 1100/1200px).
+    const d = this.defaults();
+    const size = (prop: string, value: number, def: number) => { if (value === def) root.style.removeProperty(prop); else root.style.setProperty(prop, `${value}px`); };
+    size('--reading-size', s.readingSize, d.readingSize);
+    size('--code-size', s.codeSize, d.codeSize);
+    size('--reading-col', s.columnWidth, d.columnWidth);
     root.style.setProperty('--reading-lh', String(s.lineHeight));
-    root.style.setProperty('--reading-col', `${s.columnWidth}px`);
   }
 
   private static cached(): Settings {

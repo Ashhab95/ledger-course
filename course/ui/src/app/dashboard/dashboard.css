@@ -1,6 +1,8 @@
 :host { display: block; height: 100%; min-height: 0; }
 .dash { height: 100%; }
 .dash__inner { max-width: 1500px; margin: 0 auto; padding: 48px 40px 80px; }
+/* 27-inch: use the width (five phase cards per row) and scale the type with it */
+@media (min-width: 2200px) { .dash__inner { max-width: 1900px; font-size: 17px; } .hero { grid-template-columns: 1fr 480px !important; } .phase__title { font-size: 17px !important; } .phase-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)) !important; } .hero__lede { font-size: 20px !important; } .muted { font-size: 15px !important; } .ld { width: 34px !important; height: 28px !important; font-size: 13px !important; } }
 
 .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); font-size: 13px; }
@@ -48,7 +50,7 @@
 .phase__title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; }
 .phase__pct { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lesson-dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.ld { display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 8px; border: 1px solid var(--border); background: var(--fill-2); font-family: var(--mono); font-size: 11px; color: var(--text-2); transition: background var(--t-fast) var(--ease), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease); }
+.ld { display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 8px; border: 1px solid var(--border); background: var(--fill-2); font-family: var(--mono); font-size: 11px; color: var(--text-2); transition: transform var(--t-fast) var(--ease); }
 .ld:hover { text-decoration: none; border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
 .ld:active { transform: scale(0.96); }
 .ld svg { width: 13px; height: 13px; }

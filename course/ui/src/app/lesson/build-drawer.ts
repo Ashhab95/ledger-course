@@ -32,8 +32,8 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
         }
         </div>
         <span class="grow"></span>
-        <button class="btn btn--sm btn--primary run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'" aria-label="Check my work">
-          @if (running()) { <span class="spinner spinner--on-accent"></span> } @else {
+        <button class="btn btn--sm run" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()" [title]="'Check my work (' + mod + '+Enter)'" aria-label="Check my work">
+          @if (running()) { <span class="spinner"></span> } @else {
             <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.4 2.7a.6.6 0 0 0-.9.5Z"/></svg>
           }
           <span class="run__label">Check my work</span><span class="run__short">Check</span>
@@ -96,7 +96,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
               <p class="hint-text">Hints get more specific. Reveal them one at a time ({{ mod }}+Shift+H).</p>
               <ol class="hints">
                 @for (h of revealed(); track h.level) {
-                  <li class="hint"><span class="hint__lvl">Hint {{ h.level }}</span><div class="hint__text" [innerHTML]="inline(h.text)"></div></li>
+                  <li class="hint"><span class="hint__lvl">Hint {{ h.level }}</span><div class="hint__text" [innerHTML]="h.html ?? inline(h.text)"></div></li>
                 }
               </ol>
               @if (revealed().length < l.hintsCount) {
@@ -109,9 +109,8 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
           @case ('checks') {
             @if (!rows().length) {
               <div class="empty">
-                <p>Run the checks to see each one pass or fail here, live.</p>
+                <p>Press <strong>Check my work</strong> to run the checks: each one passes or fails here, live, and then your files are compared with the solution.</p>
                 <div class="sol-actions">
-                  <button class="btn btn--primary" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()">Check my work</button>
                   @if (l.id !== 'sample') { <button class="btn" type="button" (click)="compare()" [disabled]="comparing() || !practiceReady()" title="Skip the checks and only compare your files with the answer key (uses the last check result)">Compare files only</button> }
                 </div>
               </div>
@@ -279,11 +278,12 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .start { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); }
     .start p { margin: 4px 0 0; font-size: 13px; color: var(--text-2); }
     .start .btn { margin-left: auto; flex: none; }
-    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
+    .files li { min-width: 0; }
     .file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; }
     .file:hover { background: var(--fill); }
     .file svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
-    .file code { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file code { min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .checklist { margin: 0; padding-left: 20px; color: var(--text-2); }
     .checklist li { margin: 3px 0; }
     .hints { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
@@ -326,8 +326,9 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .verdicts { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--border); }
     .verdict { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; align-items: baseline; padding: 7px 2px; border-bottom: 1px solid var(--border); }
     .verdict__icon { font-family: var(--mono); font-weight: 700; text-align: center; }
-    .verdict__path { min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; color: var(--text); }
-    .verdict__path code { font-size: 13px; overflow-wrap: anywhere; }
+    /* long paths keep their file name visible: the ellipsis goes on the left */
+    .verdict__path { display: block; min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+    .verdict__path code { font-size: 13px; direction: ltr; unicode-bidi: isolate; }
     .verdict__path:hover code { text-decoration: underline; }
     .verdict__label { grid-column: 2; font-size: 12.5px; color: var(--muted); }
     .verdict--ok .verdict__icon, .verdict__icon.verdict--ok { color: var(--success); }
@@ -341,12 +342,14 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .gate { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); }
     .gate p { margin: 0; color: var(--text-2); line-height: 1.55; }
     .rfile { margin: 0 0 18px; }
+    .rfile__head .verdict__path { flex: 0 1 auto; }
     .rfile__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 0 8px; border-top: 1px solid var(--border); }
     .rfile__head .verdict__label { grid-column: auto; }
     .rfile__head .btn { align-self: center; }
     .sol-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .reason { margin: 0 0 12px; }
     .task { font-family: var(--sans); font-size: 14px; line-height: 1.55; margin-bottom: 6px; }
+    @media (min-width: 2200px) { .panel { font-size: 16px; } .h { font-size: 13.5px; } .small, .hint-text, .verdict__label { font-size: 14px; } .verdict__path code, .file code { font-size: 15px; } .result__head { font-size: 15.5px; } .result__out { font-size: 14px; } .task { font-size: 16px; } }
     .task :is(ol, ul) { padding-left: 20px; margin: 0 0 8px; }
     .task p { margin: 0 0 8px; }
     .task .callout { margin: 22px 0 12px; }

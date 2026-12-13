@@ -164,7 +164,7 @@ export function node(input: NodeOpts): string {
   return `<g class="${cls}"${o.id ? ` data-node="${esc(o.id)}"` : ''}>` +
     `<rect x="${fmt(o.x)}" y="${fmt(o.y)}" width="${fmt(o.w)}" height="${fmt(o.h)}" rx="${o.rx ?? 3}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>` +
     textLines(o.x + o.w / 2, labelCy, lines, { size, mono: o.mono, fill: textFill, weight: o.accent || o.state === 'current' ? 600 : 500 }) +
-    (subLines.length ? textLines(o.x + o.w / 2, subCy, subLines, { size: FONT.tiny, fill: 'var(--dk-slate)' }) : '') +
+    (subLines.length ? textLines(o.x + o.w / 2, subCy, subLines, { size: FONT.tiny, fill: 'var(--dk-sub, var(--dk-slate))', cls: 'dk-sub' }) : '') +
     `</g>`;
 }
 

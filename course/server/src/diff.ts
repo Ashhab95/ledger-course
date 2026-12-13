@@ -1,13 +1,16 @@
 /** Parse a unified diff into files/hunks and highlight each line with shiki (per-file language from the extension). */
 import path from 'node:path';
-import { escapeHtml, highlightLines } from './markdown.js';
+import { escapeHtml, highlightLines, wrapLine } from './markdown.js';
 
 export interface DiffLine {
   kind: 'add' | 'del' | 'ctx' | 'meta';
   oldNo: number | null;
   newNo: number | null;
   text: string;
+  /** Highlighted HTML with the leading indentation removed … */
   html: string;
+  /** … and that indentation as a count of spaces (the UI turns it into a hanging indent, so wrapped lines stay inside it). */
+  ind: number;
 }
 export interface DiffHunk { header: string; lines: DiffLine[] }
 export interface DiffFile {
@@ -41,6 +44,7 @@ export function parseUnifiedDiff(raw: string): DiffFile[] {
   let cur: DiffFile | undefined;
   let hunk: DiffHunk | undefined;
   let oldNo = 0, newNo = 0;
+  if (lines.at(-1) === '') lines.pop(); // the text ends with a newline: that is not an empty context line
   for (const line of lines) {
     if (line.startsWith('diff --git ')) {
       const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
@@ -64,19 +68,19 @@ export function parseUnifiedDiff(raw: string): DiffFile[] {
       continue;
     }
     if (!hunk) continue;
-    if (line.startsWith('\\ No newline')) { hunk.lines.push({ kind: 'meta', oldNo: null, newNo: null, text: line, html: escapeHtml(line) }); continue; }
+    if (line.startsWith('\\ No newline')) continue; // git's marker, not a line of the file
     const c = line[0];
     const text = line.slice(1);
-    if (c === '+') { hunk.lines.push({ kind: 'add', oldNo: null, newNo: newNo++, text, html: '' }); cur.additions++; }
-    else if (c === '-') { hunk.lines.push({ kind: 'del', oldNo: oldNo++, newNo: null, text, html: '' }); cur.deletions++; }
-    else if (c === ' ' || line === '') { hunk.lines.push({ kind: 'ctx', oldNo: oldNo++, newNo: newNo++, text, html: '' }); }
+    if (c === '+') { hunk.lines.push({ kind: 'add', oldNo: null, newNo: newNo++, text, html: '', ind: 0 }); cur.additions++; }
+    else if (c === '-') { hunk.lines.push({ kind: 'del', oldNo: oldNo++, newNo: null, text, html: '', ind: 0 }); cur.deletions++; }
+    else if (c === ' ' || line === '') { hunk.lines.push({ kind: 'ctx', oldNo: oldNo++, newNo: newNo++, text, html: '', ind: 0 }); }
   }
   // highlight per hunk so the token stream is contiguous enough for sensible colours
   for (const f of files) {
     for (const h of f.hunks) {
       const code = h.lines.filter((l) => l.kind !== 'meta');
       const html = highlightLines(code.map((l) => l.text).join('\n') + '\n', f.lang);
-      code.forEach((l, i) => { l.html = html[i] ?? escapeHtml(l.text); });
+      code.forEach((l, i) => { const w = wrapLine(l.text, html[i] ?? escapeHtml(l.text), { comments: false }); l.html = w.inner; l.ind = w.ind; });
     }
   }
   return files;

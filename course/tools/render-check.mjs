@@ -23,7 +23,7 @@ const BASE = arg('base', 'http://localhost:4300');
 const LESSONS = String(arg('lesson', 'sample')).split(',').map((s) => s.trim()).filter(Boolean);
 const VIEWPORTS = String(arg('viewports', '2560x1440,1512x982')).split(',').map((v) => v.split('x').map(Number));
 const PANES = String(arg('panes', 'toc,ide')).split(',');
-const SETTINGS_WIDTHS = process.argv.includes('--no-settings-widths') ? [] : [640, 1400]; // min / max of Settings → Reading column width
+const SETTINGS_WIDTHS = process.argv.includes('--no-settings-widths') ? [] : [640, 1600]; // min / max of Settings → Reading column width
 const OUT = arg('out', '');
 const WARN_FONT = 11, MIN_FONT = 9.5, MAX_NATURAL = 576;
 if (OUT) mkdirSync(OUT, { recursive: true });

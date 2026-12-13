@@ -21,10 +21,10 @@ export class LessonArticle {
     if (!target) return;
     const copy = target.closest<HTMLButtonElement>('.code-copy');
     if (copy) {
-      // every line is its own block element (soft wrap), so rebuild the text line by line
-      const lines = [...(copy.closest('.code-block')?.querySelectorAll('pre .line') ?? [])].map((l) => (l.textContent ?? '').replace(/^\s*[$#>] /, (m) => (l.classList.contains('term-cmd') ? '' : m)));
+      // the rendered lines have their indentation and alignment moved into CSS, so copy the original source the server kept
+      const block = copy.closest<HTMLElement>('.code-block');
       try {
-        await navigator.clipboard.writeText(lines.join('\n'));
+        await navigator.clipboard.writeText(block?.dataset['code'] ?? block?.querySelector('pre')?.textContent ?? '');
         copy.textContent = 'Copied';
         copy.classList.add('is-copied');
         setTimeout(() => { copy.textContent = 'Copy'; copy.classList.remove('is-copied'); }, 1600);

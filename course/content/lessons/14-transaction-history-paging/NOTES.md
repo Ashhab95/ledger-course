@@ -38,3 +38,5 @@
 **Answer-key note (unchanged from before).** The lesson-14 solution diff adds an unused `import dev.ledger.transaction.TransactionResponse;` to the course-owned `DepositControllerTest`; the recipe ignores it.
 
 **Validator:** 0 errors, 0 warnings, 2385 prose words, 5 figures, 5/5 links ok. **Render-check:** passes (both themes, all column settings).
+
+**Figure pass (2026-12-12).** Figure 14.4: "PageResponse.of(page, …)" wrapped onto two lines and the four-field sub-line touched its box edges; now `PageResponse.of(…)` and a comma-separated sub-line with margin. Captions/side titles of 14.4–14.5 put code in backticks. 14.1–14.3 and 14.5 inspected in both themes and kept. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.

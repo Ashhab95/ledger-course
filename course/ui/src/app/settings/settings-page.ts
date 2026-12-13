@@ -68,9 +68,9 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
                   <label class="row__label" [for]="'set-' + d.key">{{ d.label }}</label>
                   <div class="slider">
                     <button type="button" class="btn btn--sm btn--icon" (click)="nudge(d.key, -1)" [attr.aria-label]="'Decrease ' + d.label" [disabled]="s[d.key] <= svc.ranges()[d.key].min">−</button>
-                    <input type="range" [id]="'set-' + d.key" [min]="svc.ranges()[d.key].min" [max]="svc.ranges()[d.key].max" [step]="svc.ranges()[d.key].step" [value]="s[d.key]" (input)="setNum(d.key, $event)" [attr.aria-valuetext]="fmt(d.key, s[d.key]) + d.unit">
+                    <input type="range" [id]="'set-' + d.key" [min]="svc.ranges()[d.key].min" [max]="svc.ranges()[d.key].max" [step]="svc.ranges()[d.key].step" [value]="s[d.key]" (input)="setNum(d.key, $event)" [attr.aria-valuetext]="shown(d.key, s[d.key])">
                     <button type="button" class="btn btn--sm btn--icon" (click)="nudge(d.key, 1)" [attr.aria-label]="'Increase ' + d.label" [disabled]="s[d.key] >= svc.ranges()[d.key].max">+</button>
-                    <output [attr.for]="'set-' + d.key">{{ fmt(d.key, s[d.key]) }}{{ d.unit }}</output>
+                    <output [attr.for]="'set-' + d.key">{{ shown(d.key, s[d.key]) }}</output>
                   </div>
                   <p class="row__help">{{ d.help }}</p>
                 </div>
@@ -143,7 +143,7 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
     .row:first-of-type { border-top: 0; }
     .row__label { display: block; margin-bottom: 8px; font-size: 14.5px; font-weight: 600; }
     .row__help { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-    .slider { display: grid; grid-template-columns: auto 1fr auto 64px; align-items: center; gap: 10px; }
+    .slider { display: grid; grid-template-columns: auto 1fr auto 104px; align-items: center; gap: 10px; }
     .slider output { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; text-align: right; }
     input[type='range'] { width: 100%; accent-color: var(--accent); height: 24px; }
     .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
@@ -165,10 +165,10 @@ export class SettingsPage {
   protected readonly themes: Array<{ id: Settings['theme']; label: string }> = [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Match system' }];
   protected readonly fonts: Array<{ id: Settings['readingFont']; label: string }> = [{ id: 'sans', label: 'System sans' }, { id: 'serif', label: 'Serif' }, { id: 'dyslexic', label: 'Dyslexia-friendly' }];
   protected readonly reading: SliderDef[] = [
-    { key: 'readingSize', label: 'Reading font size', unit: 'px', help: 'Lesson text. On screens narrower than 1700px (a 14-inch laptop) the text is set 1px smaller than this.' },
-    { key: 'codeSize', label: 'Code font size', unit: 'px', help: 'Code blocks and terminal output in lessons. Long lines wrap with a hanging indent.' },
+    { key: 'readingSize', label: 'Reading font size', unit: 'px', help: 'Lesson text. Auto (the default position) fits the screen: 17px on a 14-inch laptop, 18px on mid-size screens, 22px on a 27-inch monitor. Any other value is used exactly, on every screen.' },
+    { key: 'codeSize', label: 'Code font size', unit: 'px', help: 'Code blocks and terminal output in lessons. Auto is 15px, or 16px on a 27-inch monitor. Long lines wrap inside their own indentation.' },
     { key: 'lineHeight', label: 'Line height', unit: '', help: 'Spacing between lines of lesson text.' },
-    { key: 'columnWidth', label: 'Reading column width', unit: 'px', help: 'The widest the lesson text may get. Figures grow with the column (up to 1.8×) and shrink to fit; they never overflow.' },
+    { key: 'columnWidth', label: 'Reading column width', unit: 'px', help: 'The widest a line of lesson text may get. Auto is 1100px, or 1200px on a 27-inch monitor. Figures grow with the text size and shrink to fit the column; they never overflow.' },
   ];
   private readonly faces = signal<string[]>(installedFaces(DYSLEXIC_FACES));
   protected readonly dyslexicNote = computed(() => {
@@ -198,5 +198,13 @@ export class SettingsPage {
   }
   checked(ev: Event): boolean { return (ev.target as HTMLInputElement).checked; }
   fmt(key: NumericSetting, v: number): string { return key === 'lineHeight' ? v.toFixed(2) : String(v); }
+  /** Value shown beside a slider: sizes left at their default are automatic, so show what this screen resolves them to. */
+  shown(key: NumericSetting, v: number): string {
+    if (key === 'lineHeight') return v.toFixed(2);
+    const auto: Partial<Record<NumericSetting, string>> = { readingSize: '--reading-size-auto', codeSize: '--code-size-auto', columnWidth: '--reading-col-auto' };
+    const prop = auto[key];
+    if (prop && v === this.svc.defaults()[key]) return `Auto · ${getComputedStyle(document.documentElement).getPropertyValue(prop).trim() || `${v}px`}`;
+    return `${v}px`;
+  }
   async reset(): Promise<void> { await this.svc.reset(); }
 }

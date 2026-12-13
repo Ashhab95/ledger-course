@@ -58,6 +58,7 @@ import { ShortcutsService } from '../core/shortcuts.service';
     .item--small { padding: 9px 4px; font-size: 11px; gap: 3px; }
     .item--small svg { width: 20px; height: 20px; }
     .grow { flex: 1; }
+    @media (min-width: 2200px) { .item { font-size: 14px; } .item svg { width: 24px; height: 24px; } .item--small { font-size: 12.5px; } }
     @media (max-height: 620px) { .item { padding: 8px 4px; } .progress-note { margin-bottom: 6px; } }
   `,
 })

@@ -17,7 +17,7 @@ export interface ProgressSummary {
 }
 
 export interface TocEntry { id: string; text: string; depth: number }
-export interface QuizQuestion { id: string; question: string; options: Array<{ text: string }>; multiple: boolean }
+export interface QuizQuestion { id: string; question: string; questionHtml?: string; options: Array<{ text: string; html?: string }>; multiple: boolean }
 export interface Lesson {
   id: string; slug: string; title: string; phase: number; phaseTitle: string; index: number;
   available: boolean; placeholder?: string; minutes?: number;
@@ -30,11 +30,11 @@ export interface Lesson {
   practicePresent: boolean; referencePresent: boolean;
 }
 
-export interface GradedQuestion { id: string; correctIndex: number; chosen: number | null; correct: boolean; options: Array<{ text: string; correct: boolean; explanation: string }> }
+export interface GradedQuestion { id: string; correctIndex: number; chosen: number | null; correct: boolean; options: Array<{ text: string; correct: boolean; explanation: string; explanationHtml?: string }> }
 export interface QuizResult { score: number; total: number; results: GradedQuestion[] }
-export interface Hint { level: number; text: string; total: number }
+export interface Hint { level: number; text: string; html?: string; total: number }
 
-export interface DiffLine { kind: 'add' | 'del' | 'ctx' | 'meta'; oldNo: number | null; newNo: number | null; text: string; html: string }
+export interface DiffLine { kind: 'add' | 'del' | 'ctx' | 'meta'; oldNo: number | null; newNo: number | null; text: string; html: string; ind?: number }
 export interface DiffHunk { header: string; lines: DiffLine[] }
 export interface DiffFile { oldPath: string; newPath: string; status: 'added' | 'deleted' | 'modified' | 'renamed'; binary: boolean; additions: number; deletions: number; lang: string; hunks: DiffHunk[] }
 export interface DiffResponse { lesson: string; raw: string; files: DiffFile[]; from?: string; to?: string; sample?: boolean }
@@ -69,7 +69,8 @@ export class ApiService {
 
   curriculum() { return firstValueFrom(this.http.get<Curriculum>('/api/curriculum')); }
   progress() { return firstValueFrom(this.http.get<ProgressSummary>('/api/progress')); }
-  lesson(id: string) { return firstValueFrom(this.http.get<Lesson>(`/api/lessons/${encodeURIComponent(id)}`)); }
+  /** Tools open pages with ?theme=…; those views must not move the learner's "current lesson" (track=0). */
+  lesson(id: string) { return firstValueFrom(this.http.get<Lesson>(`/api/lessons/${encodeURIComponent(id)}${/[?&]theme=/.test(window.location.search) ? '?track=0' : ''}`)); }
   startLesson(id: string) { return firstValueFrom(this.http.post<StartResult>(`/api/lessons/${id}/start`, {})); }
   hint(id: string, level: number) { return firstValueFrom(this.http.get<Hint>(`/api/lessons/${id}/hints/${level}`)); }
   diff(id: string) { return firstValueFrom(this.http.get<DiffResponse>(`/api/lessons/${id}/diff`)); }

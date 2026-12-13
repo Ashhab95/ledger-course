@@ -54,12 +54,12 @@ Lesson 28 made Ledger ask who is calling, with HTTP Basic: the client sends `ali
   ],
   "messages": [
     { "from": "c", "to": "ac", "label": "POST /api/auth/login", "mono": true, "step": 1 },
-    { "from": "ac", "to": "am", "label": "authenticate ≈ 80 ms", "step": 2 },
+    { "from": "ac", "to": "am", "label": "authenticate ≈ 80 ms", "mono": true, "step": 2 },
     { "from": "ac", "to": "ts", "label": "issue(alice)", "mono": true, "step": 3 },
-    { "from": "ac", "to": "c", "label": "200 accessToken", "style": "dashed" },
+    { "from": "ac", "to": "c", "label": "200 accessToken", "mono": true, "style": "dashed" },
     { "from": "c", "to": "bf", "label": "GET + Bearer eyJ…", "mono": true, "style": "accent", "step": 4 },
     { "from": "bf", "to": "bf", "label": "HMAC, exp", "step": 5 },
-    { "from": "bf", "to": "c", "label": "200 accounts, ≈ 4 ms", "style": "dashed" }
+    { "from": "bf", "to": "c", "label": "200 accounts ≈ 4 ms", "mono": true, "style": "dashed" }
   ]
 }
 ```
@@ -158,13 +158,14 @@ The payload's fields are **claims**. Four are registered by the RFC: `iss`, "the
 {
   "figure": "29.2",
   "caption": "A JWT is two readable JSON documents and a signature over both; only the signature needs the key.",
-  "look": "Look at the arrow into the signature: it is computed from the first two parts plus the secret, so changing one character of the payload invalidates it.",
+  "look": "Look at the three arrows into the signature: it is computed from the first two parts plus the secret, so changing one character of the payload invalidates it.",
   "type": "boxes",
   "width": 520,
   "height": 170,
   "legend": [
     { "role": "infra", "label": "Base64url text anyone can decode" },
-    { "role": "build", "label": "needs the secret" }
+    { "role": "build", "label": "needs the secret" },
+    { "line": "muted", "label": "input to the signature" }
   ],
   "nodes": [
     { "id": "h", "label": "eyJraWQi…", "sub": "header · 106 chars", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
@@ -177,7 +178,9 @@ The payload's fields are **claims**. Four are registered by the RFC: `iss`, "the
   "edges": [
     { "from": "h", "to": "hd", "label": "decode" },
     { "from": "p", "to": "pd", "label": "decode" },
-    { "from": "key", "to": "s", "label": "HMAC-SHA256" }
+    { "from": "key", "to": "s", "label": "HMAC-SHA256", "mono": true },
+    { "from": "h", "to": "s", "style": "muted", "via": [ { "x": 75, "y": -24 }, { "x": 445, "y": -24 } ] },
+    { "from": "p", "to": "s", "label": "signed", "style": "muted", "via": [ { "x": 260, "y": -24 }, { "x": 445, "y": -24 } ] }
   ]
 }
 ```
@@ -322,7 +325,7 @@ The third line matters for lesson 31. By default the converter maps a `scope` or
 ```diagram
 {
   "figure": "29.4",
-  "caption": "The decoder checks a token in a fixed order, and the first failed check decides the 401's error_description.",
+  "caption": "The decoder checks a token in a fixed order, and the first failed check decides the 401's `error_description`.",
   "look": "Look at panel (b): the payload decodes perfectly and its expiry is fine, but the check before them already failed; an edited token never gets as far as being read.",
   "type": "panels",
   "width": 520,
@@ -397,8 +400,8 @@ Because nothing is stored, nothing can be deleted. A token that leaks stays vali
   "rows": [
     { "label": "Alice's token", "segments": [
       { "from": -180, "to": 0, "label": "valid", "role": "backend" },
-      { "from": 0, "to": 60, "label": "skew", "role": "build" },
-      { "from": 60, "to": 180, "label": "rejected", "role": "failure" }
+      { "from": 0, "to": 60, "role": "build" },
+      { "from": 60, "to": 180, "role": "failure" }
     ] }
   ],
   "ticks": [ { "t": -180, "label": "−3 min" }, { "t": 0, "label": "exp" }, { "t": 60, "label": "+60 s" }, { "t": 180, "label": "+3 min" } ],

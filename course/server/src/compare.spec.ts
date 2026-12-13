@@ -159,7 +159,7 @@ describe('endpoints', () => {
   it('settings are sanitised, persisted in the state folder and can be reset', async () => {
     const put1 = await json('PUT', '/api/settings', { theme: 'light', readingSize: 99, lineHeight: 1.71, readingFont: 'comic', bogus: 1 });
     const s = put1.body['settings'] as Record<string, unknown>;
-    expect(s).toMatchObject({ theme: 'light', readingSize: 26, lineHeight: 1.7, readingFont: 'sans' });
+    expect(s).toMatchObject({ theme: 'light', readingSize: 28, lineHeight: 1.7, readingFont: 'sans' });
     expect(s['bogus']).toBeUndefined();
     expect(JSON.parse(readFileSync(path.join(state, 'settings.json'), 'utf8')).theme).toBe('light');
     expect(((await json('GET', '/api/settings')).body['settings'] as Record<string, unknown>)['theme']).toBe('light');

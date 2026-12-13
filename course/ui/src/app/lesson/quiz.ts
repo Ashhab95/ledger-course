@@ -16,7 +16,7 @@ import { ToastService } from '../core/toast.service';
         @for (q of questions(); track q.id; let qi = $index) {
           @let res = resultFor(q.id);
           <li class="q" [class.q--right]="res?.correct" [class.q--wrong]="res && !res.correct">
-            <p class="q__text"><span class="q__num">{{ qi + 1 }}.</span> {{ q.question }}</p>
+            <p class="q__text"><span class="q__num">{{ qi + 1 }}.</span> <span [innerHTML]="q.questionHtml ?? q.question"></span></p>
             <div class="opts" role="radiogroup" [attr.aria-label]="'Question ' + (qi + 1)">
               @for (o of q.options; track $index; let oi = $index) {
                 @let picked = answers()[q.id] === oi;
@@ -33,9 +33,9 @@ import { ToastService } from '../core/toast.service';
                     }
                   </span>
                   <span class="opt__body">
-                    <span class="opt__text">{{ o.text }}</span>
+                    <span class="opt__text" [innerHTML]="o.html ?? o.text"></span>
                     @if (ro) {
-                      <span class="opt__why">{{ ro.explanation }}</span>
+                      <span class="opt__why" [innerHTML]="ro.explanationHtml ?? ro.explanation"></span>
                     }
                   </span>
                 </label>
@@ -60,18 +60,19 @@ import { ToastService } from '../core/toast.service';
   `,
   styles: `
     :host { display: block; }
-    .quiz { font-size: calc(var(--reading-size) - 2px); margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
+    :host ::ng-deep code { font-family: var(--mono); font-size: 0.88em; padding: 0.08em 0.38em; border-radius: var(--radius-xs); background: var(--inline-code-bg); overflow-wrap: break-word; }
+    .quiz { font-size: calc(var(--rs) - 2px); margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
     .quiz__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
     .quiz__head h2 { margin: 0; font-size: 1.5em; font-weight: 600; letter-spacing: -0.01em; }
     .muted { color: var(--muted); font-size: 13px; }
     .qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
-    .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color var(--t); }
+    .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);  }
     .q--right { border-color: var(--success); }
     .q--wrong { border-color: var(--danger); }
     .q__text { margin: 0 0 12px; font-size: 1em; font-weight: 500; line-height: 1.55; }
     .q__num { color: var(--accent); font-family: var(--mono); font-size: 13px; margin-right: 4px; }
     .opts { display: grid; gap: 8px; }
-    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), opacity var(--t-fast), transform var(--t-fast) var(--ease); }
+    .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; transition: opacity var(--t-fast), transform var(--t-fast) var(--ease); }
     .opt:active { transform: scale(0.99); }
     .opt:hover { border-color: var(--border-strong); }
     .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }

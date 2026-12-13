@@ -10,6 +10,8 @@ html[data-theme="dark"] {
   --dk-active: #6ea8ff;
   --dk-ink: #E8E8E8;
   --dk-slate: #A3ACB9;
+  /* secondary text INSIDE a role-filled box (node `sub` lines): must reach 4.5:1 on every fill, which slate does not */
+  --dk-sub: #C3CAD4;
   --dk-text: #E6E6E6;
   --dk-fill-frontend: #173A52;
   --dk-fill-backend: #164A2E;
@@ -29,6 +31,7 @@ html[data-theme="light"] {
   --dk-active: #1d5fd6;
   --dk-ink: #15181D;
   --dk-slate: #5A6472;
+  --dk-sub: #2F3642;
   --dk-text: #15181D;
   --dk-fill-frontend: #CFE4F2;
   --dk-fill-backend: #7DE8AC;
@@ -53,14 +56,16 @@ html[data-theme="light"] {
 .dk-figure .dk-svg {
   display: block;
   margin: 0 auto;
-  /* viewBox scaling: the figure grows with the reading column up to 1.8x its natural width (labels grow with it) and
-     shrinks to fit a narrower one, so nothing is ever clipped and nothing scrolls sideways. --dk-w is the natural width. */
+  /* viewBox scaling: the figure grows with the reading column and shrinks to fit a narrower one, so nothing is ever
+     clipped and nothing scrolls sideways. Growth is tied to the body text size (--dk-grow = text size / 13.5px, the kit's
+     label size), so a figure label is never larger than the prose around it: about 1.26x at 17px, 1.33x at 18px, 1.63x
+     at 22px. --dk-w is the figure's natural width in px. */
   width: 100%;
-  max-width: calc(var(--dk-w, 484) * 1.8px);
+  max-width: calc(var(--dk-w, 484) / 13.5 * var(--rs, 18px));
   height: auto;
   background: var(--dk-bg);
 }
-.dk-figure--compact .dk-svg { max-width: calc(var(--dk-w, 316) * 1.4px); }
+.dk-figure--compact .dk-svg { max-width: calc(var(--dk-w, 316) / 15 * var(--rs, 18px)); }
 .dk-figure .dk-caption {
   margin: 0.75rem 0 0.35rem;
   font-size: 0.875rem;

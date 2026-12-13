@@ -29,6 +29,23 @@ export const CALLOUTS: Record<string, string> = {
 /** Fences rendered as dark terminal blocks in both themes (commands and their output). */
 const TERMINAL_LANGS = new Set(['console', 'terminal', 'output', 'shell-session', 'session', 'bash', 'sh', 'zsh', 'shell']);
 
+/**
+ * Shiki's `one-light` has several token colours below WCAG AA (4.5:1) on our light code background (#F6F8FB) and on the
+ * diff tints; they are darkened here (same hues), which covers lesson code and the diff views alike.
+ */
+export const LIGHT_TOKEN_FIXES: Record<string, string> = {
+  '#A0A1A7': '#5F6672', // comments (was 2.42:1)
+  '#C18401': '#855800',
+  '#4078F2': '#2553CC',
+  '#986801': '#7A5200',
+  '#0184BC': '#006590',
+  '#E45649': '#BE3328',
+  '#50A14F': '#2B7229',
+};
+function fixLightTokens(html: string): string {
+  return html.replace(/--shiki-light:(#[0-9a-fA-F]{6})/g, (m, c: string) => (LIGHT_TOKEN_FIXES[c.toUpperCase()] ? `--shiki-light:${LIGHT_TOKEN_FIXES[c.toUpperCase()]}` : m));
+}
+
 let highlighter: Highlighter | undefined;
 
 export async function initMarkdown(): Promise<void> {
@@ -55,12 +72,77 @@ export function highlightCode(code: string, lang?: string): string {
     const lines = code.replace(/\n$/, '').split('\n').map((ln) => `<span class="line">${escapeHtml(ln)}</span>`).join('\n');
     return `<pre class="shiki shiki-plain"><code>${lines}</code></pre>`;
   }
-  return highlighter.codeToHtml(code.replace(/\n$/, ''), { lang: l, themes: SHIKI_THEMES, defaultColor: false });
+  return fixLightTokens(highlighter.codeToHtml(code.replace(/\n$/, ''), { lang: l, themes: SHIKI_THEMES, defaultColor: false }));
 }
 
-/** Lesson code blocks: every line is a block element (soft wrap with a hanging indent), so the newlines between lines go. */
-function blockLines(html: string): string {
-  return html.replace(/<\/span>\n<span class="line">/g, '</span><span class="line">');
+const TRAILING_COMMENT = /^(.*?\S)(\s{2,})((?:\/\/|#|\/\*|<!--|-- ).*)$/;
+
+/** Text length of an HTML fragment (tags ignored, an entity counts as one character). */
+function textLen(html: string): number {
+  return html.replace(/<[^>]+>/g, '').replace(/&[#\w]+;/g, 'x').length;
+}
+
+/** Split highlighted HTML at a text offset, closing and re-opening the span the offset falls into. */
+export function splitHtmlAt(html: string, offset: number): [string, string] {
+  let seen = 0;
+  const open: string[] = [];
+  const re = /<\/span>|<span[^>]*>|&[#\w]+;|[^<&]+|[<&]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const tok = m[0];
+    if (tok === '</span>') { open.pop(); continue; }
+    if (tok.startsWith('<span')) { open.push(tok); continue; }
+    const len = tok.startsWith('&') && tok.length > 1 ? 1 : tok.length;
+    if (seen + len > offset) {
+      const cut = m.index + (len === 1 ? 0 : offset - seen);
+      return [html.slice(0, cut) + '</span>'.repeat(open.length), open.join('') + html.slice(cut)];
+    }
+    seen += len;
+    if (seen === offset) { const cut = m.index + tok.length; return [html.slice(0, cut) + '</span>'.repeat(open.length), open.join('') + html.slice(cut)]; }
+  }
+  return [html, ''];
+}
+
+/** Remove `n` leading spaces from highlighted HTML (they may sit inside the first span). */
+function stripLeading(html: string, n: number): string {
+  let left = n;
+  return html.replace(/^((?:<span[^>]*>)*)( +)/, (_m, tags: string, sp: string) => { const k = Math.min(left, sp.length); left -= k; return tags + sp.slice(k); });
+}
+
+/** Allow a break after `.`, `(` and `,` so a long expression wraps between tokens instead of inside an identifier. */
+function breakOpportunities(html: string): string {
+  return html.replace(/(<[^>]+>|&[#\w]+;)|([.(,])(?!\s|$)/g, (m, keep: string | undefined, ch: string | undefined) => (keep ? m : `${ch}<wbr>`));
+}
+
+/**
+ * One soft-wrapping code line (lesson code blocks and diffs):
+ *  - the line's own indentation becomes `--ind` (in ch), so wrapped continuation lines sit 4ch INSIDE that indentation;
+ *  - a right-edge comment (two or more spaces before `//`, `#`, `/*`, `<!--`) becomes its own flex item: it stays in its
+ *    column when there is room (`--k`) and drops to its own line, still indented, when there is not.
+ * Returns the attributes and inner HTML for the line element.
+ */
+export function wrapLine(raw: string, html: string, opts: { comments?: boolean } = {}): { ind: number; inner: string; cls: string; k?: number } {
+  const ind = /^ */.exec(raw)![0].length;
+  const body = raw.slice(ind);
+  const inner = stripLeading(html, ind);
+  const m = opts.comments === false ? null : TRAILING_COMMENT.exec(body);
+  if (m && textLen(inner) === body.length) {
+    const [code, rest] = splitHtmlAt(inner, m[1].length);
+    const [, cmt] = splitHtmlAt(rest, m[2].length); // drop the alignment spaces: the column comes from --k
+    return { ind, k: m[1].length + m[2].length, cls: 'has-cmt', inner: `<span class="code-part">${breakOpportunities(code)}</span><span class="cmt">${cmt}</span>` };
+  }
+  return { ind, inner: breakOpportunities(inner), cls: '' };
+}
+
+/** Lesson code blocks: every line is a block element that wraps softly (see wrapLine), so the newlines between lines go. */
+function blockLines(html: string, code: string): string {
+  const raws = code.replace(/\n$/, '').split('\n');
+  let i = 0;
+  const out = html.replace(/<span class="line">([\s\S]*?)<\/span>(?=\n<span class="line">|<\/code>)\n?/g, (_m, inner: string) => {
+    const w = wrapLine(raws[i++] ?? '', inner);
+    return `<span class="line${w.cls ? ` ${w.cls}` : ''}" style="--ind:${w.ind}${w.k !== undefined ? `;--k:${w.k}` : ''}">${w.inner}</span>`;
+  });
+  return out;
 }
 
 /** Per-line highlighted HTML (inner content of each <span class="line">), used by the diff view. */
@@ -72,6 +154,12 @@ export function highlightLines(code: string, lang?: string): string[] {
   const srcLines = code.replace(/\n$/, '').split('\n');
   while (parts.length < srcLines.length) parts.push(escapeHtml(srcLines[parts.length] ?? ''));
   return parts.slice(0, srcLines.length);
+}
+
+const inlineMarked = new Marked({ gfm: true, breaks: false });
+/** Inline Markdown (code spans, bold, emphasis, links) for short strings that are not lesson bodies: quiz questions, options, explanations, hints. */
+export function renderInline(text: string): string {
+  return inlineMarked.parseInline(String(text ?? ''), { async: false }) as string;
 }
 
 export function slugify(text: string): string {
@@ -102,16 +190,17 @@ function codeBlock(code: string, lang: string | undefined, meta?: string): strin
   const label = (lang ?? '').trim().split(/\s+/)[0] || 'text';
   const terminal = TERMINAL_LANGS.has(label.toLowerCase());
   const name = meta ? `<span class="code-block__title">${escapeHtml(meta)}</span>` : `<span class="code-block__lang">${escapeHtml(terminal ? 'terminal' : label)}</span>`;
-  const body = terminal ? terminalLines(code) : blockLines(highlightCode(code, lang));
-  return `<div class="code-block${terminal ? ' code-block--terminal' : ''}" data-lang="${escapeHtml(l)}"><div class="code-block__bar">${name}<button type="button" class="code-copy" data-copy aria-label="Copy code to clipboard">Copy</button></div>${body}</div>`;
+  const body = terminal ? terminalLines(code) : blockLines(highlightCode(code, lang), code);
+  return `<div class="code-block${terminal ? ' code-block--terminal' : ''}" data-lang="${escapeHtml(l)}" data-code="${escapeHtml(terminal ? code.replace(/\n$/, '').split('\n').map((ln) => ln.replace(/^\s*[$#>] /, '')).join('\n') : code.replace(/\n$/, ''))}"><div class="code-block__bar">${name}<button type="button" class="code-copy" data-copy aria-label="Copy code to clipboard">Copy</button></div>${body}</div>`;
 }
 
 /** Terminal blocks are not syntax-highlighted (a shell grammar miscolours program output): prompts are dimmed, commands bright, output plain. */
 function terminalLines(code: string): string {
   const lines = code.replace(/\n$/, '').split('\n').map((ln) => {
     const m = /^(\s*[$#>] )(.*)$/.exec(ln);
-    if (m) return `<span class="line term-cmd"><span class="term-prompt">${escapeHtml(m[1])}</span>${escapeHtml(m[2])}</span>`;
-    return `<span class="line">${escapeHtml(ln)}</span>`;
+    if (m) return `<span class="line term-cmd" style="--ind:0"><span class="term-prompt">${escapeHtml(m[1])}</span>${escapeHtml(m[2])}</span>`;
+    const ind = /^ */.exec(ln)![0].length;
+    return `<span class="line" style="--ind:${ind}">${escapeHtml(ln.slice(ind))}</span>`;
   }).join('');
   return `<pre class="shiki shiki-plain"><code>${lines}</code></pre>`;
 }

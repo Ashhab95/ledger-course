@@ -138,3 +138,25 @@ describe('accents per panel and inline code', () => {
     expect(html).not.toContain('`');
   });
 });
+
+describe('palette contrast (WCAG AA) for text inside role-filled boxes', () => {
+  const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'diagrams', 'palette.css'), 'utf8');
+  const block = (re: RegExp) => Object.fromEntries([...(re.exec(css)?.[1] ?? '').matchAll(/(--dk-[a-z-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
+  const dark = block(/html\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/);
+  const light = { ...dark, ...block(/html\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/) };
+  const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const fills = ['--dk-fill-frontend', '--dk-fill-backend', '--dk-fill-build', '--dk-fill-infra', '--dk-fill-failure', '--dk-fill-box'];
+  for (const [name, pal] of [['dark', dark], ['light', light]] as const) {
+    for (const fill of fills) {
+      it(`${name}: label ink and sub-label text reach 4.5:1 on ${fill}`, () => {
+        expect(pal[fill], fill).toMatch(/^#/);
+        expect(contrast(pal['--dk-ink'], pal[fill])).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(pal['--dk-sub'], pal[fill])).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+  it('node sub lines use the --dk-sub token', () => {
+    expect(renderDiagram(byFig('0.24'))).toMatch(/fill="var\(--dk-sub, var\(--dk-slate\)\)"[^>]*class="dk-sub"/);
+  });
+});

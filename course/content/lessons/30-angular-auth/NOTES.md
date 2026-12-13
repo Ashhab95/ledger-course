@@ -38,3 +38,10 @@
 - Unverified / reasoning only: the infinite redirect in Your turn "Guard the login page too" is argued, not run; the Back-button option in quiz q3 is reasoned (guards run on popstate navigations); `withComponentInputBinding` binding query params to inputs is per the app.config.ts comment and lesson 18, not re-run with a non-default returnUrl (the course spec sets the input directly).
 - Figures that want kit features: 30.1 should become a `sequence` diagram (actors guard/LoginPage/AuthStore/interceptor/Spring, numbered messages) once the kit renders `sequence`; edge `step` badges would replace the "1 …6" label prefixes.
 - Render-check pending: no course server on :4300. Figures were rendered locally with the kit (tsx + Playwright, dark palette, 530 px) and inspected: no overlaps or clipping after layout fixes; validator reports 0 warnings.
+
+## Figure pass (2026-12-12)
+- 30.1: redrawn as a `sequence` (authGuard / LoginPage / AuthStore / interceptor / Spring Boot) with step badges 1–6 replacing the "1 …6" label prefixes; the login and the Bearer request now show their answers as dashed returns, step 6 (the 401) is followed by `logout()` and the navigation back to the guard, and a note marks "later: the token expires". The Bearer request is the one accent; look updated ("back to the guard of step 1").
+- 30.2: per-panel accent — (b) the stored value, (c) the `getItem` read-back, (d) the `removeItem` — and the look names (c)'s arrow. Titles in monospace.
+- 30.6: "app.html top bar" wrapped in its box; now label `app.html` with sub "top bar".
+- 30.3: backtick code spans in the look. 30.4, 30.5 unchanged.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

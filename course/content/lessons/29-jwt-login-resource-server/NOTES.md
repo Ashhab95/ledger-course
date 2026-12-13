@@ -47,3 +47,10 @@
 - Figures: 5 (29.1 sequence login + bearer, 29.2 token anatomy boxes, 29.3 compare HS256/RS256, 29.4 decoder-check snapshot panels, 29.5 expiry/skew timeline). Rendered locally through the kit in both palettes; no overlaps. Render-check pending (no course server on :4300).
 - Validator: 0 errors, 0 warnings; links 4/4 ok.
 - Answer-key observations (not fixed): (1) TokenService copies `FACTOR_PASSWORD` into `roles` — lesson 31's converter will turn it into an extra authority unless TokenService keeps only `ROLE_*` authorities. (2) The issuer is not validated (`JwtValidators.createDefaultWithIssuer` not configured); the lesson presents this honestly.
+
+## Figure pass (2026-12-12)
+- 29.2: the caption and look say the signature is computed from the header, the payload and the secret, but only the secret had an arrow; added muted "signed" arrows from both Base64url parts (one trunk above the row) with a legend entry, and the look now says "the three arrows".
+- 29.1: step-2 label and both returns in monospace (the sans pills were narrower than their text; badge 2 sat on the first letter).
+- 29.5: the "skew" and "rejected" segment labels were struck through by the +30 s and +120 s marker lines (each marker sits at its segment's centre); those two labels dropped, the legend already names both bands.
+- 29.4: backtick code span in the caption. 29.3 unchanged.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.
