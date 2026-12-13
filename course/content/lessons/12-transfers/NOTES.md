@@ -39,3 +39,5 @@
 **Validator:** 0 errors, 0 warnings, 2447 prose words, 6 figures, 5/5 links ok. **Render-check pending** (no course server on :4300).
 
 **Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.
+
+**Figure pass (2026-12-12).** Figure 12.3: the Look paragraph speaks of "one getObject() arrow per transfer" but the arrows said "transfer 1/2"; they are now `getObject()` with step badges 1 and 2. Figure 12.4: the legend listed a red "error response" swatch that no element used (the error codes are side notes); replaced by an accent entry for the gate that raises the 422. Captions of 12.2/12.3 put code in backticks. 12.2 and 12.5 (sequence diagrams) and 12.1/12.6 inspected in both themes and kept. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.

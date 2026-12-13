@@ -148,8 +148,8 @@ Each start applied exactly the files without a history row (Figure 10.2). Carol 
     { "id": "v1", "label": "V1__create_accounts.sql", "x": 10, "y": 40, "w": 220, "h": 32, "role": "build", "mono": true },
     { "id": "v2", "label": "V2__seed_demo_accounts.sql", "x": 10, "y": 90, "w": 220, "h": 32, "role": "build", "mono": true },
     { "id": "v3", "label": "V3__widen_owner_name.sql", "x": 10, "y": 140, "w": 220, "h": 32, "role": "build", "mono": true },
-    { "id": "h1", "label": "1 · create accounts", "x": 320, "y": 40, "w": 180, "h": 32, "role": "infra", "mono": true },
-    { "id": "h2", "label": "2 · seed demo accounts", "x": 320, "y": 90, "w": 180, "h": 32, "role": "infra", "mono": true },
+    { "id": "h1", "label": "version 1", "sub": "create accounts", "x": 320, "y": 37, "w": 180, "h": 38, "role": "infra", "mono": true },
+    { "id": "h2", "label": "version 2", "sub": "seed demo accounts", "x": 320, "y": 87, "w": 180, "h": 38, "role": "infra", "mono": true },
     { "id": "db", "label": "accounts", "sub": "ALTER owner_name", "x": 320, "y": 210, "w": 180, "h": 40, "role": "infra", "mono": true }
   ],
   "edges": [
@@ -313,7 +313,7 @@ The order matters too. Spring Boot makes Hibernate's `entityManagerFactory` depe
 ```diagram
 {
   "figure": "10.5",
-  "caption": "In one real @DataJpaTest start, Flyway finished migrating before Hibernate built its EntityManagerFactory and validated the schema.",
+  "caption": "In one real `@DataJpaTest` start, Flyway finished migrating before Hibernate built its `EntityManagerFactory` and validated the schema.",
   "look": "Look at where the Hibernate bar starts: exactly where Flyway's ends. Hibernate never sees an empty database.",
   "type": "timeline",
   "width": 520,

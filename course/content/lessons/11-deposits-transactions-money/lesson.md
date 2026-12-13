@@ -96,7 +96,7 @@ A bank keeps a **ledger**: one row per movement of money, so that every balance 
       }
     },
     {
-      "title": "(b) after POST …/deposits 25.00",
+      "title": "(b) after `POST …/deposits` 25.00",
       "spec": {
         "type": "boxes",
         "nodes": [
@@ -270,8 +270,8 @@ We ran Alice's deposit against the running backend with Hibernate's SQL log swit
 ```diagram
 {
   "figure": "11.2",
-  "caption": "One deposit request, as logged: the SELECT and the INSERT happen inside the method, and the balance UPDATE is sent only at commit.",
-  "look": "Look at message 6: the UPDATE comes from the proxy after deposit() has returned, not from the line that changed the balance.",
+  "caption": "One deposit request, as logged: the SELECT and the INSERT happen inside the method, and the balance `UPDATE` is sent only at commit.",
+  "look": "Look at message 6: the `UPDATE` comes from the proxy after `deposit()` has returned, not from the line that changed the balance.",
   "type": "sequence",
   "width": 468,
   "legend": [
@@ -432,7 +432,7 @@ If step 4 throws, the exception passes through the proxy, which rolls back inste
   ],
   "panels": [
     {
-      "title": "(a) load, then deposit(25.00)",
+      "title": "(a) load, then `deposit(25.00)`",
       "spec": {
         "type": "boxes",
         "nodes": [
@@ -479,7 +479,7 @@ If step 4 throws, the exception passes through the proxy, which rolls back inste
       }
     },
     {
-      "title": "(b) transactions.save(entry)",
+      "title": "(b) `transactions.save(entry)`",
       "spec": {
         "type": "boxes",
         "nodes": [
@@ -640,7 +640,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
 {
   "figure": "11.4",
   "caption": "Callers hold the proxy, not your object; the transaction is opened and closed in the proxy, around the real method.",
-  "look": "Look at the red box: a call that starts inside the object reaches deposit() without crossing the proxy, so no transaction is opened for it.",
+  "look": "Look at the red box: a call that starts inside the object reaches `deposit()` without crossing the proxy, so no transaction is opened for it.",
   "type": "boxes",
   "width": 468,
   "legend": [
@@ -663,7 +663,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
       "label": "AccountController",
       "x": 0,
       "y": 6,
-      "w": 169,
+      "w": 150,
       "h": 40,
       "role": "backend",
       "mono": true
@@ -674,7 +674,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
       "sub": "TransactionInterceptor",
       "x": 0,
       "y": 100,
-      "w": 169,
+      "w": 150,
       "h": 48,
       "role": "backend",
       "accent": true
@@ -685,7 +685,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
       "sub": "your object",
       "x": 0,
       "y": 206,
-      "w": 169,
+      "w": 150,
       "h": 48,
       "role": "backend",
       "mono": true
@@ -693,7 +693,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
     {
       "id": "m",
       "label": "JpaTransactionManager",
-      "x": 267,
+      "x": 281,
       "y": 104,
       "w": 187,
       "h": 40,
@@ -704,7 +704,7 @@ The supervisor is not a property of the teller; she stands at the counter. A cus
       "id": "s",
       "label": "another method of it",
       "sub": "calls this.deposit(…)",
-      "x": 267,
+      "x": 281,
       "y": 206,
       "w": 187,
       "h": 48,
@@ -886,7 +886,7 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
 ```diagram
 {
   "figure": "11.5",
-  "caption": "The same BigDecimal leaves the server either as a number the browser will reinterpret, or as a string it will copy exactly.",
+  "caption": "The same `BigDecimal` leaves the server either as a number the browser will reinterpret, or as a string it will copy exactly.",
   "look": "Look at the lower path: nothing fails on the server; the number simply arrives in JavaScript as a double, where 0.1 + 0.2 is 0.30000000000000004.",
   "type": "boxes",
   "width": 468,
@@ -999,7 +999,7 @@ Why a `@JacksonComponent`, when a `@Configuration` class customising the `JsonMa
 ```diagram
 {
   "figure": "11.6",
-  "caption": "In a @WebMvcTest slice the @Configuration customizer is never loaded, so the controller test sees the default number format; the @JacksonComponent is loaded.",
+  "caption": "In a `@WebMvcTest` slice the `@Configuration` customizer is never loaded, so the controller test sees the default number format; the `@JacksonComponent` is loaded.",
   "look": "Look at the left result box: the running app would print \"25.00\", yet the slice test sees 25.0, because the class that fixes it was filtered out of the slice.",
   "type": "compare",
   "width": 468,
@@ -1018,7 +1018,7 @@ Why a `@JacksonComponent`, when a `@Configuration` class customising the `JsonMa
     }
   ],
   "left": {
-    "title": "@Configuration customizer",
+    "title": "`@Configuration` customizer",
     "spec": {
       "type": "boxes",
       "nodes": [
@@ -1075,7 +1075,7 @@ Why a `@JacksonComponent`, when a `@Configuration` class customising the `JsonMa
     }
   },
   "right": {
-    "title": "@JacksonComponent",
+    "title": "`@JacksonComponent`",
     "spec": {
       "type": "boxes",
       "nodes": [
@@ -1164,8 +1164,8 @@ The new constructor parameter has one more consequence. `AccountServiceTest` (le
 ```diagram
 {
   "figure": "11.7",
-  "caption": "The updated tests call a three-argument constructor that your AccountService does not have yet, so the whole module fails to compile.",
-  "look": "Look at the red arrow: the tests are already right, and the only fix is on the AccountService side.",
+  "caption": "The updated tests call a three-argument constructor that your `AccountService` does not have yet, so the whole module fails to compile.",
+  "look": "Look at the red arrow: the tests are already right, and the only fix is on the `AccountService` side.",
   "type": "boxes",
   "width": 468,
   "legend": [
@@ -1188,7 +1188,7 @@ The new constructor parameter has one more consequence. `AccountServiceTest` (le
       "label": "AccountServiceTest",
       "sub": "lesson 03",
       "x": 0,
-      "y": 6,
+      "y": 0,
       "w": 178,
       "h": 44,
       "role": "infra",
@@ -1199,7 +1199,7 @@ The new constructor parameter has one more consequence. `AccountServiceTest` (le
       "label": "…NormalisationTest",
       "sub": "lesson 08",
       "x": 0,
-      "y": 76,
+      "y": 90,
       "w": 178,
       "h": 44,
       "role": "infra",
@@ -1209,9 +1209,9 @@ The new constructor parameter has one more consequence. `AccountServiceTest` (le
       "id": "s",
       "label": "AccountService",
       "sub": "(repo, clock): 2 params",
-      "x": 267,
-      "y": 40,
-      "w": 196,
+      "x": 290,
+      "y": 45,
+      "w": 178,
       "h": 44,
       "role": "backend",
       "mono": true

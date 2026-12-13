@@ -56,7 +56,7 @@ export interface Account {
 {
   "figure": "26.1",
   "caption": "One Account schema, two generated types: Java gets runtime validation and rich types, TypeScript keeps only the shape.",
-  "look": "Look at the bottom row of each side: the Java class enforces required at runtime with @NotNull, while the TypeScript interface expresses it only as a missing question mark that disappears once the code is compiled.",
+  "look": "Look at the bottom row of each side: the Java class enforces required at runtime with `@NotNull`, while the TypeScript interface expresses it only as a missing question mark that disappears once the code is compiled.",
   "type": "compare",
   "width": 520,
   "legend": [
@@ -135,7 +135,7 @@ Both generators write only outputs, and git ignores both folders: `target/` sinc
 {
   "figure": "26.2",
   "caption": "After lesson 23 only the contract exists; lesson 24 adds Java under Maven's target folder; lesson 26 adds TypeScript under the Nx library, both rebuilt from the same file.",
-  "look": "Look at the left box: it is the same in all three panels and the only one committed to git. Each panel adds one generated folder, and the crimson arrow is the one this lesson adds.",
+  "look": "Look at the left box: it is the same in all three panels and the only one committed to git. Each panel adds one generated folder, and each panel's crimson arrow is the one that lesson added; (c)'s is this lesson's.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -153,15 +153,15 @@ Both generators write only outputs, and git ignores both folders: `target/` sinc
         { "id": "t", "label": "libs/api-client/src/generated", "sub": "absent", "role": "frontend", "mono": true, "dashed": true, "x": 230, "y": 56, "w": 290, "h": 40 }
       ]
     } },
-    { "title": "(b) after lesson 24: ./mvnw compile", "spec": { "type": "boxes",
+    { "title": "(b) after lesson 24: `./mvnw compile`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 26, "w": 150, "h": 44 },
         { "id": "j", "label": "ledger-contract/target", "sub": "4 *Api + 12 models, 16 .class", "role": "backend", "mono": true, "x": 230, "y": 0, "w": 290, "h": 40 },
         { "id": "t", "label": "libs/api-client/src/generated", "sub": "absent", "role": "frontend", "mono": true, "dashed": true, "x": 230, "y": 56, "w": 290, "h": 40 }
       ],
-      "edges": [ { "from": "y", "to": "j", "via": [ { "x": 190, "y": 20 } ] } ]
+      "edges": [ { "from": "y", "to": "j", "style": "accent", "via": [ { "x": 190, "y": 20 } ] } ]
     } },
-    { "title": "(c) after lesson 26: nx run api-client:generate", "spec": { "type": "boxes",
+    { "title": "(c) after lesson 26: `nx run api-client:generate`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 26, "w": 150, "h": 44 },
         { "id": "j", "label": "ledger-contract/target", "sub": "4 *Api + 12 models, 16 .class", "role": "backend", "mono": true, "x": 230, "y": 0, "w": 290, "h": 40 },
@@ -272,7 +272,7 @@ The generated folder is git-ignored, so a fresh clone has no client, and `nx bui
 ```diagram
 {
   "figure": "26.4",
-  "caption": "ledger-web's targets depend on api-client:generate, which depends, through an implicit edge, on the contract.",
+  "caption": "`ledger-web`'s targets depend on `api-client:generate`, which depends, through an implicit edge, on the contract.",
   "look": "Look at the implicit edge: no TypeScript file imports the YAML, so Nx could never infer it. It is declared by hand, and it is what links a YAML edit to the Angular app.",
   "type": "boxes",
   "width": 520,
@@ -280,20 +280,21 @@ The generated folder is git-ignored, so a fresh clone has no client, and `nx bui
   "legend": [
     { "role": "build", "label": "contract / codegen" },
     { "role": "frontend", "label": "Angular targets" },
-    { "line": "dashed", "label": "implicitDependencies" }
+    { "line": "dashed", "label": "implicitDependencies" },
+    { "line": "muted", "label": "dependsOn" }
   ],
   "nodes": [
     { "id": "contract", "label": "api-contract", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 160, "h": 46 },
-    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "build", "mono": true, "accent": true, "x": 0, "y": 140, "w": 160, "h": 46 },
+    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "build", "mono": true, "accent": true, "x": 0, "y": 146, "w": 160, "h": 46 },
     { "id": "build", "label": "ledger-web:build", "role": "frontend", "mono": true, "x": 330, "y": 40, "w": 190, "h": 34 },
     { "id": "serve", "label": "ledger-web:serve", "role": "frontend", "mono": true, "x": 330, "y": 96, "w": 190, "h": 34 },
     { "id": "test", "label": "ledger-web:test", "role": "frontend", "mono": true, "x": 330, "y": 152, "w": 190, "h": 34 }
   ],
   "edges": [
     { "from": "gen", "to": "contract", "label": "implicit", "style": "dashed" },
-    { "from": "build", "to": "gen", "label": "dependsOn", "style": "muted" },
-    { "from": "serve", "to": "gen", "style": "muted" },
-    { "from": "test", "to": "gen", "style": "muted" }
+    { "from": "build", "to": "gen", "style": "muted", "via": [ { "x": 280, "y": 57 }, { "x": 280, "y": 169 } ] },
+    { "from": "serve", "to": "gen", "style": "muted", "via": [ { "x": 280, "y": 113 }, { "x": 280, "y": 169 } ] },
+    { "from": "test", "to": "gen", "label": "dependsOn", "style": "muted" }
   ]
 }
 ```
@@ -353,33 +354,35 @@ Both ends of the wire are generated from `DepositRequest` and `Transaction` in o
 ```diagram
 {
   "figure": "26.5",
-  "caption": "Alice's deposit leaves Angular as a generated TypeScript DepositRequest and arrives in Spring as a generated Java DepositRequest; the answer makes the same trip back as Transaction.",
-  "look": "Look at the two arrows that cross the gap: the crimson request leaves a generated TypeScript type and lands in a generated Java class built from the same schema, and the answer leaves a generated Java class for a store that reads it as the app's own type.",
-  "type": "boxes",
+  "caption": "Alice's deposit leaves Angular as a generated TypeScript `DepositRequest` and arrives in Spring as a generated Java `DepositRequest`; the answer makes the same trip back as `Transaction`.",
+  "look": "Look at messages 4 and 7, the only two that cross the network: the crimson request leaves the generated TypeScript service and lands in a generated Java class built from the same schema, and the answer leaves a generated Java class and ends, at 8, in a store that reads it as the app's own type. The badges are the worked example's hops.",
+  "type": "sequence",
   "width": 520,
-  "height": 318,
   "legend": [
     { "role": "frontend", "label": "Angular, hand-written" },
     { "role": "build", "label": "generated from the contract" },
-    { "role": "backend", "label": "Spring, hand-written" }
+    { "role": "backend", "label": "Spring" },
+    { "line": "dashed", "label": "answer" }
   ],
-  "nodes": [
-    { "id": "form", "label": "DepositForm.submit()", "sub": "25 → \"25.00\"", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 185, "h": 44 },
-    { "id": "adapter", "label": "AccountsApi.deposit", "sub": "(1, \"25.00\")", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 185, "h": 44 },
-    { "id": "svc", "label": "AccountsService", "sub": "DepositRequest: { amount }", "role": "build", "mono": true, "x": 0, "y": 180, "w": 185, "h": 44 },
-    { "id": "store", "label": "store.upsert(…)", "sub": "balance \"125.00\"", "role": "frontend", "mono": true, "x": 0, "y": 270, "w": 185, "h": 44 },
-    { "id": "req", "label": "DepositRequest.java", "sub": "BigDecimal 25.00", "role": "build", "mono": true, "x": 335, "y": 180, "w": 185, "h": 44 },
-    { "id": "ctrl", "label": "AccountController", "sub": "→ AccountService → ApiMapper", "role": "backend", "mono": true, "x": 335, "y": 90, "w": 185, "h": 44 },
-    { "id": "tx", "label": "Transaction.java", "sub": "BigDecimal 125.00", "role": "build", "mono": true, "x": 335, "y": 270, "w": 185, "h": 44 }
+  "actors": [
+    { "id": "form", "label": "DepositForm", "sub": "lesson 19", "role": "frontend", "mono": true },
+    { "id": "adapter", "label": "AccountsApi", "sub": "adapter", "role": "frontend", "mono": true },
+    { "id": "gen", "label": "AccountsService", "sub": "generated", "role": "build", "mono": true },
+    { "id": "ctl", "label": "Spring", "sub": ":8080", "role": "backend" }
   ],
-  "edges": [
-    { "from": "form", "to": "adapter" },
-    { "from": "adapter", "to": "svc" },
-    { "from": "svc", "to": "req", "label": "POST {\"amount\"…}", "style": "accent", "mono": true },
-    { "from": "req", "to": "ctrl", "label": "@Valid" },
-    { "from": "ctrl", "to": "tx", "via": [ { "x": 510, "y": 157 }, { "x": 510, "y": 257 } ] },
-    { "from": "tx", "to": "store", "label": "201 JSON", "mono": true }
-  ]
+  "messages": [
+    { "from": "form", "to": "form", "label": "toFixed(2)", "mono": true, "step": 1 },
+    { "from": "form", "to": "adapter", "label": "deposit(1, \"25.00\")", "mono": true, "step": 2 },
+    { "from": "adapter", "to": "gen", "label": "{ amount: \"25.00\" }", "mono": true, "step": 3 },
+    { "from": "gen", "to": "ctl", "label": "POST {\"amount\":\"25.00\"}", "mono": true, "style": "accent", "step": 4 },
+    { "from": "ctl", "to": "ctl", "label": "DepositRequest.java", "mono": true, "step": 5 },
+    { "from": "ctl", "to": "ctl", "label": "Transaction.java", "mono": true, "step": 6 },
+    { "from": "ctl", "to": "gen", "label": "201 \"125.00\"", "mono": true, "style": "dashed", "step": 7 },
+    { "from": "gen", "to": "adapter", "label": "Transaction", "mono": true, "style": "dashed" },
+    { "from": "adapter", "to": "form", "label": "next(transaction)", "mono": true, "style": "dashed" },
+    { "from": "form", "to": "form", "label": "store.upsert(…)", "mono": true, "step": 8 }
+  ],
+  "notes": [ { "over": "ctl", "after": 4, "text": "BigDecimal 25.00" } ]
 }
 ```
 

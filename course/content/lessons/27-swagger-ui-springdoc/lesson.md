@@ -32,7 +32,7 @@ Lesson 26 finished the contract-first loop: `libs/api-contract/openapi/ledger-ap
 {
   "figure": "27.1",
   "caption": "After this lesson the server publishes two descriptions of itself: the contract it was built from, and the one springdoc derives from the running controllers; a test compares them.",
-  "look": "Look at the two arrows into ContractDriftTest. One comes from the file the generators read, the other from what Spring actually registered; the test is the only place the two meet.",
+  "look": "Look at the two arrows into `ContractDriftTest`. One comes from the file the generators read, the other from what Spring actually registered; the test is the only place the two meet.",
   "type": "boxes",
   "width": 520,
   "height": 214,
@@ -40,10 +40,11 @@ Lesson 26 finished the contract-first loop: `libs/api-contract/openapi/ledger-ap
     { "role": "build", "label": "contract and tooling" },
     { "role": "infra", "label": "file inside the jar" },
     { "role": "backend", "label": "running Spring app" },
-    { "role": "frontend", "label": "browser" }
+    { "role": "frontend", "label": "browser" },
+    { "line": "dashed", "label": "generated code" }
   ],
   "nodes": [
-    { "id": "spec", "label": "ledger-api.yaml", "sub": "libs/api-contract", "role": "build", "mono": true, "x": 0, "y": 0, "w": 128, "h": 44 },
+    { "id": "spec", "label": "ledger-api.yaml", "sub": "libs/api-contract", "role": "build", "mono": true, "x": 0, "y": 0, "w": 132, "h": 44 },
     { "id": "copy", "label": "static/openapi/", "sub": "in the jar", "role": "infra", "mono": true, "x": 196, "y": 0, "w": 128, "h": 44 },
     { "id": "ui", "label": "Swagger UI", "sub": "/swagger-ui.html", "role": "frontend", "x": 392, "y": 0, "w": 128, "h": 44 },
     { "id": "ctl", "label": "controllers", "sub": "implement *Api", "role": "backend", "x": 0, "y": 150, "w": 128, "h": 44 },
@@ -53,7 +54,7 @@ Lesson 26 finished the contract-first loop: `libs/api-contract/openapi/ledger-ap
   "edges": [
     { "from": "spec", "to": "copy", "label": "copied" },
     { "from": "copy", "to": "ui", "label": "loads" },
-    { "from": "spec", "to": "ctl", "label": "generates (L24)", "style": "dashed" },
+    { "from": "spec", "to": "ctl", "label": "generates, L24", "style": "dashed" },
     { "from": "ctl", "to": "docs", "label": "read by" },
     { "from": "docs", "to": "drift", "label": "paths" },
     { "from": "copy", "to": "drift", "label": "paths", "via": [ { "x": 290, "y": 100 }, { "x": 456, "y": 100 } ] }
@@ -183,7 +184,7 @@ The obvious way is to copy the YAML into `src/main/resources/static/openapi/` an
     { "line": "dashed", "label": "copied by hand, once" }
   ],
   "panels": [
-    { "title": "(a) copied by hand into src/main/resources", "spec": { "type": "boxes",
+    { "title": "(a) copied by hand into `src/main/resources`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "spec", "label": "libs/…/ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 10, "w": 190, "h": 40 },
         { "id": "gen", "label": "generators", "role": "build", "x": 0, "y": 90, "w": 190, "h": 36 },
@@ -192,10 +193,10 @@ The obvious way is to copy the YAML into `src/main/resources/static/openapi/` an
       ],
       "edges": [
         { "from": "spec", "to": "gen", "label": "reads" },
-        { "from": "spec", "to": "dup", "label": "cp, once", "style": "dashed" },
+        { "from": "spec", "to": "dup", "label": "cp (once)", "mono": true, "style": "dashed" },
         { "from": "dup", "to": "ui", "label": "reads" }
       ] } },
-    { "title": "(b) copied by the build into target/classes", "spec": { "type": "boxes",
+    { "title": "(b) copied by the build into `target/classes`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "spec", "label": "libs/…/ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 10, "w": 190, "h": 40 },
         { "id": "gen", "label": "generators", "role": "build", "x": 0, "y": 90, "w": 190, "h": 36 },
@@ -248,8 +249,8 @@ There is no `<version>`: `spring-boot-starter-parent` manages this plugin (3.5.0
 ```diagram
 {
   "figure": "27.4",
-  "caption": "The copy runs in generate-resources, one phase before Maven's own resource copy, so the contract is on the classpath before anything compiles, tests or packages.",
-  "look": "Look at the order of the two resources-plugin rows: the execution you declared runs first, then the default one, and both write into target/classes.",
+  "caption": "The copy runs in `generate-resources`, one phase before Maven's own resource copy, so the contract is on the classpath before anything compiles, tests or packages.",
+  "look": "Look at the order of the two resources-plugin rows: the execution you declared runs first, then the default one, and both write into `target/classes`.",
   "type": "stack",
   "width": 520,
   "legend": [
@@ -303,7 +304,7 @@ A new *tag* is different. The generator writes one interface per tag, so `GET /a
 {
   "figure": "27.5",
   "caption": "An operation added to an existing tag breaks the build at its controller; an operation under a new tag produces an interface that nothing implements, and the build stays green.",
-  "look": "Look at panel (b): StatementsApi has no arrow from any controller, and that missing arrow is exactly what the compiler cannot see.",
+  "look": "Look at panel (b): `StatementsApi` has no arrow from any controller, and that missing arrow is exactly what the compiler cannot see.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -314,7 +315,7 @@ A new *tag* is different. The generator writes one interface per tag, so `GET /a
     { "box": "dashed", "label": "does not exist" }
   ],
   "panels": [
-    { "title": "(a) DELETE /api/accounts/{id} under Accounts", "spec": { "type": "boxes",
+    { "title": "(a) `DELETE /api/accounts/{id}` under Accounts", "spec": { "type": "boxes",
       "nodes": [
         { "id": "api", "label": "AccountsApi", "sub": "+ closeAccount(Long)", "role": "build", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
         { "id": "ctl", "label": "AccountController", "sub": "does not override it", "role": "failure", "mono": true, "x": 320, "y": 10, "w": 200, "h": 44 }
@@ -322,7 +323,7 @@ A new *tag* is different. The generator writes one interface per tag, so `GET /a
       "edges": [
         { "from": "ctl", "to": "api", "label": "implements", "style": "accent" }
       ] } },
-    { "title": "(b) GET /api/statements under a new Statements tag", "spec": { "type": "boxes",
+    { "title": "(b) `GET /api/statements` under a new Statements tag", "spec": { "type": "boxes",
       "nodes": [
         { "id": "api", "label": "StatementsApi", "sub": "listStatements()", "role": "build", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
         { "id": "ctl", "label": "StatementsController", "sub": "nobody wrote it", "role": "backend", "mono": true, "dashed": true, "x": 320, "y": 10, "w": 200, "h": 44 }
@@ -378,7 +379,7 @@ void everyContractPathIsImplemented() {
 ```diagram
 {
   "figure": "27.6",
-  "caption": "ContractDriftTest starts the whole app on a random port and asks it for both documents over real HTTP before comparing their path sets.",
+  "caption": "`ContractDriftTest` starts the whole app on a random port and asks it for both documents over real HTTP before comparing their path sets.",
   "look": "Look at message 3: springdoc builds its document on request, from the controllers registered in that running context, so the test sees exactly what a client would see.",
   "type": "sequence",
   "width": 520,
@@ -394,11 +395,11 @@ void everyContractPathIsImplemented() {
   ],
   "messages": [
     { "from": "test", "to": "tomcat", "label": "GET /openapi/ledger-api.yaml", "mono": true, "step": 1 },
-    { "from": "tomcat", "to": "test", "label": "200, the contract", "style": "dashed" },
+    { "from": "tomcat", "to": "test", "label": "200 · YAML", "style": "dashed" },
     { "from": "test", "to": "doc", "label": "GET /v3/api-docs", "mono": true, "step": 2 },
     { "from": "doc", "to": "doc", "label": "inspect controllers", "step": 3 },
-    { "from": "doc", "to": "test", "label": "200, derived JSON", "style": "dashed" },
-    { "from": "test", "to": "test", "label": "containsAll?", "style": "accent", "step": 4 }
+    { "from": "doc", "to": "test", "label": "200 · derived JSON", "style": "dashed" },
+    { "from": "test", "to": "test", "label": "containsAll?", "mono": true, "style": "accent", "step": 4 }
   ],
   "notes": [ { "over": ["test", "doc"], "after": 5, "text": "today 6 ⊆ 6, green; with /api/statements, 7 ⊄ 6, red" } ]
 }

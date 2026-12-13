@@ -38,3 +38,10 @@
 - Unverified (reasoning, not run): Your turn "Forget the base path" (b) — red banner via CORS when provideApi('') is removed; (a) follows from the generated BaseService default `basePath = 'http://localhost:8080'` read earlier. Hop 8 of the round trip (store.upsert with balanceAfter) is read from deposit-form.ts, not observed in a browser.
 - Kit wishes: 26.5 is a natural `sequence` figure (DepositForm → AccountsApi → AccountsService → Spring → back) with step badges 1–8 matching the worked-example table; 26.2 could use panel links.
 - Validator: 0 errors, 0 warnings. Links 5/5 ok. Render-check pending (no server on 4300); figures eyeballed via local kit render (light palette).
+
+## Figure pass (2026-12-12)
+- 26.5: redrawn as a `sequence` (DepositForm → AccountsApi adapter → generated AccountsService → Spring and back) whose step badges 1–8 are exactly the worked example's eight hops; the POST is the one accent; Jackson's `DepositRequest.java` and the mapper's `Transaction.java` are self-calls on Spring. Look rewritten to name messages 4, 7 and 8.
+- 26.4: the three `dependsOn` arrows were unlabelled diagonals converging on one point, with the single label far from two of them; now one orthogonal trunk with one label and a legend entry for the muted line.
+- 26.2: per-panel accent — (b)'s Maven arrow, (c)'s Nx arrow — and the look says each panel's crimson arrow is the one that lesson added. `panels.links` not used: the snapshots already line up row by row and the left box never changes. Titles in monospace.
+- 26.1, 26.4: backtick code spans in captions/looks. 26.3, 26.6 unchanged.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

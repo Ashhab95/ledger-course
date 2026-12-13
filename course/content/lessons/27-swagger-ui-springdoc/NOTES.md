@@ -36,3 +36,10 @@
 - Figures: 6 (27.1 boxes, 27.2 compare, 27.3 panels, 27.4 stack, 27.5 panels, 27.6 sequence with step badges). Rendered locally through the kit (scratch preview script, dark + light) — no overlaps seen. Render-check pending (no course server on :4300).
 - Validator: 0 errors, 0 warnings; links 4/4 ok.
 - Check-message nit (not fixed, check files are course-owned): springdoc-shape.mjs says filtering would rewrite `${…}`; under Boot's parent it rewrites `@…@` tokens instead.
+
+## Figure pass (2026-12-12)
+- 27.6: return labels shortened ("200 · YAML", "200 · derived JSON"): the sans pills were narrower than their text, so the dashed lines ran into the letters; `containsAll?` in monospace.
+- 27.3: "cp, once" pill had the same problem; now the monospace `cp (once)`. Panel titles in monospace.
+- 27.1: legend entry for the dashed "generates" edge; label "generates, L24".
+- 27.4, 27.5: backtick code spans in captions/looks/titles. 27.2 unchanged.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

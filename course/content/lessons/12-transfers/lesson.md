@@ -218,7 +218,7 @@ The four writes go through two repositories, and each repository method is itsel
 ```diagram
 {
   "figure": "12.2",
-  "caption": "The transfer opens one transaction and every repository call joins it; the two UPDATEs are sent at commit, after both INSERTs.",
+  "caption": "The transfer opens one transaction and every repository call joins it; the two `UPDATE`s are sent at commit, after both `INSERT`s.",
   "look": "Look at message 7: one commit carries all four writes. There is no commit between the two accounts.",
   "type": "sequence",
   "width": 468,
@@ -413,8 +413,8 @@ Every transfer needs a new reference. Lesson 03 built the generator: a `@Scope("
 ```diagram
 {
   "figure": "12.3",
-  "caption": "A prototype injected into a singleton is created once, at startup; an ObjectProvider asks the container again on every transfer.",
-  "look": "Look at the right-hand side: one getObject() arrow per transfer, each to a different generator, so every reference ends in -1.",
+  "caption": "A prototype injected into a singleton is created once, at startup; an `ObjectProvider` asks the container again on every transfer.",
+  "look": "Look at the right-hand side: one `getObject()` arrow per transfer (badges 1 and 2), each to a different generator, so every reference ends in -1.",
   "type": "compare",
   "width": 468,
   "legend": [
@@ -508,12 +508,16 @@ Every transfer needs a new reference. Lesson 03 built the generator: a `@Scope("
         {
           "from": "s",
           "to": "g1",
-          "label": "transfer 1"
+          "label": "getObject()",
+          "mono": true,
+          "step": 1
         },
         {
           "from": "s",
           "to": "g2",
-          "label": "transfer 2"
+          "label": "getObject()",
+          "mono": true,
+          "step": 2
         }
       ]
     }
@@ -582,8 +586,8 @@ A 400 is a form filled in wrong; a 422 is a correctly filled cheque that bounces
       "label": "Spring"
     },
     {
-      "role": "failure",
-      "label": "error response"
+      "box": "accent",
+      "label": "the gate that raises the 422"
     }
   ],
   "layers": [

@@ -42,3 +42,5 @@
 **Unverified.** `flyway repair` semantics ("rewrites the stored checksum, changes no row") are from the Flyway schema-history docs, not run. Alembic `alembic_version` holding only the current revision is general knowledge. The try-it command with `$PWD/target/ledger-demo` mirrors the absolute-path command we ran; the exact file location under `target/` was not checked.
 
 **Kit features.** Figure 10.5 is fine as a timeline; a `sequence` version of 10.2/10.3 (Flyway ↔ history table) could come later. Render-check pending (no server on 4300; figures rendered through the kit into a static page and screenshotted in both palettes: no clipping or overlap).
+
+**Figure pass (2026-12-12).** Figure 10.2: "2 · seed demo accounts" wrapped onto two lines; history rows are now "version N" with the description as a `sub` line, aligned with their files. Figure 10.5 caption puts code in backticks. Other figures inspected in both themes and left as they were; a `sequence` version of 10.2/10.3 was considered but the snapshot/match layout already shows the one missing history row, which is the point. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.

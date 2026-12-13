@@ -51,3 +51,5 @@
 **Render-check pending** (no course server on :4300 during the rewrite). Figure 11.2 uses the new `sequence` type; 11.3 is four snapshot panels (2 columns); no kit features are missing.
 
 **Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.
+
+**Figure pass (2026-12-12).** Validator warnings fixed: Figure 11.4's "begin · commit" pill was lifted off its 98px edge (left column narrowed to 150 so the edge is 131px long); Figure 11.7's two "3 arguments" pills were lifted (AccountService moved right and centred between the two tests so both diagonals are long enough). Captions, Look paragraphs and panel titles of 11.1–11.7 put code in backticks. Other figures (11.2 sequence, 11.3 four snapshot panels) inspected in both themes and kept. Render-check ✔ (7 figures); validator 0 errors, 0 warnings.
