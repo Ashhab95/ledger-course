@@ -18,7 +18,7 @@
           <div class="ring" role="img" [attr.aria-label]="p.percent + '% complete'" [style.--pct]="p.percent">
             <svg viewBox="0 0 120 120">
               <circle class="ring__track" cx="60" cy="60" r="52"/>
-              <circle class="ring__bar" cx="60" cy="60" r="52" [attr.stroke-dasharray]="(p.percent * 3.267) + ' 999'"/>
+              @if (p.percent > 0) { <circle class="ring__bar" cx="60" cy="60" r="52" [attr.stroke-dasharray]="(p.percent * 3.267) + ' 999'"/> }
             </svg>
             <div class="ring__label"><strong>{{ p.percent }}%</strong><span>complete</span></div>
           </div>

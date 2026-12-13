@@ -54,3 +54,5 @@
 - **Figures and the kit:** Figure 1.5 uses step badges, 1.6 curved edges (the lens), 1.7 step badges; panels use one accent per panel (allowed by the kit README of 2026-12-12). No further kit features needed.
 - **Validator:** `validate-content.mjs --lesson 01` → 0 errors, 0 warnings, 2,514 words, links 8/8 ok. **Render-check pending** (no course server on :4300); every figure was rendered with the kit in both palettes by a local Playwright preview and inspected (no clipping, no overlapping labels).
 - quiz.json and hints.json unchanged (consistent with the new text).
+
+**Figure pass (2026-12-12).** Figure 1.6: the two lens pills collided (render-check ✘); staggered them along their arcs (`labelPos` 0.3) and labelled the muted edge to ledger-core "lesson 07". Figure 1.7: (a) now shows step 4 (dists → Maven 3.9.15, "runs bin/mvn") so the Look paragraph's "running bin/mvn happens on every run" is visible in both panels; (b) uses the same layout with Maven Central kept as a dashed "not contacted" box (legend entry added) and numbered steps 1–3; caption code in backticks. Render-check ✔ (8 figures, all layouts, both themes); validator 0 errors, 0 warnings.

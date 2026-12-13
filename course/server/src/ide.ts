@@ -87,6 +87,8 @@ const OLED_DARK_COLORS: Record<string, string> = {
   'titleBar.border': '#262626',
   'statusBar.background': '#000000',
   'statusBar.noFolderBackground': '#000000',
+  // VS Code paints the status bar with this colour whenever its window (our iframe) does not have keyboard focus
+  'statusBar.inactiveBackground': '#000000',
   'statusBar.border': '#262626',
   'statusBarItem.remoteBackground': '#000000',
   'quickInput.background': '#000000',

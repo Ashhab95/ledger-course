@@ -227,3 +227,22 @@ Each entry: the question I would have asked, the choice, and why. Read with PROG
 - Earlier lessons' checks: focused spec runs go through `scripts/nx-lesson-specs.mjs` (finds the owning projects), structural scripts through `scripts/lib/web-layout.mjs` (app path or same basename under libs/web). Assertions unchanged.
 - `ui` imports the `Account` type from data-access in L33/L34 on purpose; L35's `type:ui` constraint flags it and the fix (ui owns the shape it renders) is that lesson's "fix violations" step.
 - Library files are flat in `src/lib/` (no per-component folders): file names are the identity the checks and lessons use.
+
+## D-P2N-03 L34: one lazy chunk per feature library; pages are not exported; guard on the mount
+- `feature-accounts` owns `/accounts/**` AND `/transfer` (two exported route arrays, one chunk); `feature-auth` owns `/login`. Lib routes use plain `component:`; the shell's `loadChildren` makes the whole library lazy. The landing page `/accounts` is therefore lazy too (angular.dev recommends eager for landing pages — flagged for the writer as a trade-off).
+- A feature's `index.ts` exports only its routes. The L18 routing spec was rewritten (start delta) to recognise the detail page by selector, because a static import of a lazily loaded library from the app is itself a boundary violation ("Static imports of lazy-loaded libraries are forbidden.").
+- `canActivate: [authGuard]` sits on the shell routes that mount features. The claim "the guard prevents the chunk download" is NOT made anywhere (unverified; `loadChildren` loads during matching).
+- Earlier checks L18/L21/L30 read routes through `routeTable()` (scripts/lib/web-layout.mjs), which flattens shell + library routes; assertions are equivalent in both layouts.
+
+## D-P2N-04 L35: tag scheme, ten constraints, ui owns its render shape, generated code ignored by ESLint
+- Tags: see the table in the L35 NOTES. `api-client` is `scope:web` (Angular-only artefact), `api-contract` is the only `scope:shared` project. `type:app` gets an explicit allow-list instead of CURRICULUM's "anything".
+- The violation the learner fixes is real and inherited from L33 (ui imported the `Account` type from data-access). Fix: `libs/web/ui/src/lib/account.ts`.
+- `**/src/generated/**` added to the root ESLint `ignores` (api-client's inferred lint target was red since L26: 134 problems).
+- The L35 check requires a `type:`+`scope:` pair on every project and a constraint for every tag in use — builders of L37+ must tag new projects (e.g. `type:service`, `scope:api` or a new scope) and extend `depConstraints`.
+
+## D-P2N-05 L36: `@nx/maven` is added and read, not run; the prefix is the safety catch; plugin-inferred Maven projects are not graded for tags
+- The plugin works (12 projects, `groupId:artifactId` names, 105 inferred targets on ledger-app) but every inferred phase target `dependsOn` `mvn-install` of upstream modules; one trial run installed `dev/ledger/{ledger-api,ledger-contract,ledger-core}` into `~/.m2/repository` (removed again) and forwarded `-Dmaven.repo.local` did not redirect it. Running inferred phase targets is therefore NOT part of the lesson or its checks; the L36 check fails while `~/.m2/repository/dev/ledger` exists.
+- `targetNamePrefix: "mvn-"` is mandatory in the key: unprefixed, the modules would get targets named `test`/`install`, and the course's `nx run-many -t test --exclude=ledger-api` would execute them.
+- The plugin entry and the root aggregator `pom.xml` remain in the workspace after L36 (CURRICULUM's check). Cost: the Maven analyzer runs on every graph computation (~+2.5 s per Nx command without the daemon) and needs a system `mvn` (no wrapper at the workspace root).
+- L35's tag check exempts projects that have a `maven:*` tag and no `project.json` (they cannot carry tags without adding a `project.json` to every module and to the workspace root, and ESLint never lints them).
+- `lesson-36-start` is an empty commit.

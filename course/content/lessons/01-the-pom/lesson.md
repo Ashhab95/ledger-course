@@ -405,9 +405,9 @@ That set is the **reactor**: every project one Maven command builds together. Li
     { "id": "core", "label": "ledger-core/pom.xml", "sub": "not yet", "role": "backend", "mono": true, "dashed": true, "x": 300, "y": 170, "w": 210, "h": 44 }
   ],
   "edges": [
-    { "from": "app", "to": "parent", "label": "<parent>: inherit", "mono": true, "curve": 30 },
-    { "from": "parent", "to": "app", "label": "<modules>: build too", "style": "accent", "mono": true, "curve": 30 },
-    { "from": "parent", "to": "core", "style": "muted" }
+    { "from": "app", "to": "parent", "label": "<parent>: inherit", "mono": true, "curve": 30, "labelPos": 0.3 },
+    { "from": "parent", "to": "app", "label": "<modules>: build too", "style": "accent", "mono": true, "curve": 30, "labelPos": 0.3 },
+    { "from": "parent", "to": "core", "label": "lesson 07", "style": "muted" }
   ]
 }
 ```
@@ -449,14 +449,15 @@ distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-mav
 ```diagram
 {
   "figure": "1.7",
-  "caption": "./mvnw downloads the pinned Maven once per machine and runs the cached copy from then on, so git holds two scripts and a text file instead of a 9 MB distribution.",
+  "caption": "`./mvnw` downloads the pinned Maven once per machine and runs the cached copy from then on, so git holds two scripts and a text file instead of a 9 MB distribution.",
   "look": "Look at the crimson arrow in (a): the download from Maven Central is the only thing missing from (b). Reading the pin and running `bin/mvn` happen on every run.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [
     { "role": "build", "label": "Maven tooling" },
-    { "role": "infra", "label": "files and repositories" }
+    { "role": "infra", "label": "files and repositories" },
+    { "box": "dashed", "label": "not used on this run" }
   ],
   "panels": [
     { "title": "(a) first run on a machine", "spec": { "type": "boxes",
@@ -464,24 +465,28 @@ distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-mav
         { "id": "mvnw", "label": "./mvnw", "sub": "committed", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 42 },
         { "id": "props", "label": "maven-wrapper.properties", "sub": "committed", "role": "infra", "mono": true, "x": 300, "y": 0, "w": 220, "h": 42 },
         { "id": "central", "label": "Maven Central", "sub": "apache-maven-3.9.15-bin.zip", "role": "infra", "x": 0, "y": 92, "w": 200, "h": 42 },
-        { "id": "dists", "label": "~/.m2/wrapper/dists/", "sub": "apache-maven-3.9.15", "role": "infra", "mono": true, "x": 300, "y": 92, "w": 220, "h": 42 }
+        { "id": "dists", "label": "~/.m2/wrapper/dists/", "sub": "apache-maven-3.9.15", "role": "infra", "mono": true, "x": 300, "y": 92, "w": 220, "h": 42 },
+        { "id": "mvn", "label": "Maven 3.9.15", "sub": "reads pom.xml", "role": "build", "x": 300, "y": 184, "w": 220, "h": 42 }
       ],
       "edges": [
         { "from": "mvnw", "to": "props", "label": "reads the pin", "step": 1 },
         { "from": "mvnw", "to": "central", "label": "download", "style": "accent", "step": 2 },
-        { "from": "central", "to": "dists", "label": "unpack", "step": 3 }
+        { "from": "central", "to": "dists", "label": "unpack", "step": 3 },
+        { "from": "dists", "to": "mvn", "label": "runs bin/mvn", "mono": true, "step": 4 }
       ]
     } },
     { "title": "(b) every later run", "spec": { "type": "boxes",
       "nodes": [
         { "id": "mvnw", "label": "./mvnw", "sub": "committed", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 42 },
         { "id": "props", "label": "maven-wrapper.properties", "sub": "committed", "role": "infra", "mono": true, "x": 300, "y": 0, "w": 220, "h": 42 },
-        { "id": "mvn", "label": "Maven 3.9.15", "sub": "reads pom.xml", "role": "build", "x": 0, "y": 92, "w": 170, "h": 42 },
-        { "id": "dists", "label": "~/.m2/wrapper/dists/", "sub": "apache-maven-3.9.15", "role": "infra", "mono": true, "x": 300, "y": 92, "w": 220, "h": 42 }
+        { "id": "central", "label": "Maven Central", "sub": "not contacted", "role": "infra", "dashed": true, "x": 0, "y": 92, "w": 200, "h": 42 },
+        { "id": "dists", "label": "~/.m2/wrapper/dists/", "sub": "already there", "role": "infra", "mono": true, "x": 300, "y": 92, "w": 220, "h": 42 },
+        { "id": "mvn", "label": "Maven 3.9.15", "sub": "reads pom.xml", "role": "build", "x": 300, "y": 184, "w": 220, "h": 42 }
       ],
       "edges": [
         { "from": "mvnw", "to": "props", "label": "reads the pin", "step": 1 },
-        { "from": "dists", "to": "mvn", "label": "runs bin/mvn", "step": 2 }
+        { "from": "mvnw", "to": "dists", "label": "finds the cache", "step": 2 },
+        { "from": "dists", "to": "mvn", "label": "runs bin/mvn", "mono": true, "step": 3 }
       ]
     } }
   ]

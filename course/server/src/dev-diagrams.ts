@@ -13,7 +13,7 @@ export function extractDiagramFences(md: string): string[] {
   return out;
 }
 
-/** `colWidth` emulates the real lesson column (≈530px at 1440, ≈487px at 1024) for the render-check. */
+/** `colWidth` emulates a lesson column of that many px (figures scale to it exactly as in the lesson page). */
 export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'dark', colWidth?: number): string {
   const meta = lessonMeta(lessonId ?? 'sample');
   const file = meta && lessonAvailable(meta) ? path.join(meta.dir, 'lesson.md') : path.join(PATHS.sample, 'lesson.md');
@@ -35,21 +35,20 @@ export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'da
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 ${palette}
-:root { --surface-figure: #0a0a0a; --bg: #000000; --fg: #f5f5f7; --muted: #a1a1a6; --card: #0a0a0a; --rule: rgba(255,255,255,0.14); color-scheme: dark; }
-html[data-theme="light"] { --surface-figure: #ffffff; --bg: #f7f7f8; --fg: #15181d; --muted: #5a6472; --card: #ffffff; --rule: #d0d4da; color-scheme: light; }
+:root { --surface-figure: #000000; --bg: #000000; --fg: #f5f5f7; --muted: #a1a1a6; --card: #000000; --rule: #262626; color-scheme: dark; }
+html[data-theme="light"] { --surface-figure: #ffffff; --bg: #ffffff; --fg: #15181d; --muted: #5a6472; --card: #ffffff; --rule: #d0d4da; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: var(--bg); border-bottom: 1px solid var(--rule); }
 header h1 { font-size: 15px; font-weight: 600; margin: 0; }
 header .sp { flex: 1; }
 button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--card); color: var(--fg); cursor: pointer; }
 button:hover { border-color: var(--muted); }
-main { max-width: ${colWidth ? `${colWidth}px` : '70ch'}; margin: 0 auto; padding: 24px 0 80px; }
+main { max-width: ${colWidth ? `${colWidth}px` : '880px'}; margin: 0 auto; padding: 24px 0 80px; }
 .fig { margin: 0 0 40px; }
 .fig__meta { display: flex; gap: 8px; margin-bottom: 4px; }
 .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; }
 .tag--err { color: var(--dk-accent); border-color: var(--dk-accent); }
-.dk-figure .dk-svg { border: 1px solid var(--rule); }
 .dk-figure .dk-scroll { outline: 1px dashed transparent; }
 main[data-col] { outline: 1px dashed var(--rule); }
 </style>

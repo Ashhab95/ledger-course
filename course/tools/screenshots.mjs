@@ -1,60 +1,92 @@
 #!/usr/bin/env node
-// Capture the course UI into screenshots/: dashboard, lesson with passing checks, lesson with failing checks,
-// diff view, quiz — each in dark + light at 1440×900 and 1024×768 (20 PNGs) plus /dev/diagrams in both themes.
+// Capture the course UI into screenshots/ in BOTH themes at the two target viewports (2560×1440 and 1512×982):
+// dashboard, architecture map, a new-style lesson (sample blocks + a real lesson), figures, the Task tab, checks
+// passing/failing, quiz, solution diff, the check-against-the-solution verdicts and the revealed diff, the Settings page
+// and the embedded IDE. It also ASSERTS the OLED contract in dark mode: computed rgb(0, 0, 0) for body, rail, sidebar,
+// main column, cards, code blocks and the IDE panes.
 //
-//   node course/tools/screenshots.mjs [--lesson sample] [--base http://localhost:4300] [--out screenshots] [--practice <dir>]
+//   node course/tools/screenshots.mjs [--base http://localhost:4300] [--out screenshots] [--real 17] [--compare 01]
 //
-// The server must be running. Uses the sample lesson by default (its checks are `test -f exists.txt` etc. in practice/).
+// The server must be running. Progress is seeded for the pass and restored afterwards (.course-state/progress.json).
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : def; };
 const BASE = arg('base', 'http://localhost:4300');
-const LESSON = arg('lesson', 'sample');
+const REAL = arg('real', '17');
+const COMPARE = arg('compare', '01');
 const OUT = path.resolve(ROOT, arg('out', 'screenshots'));
 const PRACTICE = path.resolve(ROOT, arg('practice', 'practice'));
-const SIZES = [[1440, 900], [1024, 768]];
-// The UI exposes only the OLED dark theme; `--light` adds light variants through the hidden ?theme=light flag (diagram render-check).
-const THEMES = process.argv.includes('--light') ? ['dark', 'light'] : ['dark'];
+const PROGRESS = path.join(ROOT, '.course-state', 'progress.json');
+const SIZES = [[2560, 1440], [1512, 982]];
+const THEMES = ['dark', 'light'];
 mkdirSync(OUT, { recursive: true });
+for (const f of readdirSync(OUT)) if (f.endsWith('.png')) unlinkSync(path.join(OUT, f)); // never leave shots of an older design behind
 
 const markerFiles = ['exists.txt', 'also-exists.txt'].map((f) => path.join(PRACTICE, f));
 const setMarkers = (present) => { for (const f of markerFiles) { if (present) writeFileSync(f, 'created by the screenshot pass\n'); else if (existsSync(f)) unlinkSync(f); } };
 
+// seeded progress: 01–08 passed (two after revealing the solution), 09 in progress; the compare lesson has a failing last check
+const realProgress = existsSync(PROGRESS) ? readFileSync(PROGRESS, 'utf8') : undefined;
+function seed() {
+  const at = '2026-12-01T10:00:00.000Z';
+  const lessons = {};
+  for (const id of ['02', '03', '04', '05', '06', '07', '08']) lessons[id] = { status: 'passed', hintsUsed: 0, startedAt: at, passedAt: at, lastCheck: { at, passed: 3, total: 3 }, ...(id === '04' || id === '07' ? { revealedAt: at } : {}) };
+  lessons['43'] = { status: 'started', hintsUsed: 1, startedAt: at };
+  lessons[COMPARE] = { status: 'started', hintsUsed: 0, startedAt: at, lastCheck: { at, passed: 1, total: 3 } };
+  mkdirSync(path.dirname(PROGRESS), { recursive: true });
+  writeFileSync(PROGRESS, JSON.stringify({ currentLesson: '43', firstRunDone: true, lessons }, null, 2));
+}
+
 const browser = await chromium.launch();
 const problems = [];
+const assertions = [];
 
 async function newPage(theme, [w, h]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-  await ctx.addInitScript((t) => {
-    sessionStorage.setItem('ledger-course.theme', t);
-    localStorage.setItem('ledger-course.drawer', 'true');
-    localStorage.setItem('ledger-course.split', '54');
-  }, theme);
+  await ctx.addInitScript(() => { localStorage.setItem('ledger-course.drawer', 'true'); localStorage.setItem('ledger-course.split', '50'); localStorage.removeItem('ledger-course.sheet-full'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${theme}/${w}: pageerror ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes(':4310/')) problems.push(`${theme}/${w}: HTTP ${r.status()} ${r.url()}`); });
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`${theme}/${w}: console ${m.text()}`); });
+  // the embedded code-server logs its own cancellations when a page navigates away: only the course app's errors count
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(m.location()?.url ?? '').includes(':4310/') && !m.text().includes(':4310/')) problems.push(`${theme}/${w}: console ${m.text()}`); });
   return { ctx, page };
 }
 
-async function openLesson(page) {
-  await page.goto(`${BASE}/lesson/${LESSON}`, { waitUntil: 'networkidle' });
-  await page.waitForSelector('.lesson-body', { timeout: 30000 });
-  // wait for the IDE iframe to paint its workbench (best effort)
-  try { await page.frameLocator('iframe.ide').locator('.monaco-workbench').waitFor({ timeout: 25000 }); await page.waitForTimeout(2500); } catch { await page.waitForTimeout(1500); }
+const url = (p, theme, extra = '') => `${BASE}${p}?theme=${theme}${extra}`;
+const settle = (page, ms = 500) => page.waitForTimeout(ms);
+const scrollTo = async (page, selector, offset = 24) => {
+  await page.evaluate(([s, o]) => { const el = document.querySelector(s); const pane = document.querySelector('.pane--lesson'); if (el && pane) pane.scrollTo({ top: pane.scrollTop + el.getBoundingClientRect().top - pane.getBoundingClientRect().top - o, behavior: 'instant' }); }, [selector, offset]);
+  await settle(page, 350);
+};
+const dismissToasts = async (page) => { await page.evaluate(() => document.querySelectorAll('app-toasts .toast button').forEach((b) => b.click())); await settle(page, 150); };
+
+async function openLesson(page, id, theme, pane, waitIde = false) {
+  await page.goto(url(`/lesson/${id}`, theme, `&pane=${pane}`), { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('app-lesson-article .lesson-body', { timeout: 30000 });
+  if (waitIde) { try { await page.frameLocator('iframe.ide').locator('.monaco-workbench').waitFor({ timeout: 30000 }); await settle(page, 3000); } catch { await settle(page, 1500); } }
+  else await settle(page, 700);
 }
 
-async function dismissToasts(page) {
-  await page.evaluate(() => document.querySelectorAll('app-toasts .toast button').forEach((b) => b.click()));
-  await page.waitForTimeout(150);
+/** Effective background: the first non-transparent background walking up from the element. */
+async function assertBlack(page, tag, targets) {
+  const got = await page.evaluate((list) => list.map(([name, sel]) => {
+    let el = document.querySelector(sel);
+    if (!el) return [name, null];
+    while (el) { const bg = getComputedStyle(el).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return [name, bg]; el = el.parentElement; }
+    return [name, 'transparent (nothing painted)'];
+  }), targets);
+  for (const [name, bg] of got) {
+    const ok = bg === 'rgb(0, 0, 0)';
+    assertions.push(`${ok ? 'ok  ' : 'FAIL'} ${tag}: ${name} background = ${bg ?? 'element not found'}`);
+    if (!ok) problems.push(`${tag}: ${name} background is ${bg ?? 'missing'}, expected rgb(0, 0, 0)`);
+  }
 }
 
-/** The embedded editor must sit on the OLED palette: editor #0a0a0a, side/activity bars #000 (D-P3-08). */
-async function assertIdeColours(page, tag) {
+async function ideColours(page, tag, theme) {
   const frame = page.frames().find((f) => f.url().includes(':4310'));
   if (!frame) { problems.push(`${tag}: IDE iframe not found`); return; }
   try {
@@ -62,96 +94,162 @@ async function assertIdeColours(page, tag) {
       const bg = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).backgroundColor : null; };
       return { sidebar: bg('.monaco-workbench .part.sidebar'), activity: bg('.monaco-workbench .part.activitybar'), editor: bg('.monaco-workbench .part.editor > .content') ?? bg('.monaco-editor-background'), status: bg('.monaco-workbench .part.statusbar') };
     });
-    const expect = { sidebar: 'rgb(0, 0, 0)', activity: 'rgb(0, 0, 0)', editor: 'rgb(10, 10, 10)', status: 'rgb(0, 0, 0)' };
-    for (const [k, want] of Object.entries(expect)) if (c[k] && c[k] !== want) problems.push(`${tag}: IDE ${k} background is ${c[k]}, expected ${want}`);
-    console.log(`  IDE colours (${tag}):`, JSON.stringify(c));
+    for (const [k, v] of Object.entries(c)) {
+      if (theme === 'dark') {
+        const ok = v === 'rgb(0, 0, 0)';
+        assertions.push(`${ok ? 'ok  ' : 'FAIL'} ${tag}: IDE ${k} background = ${v ?? 'element not found'}`);
+        if (!ok) problems.push(`${tag}: IDE ${k} background is ${v}, expected rgb(0, 0, 0)`);
+      } else {
+        const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(v ?? '');
+        const light = !!m && Math.min(+m[1], +m[2], +m[3]) >= 200;
+        if (k === 'editor' || k === 'sidebar') { assertions.push(`${light ? 'ok  ' : 'FAIL'} ${tag}: IDE ${k} follows the light theme = ${v}`); if (!light) problems.push(`${tag}: IDE ${k} is ${v} in the light theme`); }
+      }
+    }
   } catch (e) { problems.push(`${tag}: could not read IDE colours (${e.message})`); }
 }
 
 async function runChecks(page) {
-  await page.getByRole('button', { name: /Check my work/ }).first().click();
-  // the previous run's summary is removed first, then the new one appears when the stream is done
-  await page.locator('app-build-drawer .summary').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
-  await page.locator('app-build-drawer .summary').waitFor({ state: 'visible', timeout: 90000 });
-  await page.waitForTimeout(400);
+  const drawer = page.locator('app-build-drawer');
+  await drawer.getByRole('button', { name: /Check my work/ }).first().click();
+  await drawer.locator('.summary').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  await drawer.locator('.summary').waitFor({ state: 'visible', timeout: 90000 });
+  await settle(page, 500);
   await dismissToasts(page);
 }
 
-for (const theme of THEMES) {
-  for (const size of SIZES) {
-    const tag = `${theme}-${size[0]}`;
-    const { ctx, page } = await newPage(theme, size);
+try {
+  seed();
+  for (const theme of THEMES) {
+    for (const size of SIZES) {
+      const tag = `${theme}-${size[0]}`;
+      const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
+      const { ctx, page } = await newPage(theme, size);
 
-    // dashboard
-    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('.phase-grid', { timeout: 30000 });
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(OUT, `dashboard-${tag}.png`) });
-    // the architecture map lives below the fold at 900px: capture it scrolled into view as well
-    await page.locator('.map').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(OUT, `dashboard-map-${tag}.png`) });
+      // ---- dashboard + architecture map
+      await page.goto(url('/', theme), { waitUntil: 'networkidle' });
+      await page.waitForSelector('.phase-grid', { timeout: 30000 });
+      await settle(page, 700);
+      await shot(page, 'dashboard');
+      if (theme === 'dark') await assertBlack(page, tag, [['body', 'body'], ['rail', 'app-rail .rail'], ['sidebar', 'app-sidebar .side'], ['main column', '.shell__main'], ['card', '.phase.card'], ['stats card', '.hero__stats']]);
+      await page.locator('.map').scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.querySelector('.map')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await settle(page, 400);
+      await shot(page, 'dashboard-map');
 
-    // lesson — code block + diagram in the real column (figure 0.4 is followed by code blocks) and the Task tab
-    setMarkers(true);
-    await openLesson(page);
-    await assertIdeColours(page, tag);
-    await page.getByRole('tab', { name: 'Task' }).click();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(OUT, `task-tab-${tag}.png`) });
-    await page.evaluate(() => document.querySelector('.dk-figure[data-figure="0.4"]')?.scrollIntoView({ block: 'start' }));
-    await page.evaluate(() => document.querySelector('.pane--lesson')?.scrollBy(0, -16));
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(OUT, `lesson-code-diagram-${tag}.png`) });
-    await page.evaluate(() => document.querySelector('.pane--lesson')?.scrollTo(0, 0));
+      // ---- settings
+      await page.goto(url('/settings', theme), { waitUntil: 'networkidle' });
+      await page.waitForSelector('app-settings-page .preview__frame');
+      await settle(page);
+      await shot(page, 'settings');
+      if (theme === 'dark') await assertBlack(page, tag, [['settings page', 'app-settings-page .page'], ['settings card', 'app-settings-page .group'], ['settings preview', 'app-settings-page .preview__frame']]);
 
-    // lesson — passing checks
-    await runChecks(page);
-    await page.screenshot({ path: path.join(OUT, `lesson-passing-${tag}.png`) });
+      // ---- a real new-style lesson, IDE closed: header + question cards, a figure, boxes, answers + takeaways
+      await openLesson(page, REAL, theme, 'toc');
+      await shot(page, `lesson-${REAL}-top`);
+      if (theme === 'dark') await assertBlack(page, tag, [['lesson column', '.pane--lesson'], ['lesson header card', '.lesson__head'], ['side pane (On this page)', '.pane--side'], ['code block', '.lesson-body .code-block:not(.code-block--terminal)'], ['code block header', '.lesson-body .code-block:not(.code-block--terminal) .code-block__bar']]);
+      await scrollTo(page, '.lesson-body .dk-figure');
+      await shot(page, `lesson-${REAL}-figure`);
+      await scrollTo(page, '.lesson-body .callout--worked');
+      await shot(page, `lesson-${REAL}-boxes`);
+      await scrollTo(page, '.lesson-body .answers');
+      await shot(page, `lesson-${REAL}-answers-takeaways`);
 
-    // lesson — failing checks
-    setMarkers(false);
-    await runChecks(page);
-    await page.screenshot({ path: path.join(OUT, `lesson-failing-${tag}.png`) });
+      // ---- the Maven lifecycle timeline (the figure that was clipped with a scrollbar in the old layout; it moved from
+      //      lesson 01 to lesson 02, figure 2.4, in the prof-notes rewrite), IDE closed and open
+      for (const pane of ['toc', 'ide']) {
+        await openLesson(page, '02', theme, pane);
+        const sel = (await page.locator('.lesson-body .dk-figure[data-figure="2.4"]').count()) ? '.lesson-body .dk-figure[data-figure="2.4"]' : '.lesson-body .dk-figure--timeline';
+        if (await page.locator(sel).count()) { await scrollTo(page, sel); await shot(page, `lifecycle-timeline-${pane === 'ide' ? 'ide-open' : 'ide-closed'}`); }
+      }
 
-    // diff view
-    await page.getByRole('tab', { name: 'Solution' }).click();
-    await page.getByRole('button', { name: /Show solution diff/ }).click();
-    await page.locator('.diff-file').first().waitFor({ timeout: 20000 });
-    await page.waitForTimeout(300);
-    await dismissToasts(page);
-    await page.screenshot({ path: path.join(OUT, `diff-${tag}.png`) });
+      // ---- the sample lesson: every new block (IDE closed), your-turn solution opened
+      await openLesson(page, 'sample', theme, 'toc');
+      await scrollTo(page, '#the-boxes-from-the-professors-notes');
+      await shot(page, 'sample-blocks-1');
+      await scrollTo(page, '.lesson-body .callout--yourturn');
+      await page.locator('.lesson-body .callout--yourturn summary').first().click();
+      await settle(page, 300);
+      await shot(page, 'sample-blocks-2-yourturn-open');
+      await scrollTo(page, '.lesson-body .callout--tryit');
+      await shot(page, 'sample-blocks-3-figures');
+      await scrollTo(page, '.lesson-body .dk-figure--sequence');
+      await shot(page, 'sample-sequence-figure');
+      if (theme === 'dark') await assertBlack(page, tag, [['terminal block', '.lesson-body .code-block--terminal'], ['answers panel', '.lesson-body .answers']]);
 
-    // quiz — answer everything, submit, show explanations
-    const quiz = page.locator('app-quiz');
-    await quiz.scrollIntoViewIfNeeded();
-    const questions = await quiz.locator('.q').count();
-    for (let i = 0; i < questions; i++) {
-      // pick a mix of right and wrong answers so both states are visible
-      await quiz.locator('.q').nth(i).locator('.opt').nth(i === 1 ? 0 : 2).click();
+      // ---- IDE pane open: lesson beside the editor, Task tab, checks passing/failing, solution diff
+      setMarkers(true);
+      await openLesson(page, 'sample', theme, 'ide', true);
+      await ideColours(page, tag, theme);
+      await page.locator('app-build-drawer').getByRole('tab', { name: 'Task' }).click();
+      await settle(page, 300);
+      await shot(page, 'ide-task-tab');
+      await page.locator('.side-bar').getByRole('button', { name: 'Build sheet' }).click();
+      await settle(page, 500);
+      await scrollTo(page, '.lesson-body .dk-figure[data-figure="0.4"]');
+      await shot(page, 'ide-pane');
+      await page.locator('.side-bar').getByRole('button', { name: 'Build sheet' }).click();
+      await settle(page, 400);
+      await runChecks(page);
+      await shot(page, 'checks-passing');
+      setMarkers(false);
+      await runChecks(page);
+      await shot(page, 'checks-failing');
+      await page.locator('app-build-drawer').getByRole('tab', { name: 'Solution' }).click();
+      await page.getByRole('button', { name: /Show solution diff/ }).click();
+      await page.locator('.diff-file').first().waitFor({ timeout: 20000 });
+      await settle(page, 500);
+      await dismissToasts(page);
+      await shot(page, 'diff');
+
+      // ---- quiz (build tools docked, no IDE)
+      await openLesson(page, 'sample', theme, 'build');
+      const quiz = page.locator('app-quiz');
+      const questions = await quiz.locator('.q').count();
+      for (let i = 0; i < questions; i++) await quiz.locator('.q').nth(i).locator('.opt').nth(i === 1 ? 0 : 2).click();
+      await quiz.getByRole('button', { name: 'Check answers' }).click();
+      await quiz.locator('.score').waitFor({ timeout: 15000 });
+      await scrollTo(page, 'app-quiz', 16);
+      await dismissToasts(page);
+      await shot(page, 'quiz');
+
+      // ---- check against the solution: verdict list (no solution code), then the deliberate reveal
+      await openLesson(page, COMPARE, theme, 'build');
+      const drawer = page.locator('app-build-drawer');
+      await drawer.getByRole('tab', { name: /Checks/ }).click();
+      await drawer.getByRole('button', { name: 'Compare files only' }).click();
+      await drawer.locator('.verdicts').waitFor({ timeout: 30000 });
+      await settle(page, 400);
+      await shot(page, 'compare-verdicts');
+      await drawer.getByRole('button', { name: /Reveal solution|Show the solution/ }).first().click();
+      const confirm = page.getByRole('alertdialog');
+      await confirm.waitFor({ timeout: 4000 }).catch(() => {});
+      if (await confirm.count()) { await settle(page, 300); await shot(page, 'compare-reveal-confirm'); await confirm.getByRole('button', { name: 'Reveal solution' }).click(); }
+      await drawer.locator('.rfile').first().waitFor({ timeout: 30000 });
+      await settle(page, 600);
+      await dismissToasts(page);
+      await shot(page, 'compare-revealed-diff');
+      if (theme === 'dark') await assertBlack(page, tag, [['build pane', 'app-build-drawer'], ['diff', 'app-build-drawer .diff-file']]);
+      seed(); // forget the reveal so the next pass shows the confirmation again
+
+      await ctx.close();
+      console.log(`✔ ${tag}`);
     }
-    await quiz.getByRole('button', { name: 'Check answers' }).click();
-    await quiz.locator('.score').waitFor({ timeout: 15000 });
-    await quiz.locator('.q').first().scrollIntoViewIfNeeded();
-    await page.evaluate(() => document.querySelector('.pane--lesson')?.scrollBy(0, -80));
-    await page.waitForTimeout(300);
-    await dismissToasts(page);
-    await page.screenshot({ path: path.join(OUT, `quiz-${tag}.png`) });
-
-    await ctx.close();
-    console.log(`✔ ${tag}`);
   }
+  // 1280×800 sanity check (dark): lesson with the IDE closed and open
+  const { ctx, page } = await newPage('dark', [1280, 800]);
+  await openLesson(page, REAL, 'dark', 'toc');
+  await page.screenshot({ path: path.join(OUT, `sanity-1280-lesson-${REAL}-dark.png`) });
+  await openLesson(page, 'sample', 'dark', 'ide', true);
+  await page.screenshot({ path: path.join(OUT, 'sanity-1280-ide-dark.png') });
+  await ctx.close();
+} finally {
+  setMarkers(false);
+  if (realProgress !== undefined) writeFileSync(PROGRESS, realProgress); else if (existsSync(PROGRESS)) unlinkSync(PROGRESS);
+  await fetch(`${BASE}/api/ide/theme`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ theme: 'dark' }) }).catch(() => {});
+  await browser.close();
 }
 
-// dev diagrams page: both palettes, full page (the render-check needs light too)
-for (const theme of ['dark', 'light']) {
-  const { ctx, page } = await newPage(theme, [900, 1200]);
-  await page.goto(`${BASE}/dev/diagrams?theme=${theme}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: path.join(OUT, `dev-diagrams-${theme}.png`), fullPage: true });
-  await ctx.close();
-}
-setMarkers(false);
-await browser.close();
+console.log('\nOLED / theme assertions:');
+for (const a of assertions) console.log(' ', a);
 console.log(`\nSaved to ${OUT}`);
-if (problems.length) { console.log('\nBrowser problems:'); for (const p of problems) console.log(' -', p); process.exitCode = 1; } else console.log('No console errors or page errors.');
+if (problems.length) { console.log('\nProblems:'); for (const p of [...new Set(problems)]) console.log(' -', p); process.exitCode = 1; } else console.log('No console errors, page errors or failed assertions.');

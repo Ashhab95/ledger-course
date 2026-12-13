@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "plugins-shape", "title": "Root aggregator pom.xml (<module>apps/ledger-api</module>) + @nx/maven in nx.json with targetNamePrefix; the plugin infers the Maven modules and mvn-* phase targets; the explicit ledger-api targets and the inferred lint targets are untouched; nothing was installed into ~/.m2", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/plugins-shape.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "explicit-target-still-wins", "title": "nx run ledger-api:validate still runs YOUR ./mvnw command and is a cache hit the second time; apps/ledger-api still builds on its own with the wrapper", "cwd": ".", "cmd": "npx nx run ledger-api:validate --output-style=static >/dev/null && npx nx run ledger-api:validate --output-style=static 2>&1 | grep -qiE 'read the output from the cache|\\[local cache\\]|existing outputs match the cache' && (cd apps/ledger-api && ./mvnw -q -B -ntp validate)", "timeoutSec": 300 },
+    { "id": "workspace-still-green", "title": "Lint and the web tests are unaffected by the new plugin (npx nx run-many -t lint test --exclude=ledger-api)", "cwd": ".", "cmd": "npx nx run-many -t lint test --exclude=ledger-api --output-style=static", "timeoutSec": 900 }
+  ]
+}

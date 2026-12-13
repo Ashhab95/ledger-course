@@ -1,0 +1,8 @@
+{
+  "checks": [
+    { "id": "boundaries-shape", "title": "Every project has one type: and one scope: tag; eslint.config.mjs has ≥5 depConstraints, no catch-all, a rule for every tag in use (ui → ui only; data-access → client; feature → ui/data-access/client; web and api meet only in shared)", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/boundaries-shape.mjs\" \"$PWD\"", "timeoutSec": 120 },
+    { "id": "lint-workspace", "title": "npx nx run-many -t lint passes: no boundary violations left (ui owns the Account shape it renders), generated code is ignored", "cwd": ".", "cmd": "npx nx run-many -t lint --output-style=static", "timeoutSec": 600 },
+    { "id": "boundary-probe", "title": "Negative probe: a temp file in libs/web/ui importing @ledger/api-client (and one in data-access importing @ledger/web/ui) fails nx lint with a module-boundary error; both are removed afterwards", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/boundary-probe.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "vitest-workspace", "title": "Every web project's tests still pass (npx nx run-many -t test)", "cwd": ".", "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static", "timeoutSec": 600 }
+  ]
+}

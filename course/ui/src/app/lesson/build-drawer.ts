@@ -110,7 +110,10 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
             @if (!rows().length) {
               <div class="empty">
                 <p>Run the checks to see each one pass or fail here, live.</p>
-                <button class="btn btn--primary" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()">Check my work</button>
+                <div class="sol-actions">
+                  <button class="btn btn--primary" type="button" (click)="runChecks()" [disabled]="running() || !l.checks.length || !practiceReady()">Check my work</button>
+                  @if (l.id !== 'sample') { <button class="btn" type="button" (click)="compare()" [disabled]="comparing() || !practiceReady()" title="Skip the checks and only compare your files with the answer key (uses the last check result)">Compare files only</button> }
+                </div>
               </div>
             } @else {
               <ul class="results">

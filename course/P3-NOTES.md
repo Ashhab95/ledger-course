@@ -1,42 +1,88 @@
 # P3 notes — course app (helper server, diagram kit, UI, launcher)
 
-Running log of what exists, what was verified by actually running it, and open issues.
+Running log of what exists, what was verified by actually running it, and open issues. Rewritten 2026-12-12 for the
+redesign (docs-style layout, true-black dark + light, Settings, prof-notes lesson blocks, check-against-solution).
+The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 
 ## What exists
-- `course/diagrams/` — TypeScript diagram kit (zero deps). `renderDiagram(spec, opts)`, `validateDiagram(spec)`, `renderDiagramSafe`. Types: boxes, stack, timeline, panels, tree, compare. Default width 468px (+2×8px margins = 484px) so a figure fits the lesson column at both breakpoints (measured: 540px @1440, 497px @1024) without ever scaling text down; wider figures scroll inside `.dk-scroll`. Minimum text sizes: labels 13px, small 11.5px, tiny 11px, mono 12.5px. Text metrics are calibrated against SF Pro Text in Chromium (per-class em advances: lower 0.513, narrow 0.279, wide 0.821, upper 0.625, digit 0.576, space 0.204, mono 0.601; +3% safety). `palette.css` holds the light/dark palettes (`--dk-active` = UI accent for "in progress"). Unit tests: `course/diagrams/src/index.spec.ts`.
-- `course/server/` — Express 5 helper server (tsx). `src/main.ts` boots on 127.0.0.1:4300, spawns code-server on :4310, creates practice/ on first run. Routes in `src/app.ts` (ARCHITECTURE.md §2.2 + `/api/ide/status|theme|open-desktop`, `/api/setup/status|prepare`, `/api/map`, `/dev/diagrams?lesson=&theme=&w=`). Lesson order = flattened phase order of `curriculum.json` (`orderedLessons`, `previousInOrder`, `startBaseRef`); the file is re-read when it changes. Env: `LEDGER_PORT`, `LEDGER_IDE_PORT`, `LEDGER_NO_IDE=1`, `LEDGER_REFERENCE_DIR`, `LEDGER_PRACTICE_DIR`.
-- `course/ui/` — Angular 22 standalone zoneless app: dashboard (hero, phases, architecture map that fills its card), lesson split view (resizable, lesson column solid #0a0a0a), build drawer as a draggable glass sheet (snap points closed / 48% / full; Expand button; stays as a docked 400px panel when the IDE is hidden), quiz, diff view (soft-wrapped, shiki colours), dense collapsible curriculum sidebar, shortcuts overlay, toasts. Built to `course/ui/dist/ui/browser` and served by the helper server.
-- `course/content/_sample/` — dev-only lesson exercising all 8 callouts and all 6 diagram types (laid out for the 468px default), plus quiz/hints/checks and `sample.diff`.
-- `course/content/ledger-map.json` — dashboard architecture map (`boxes` spec, 860px, orthogonal routing, `lessons` per node in the 44-lesson numbering; the server marks the node holding the current lesson `current` (the one crimson accent), partially done nodes `active` (dashed UI accent), finished nodes `built`, the rest `muted`).
-- `course/tools/screenshots.mjs` — Playwright capture (`npm run screenshots`; `--light` adds light variants via the hidden `?theme=light` flag).
-- `course/tools/render-check.mjs` — renders every ```diagram fence of a lesson at the real column widths (530/487px by default) in both palettes and fails on: figure wider than the column, any text < 11px effective, text outside the viewBox, invalid spec. `node course/tools/render-check.mjs --lesson NN [--widths 530,487] [--out dir]` (server must be running). Intended for the P4 content validator.
-- `scripts/start.mjs` — `npm start`: Node guard (re-exec under nvm Node 24), JAVA_HOME selection, installs/builds on first run, starts server + IDE, opens the browser (lesson 01 on first run, dashboard afterwards), prints a summary; Ctrl+C stops server and code-server.
 
-## Verified by running (2026-11-08 → 2026-11-09)
-- `tsc` clean for `course/diagrams` and `course/server`; `ng build` clean (≈332 kB initial); `npm test` → 16 tests pass (kit + curriculum order).
-- Render-check on the sample: `✔ 6 figures render within the column at 530/487px with text ≥ 11px in both palettes` (min text 11.0px, all figures 484px). The earlier 0.992–0.996 scale came from the page's `box-sizing: border-box` eating the SVG border — fixed with `box-sizing: content-box` on `.dk-svg`.
-- API: `GET /api/lessons/sample` → 6 diagrams, 0 diagram errors; `GET /api/lessons/01` without content → placeholder, no crash. Prev/next and the dashboard follow curriculum order (08 → 43 → 09, 39 → 44 → 40; 44 lessons).
-- Start-lesson delta base = previous lesson in order (`lesson-01-solution` for 02; `lesson-43-solution` for 09 → clear 409 while that tag does not exist). Repo ops (start / reset / apply / diff / first-run creation, check-file overwrite policy) verified against throwaway repos and read-only against the real reference/.
-- SSE checks stream `note/start/result(durationMs, output)/done`; quiz grading; hints; diff parsing with per-line shiki colours.
-- code-server: spawned by the server, settings.json written then merged (missing keys only, now incl. OLED `workbench.colorCustomizations` scoped to `[Default Dark Modern]`), AI chat / recommendation popups off; open-file via CLI opens a tab in the live iframe (Playwright-verified).
-- `npm start` from a fresh login shell: Node 23 guard re-execs under nvm Node 24; 4300 + 4310 up in ~3 s; SIGINT leaves 0 listeners and 0 code-server processes (verified 3×).
-- Screenshot pass: 18 PNGs, "No console errors or page errors".
+### Diagram kit — `course/diagrams/` (writer-facing reference: `course/diagrams/README.md`)
+- TypeScript, zero deps. `renderDiagram(spec, opts)`, `validateDiagram(spec)`, `renderDiagramSafe`. Types: boxes, stack,
+  timeline, panels, tree, compare, **sequence**.
+- Added 2026-12-12 (all earlier specs render unchanged): numbered **step badges** (`step`) on boxes edges, stack arrows,
+  sequence messages and panel links; **curved edges** (`curve`) and **self-loops** (`from` = `to`, `loop` side);
+  **links between panels** (`panels.links`); the **sequence** type (lifelines, messages, self-calls, activation bars,
+  notes); `sub` lines on boxes/stack/tree/sequence nodes; `size: "compact"` (default width 300); **one accent per panel**
+  / per compare side; `` `backtick` `` spans as monospace in captions, look text, notes, panel titles and labels.
+- Auto-corrections (reported as validator warnings): node widened to fit its label; pill lifted off an edge it would
+  swallow; anything poking above/left of the origin (lifted pill, loop, arc, group border, panel link) shifts the whole
+  drawing instead of being clipped; sequence labels are lifted above short arrows and clamped inside the figure; timeline
+  tick and marker labels are clamped inside the drawing.
+- Sizing: the SVG has a viewBox and its natural width as `--dk-w`; `palette.css` sets `width: 100%; max-width:
+  calc(var(--dk-w) * 1.8px)` (compact: 1.4×), so a figure grows with the reading column up to 1.8× and shrinks to fit a
+  narrower one. Nothing scrolls sideways. Minimum natural text 11px.
+- Tests: `course/diagrams/src/index.spec.ts`, `course/server/src/kit-features.spec.ts` (validates and renders every
+  JSON example in the kit README).
 
-## Design review round 1 → fixes applied (2026-11-09)
-- Majors: (1) gradient CTAs now use dark `--accent-ink` text (≥7:1); (2) figures never scale down (468px default, min 11px text, render-check at 530/487); (3) map rerouted orthogonally with 200px boxes, one crimson accent (current lesson), in-progress dashed in the UI accent, legend fixed, kit metrics recalibrated for SF Pro; (4) embedded IDE on #000/#0a0a0a via colour customizations, iframe fallback #000; (5) sheet is draggable with snap points + Expand, diff soft-wraps, drawer stays when the IDE is hidden.
-- Minors: "Passed before · last check n/m" chip; `--faint` #8e8e93 and no opacity on unavailable chips; dense sidebar (upright, ellipsis, ~36px rows, chevrons, auto-open active/in-progress phases, current item scrolled into view, hollow "soon" dot); gradient only on the headline + primary CTA (solid accent progress bars/ring/brand); ring and card hovers no longer animate paint properties; phase cards stagger 35 ms, sections 40/80 ms; aurora blobs static; `saturate(180%)`; map fills its card; sample figures fixed (0.1 accent = repository, 0.3 dashed-box legend, 0.5/0.6 orthogonal, 0.6 clear of the group); code lines render inline (no 28px blank lines); shortcut hint when the editor iframe has focus; drawer header tiers (full / "Check" / icon-only) so nothing wraps at 1024; new shots `lesson-code-diagram-*` and `task-tab-*`.
+### Helper server — `course/server/` (Express 5 via tsx, 127.0.0.1:4300, spawns code-server on :4310)
+- `markdown.ts`: marked + directives. `:::questions` (three cards + teaser), `:::keyidea Title`, `:::worked Title` and
+  `:::yourturn Title` (auto-numbered N.M per lesson; yourturn body split on the RAW text at the first line that is
+  exactly `---` outside a fence → `<details class="solution">`), `:::trap Title` (`:::gotcha` alias), `:::tryit Title`
+  (bold "Predict first." / "Where to look." get `class="lead"`), `:::answers` (dark panel), `## Takeaways` → `ol.takeaways`,
+  `## Suggested reading` → `ul.reading`; older callouts unchanged. H2/H3 get section numbers (17.1, 17.1.1). Code blocks
+  have a header bar (file name from the fence meta, else language) and every line is a block (soft wrap, hanging
+  indent); `bash|sh|zsh|console|terminal|output` fences are dark terminal blocks, not syntax-highlighted.
+- `settings.ts` + `/api/settings` (GET, PUT, POST reset): sanitised/clamped, stored in `.course-state/settings.json`;
+  PUT also applies the IDE font size.
+- `compare.ts` + `/api/lessons/:id/compare`, `/reveal`, `/solution/apply-file`, CLI `npm run compare -- NN`
+  (`compare-cli.ts`): per-file verdicts between `practice/` and `reference@lesson-NN-solution` for the solution delta
+  plus the lesson's `files` (check files, generated and git-ignored files excluded; whitespace-insensitive); reveal
+  returns both versions and a `git diff --no-index` (yours → solution) per file and records `revealedAt` in progress;
+  `applySolution` and apply-file also record it. Progress/curriculum responses carry `revealed`, `unaided`.
+- `ide.ts`: OLED overrides scoped to `[Dark Modern]` are now pure `#000000` (incl. `statusBar.inactiveBackground`, the
+  colour VS Code uses while the iframe is unfocused); `setIdeTheme`, `setIdeFontSize`.
+- Env: `LEDGER_PORT`, `LEDGER_IDE_PORT`, `LEDGER_NO_IDE=1`, `LEDGER_REFERENCE_DIR`, `LEDGER_PRACTICE_DIR`,
+  `LEDGER_STATE_DIR` (tests), `LEDGER_IDE_HOME`.
 
-## Design review round 2 → fixes applied (2026-11-09)
-- **IDE OLED for real:** code-server 4.145 names its theme "Dark Modern"; `ide.ts` now scopes `workbench.colorCustomizations` to `[Dark Modern]` (and `[Default Dark Modern]` for older builds), `setIdeTheme` writes Dark/Light Modern, and `ensureSettings()` migrates existing installs (renames the old theme ids and replaces a customizations block that only holds course scopes). `screenshots.mjs` asserts inside the iframe: sidebar/activity/status `rgb(0,0,0)`, editor `rgb(10,10,10)` — passing on both sizes.
-- **Kit collisions:** `boxes` ports snap to the route's y/x (`portTowards`) so first/last segments are exactly orthogonal; edge pills wider than their segment − 16px are lifted off the line; node labels that cannot fit widen the node symmetrically; compare/panel extents include via points, pills and wrapped notes so verdicts sit below everything; bold labels measure 5% wider. `validateDiagram()` now lays the figure out and returns these auto-corrections as `warnings` (non-fatal). Map widened to 920px with 80px gutters so no pill touches a group border.
-- **render-check v2** additionally fails on label/pill intersections (> 3px both axes), node text outside its rect, a pill covering a whole edge or an arrowhead; figures > 560px (the contract's max) fail, figures wider than the column only warn (they scroll). Results: sample ✔; lessons 06, 07, 15–22, 43 ✔ (scroll warnings only). **Writer fixes needed:** lessons 01, 02, 03, 04, 09, 10, 11, 12, 13, 14 use `width: 640` (656px > 560 max — set ≤ 544 or drop `width`); lesson 05 figure 3 (panels) scales to 10.3px text — make the panel specs narrower; lesson 08 figure 2 has a note that overflows the viewBox (shorten it or give it a smaller `w`). The kit is clean on all 22 lessons otherwise.
-- Minors: Solution tab snaps the sheet to full when a diff loads; diff wraps with `overflow-wrap: anywhere` + hanging indent, paths ellipsize from the left; Reset/Apply have short labels, tooltips and an inline reason when disabled; code blocks get a right-edge fade + "scroll →" hint when they overflow; the Task tab shows the lesson's "Your task" section (`taskHtml`, extracted server-side) above files/checks; "coming soon" chips are dashed with a legend; the sample chip is neutral; `.btn` animates transform/opacity only; the map SVG is transparent inside the glass card.
+### UI — `course/ui/` (Angular 22 standalone, zoneless)
+- Layout modelled on a docs site: slim primary **rail** (brand, Course, Lessons, Settings; shortcuts + theme toggle at
+  the bottom: dark → light → match system), collapsible **secondary sidebar** (phases → lessons), main column.
+- **Lesson page**, three right-pane modes (pill tabs; `?pane=toc|build|ide`): *On this page* (wide reading column +
+  scroll-tracking contents), *Build* (task/hints/checks/solution docked), *IDE* (resizable split, build tools as a sheet
+  over the editor; the lesson list folds away below 1800px so the lesson keeps ≥ ~700px at 1512). Split width is
+  remembered (`localStorage ledger-course.split`, default 50%). Header card: breadcrumb, big lesson number, title, accent
+  rule, status chips, prominent **Check my work**.
+- **Check my work** → streamed checks, then the file-by-file comparison (no solution code); **Reveal solution…** (confirm
+  once per lesson) → per-file diffs with *Apply solution to this file*, *Apply whole solution*, *Reset to lesson start*.
+  Dashboard shows "Solved unaided n/passed" and marks revealed lessons with a dashed chip.
+- **Settings** (`/settings`): theme, reduce motion, reading font (sans/serif/dyslexia-friendly, detected locally),
+  reading size, code size, line height, column width, solutions expanded, IDE open by default, IDE follows theme, IDE
+  font size, reset; live preview. `core/settings.service.ts` applies CSS variables / data attributes on `<html>`, caches
+  in `localStorage` (`ledger-course.settings`, read by the inline script in `index.html` before first paint) and saves
+  through the server. `?theme=light|dark` overrides the theme for one page load (tools).
+- Tokens in `src/styles.css`: both palettes; dark is `#000` on every large surface with hairline borders `#262626`;
+  the only translucent colour is `--scrim` (dimmer behind modal dialogs). System font stacks only.
+- Type: body `--reading-size` 18px (17px at viewport ≤ 1700px), code 15px, captions 0.84em.
 
-## Screenshots (`screenshots/`, OLED dark only)
-dashboard, dashboard-map, lesson-passing, lesson-failing, lesson-code-diagram, task-tab, diff, quiz × {1440, 1024} + dev-diagrams-{dark,light}. Taken with a seeded `.course-state/progress.json` (01–10 passed, 11 started → `ledger-core` is the current node); the real progress file is restored afterwards.
+### Tools — `course/tools/`
+- `validate-content.mjs` (+ README): accepts both lesson styles; see the README for the full rule list.
+- `render-check.mjs`: real lesson page at 2560×1440 and 1512×982, IDE closed/open, both themes, + min/max column width.
+- `screenshots.mjs`: both themes × both viewports + 1280×800 sanity pair; OLED assertions; seeds and restores progress.
 
-## Open issues / to watch
-- `practice/` was created from an early `lesson-01-start`; if P2 re-tags lesson 01, delete `practice/` and restart.
-- Keyboard shortcuts cannot be intercepted inside the code-server iframe (cross-origin); the IDE bar shows a hint while the editor has focus. A code-server keybinding → helper API bridge would need an extension.
-- Glass panels rely on `backdrop-filter` (Chromium/Safari/Firefox ≥103).
-- Lesson HTML is trusted (`bypassSecurityTrustHtml`) because it comes from our own server (shiki inline styles + inline SVG).
+## Verified by running (2026-12-12)
+- `tsc` clean for `course/diagrams` and `course/server`; `ng build` clean; `npm test` → 66 tests in 5 files (kit,
+  kit features/README examples, markdown directives, compare + endpoints + settings on temp git fixtures, curriculum).
+- `render-check`: sample (11 figures), lessons 02, 17, 25 pass. Lesson 01 fails on a real overlap in the writer's
+  figure 1.6 (two pills, "<parent>: inherit" × "<modules>: build too") — a spec fix for the lesson owner.
+- `screenshots.mjs`: 48 OLED/theme assertions pass, no console errors from the course app.
+- Token contrast (text/background pairs in both palettes): minimum 5.9:1 dark, 4.5:1 light.
+
+## Known limitations / to watch
+- Shiki's `one-light` comment colour on the light code background is below 4.5:1 (third-party theme; not overridden).
+- Cross-panel links are straight or single-arc; there is no orthogonal routing between panels.
+- The "answer key note" on the reveal screen is the solution tag's commit subject (one line per lesson, not per file);
+  the reference repo has no per-file reasons.
+- `npm run compare` uses the LAST recorded check result; it does not run the checks itself.
+- Keyboard shortcuts cannot be intercepted inside the code-server iframe (cross-origin); the side bar shows a hint.
+- Lesson HTML is trusted (`bypassSecurityTrustHtml`) because it comes from our own server.
+- `@fontsource-variable/*` are still listed in `course/ui/package.json` but no longer imported (system fonts only).

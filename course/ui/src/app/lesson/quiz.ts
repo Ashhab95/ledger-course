@@ -60,15 +60,15 @@ import { ToastService } from '../core/toast.service';
   `,
   styles: `
     :host { display: block; }
-    .quiz { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
+    .quiz { font-size: calc(var(--reading-size) - 2px); margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--border); }
     .quiz__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    .quiz__head h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+    .quiz__head h2 { margin: 0; font-size: 1.5em; font-weight: 600; letter-spacing: -0.01em; }
     .muted { color: var(--muted); font-size: 13px; }
     .qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
     .q { padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color var(--t); }
     .q--right { border-color: var(--success); }
     .q--wrong { border-color: var(--danger); }
-    .q__text { margin: 0 0 12px; font-size: 15px; font-weight: 500; line-height: 1.55; }
+    .q__text { margin: 0 0 12px; font-size: 1em; font-weight: 500; line-height: 1.55; }
     .q__num { color: var(--accent); font-family: var(--mono); font-size: 13px; margin-right: 4px; }
     .opts { display: grid; gap: 8px; }
     .opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast), opacity var(--t-fast), transform var(--t-fast) var(--ease); }
@@ -86,8 +86,8 @@ import { ToastService } from '../core/toast.service';
     .opt--incorrect .opt__mark { border-color: var(--danger); color: var(--danger); }
     .opt__mark svg { width: 14px; height: 14px; }
     .opt__body { display: grid; gap: 4px; }
-    .opt__text { font-size: 14px; line-height: 1.5; }
-    .opt__why { font-size: 13px; line-height: 1.55; color: var(--text-2); padding-top: 4px; border-top: 1px dashed var(--border); }
+    .opt__text { font-size: 0.94em; line-height: 1.5; }
+    .opt__why { font-size: 0.86em; line-height: 1.55; color: var(--text-2); padding-top: 4px; border-top: 1px dashed var(--border); }
     .quiz__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
     .score { font-weight: 600; }
     .score--perfect { color: var(--success); }

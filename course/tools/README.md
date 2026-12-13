@@ -5,7 +5,7 @@ helper server reads (`course/content/curriculum.json`, `course/content/lessons/N
 applies the **same parsing rules** as the server's Markdown pipeline (`course/server/src/markdown.ts`), and runs every
 `diagram` fence through the real diagram kit (`course/diagrams`, imported as TypeScript through `tsx`, no build step).
 
-(`screenshots.mjs` in this folder is the P3 Playwright screenshot pass; it is unrelated to the validator.)
+(`screenshots.mjs` and `render-check.mjs` in this folder are the course app's Playwright tools; see the end of this file.)
 
 ## Usage
 
@@ -52,23 +52,36 @@ with status and the lessons that use the URL), then a one-line summary. Rules ar
    number of the phase that lists the id; `minutes` 20–120; `concepts` ≥ 2 `{ name, url }` with http(s) URLs; `files` ≥ 1;
    `prereqs` are valid lesson ids (warning if a prereq comes later in curriculum order); `figures` equals the number of
    ```` ```diagram ```` fences. Unknown fields warn.
-3. **Body structure** — required H2 headings in this order: *The one thing to remember* → *Questions this lesson
-   answers* → ≥ 1 concept section → *Your task* → *Where this fits* → *Answers to the opening questions* (matched
-   case-insensitively after stripping emphasis and trailing punctuation; an H1 warns). Callouts: exactly one `:::recipe`,
-   ≤ 2 `:::keyidea`, ≥ 1 `:::intuition`, ≥ 1 `:::gotcha`, ≥ 1 `:::docs`; every opener is one of
-   `keyidea|intuition|jargon|definition|gotcha|recipe|worked|docs`, starts at column 0, is closed by a line that is
-   exactly `:::`, is not nested and not empty. Prose word count 700–2600 (fenced code, diagram JSON and frontmatter
-   excluded; a "word" is a run of letters/digits possibly joined by punctuation, so `pom.xml` is one word). Warnings:
-   `:::docs` without a source URL, the recipe outside *Your task*, no `Checked: …` line in *Your task*.
-   The "Look at …" paragraph is not required in the body: the kit renders it from the spec's `look`.
-4. **Diagrams** — each fence parses as JSON and passes the kit's `validateDiagram`; additionally `figure` matches
-   `^\d+\.\d+$` (stricter than the kit, which also allows `3.2a`), `caption` ≥ 20 chars ending with a period, `look` ≥ 20
-   chars, `type` is one of the six kit types, `width` ≤ 560 (561–640 warns, > 640 fails), a `legend` is present whenever
-   any element uses a non-`neutral` role or an accent (stricter than the kit, which needs ≥ 2 roles), at most ONE
-   `accent: true` counted recursively, node/layer/row/segment/tree labels ≤ 40 chars, no placeholder text inside the
-   spec; `renderDiagram` must not throw. The rendered content width is read back from the SVG: wider than the requested
-   `width` warns, wider than 656 px fails. Warnings: a figure number used twice, figure numbers whose first part is not
-   the lesson's phase.
+3. **Body structure** — two lesson styles are accepted; the opener decides which rules apply.
+   **New style ("prof-notes", CLAUDE.md "PROF-NOTES STYLE")** — any lesson that contains `:::questions`:
+   the first non-blank line of the body is `:::questions`; exactly one `:::questions` with exactly 3 numbered items, each
+   starting with a bold short title (`1. **Short title.** The question.`); exactly one `:::answers` (after the questions)
+   with exactly 3 numbered answers; exactly one `## Takeaways` whose ordered list has exactly 3 items; ≥ 1 section H2;
+   ≥ 3 `:::yourturn`, each with a question, a line that is exactly `---` (outside code fences) and a non-empty solution;
+   ≥ 1 `:::trap` or `:::gotcha`; ≥ 1 `:::tryit`, and every `:::tryit` contains `**Predict first.**` and
+   `**Where to look.**`; ≤ 4 `:::keyidea`; prose word count 1,800–2,600 (code fences, diagram JSON, frontmatter and
+   Your-turn solutions excluded). The old required H2s, `:::intuition`, `:::docs` and the single `:::recipe` are NOT
+   required. Warnings: fewer than 4 figures; an H2 that is a bare one-word topic label; no italic teaser/moral line; no
+   `## Suggested reading` (or one without a link); no `## Your task` (the Task tab shows it) or no `:::recipe` in it;
+   untitled `:::keyidea`/`:::worked`/`:::yourturn`/`:::trap`; `## Takeaways` before `:::answers`.
+   **Old style** — everything else: one warning `old style — pending prof-notes rewrite`, then the original rules:
+   required H2 headings in this order: *The one thing to remember* → *Questions this lesson answers* → ≥ 1 concept section
+   → *Your task* → *Where this fits* → *Answers to the opening questions*; exactly one `:::recipe`, ≤ 2 `:::keyidea`,
+   ≥ 1 `:::intuition`, ≥ 1 `:::gotcha`/`:::trap`, ≥ 1 `:::docs`; prose word count 700–2600.
+   **Both styles** — every opener is one of
+   `keyidea|intuition|jargon|definition|gotcha|trap|recipe|worked|docs|questions|answers|yourturn|tryit`, starts at
+   column 0, is closed by a line that is exactly `:::`, is not nested and not empty; an H1 warns; `:::docs` without a
+   source URL warns. A "word" is a run of letters/digits possibly joined by punctuation, so `pom.xml` is one word.
+4. **Diagrams** — each fence parses as JSON and passes the kit's `validateDiagram` (its auto-corrections are reported as
+   warnings); additionally `figure` matches `^\d+\.\d+$`, `caption` ≥ 20 chars ending with a period, `look` ≥ 20 chars,
+   `type` is one of `boxes|stack|timeline|panels|tree|compare|sequence`, `width` ≤ 560 (561–640 warns, > 640 fails), a
+   `legend` is present whenever any element uses a non-`neutral` role or an accent, at most ONE accent in a single figure
+   (in `panels`/`compare` the kit allows one per panel/side plus one accent link), node/layer/row/segment/tree/actor
+   labels ≤ 40 chars, no placeholder text inside the spec; `renderDiagram` must not throw. **Figure numbers are per
+   lesson** (CLAUDE.md "FIGURE AND BOX NUMBERING"): they start with the lesson number (`17.3`; lesson 43 → `43.M`; the
+   sample → `0.M`), are unique and increase in reading order — errors in new-style lessons, warnings in old-style ones.
+   The step badges, curved edges, self-loops, panel links, `sub` labels and `size: "compact"` documented in
+   `course/diagrams/README.md` are all accepted.
 5. **Placeholders** — `TODO`, `TBD`, `lorem ipsum`, `FIXME`, `XXX`, `???`, `<placeholder>`, `coming soon` (case-insensitive)
    in `lesson.md` (frontmatter and prose, *not* inside code fences), `quiz.json`, `hints.json`, and diagram specs.
 6. **quiz.json** — array of 3–5 questions `{ id: "NN-qK", question, options, multiple: false }`; question ≥ 30 chars
@@ -92,10 +105,21 @@ with status and the lessons that use the URL), then a one-line summary. Rules ar
 
 ## The sample lesson
 
-`course/content/_sample` is a dev fixture written before the lesson template was final. `--sample` validates it with the
-curriculum-dependent checks (id/slug/title/phase, files vs answer key) replaced by notes; it is **expected to fail** on
-`minutes: 15`, the missing H2 structure (its "one thing to remember" is a bold paragraph), two `:::recipe` blocks, a
-565-word body and quiz ids `q1…` instead of `sample-q1…`. Use it to see what the error output looks like, not as a gate.
+`course/content/_sample` is the dev fixture the course app is designed against: it contains every callout (old and new),
+all seven diagram types and every kit feature. `--sample` validates it with the curriculum-dependent checks replaced by
+notes; it is **expected to fail** the content gate (it mixes both styles on purpose, has `minutes: 15`, two `:::recipe`
+blocks and a short body). Use it to review rendering, not as a gate.
+
+## render-check.mjs and screenshots.mjs
+
+- `node course/tools/render-check.mjs --lesson NN[,NN…]` opens the REAL lesson page at 2560×1440 and 1512×982, with the
+  IDE pane closed and open, in both themes, plus the minimum and maximum Settings column width, and fails on: an invalid
+  spec; a figure clipped by its column or anything scrolling sideways (figure, code block, the lesson pane); a natural
+  width over 576px; text or shapes outside the SVG viewBox; a label outside its node; overlapping labels/pills; a pill
+  hiding a whole edge or an arrowhead; figure text under 9.5px (under 11px warns). Needs the server on :4300.
+- `node course/tools/screenshots.mjs` regenerates `screenshots/` (both themes × both target viewports, plus a 1280×800
+  sanity pair) and asserts the OLED contract in dark mode: computed `rgb(0, 0, 0)` for body, rail, sidebar, main column,
+  cards, code blocks, the build pane and the IDE panes. It seeds `.course-state/progress.json` for the pass and restores it.
 
 ## How to extend
 
@@ -106,7 +130,7 @@ curriculum-dependent checks (id/slug/title/phase, files vs answer key) replaced 
   `validateLesson()`; the human and JSON printers pick up new rule names automatically.
 - `scanMarkdown()` is the single place that knows Markdown syntax. Keep it in step with
   `course/server/src/markdown.ts` (callout regex `^:::([a-z]+)([^\n]*)\n([\s\S]*?)\n:::[ \t]*`, fence info string's first
-  word selects `diagram`). If the server gains a directive, add it there and here.
+  word selects `diagram`; inside `:::yourturn` the first line that is exactly `---` outside a code fence starts the solution). If the server gains a directive, add it there and here.
 - The diagram kit is loaded with `tsImport` from `tsx/esm/api` (a root dependency), so the validator always uses the
   kit's current `validateDiagram`/`renderDiagram`; if the kit's exports change, `loadKit()` fails fast with the export list.
 - To test a rule, build a content root in a scratch folder (`curriculum.json` + `lessons/NN-slug/…`) and run with
