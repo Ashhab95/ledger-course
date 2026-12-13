@@ -37,3 +37,22 @@
 - `^build` on `ledger-api:build` has nothing to run yet (api-contract has no `build`); it starts to matter in L33 when buildable libraries appear. Say so rather than pretend.
 - Caching `ledger-api:test` means `nx test ledger-api` can print yesterday's green run; the lesson checks for backend lessons call `./mvnw` directly and are unaffected. `--skip-nx-cache` forces a real run.
 - Not verified: `nx graph` in the browser (only `--file`), `nx show project --web`.
+
+## Prof-notes lesson write-up (2026-12-12, lesson writer)
+Written from scratch (lesson.md, quiz.json 5 questions, hints.json 3 levels). Carried example: adding `title="Balance under 10.00"` to the Low-balance badge in `account-card.html`.
+
+Re-verified in a throwaway worktree of `reference@lesson-32-solution` (NX_DAEMON=false, Nx 24.0.5), all quoted in the lesson:
+- `nx graph --file` at L32 solution: `api-client -> api-contract(implicit)`, `ledger-api -> api-contract(implicit)`, `ledger-web -> api-client(static)`. At L31 (nx.json + ledger-api/project.json checked out from lesson-32-start): `ledger-api` has no dependency.
+- affected (`--files`): account-card.html → `["ledger-web"]` (any -t); account-card.spec.ts → `-t build` `[]` at solution, `["ledger-web"]` at start; contract → start `["api-contract","api-client","ledger-web"]` / `-t test` `["ledger-web"]`; solution adds `ledger-api`, `-t test` `["ledger-api","ledger-web"]`. libs/api-client/project.json → `["api-client","ledger-web"]`; ledger-core/pom.xml → `["ledger-api"]`; README.md → `[]`; package-lock.json `-t test` → `["ledger-api","ledger-web"]` (AllExternalDependencies).
+- `nx show target inputs ledger-api:test` (Nx 24 has `nx show target [inputs|outputs]`): files include the POMs, src/main/resources, mvnw, `libs/api-contract/openapi/ledger-api.yaml`, nx.json, tsconfig.base.json, .gitignore; environment `JAVA_HOME`; external `AllExternalDependencies`. `ledger-web:build` inputs contain no `*.spec.ts`.
+- `nx run-many -t build test`: cold 30.2 s `3/5 hit` (generate + web from earlier runs); warm `5/5 hit` 55 ms; after the html edit `3/5 hit (60%)` 3.8 s (ledger-web build + test ran); reverted `5/5` 54 ms; after spec comment `4/5 hit (80%)` (only ledger-web:test ran); after a contract comment `nx affected -t build test --uncommitted` `0/5 hit` 23.9 s.
+- `ledger-api:test --skip-nx-cache` 29.5 s, then hit 23 ms (wall 1.08 s); another session 20.4 s; builder measured 14.4 s. Lesson says "between 14 and 30 s". Scaled table uses the back-to-back pair 29.5 s / 23 ms ≈ 1,283 → 21 min; 55 ms → 2.4 s.
+- Per-task uncached durations (each alone, `--skip-nx-cache --excludeTaskDependencies`): generate 2.0 s, ledger-api:build 4.0 s, ledger-web:build 2.1 s, ledger-web:test 3.1 s, ledger-api:test 20.4 s. Figure 32.6 places them as Nx would overlap them; the axis label says so (illustrative overlap).
+- Replayed log: the hit printed Maven lines with the first run's timestamps (identical to the millisecond).
+- Cache location (builder had it UNVERIFIED): Nx 24.0.5 wrote to `~/.nx/<workspace id>/cache` (hash-named folders + `terminalOutputs/`); the worktree's own `.nx/` held only `workspace-data`.
+- Quirk: the very first `nx show projects --affected -t test --files=…` right after `nx reset` printed `[]`; the same command again printed `["ledger-web"]` (and `--explain` agreed). Not mentioned in the lesson.
+
+Docs re-fetched live today for quotes: affected ("Nx selects a task when your change touches one of its inputs…", "dependsOn alone doesn't make a task affected.", default base/head), cache-task-results (hash contents list, entry contents, "On a cache hit, Nx restores the cached output files and prints the stored terminal output."), inputs (`^production`, `!`, env, external deps default), project-configuration (implicitDependencies sentence, ^build sentence).
+
+Unverified: `nx graph` in a browser and `nx show project --web` (only `--file` used). JAVA_HOME miss is the builder's observation (quoted as such).
+Validator: 0 errors, 0 warnings (2,596 words). render-check: ✔ all viewports/themes/panes.

@@ -37,7 +37,7 @@ At the end of lesson 18 the detail page at `/accounts/1` showed Alice's account,
 {
   "figure": "19.1",
   "caption": "Lesson 18's detail page could only read Alice's account; lesson 19 adds a form whose one new arrow writes to the bank.",
-  "look": "Look at the crimson DepositForm in (b): its arrows go to AccountsApi and back into the same store the page already reads. The page itself gains no arrow, which is why its balance can change without a second GET.",
+  "look": "Look at the crimson `DepositForm` in (b): its arrows go to `AccountsApi` and back into the same store the page already reads. The page itself gains no arrow, which is why its balance can change without a second GET.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -110,8 +110,8 @@ Figure 19.2 shows the two halves of the component and the one binding between th
 ```diagram
 {
   "figure": "19.2",
-  "caption": "The FormControl in the class holds the deposit's value and status; the input only mirrors it.",
-  "look": "Look at where the Validators box sits: in the class, next to the control it guards. The template side only binds, which is why a spec can validate the form without inspecting a pixel.",
+  "caption": "The `FormControl` in the class holds the deposit's value and status; the input only mirrors it.",
+  "look": "Look at where the `Validators` box sits: in the class, next to the control it guards. The template side only binds, which is why a spec can validate the form without inspecting a pixel.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -364,36 +364,40 @@ The signature says `amount: string` because lesson 11 made money a JSON string: 
 Inside the browser the amount is a `number`, which is what the input produces and `Validators.min` compares. At the boundary it becomes a two-decimal string, once, in `submit()`, and the adapter's signature makes any other route a compile error. Strings in, `BigDecimal` behind, strings out.
 :::
 
-Figure 19.4 follows the 25 down through the layers and the receipt back up.
+Figure 19.4 follows the 25 across the layers and the receipt back.
 
 ```diagram
 {
   "figure": "19.4",
-  "caption": "The deposit is a number until submit(), a string from AccountsApi to Spring, and a BigDecimal only inside the backend.",
-  "look": "Look at the crimson arrow: it is the only place the amount is on the network, and it is a string there. The answer climbing back up carries the new balance, which is all the page needs.",
-  "type": "stack",
+  "caption": "The deposit is a number until `submit()`, a string from `AccountsApi` to Spring, and a `BigDecimal` only inside the backend.",
+  "look": "Look at the crimson message: it is the only place the amount is on the network, and it is a string there. The dashed answers coming back carry the new balance, which is all the page needs.",
+  "type": "sequence",
   "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "role": "infra", "label": "dev server / database" },
     { "role": "backend", "label": "Spring Boot" },
-    { "line": "accent", "label": "on the wire" }
+    { "line": "accent", "label": "on the wire" },
+    { "line": "dashed", "label": "answer" }
   ],
-  "layers": [
-    { "label": "DepositForm.submit()", "sub": "amount 25 (number) → toFixed(2)", "role": "frontend", "mono": true },
-    { "label": "AccountsApi.deposit(1, '25.00')", "sub": "HttpClient.post", "role": "frontend", "mono": true },
-    { "label": "dev server :4200", "sub": "proxy /api → localhost:8080", "role": "infra" },
-    { "label": "AccountController", "sub": "@PostMapping(\"/{id}/deposits\")", "role": "backend", "mono": true },
-    { "label": "H2", "sub": "balance 100.00 → 125.00", "role": "infra" }
+  "actors": [
+    { "id": "form", "label": "DepositForm", "sub": "amount 25", "role": "frontend", "mono": true },
+    { "id": "api", "label": "AccountsApi", "sub": "HttpClient.post", "role": "frontend", "mono": true },
+    { "id": "dev", "label": "dev server", "sub": ":4200 proxy", "role": "infra" },
+    { "id": "ctl", "label": "Controller", "sub": "@PostMapping", "role": "backend" },
+    { "id": "db", "label": "H2", "sub": "balance", "role": "infra" }
   ],
-  "arrows": [
-    { "from": 0, "to": 1, "label": "'25.00'", "mono": true },
-    { "from": 1, "to": 2, "label": "{\"amount\":\"25.00\"}", "mono": true, "style": "accent" },
-    { "from": 2, "to": 1, "label": "201", "mono": true, "style": "dashed" },
-    { "from": 2, "to": 3, "label": "forwarded", "style": "muted" },
-    { "from": 3, "to": 4, "label": "BigDecimal 25.00", "mono": true },
-    { "from": 1, "to": 0, "label": "next(transaction)", "mono": true, "style": "dashed" }
-  ]
+  "messages": [
+    { "from": "form", "to": "form", "label": "toFixed(2)", "mono": true },
+    { "from": "form", "to": "api", "label": "'25.00'", "mono": true },
+    { "from": "api", "to": "dev", "label": "{\"amount\":\"25.00\"}", "mono": true, "style": "accent" },
+    { "from": "dev", "to": "ctl", "label": "forwarded", "style": "muted" },
+    { "from": "ctl", "to": "db", "label": "BigDecimal 25.00", "mono": true },
+    { "from": "ctl", "to": "dev", "label": "201", "mono": true, "style": "dashed" },
+    { "from": "dev", "to": "api", "label": "201 · '125.00'", "mono": true, "style": "dashed" },
+    { "from": "api", "to": "form", "label": "next(transaction)", "mono": true, "style": "dashed" }
+  ],
+  "notes": [ { "over": ["ctl", "db"], "after": 4, "text": "100.00 → 125.00" } ]
 }
 ```
 
@@ -433,13 +437,14 @@ On `201`, `submit()` calls `store.upsert({ ...this.account(), balance: transacti
 {
   "figure": "19.5",
   "caption": "After the 201 the form writes the new balance into the shared store, and the page re-renders from the store without asking the server again.",
-  "look": "Look at the dashed AccountsApi.get box in (b): it is not called. The only change between the panels is the crimson upsert arrow and the value it carries.",
+  "look": "Look at the dashed `AccountsApi.get` box in (b): it is never called. The only change between the panels is the crimson upsert arrow and the value it carries.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "box": "dashed", "label": "not called" },
+    { "line": "dashed", "label": "does not happen" },
     { "line": "accent", "label": "the one change" }
   ],
   "panels": [
@@ -450,16 +455,17 @@ On `201`, `submit()` calls `store.upsert({ ...this.account(), balance: transacti
         { "id": "page", "label": "AccountDetailPage", "sub": "Balance $100.00", "role": "frontend", "mono": true, "x": 390, "y": 0, "w": 130, "h": 44 }
       ],
       "edges": [ { "from": "store", "to": "page", "label": "reads" } ] } },
-    { "title": "(b) after 201 { balanceAfter: '125.00' }", "spec": { "type": "boxes",
+    { "title": "(b) after `201 { balanceAfter: '125.00' }`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "form", "label": "DepositForm", "sub": "reset() → 0", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 120, "h": 44 },
         { "id": "store", "label": "AccountsStore", "sub": "Alice · '125.00'", "role": "frontend", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },
         { "id": "page", "label": "AccountDetailPage", "sub": "Balance $125.00", "role": "frontend", "mono": true, "x": 390, "y": 0, "w": 130, "h": 44 },
-        { "id": "get", "label": "AccountsApi.get(1)", "role": "frontend", "mono": true, "dashed": true, "x": 380, "y": 80, "w": 140, "h": 36 }
+        { "id": "get", "label": "AccountsApi.get(1)", "role": "frontend", "mono": true, "dashed": true, "x": 380, "y": 104, "w": 140, "h": 36 }
       ],
       "edges": [
         { "from": "form", "to": "store", "label": "upsert", "mono": true, "style": "accent" },
-        { "from": "store", "to": "page", "label": "reads" }
+        { "from": "store", "to": "page", "label": "reads" },
+        { "from": "page", "to": "get", "label": "no second GET", "style": "dashed" }
       ] } }
   ]
 }
@@ -492,8 +498,8 @@ When a request fails, `HttpClient` calls `error` with an **`HttpErrorResponse`**
 ```diagram
 {
   "figure": "19.6",
-  "caption": "An HttpErrorResponse carries Angular's sentence in message and the server's ProblemDetail in error; only the second reaches the red banner.",
-  "look": "Look at the dashed arrow to message: it is the property that is easiest to read and it never mentions the amount. The crimson path runs through error, the parsed body.",
+  "caption": "An `HttpErrorResponse` carries Angular's sentence in `message` and the server's `ProblemDetail` in `error`; only the second reaches the red banner.",
+  "look": "Look at the dashed arrow to `message`: it is the property that is easiest to read and it never mentions the amount. The crimson path runs through `error`, the parsed body.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -507,7 +513,7 @@ When a request fails, `HttpClient` calls `error` with an **`HttpErrorResponse`**
     { "id": "msg", "label": "message", "sub": "Http failure response … 400", "role": "neutral", "mono": true, "x": 250, "y": 0, "w": 270, "h": 44 },
     { "id": "body", "label": "error (the body)", "sub": "ProblemDetail · detail · errors[]", "role": "failure", "mono": true, "x": 250, "y": 70, "w": 270, "h": 44 },
     { "id": "pm", "label": "problemMessage(err, fallback)", "role": "frontend", "mono": true, "x": 250, "y": 150, "w": 270, "h": 36 },
-    { "id": "banner", "label": ".error", "sub": "amount must be at least 0.01", "role": "frontend", "mono": true, "x": 0, "y": 146, "w": 140, "h": 44 }
+    { "id": "banner", "label": ".error", "sub": "amount must be at least 0.01", "role": "frontend", "mono": true, "x": 0, "y": 146, "w": 190, "h": 44 }
   ],
   "edges": [
     { "from": "err", "to": "msg", "label": "Angular's", "style": "dashed" },

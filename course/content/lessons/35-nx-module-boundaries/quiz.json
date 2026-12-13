@@ -1,0 +1,46 @@
+[
+  {
+    "id": "35-q1",
+    "question": "With the ten constraints in place, `web-ui` adds `import { authRoutes } from '@ledger/web/feature-auth'`. Which statement describes what happens?",
+    "options": [
+      { "text": "The web-ui tests still pass, but `nx lint web-ui` fails with \"A project tagged with \\\"type:ui\\\" can only depend on libs tagged with \\\"type:ui\\\"\"", "correct": true, "explanation": "The compiler accepts any import that resolves, so the 11 tests pass; the boundary rule maps the import to web-feature-auth (type:feature), which is not in type:ui's list." },
+      { "text": "The TypeScript compiler refuses the import, so the tests fail", "correct": false, "explanation": "The path alias resolves and the code type-checks. Tags are invisible to the compiler; only the ESLint rule reads them." },
+      { "text": "Lint fails only with an @nx/dependency-checks error about peerDependencies", "correct": false, "explanation": "That error appears too, but only before tags existed was it the only one. With the constraints in place, @nx/enforce-module-boundaries reports the direction violation as well." },
+      { "text": "Lint passes, because both projects carry scope:web", "correct": false, "explanation": "A project must satisfy every constraint that selects one of its tags. scope:web allows it; type:ui does not, so lint fails." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q2",
+    "question": "Why does importing `@ledger/web/feature-accounts` into `web-ui` fail lint even with lesson 34's catch-all constraint `{ sourceTag: '*', onlyDependOnLibsWithTags: ['*'] }`?",
+    "options": [
+      { "text": "web-feature-accounts already imports web-ui, so the import creates a cycle, which the rule refuses regardless of tags", "correct": true, "explanation": "The rule reported \"Circular dependency between \\\"web-ui\\\" and \\\"web-feature-accounts\\\" detected\" with the catch-all configuration and with the ten constraints alike." },
+      { "text": "The catch-all does not apply to feature libraries", "correct": false, "explanation": "sourceTag '*' matches every project, tagged or not. The failure has nothing to do with tags." },
+      { "text": "Feature libraries can only be imported with loadChildren", "correct": false, "explanation": "Static imports of lazy-loaded libraries are forbidden for the app, but this error is about a cycle between two libraries, and its message says so." },
+      { "text": "It does not fail; only the type:ui constraint would catch it", "correct": false, "explanation": "It fails: the cycle check runs before any tag comparison." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q3",
+    "question": "`web-data-access` is tagged `type:data-access, scope:web`. Which constraints are checked when it imports `@ledger/api-client`?",
+    "options": [
+      { "text": "Both the type:data-access constraint and the scope:web constraint; the import must satisfy each", "correct": true, "explanation": "Every constraint whose sourceTag the project carries applies. Retagging api-client as scope:api made the scope rule fail although the type rule allowed it." },
+      { "text": "Only the first constraint in the list that matches", "correct": false, "explanation": "Order does not matter; all matching constraints apply." },
+      { "text": "Only the type constraint, because scope is informational", "correct": false, "explanation": "Nx gives no tag dimension special meaning. scope:web is a constraint like any other." },
+      { "text": "None, because api-client is generated code that ESLint ignores", "correct": false, "explanation": "The ignore pattern stops ESLint from linting files under src/generated; it does not stop data-access's imports of the api-client project from being checked." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q4",
+    "question": "After the fix, ui and data-access each declare an `Account` interface with the same four fields. What happens if `openedAt` is removed from data-access's `Account` only?",
+    "options": [
+      { "text": "The feature fails to compile at `[accounts]=\"store.accounts()\"`, because data-access accounts no longer fit ui's input", "correct": true, "explanation": "TypeScript compares shapes. The error (TS2322, accounts-page.html:12:3) appears in the feature, the only project that sees both types." },
+      { "text": "Nothing: the two interfaces are unrelated types and never compared", "correct": false, "explanation": "They are compared wherever a value of one is assigned to the other, as in the template binding." },
+      { "text": "web-ui fails to compile", "correct": false, "explanation": "web-ui no longer imports anything from data-access, so its code is unaffected." },
+      { "text": "Lint fails with a module-boundary error", "correct": false, "explanation": "No import changed direction. This is a type error, reported by the compiler." }
+    ],
+    "multiple": false
+  }
+]

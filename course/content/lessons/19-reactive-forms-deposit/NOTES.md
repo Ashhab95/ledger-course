@@ -46,3 +46,10 @@
 **Unverified.** The Try-it (browser Network tab against `nx serve`) was not run in a browser; it is predicted from the code and from the curl run. Zoneless repaint triggers still rest on the zoneless guide (see earlier notes).
 **Validator.** `validate-content.mjs --lesson 19` (with link check): 0 errors, 0 warnings. Render-check pending (no course server on 4300).
 **Kit.** Figure 19.4 would read better as a `sequence` figure (request down, 201 back up) once the validator accepts that type.
+
+## Figure pass (2026-12-12)
+- 19.4: redrawn as a `sequence` (DepositForm → AccountsApi → dev server → Controller → H2 and back) instead of a stack with up-and-down arrows; `toFixed(2)` is a self-call, the JSON body is the one accent, the 201 carries `'125.00'` back. Look and the sentence that introduces the figure ("across the layers and the receipt back") updated.
+- 19.5: the floating `AccountsApi.get(1)` box now has a dashed "no second GET" arrow from the page (legend entry added), so "never called" is drawn, not implied.
+- 19.6: the `.error` box's sub-line wrapped and spilled over the box's bottom edge; box widened to 190.
+- 19.1, 19.2, 19.5 (b) title, 19.6: backtick code spans in captions/looks/titles. 19.3 unchanged.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

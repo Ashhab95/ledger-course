@@ -44,3 +44,10 @@
 **Answer-key observation (not fixed).** The backend's insufficient-funds `detail` prints the shortfall with scale 4 (`25.0000`, from `shortfall.toPlainString()` in `InsufficientFundsException`) while the `shortfall` property is `"25.00"`. The lesson quotes it as is.
 **Validator.** 0 errors, 0 warnings (with link check). Render-check pending (no course server on 4300).
 **Kit.** Figure 20.6 would be clearer as two `sequence` diagrams (action / RxJS / form lifelines) once the validator accepts that type.
+
+## Figure pass (2026-12-12)
+- 20.1 (the 16 render-check failures): `POST /api/transfers` wrapped onto two lines and its sub-line fell out of the box in both panels; boxes widened/re-spaced so every label sits on one line and every pill stays on its edge; the diagonal "refresh" arrow is now an orthogonal route.
+- 20.5 (label collision): the first "Send money" segment was too narrow for its label; the event axis is stretched (valid 0, submit 2, 422 4, edit 6) so all three button labels fit. Same events, same order.
+- 20.6: redrawn as two stacked `sequence` panels (transferForm / action / Spring Boot): (a) `await firstValueFrom` returns `{ kind: 'server' }` to the form; (b) `subscribe({ error })` returns `undefined` at once (the panel's accent) and the later error callback's return loops back into the action. Look rewritten to match.
+- 20.2–20.5: backtick code spans in captions/looks; `@for errors()` label set in monospace.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

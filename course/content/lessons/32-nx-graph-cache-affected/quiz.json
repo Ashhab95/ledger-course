@@ -1,0 +1,57 @@
+[
+  {
+    "id": "32-q1",
+    "question": "At the lesson-31 state, why does `nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` leave out `ledger-api`?",
+    "options": [
+      { "text": "Nx builds the project graph from TypeScript imports and project.json; the backend reaches the YAML only through `<inputSpec>` in a POM, which Nx does not read", "correct": true, "explanation": "`nx graph --file` printed `ledger-api ->` with no dependencies. The fix is `implicitDependencies: [\"api-contract\"]` in apps/ledger-api/project.json." },
+      { "text": "Nx ignores Maven projects entirely", "correct": false, "explanation": "ledger-api is a project in the graph (`nx show projects` lists it) and a change to its own pom.xml affects it; it just has no arrow to the contract." },
+      { "text": "The contract file is git-ignored", "correct": false, "explanation": "The YAML is committed; only the generated client folder is git-ignored." },
+      { "text": "affected only looks at the last commit, and the contract was edited earlier", "correct": false, "explanation": "With `--files`, Nx takes the file list from the flag and does not consult Git at all." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "32-q2",
+    "question": "After adding only `implicitDependencies`, `nx show projects --affected -t test --files=…/ledger-api.yaml` still printed `[\"ledger-web\"]`. Why?",
+    "options": [
+      { "text": "Nx 24 selects tasks whose inputs contain a changed file; ledger-api:test had no inputs reaching the contract until `\"^production\"` was added", "correct": true, "explanation": "The docs: \"Nx selects a task when your change touches one of its inputs, not by the task hierarchy.\" `^production` pulls the dependencies' files, including the YAML, into the task's inputs." },
+      { "text": "The daemon had cached the old graph", "correct": false, "explanation": "The runs used NX_DAEMON=false; the project-level query in the same state did list ledger-api." },
+      { "text": "ledger-api has no test target", "correct": false, "explanation": "It has one (`./mvnw -B -ntp test`); the issue is which files are its inputs." },
+      { "text": "Implicit dependencies are only used by nx graph, never by affected", "correct": false, "explanation": "They are used: the project-level affected list gained ledger-api immediately. Task selection additionally needs inputs." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "32-q3",
+    "question": "You append a comment to `account-card.spec.ts` with the lesson-32 `nx.json`. Which tasks miss the cache on `nx run-many -t build test`?",
+    "options": [
+      { "text": "Only ledger-web:test", "correct": true, "explanation": "`production` now subtracts `**/*.spec.ts`, so ledger-web:build's hash is unchanged. Observed: `Cache: 4/5 hit (80%)`." },
+      { "text": "ledger-web:build and ledger-web:test", "correct": false, "explanation": "That was the lesson-31 behaviour, before the spec exclusion was added to `production`." },
+      { "text": "Every task, because a file in the workspace changed", "correct": false, "explanation": "Each task's hash covers only its own inputs; the backend and generator never list web specs." },
+      { "text": "None: comments do not change a hash", "correct": false, "explanation": "The hash is computed over file contents, comments included." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "32-q4",
+    "question": "The second `nx run ledger-api:test` finished in 23 ms and printed Maven's `BUILD SUCCESS`. What happened?",
+    "options": [
+      { "text": "Nx found the task's hash in its local cache, restored `surefire-reports` and printed the stored terminal output; Maven never started", "correct": true, "explanation": "\"On a cache hit, Nx restores the cached output files and prints the stored terminal output.\" The log's timestamps are the first run's." },
+      { "text": "Maven skipped the tests because target/ was up to date", "correct": false, "explanation": "Maven cannot start, compile and report in 23 ms; Nx printed `Nx read the output from the cache instead of running the command`." },
+      { "text": "Nx ran the tests in a background daemon that was already warm", "correct": false, "explanation": "No command ran; a hit replays the stored result." },
+      { "text": "Surefire reused the previous JVM", "correct": false, "explanation": "No JVM was launched at all on the hit." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "32-q5",
+    "question": "What does `\"build\": { \"dependsOn\": [\"^build\"] }` in `targetDefaults` do for `ledger-api` today?",
+    "options": [
+      { "text": "It asks for api-contract:build before ledger-api:build, but api-contract has no build target, so nothing extra runs until lesson 33's buildable libraries", "correct": true, "explanation": "`^` means \"of my dependencies\"; the dependency exists (the implicit arrow) but has no build target." },
+      { "text": "It makes ledger-api:build affected whenever any project's build is affected", "correct": false, "explanation": "dependsOn orders tasks; the docs: \"dependsOn alone doesn't make a task affected.\"" },
+      { "text": "It runs ledger-web:build before ledger-api:build", "correct": false, "explanation": "ledger-api does not depend on ledger-web; ^build follows only ledger-api's own arrows." },
+      { "text": "It caches ledger-api:build", "correct": false, "explanation": "Caching comes from `\"cache\": true`, not from dependsOn." }
+    ],
+    "multiple": false
+  }
+]

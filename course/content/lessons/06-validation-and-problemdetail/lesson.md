@@ -106,8 +106,8 @@ Now follow the blank owner through Spring MVC. Before it can call `open(...)`, t
 ```diagram
 {
   "figure": "6.2",
-  "caption": "Validation runs while Spring prepares open()'s argument, so an invalid body is refused before a single line of the controller executes.",
-  "look": "Look at the bottom layer on the right: open() is in the same place as on the left, but no arrow reaches it. The exception is thrown one layer earlier.",
+  "caption": "Validation runs while Spring prepares `open()`'s argument, so an invalid body is refused before a single line of the controller executes.",
+  "look": "Look at the bottom layer on the right: `open()` is in the same place as on the left, but no arrow reaches it. The exception is thrown one layer earlier.",
   "type": "compare",
   "width": 468,
   "legend": [
@@ -162,7 +162,7 @@ Rejecting is half the job; the refusal also needs a shape. HTTP has a standard o
 {
   "figure": "6.3",
   "caption": "A problem document has five standard members and room for extensions, so a client can read every Ledger error with the same code.",
-  "look": "Look at accountId: it is not part of the RFC, yet it sits at the top level next to the standard members. Extensions are allowed by design.",
+  "look": "Look at `accountId`: it is not part of the RFC, yet it sits at the top level next to the standard members. Extensions are allowed by design.",
   "type": "tree",
   "direction": "right",
   "width": 468,
@@ -176,7 +176,7 @@ Rejecting is half the job; the refusal also needs a shape. HTTP has a standard o
     { "label": "status", "sub": "404", "mono": true },
     { "label": "detail", "sub": "No account with id 42", "mono": true },
     { "label": "instance", "sub": "/api/accounts/42", "mono": true },
-    { "label": "accountId", "sub": "42 (extension)", "role": "failure", "mono": true, "accent": true }
+    { "label": "accountId", "sub": "42 (extension)", "mono": true, "accent": true }
   ] }
 }
 ```
@@ -250,32 +250,34 @@ The imports are in the solution file: `java.net.URI`, `java.util.{List,Map,Objec
 {
   "figure": "6.4",
   "caption": "The service throws, nothing in the request path catches, and the advice turns the exception into a 404 problem document.",
-  "look": "Look at AccountController: no failure arrow starts there. It has no try/catch; the exception passes through it, and the DispatcherServlet hands it to ApiExceptionHandler.",
-  "type": "boxes",
-  "width": 468,
-  "height": 296,
+  "look": "Look at `AccountController`: no failure starts there and none is caught there. It has no try/catch; the exception passes through it (step 3), and the `DispatcherServlet` hands it to the advice, `ApiExceptionHandler` (step 4). The step numbers are the stages of the worked example below.",
+  "type": "sequence",
+  "width": 520,
   "legend": [
     { "role": "frontend", "label": "client" },
     { "role": "backend", "label": "Spring MVC + Ledger" },
     { "role": "failure", "label": "error path" },
-    { "line": "dashed", "label": "exception propagates" }
+    { "line": "dashed", "label": "exception or return" }
   ],
-  "nodes": [
-    { "id": "client", "label": "Client", "sub": "curl or Angular", "x": 0, "y": 0, "w": 150, "h": 44, "role": "frontend" },
-    { "id": "ds", "label": "DispatcherServlet", "x": 300, "y": 0, "w": 160, "h": 44, "role": "backend", "mono": true },
-    { "id": "ctrl", "label": "AccountController", "sub": "get(42)", "x": 300, "y": 100, "w": 160, "h": 48, "role": "backend", "mono": true },
-    { "id": "svc", "label": "AccountService", "sub": "repository: empty", "x": 300, "y": 204, "w": 160, "h": 48, "role": "backend", "mono": true },
-    { "id": "handler", "label": "ApiExceptionHandler", "sub": "@ExceptionHandler", "x": 0, "y": 204, "w": 160, "h": 48, "role": "failure", "mono": true, "accent": true },
-    { "id": "problem", "label": "ProblemDetail", "sub": "404 · accountId 42", "x": 0, "y": 100, "w": 150, "h": 48, "role": "failure", "mono": true }
+  "actors": [
+    { "id": "client", "label": "Client", "sub": "curl", "role": "frontend" },
+    { "id": "ds", "label": "Dispatcher", "sub": "Servlet", "role": "backend" },
+    { "id": "ctl", "label": "Controller", "sub": "get(42)", "role": "backend" },
+    { "id": "svc", "label": "Service", "sub": "repo: empty", "role": "backend" },
+    { "id": "adv", "label": "Advice", "sub": "error handler", "role": "failure", "accent": true }
   ],
-  "edges": [
+  "messages": [
     { "from": "client", "to": "ds", "label": "GET …/42", "mono": true },
-    { "from": "ds", "to": "ctrl", "label": "get(42)", "mono": true },
-    { "from": "ctrl", "to": "svc", "label": "getAccount(42)", "mono": true },
-    { "from": "svc", "to": "handler", "label": "throws", "style": "dashed", "via": [ { "x": 380, "y": 284 }, { "x": 80, "y": 284 } ] },
-    { "from": "handler", "to": "problem", "label": "returns" },
-    { "from": "problem", "to": "client", "label": "404 problem+json" }
-  ]
+    { "from": "ds", "to": "ctl", "label": "get(42)", "mono": true, "step": 1 },
+    { "from": "ctl", "to": "svc", "label": "getAccount(42)", "mono": true },
+    { "from": "svc", "to": "ctl", "label": "throws", "style": "dashed", "step": 2 },
+    { "from": "ctl", "to": "ds", "label": "passes through", "style": "dashed", "step": 3 },
+    { "from": "ds", "to": "adv", "label": "handleAccountNotFound", "mono": true, "step": 4 },
+    { "from": "adv", "to": "ds", "label": "ProblemDetail", "mono": true, "style": "dashed", "step": 5 },
+    { "from": "ds", "to": "client", "label": "404 problem+json", "style": "dashed", "step": 6 }
+  ],
+  "activations": [ { "actor": "ds", "from": 0, "to": 7 } ],
+  "notes": [ { "over": "ctl", "after": 3, "text": "no try/catch" } ]
 }
 ```
 

@@ -37,7 +37,7 @@ Lesson 19 gave Alice's detail page a deposit form, built as a reactive form: the
 {
   "figure": "20.1",
   "caption": "Lesson 19 wrote to one account from its detail page; lesson 20 adds a page of its own that moves money between two accounts.",
-  "look": "Look at the second arrow out of TransferForm in (b): after a transfer it does not patch the store from the response, as the deposit form did, but asks for the whole account list again, because two balances changed.",
+  "look": "Look at the second arrow out of `TransferForm` in (b): after a transfer it does not patch the store from the response, as the deposit form did, but asks for the whole account list again, because two balances changed.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -53,21 +53,21 @@ Lesson 19 gave Alice's detail page a deposit form, built as a reactive form: the
         { "id": "dep", "label": "DepositForm", "sub": "/accounts/:id", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
         { "id": "api", "label": "AccountsApi", "role": "frontend", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },
         { "id": "d", "label": "POST …/deposits", "role": "backend", "mono": true, "x": 390, "y": 0, "w": 130, "h": 44 },
-        { "id": "t", "label": "POST /api/transfers", "sub": "since lesson 12", "role": "backend", "mono": true, "dashed": true, "x": 370, "y": 70, "w": 150, "h": 44 }
+        { "id": "t", "label": "POST /api/transfers", "sub": "since lesson 12", "role": "backend", "mono": true, "dashed": true, "x": 345, "y": 70, "w": 175, "h": 44 }
       ],
       "edges": [ { "from": "dep", "to": "api", "label": "deposit" }, { "from": "api", "to": "d", "label": "POST" } ] } },
     { "title": "(b) after lesson 20", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "tf", "label": "TransferForm", "sub": "/transfer", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 0, "w": 110, "h": 44 },
-        { "id": "tapi", "label": "TransfersApi", "role": "frontend", "mono": true, "x": 190, "y": 0, "w": 115, "h": 44 },
-        { "id": "t", "label": "POST /api/transfers", "sub": "201 · 422 · 400", "role": "backend", "mono": true, "x": 385, "y": 0, "w": 135, "h": 44 },
-        { "id": "api", "label": "AccountsApi.list()", "role": "frontend", "mono": true, "x": 190, "y": 80, "w": 150, "h": 44 },
+        { "id": "tf", "label": "TransferForm", "sub": "/transfer", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 0, "w": 105, "h": 44 },
+        { "id": "tapi", "label": "TransfersApi", "role": "frontend", "mono": true, "x": 180, "y": 0, "w": 105, "h": 44 },
+        { "id": "t", "label": "POST /api/transfers", "sub": "201 · 422 · 400", "role": "backend", "mono": true, "x": 355, "y": 0, "w": 165, "h": 44 },
+        { "id": "api", "label": "AccountsApi.list()", "role": "frontend", "mono": true, "x": 180, "y": 80, "w": 160, "h": 44 },
         { "id": "store", "label": "AccountsStore", "role": "frontend", "mono": true, "x": 400, "y": 80, "w": 120, "h": 44 }
       ],
       "edges": [
         { "from": "tf", "to": "tapi", "label": "transfer" },
         { "from": "tapi", "to": "t", "label": "POST" },
-        { "from": "tf", "to": "api", "label": "refresh" },
+        { "from": "tf", "to": "api", "label": "refresh", "via": [ { "x": 52, "y": 102 } ] },
         { "from": "api", "to": "store", "label": "set" }
       ] } }
   ]
@@ -127,7 +127,7 @@ The form's own model is not a `TransferRequest`. Before Bob types anything there
 {
   "figure": "20.2",
   "caption": "Reactive forms keep the value inside the form object; Signal Forms keep it in your signal and lay the form over it.",
-  "look": "Look at the bottom box on each side. On the left your code has to ask the FormControl for the value; on the right the value already lives in a signal you declared, and the field tree only writes through to it.",
+  "look": "Look at the bottom box on each side. On the left your code has to ask the `FormControl` for the value; on the right the value already lives in a signal you declared, and the field tree only writes through to it.",
   "type": "compare",
   "width": 520,
   "legend": [
@@ -216,7 +216,7 @@ The throwaway spec printed exactly these three results. Look at the last row: on
 ```diagram
 {
   "figure": "20.3",
-  "caption": "The rule declared on To reads From through valueOf, so editing From alone re-runs it and clears the error under To.",
+  "caption": "The rule declared on To reads From through `valueOf`, so editing From alone re-runs it and clears the error under To.",
   "look": "Look at the To field: its value is 2 in both panels. Only the From value changes, and the crimson read arrow is why the error under To disappears without anyone touching To.",
   "type": "panels",
   "width": 520,
@@ -466,7 +466,7 @@ Look at step 5: the children are clean and the root is invalid; that is Figure 2
 {
   "figure": "20.4",
   "caption": "Every field is a function returning its state as signals; after a 422 the refusal sits on the root field, not on a child.",
-  "look": "Look at the three child fields: all valid, all error-free. Only the root is invalid, because the server's error was assigned to the field that was submitted, and the template renders the root's errors() as the .error banner.",
+  "look": "Look at the three child fields: all valid, all error-free. Only the root is invalid, because the server's error was assigned to the field that was submitted, and the template renders the root's `errors()` as the `.error` banner.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -485,7 +485,7 @@ Look at step 5: the children are clean and the root is invalid; that is Figure 2
     { "from": "root", "to": "from", "style": "muted", "via": [ { "x": 228, "y": 97 }, { "x": 228, "y": 25 } ] },
     { "from": "root", "to": "to", "style": "muted" },
     { "from": "root", "to": "amount", "style": "muted", "via": [ { "x": 228, "y": 97 }, { "x": 228, "y": 169 } ] },
-    { "from": "root", "to": "banner", "label": "@for errors()" }
+    { "from": "root", "to": "banner", "label": "@for errors()", "mono": true }
   ]
 }
 ```
@@ -495,7 +495,7 @@ Figure 20.5 puts the same run on a time axis, which shows what `submitting()` is
 ```diagram
 {
   "figure": "20.5",
-  "caption": "submitting() is true exactly while the action's Promise is pending, and the root error exists from the 422 until the next edit.",
+  "caption": "`submitting()` is true exactly while the action's Promise is pending, and the root error exists from the 422 until the next edit.",
   "look": "Look at the gap between \"submit\" and \"422\": the button is disabled for exactly that stretch, so a double click cannot send the same transfer twice.",
   "type": "timeline",
   "width": 520,
@@ -505,12 +505,12 @@ Figure 20.5 puts the same run on a time axis, which shows what `submitting()` is
     { "role": "failure", "label": "root error" }
   ],
   "rows": [
-    { "label": "submitting()", "mono": true, "segments": [ { "from": 1, "to": 3, "label": "true", "role": "frontend" } ] },
-    { "label": "POST /api/transfers", "mono": true, "segments": [ { "from": 1.3, "to": 3, "label": "in flight", "role": "backend" } ] },
-    { "label": "root errors()", "mono": true, "segments": [ { "from": 3, "to": 5, "label": "[server]", "role": "failure", "accent": true } ] },
-    { "label": "button", "segments": [ { "from": 0, "to": 1, "label": "Send money", "role": "neutral" }, { "from": 1, "to": 3, "label": "Sending…", "role": "frontend" }, { "from": 3, "to": 6, "label": "Send money", "role": "neutral" } ] }
+    { "label": "submitting()", "mono": true, "segments": [ { "from": 2, "to": 4, "label": "true", "role": "frontend" } ] },
+    { "label": "POST /api/transfers", "mono": true, "segments": [ { "from": 2.3, "to": 4, "label": "in flight", "role": "backend" } ] },
+    { "label": "root errors()", "mono": true, "segments": [ { "from": 4, "to": 6, "label": "[server]", "role": "failure", "accent": true } ] },
+    { "label": "button", "segments": [ { "from": 0, "to": 2, "label": "Send money", "role": "neutral" }, { "from": 2, "to": 4, "label": "Sending…", "role": "frontend" }, { "from": 4, "to": 7, "label": "Send money", "role": "neutral" } ] }
   ],
-  "ticks": [ { "t": 0, "label": "valid" }, { "t": 1, "label": "submit" }, { "t": 3, "label": "422" }, { "t": 5, "label": "edit" } ],
+  "ticks": [ { "t": 0, "label": "valid" }, { "t": 2, "label": "submit" }, { "t": 4, "label": "422" }, { "t": 6, "label": "edit" } ],
   "axis": "events →"
 }
 ```
@@ -521,28 +521,45 @@ The action has to keep the request *inside* its Promise. The tempting alternativ
 {
   "figure": "20.6",
   "caption": "An action that awaits the request returns the server's error to the form; an action that subscribes returns before the request has even left.",
-  "look": "Look at the right-hand bottom box: the error callback's return value has no arrow to anything. Nobody called that callback expecting an answer, so the object it returns is dropped.",
-  "type": "compare",
+  "look": "Look at the last message in (b): the error callback's return value loops back into the action and never reaches the form. Nobody called that callback expecting an answer, so the object it returns is dropped, and the form already recorded success at the crimson `return undefined`.",
+  "type": "panels",
   "width": 520,
+  "columns": 1,
   "legend": [
     { "role": "frontend", "label": "Angular" },
-    { "role": "failure", "label": "lost" },
-    { "box": "accent", "label": "where the error must go" }
+    { "role": "backend", "label": "Spring Boot" },
+    { "line": "dashed", "label": "answer, later" }
   ],
-  "left": { "title": "await firstValueFrom", "spec": { "type": "stack",
-    "layers": [
-      { "label": "action starts", "role": "frontend" },
-      { "label": "await … rejects", "sub": "catch → { kind: 'server' }", "role": "frontend", "mono": true },
-      { "label": "root errors()", "sub": "banner shown", "role": "frontend", "mono": true, "accent": true }
-    ],
-    "arrows": [ { "from": 0, "to": 1, "label": "waits" }, { "from": 1, "to": 2, "label": "returns" } ] } },
-  "right": { "title": "subscribe({ error })", "spec": { "type": "stack",
-    "layers": [
-      { "label": "action starts", "role": "frontend" },
-      { "label": "return undefined", "sub": "success recorded", "role": "frontend", "mono": true },
-      { "label": "error callback", "sub": "returns { kind } to nobody", "role": "failure", "mono": true }
-    ],
-    "arrows": [ { "from": 0, "to": 1, "label": "at once" }, { "from": 1, "to": 2, "label": "later", "style": "dashed" } ] } }
+  "panels": [
+    { "title": "(a) `await firstValueFrom(…)`: the form waits", "spec": { "type": "sequence",
+      "actors": [
+        { "id": "form", "label": "transferForm", "sub": "submit()", "role": "frontend", "mono": true },
+        { "id": "act", "label": "action", "sub": "async", "role": "frontend" },
+        { "id": "api", "label": "Spring Boot", "sub": "POST /api/transfers", "role": "backend" }
+      ],
+      "messages": [
+        { "from": "form", "to": "act", "label": "call, await" },
+        { "from": "act", "to": "api", "label": "firstValueFrom(post)", "mono": true },
+        { "from": "api", "to": "act", "label": "422 → rejects", "style": "dashed" },
+        { "from": "act", "to": "form", "label": "{ kind: 'server' }", "mono": true, "style": "accent" }
+      ],
+      "activations": [ { "actor": "act", "from": 0, "to": 3 } ]
+    } },
+    { "title": "(b) `subscribe({ error })`: the form does not wait", "spec": { "type": "sequence",
+      "actors": [
+        { "id": "form", "label": "transferForm", "sub": "submit()", "role": "frontend", "mono": true },
+        { "id": "act", "label": "action", "sub": "async", "role": "frontend" },
+        { "id": "api", "label": "Spring Boot", "sub": "POST /api/transfers", "role": "backend" }
+      ],
+      "messages": [
+        { "from": "form", "to": "act", "label": "call, await" },
+        { "from": "act", "to": "api", "label": "subscribe({ error })", "mono": true },
+        { "from": "act", "to": "form", "label": "return undefined", "mono": true, "style": "accent" },
+        { "from": "api", "to": "act", "label": "422 → error()", "style": "dashed" },
+        { "from": "act", "to": "act", "label": "return { kind }", "mono": true }
+      ]
+    } }
+  ]
 }
 ```
 
