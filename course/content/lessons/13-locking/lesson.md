@@ -281,7 +281,7 @@ There are two ways to close the gap: **detect** a conflict at write time, or **p
     }
   ],
   "left": {
-    "title": "optimistic: @Version",
+    "title": "optimistic: `@Version`",
     "spec": {
       "type": "boxes",
       "nodes": [
@@ -319,7 +319,7 @@ There are two ways to close the gap: **detect** a conflict at write time, or **p
     }
   },
   "right": {
-    "title": "pessimistic: FOR UPDATE",
+    "title": "pessimistic: `FOR UPDATE`",
     "spec": {
       "type": "boxes",
       "nodes": [
@@ -423,7 +423,7 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
 {
   "figure": "13.3",
   "caption": "Locking from-then-to lets two opposite transfers each hold one row and wait for the other; locking in id order makes them queue on the same first row.",
-  "look": "Look at panel (b): T2 has no arrow to row B, because it is still waiting for row A and so holds nothing anyone else needs.",
+  "look": "Look at panel (b): T2 has no arrow to row B, because it is still waiting for row A and so holds nothing anyone else needs. In (a) the four arrows close a loop; in (b) the loop is open.",
   "type": "panels",
   "width": 468,
   "legend": [
@@ -465,8 +465,8 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "label": "T2",
             "sub": "B→A 7.00",
             "role": "backend",
-            "x": 134,
-            "y": 6,
+            "x": 150,
+            "y": 140,
             "w": 85,
             "h": 44
           },
@@ -476,7 +476,7 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "sub": "id 1",
             "role": "infra",
             "x": 0,
-            "y": 130,
+            "y": 140,
             "w": 85,
             "h": 44
           },
@@ -485,8 +485,8 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "label": "row B",
             "sub": "id 2",
             "role": "infra",
-            "x": 134,
-            "y": 130,
+            "x": 150,
+            "y": 6,
             "w": 85,
             "h": 44
           }
@@ -506,13 +506,13 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "from": "t1",
             "to": "b",
             "style": "dashed",
-            "labelPos": 0.3
+            "label": "waits"
           },
           {
             "from": "t2",
             "to": "a",
             "style": "accent",
-            "labelPos": 0.3
+            "label": "waits"
           }
         ]
       }
@@ -537,8 +537,8 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "label": "T2",
             "sub": "B→A 7.00",
             "role": "backend",
-            "x": 134,
-            "y": 6,
+            "x": 150,
+            "y": 140,
             "w": 85,
             "h": 44
           },
@@ -548,7 +548,7 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "sub": "id 1",
             "role": "infra",
             "x": 0,
-            "y": 130,
+            "y": 140,
             "w": 85,
             "h": 44
           },
@@ -557,8 +557,8 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
             "label": "row B",
             "sub": "id 2",
             "role": "infra",
-            "x": 134,
-            "y": 130,
+            "x": 150,
+            "y": 6,
             "w": 85,
             "h": 44
           }
@@ -572,14 +572,13 @@ Two customers at the safe-deposit room each hold the key the other needs, and bo
           {
             "from": "t1",
             "to": "b",
-            "label": "holds",
-            "labelPos": 0.7
+            "label": "holds"
           },
           {
             "from": "t2",
             "to": "a",
             "style": "dashed",
-            "labelPos": 0.3
+            "label": "waits"
           }
         ]
       }

@@ -224,7 +224,13 @@ At the lesson-31 state (no arrow yet), predict `npx nx show projects --affected 
 
 ## A task's fingerprint is its inputs
 
-Lesson 26 gave `api-client:generate` an `inputs` list: the files whose contents form the task's **hash**, a fingerprint Nx computes before running anything. Inputs answer both questions of this phase at once. `nx affected` asks "did a changed file land in this task's inputs?"; the cache asks "have I seen this exact fingerprint before?". The docs list what goes in: "Project source files and files from project dependencies", "Relevant workspace configuration", "Versions of external dependencies", "Runtime values" and "Command-line arguments passed to the task".
+Lesson 26 gave `api-client:generate` an `inputs` list: the files whose contents form the task's **hash**, a fingerprint Nx computes before running anything.
+
+:::keyidea One list answers two questions
+`nx affected` asks "did a changed file land in this task's inputs?"; the cache asks "have I seen this exact fingerprint before?". Both read the same inputs list, so a missing input breaks both at once.
+:::
+
+The docs list what goes in: "Project source files and files from project dependencies", "Relevant workspace configuration", "Versions of external dependencies", "Runtime values" and "Command-line arguments passed to the task".
 
 `nx.json` names reusable file lists once, in **`namedInputs`**:
 
@@ -373,7 +379,7 @@ Scale it so the hit takes one second:
 | `ledger-api:test`, real Maven run | 29.5 s | about **21 minutes** |
 | the five tasks of `run-many -t build test`, all hits | 55 ms | 2.4 seconds |
 
-The middle row is the point: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 s is 21 minutes. Figure 32.6 shows the same contrast as a timeline.
+Check the middle row: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 s is 21 minutes (Figure 32.6).
 
 ```diagram
 {

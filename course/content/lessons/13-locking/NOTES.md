@@ -46,3 +46,5 @@
 **Validator:** 0 errors, 0 warnings, 2598 prose words (at the cap), 5 figures, 5/5 links ok.
 
 **Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.
+
+**Figure pass (2026-12-12).** Figure 13.3 re-laid out as a square (T1 and row B on top, row A and T2 below) in both panels: the two "waits" arrows of (a) no longer cross and the four arrows visibly close a loop, while (b) shows the same square with the loop open; the dashed arrows are now labelled "waits" (the accent "waits" in (a) was otherwise indistinguishable from a solid "holds"). One sentence added to the Look paragraph naming the loop. This resolves the earlier NOTES remark that the crossing was inherent. 13.2 side titles in backticks. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.

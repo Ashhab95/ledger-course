@@ -48,3 +48,10 @@
 - Figures: 5 (28.1 map, 28.2 stack of filters, 28.3 SecurityContext snapshot panels, 28.4 compare 401/403, 28.5 sequence of the password check). Rendered locally via the kit in dark + light; no overlaps seen. Render-check pending (no course server on :4300).
 - Validator: 0 errors, 0 warnings; links 5/5 ok.
 - Answer-key observation for L29/L31 (not fixed): `FACTOR_PASSWORD` is a granted authority after password authentication in Security 7, and TokenService copies all authorities into the `roles` claim (see lesson 29 NOTES).
+
+## Figure pass (2026-12-12)
+- 28.1: Angular app sub-line shortened ("components · forms", it overflowed its box); legend entry for the dashed "generates code" edge.
+- 28.5: the accented `matches(…) ≈ 80 ms` and the `true → alice` return set in monospace — as sans pills they were narrower than their text and the lines ran into the letters.
+- 28.3 already had one accent per panel (b, c, d), which the kit now allows; panel titles now in monospace.
+- 28.1–28.5: backtick code spans in captions/looks/titles. 28.2's structure unchanged.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.

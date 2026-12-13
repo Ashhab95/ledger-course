@@ -1,0 +1,46 @@
+[
+  {
+    "id": "34-q1",
+    "question": "What does a feature library's `src/index.ts` export in this lesson, and why?",
+    "options": [
+      { "text": "Only its routes (`export * from './lib/lib.routes'`), so the shell can mount it lazily and no project can import a page directly", "correct": true, "explanation": "A feature's public API is its URLs. A static import of a page from the shell would pull the library into main.js." },
+      { "text": "Every page component, so the shell can list them in its routes", "correct": false, "explanation": "That is the lesson-33 routing table this lesson replaces; the shell no longer names pages." },
+      { "text": "Nothing: loadChildren reads lib.routes.ts by file path", "correct": false, "explanation": "loadChildren imports the alias '@ledger/web/feature-accounts', which resolves to index.ts; the routes must be exported there." },
+      { "text": "The routes and the AccountsStore", "correct": false, "explanation": "State lives in web-data-access; features use it, they do not re-export it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "34-q2",
+    "question": "Why does `nx graph` record `ledger-web -> web-feature-accounts` as `dynamic`?",
+    "options": [
+      { "text": "The shell reaches the library only through `import('@ledger/web/feature-accounts')` inside loadChildren, a dynamic import", "correct": true, "explanation": "Nx reads the import() call; the bundler turns the same call into a separate chunk." },
+      { "text": "Because the dependency was declared with implicitDependencies", "correct": false, "explanation": "Hand-declared dependencies are recorded as implicit, not dynamic." },
+      { "text": "Because feature libraries are buildable", "correct": false, "explanation": "web-ui and web-data-access are buildable too, and their arrows are static." },
+      { "text": "Because the route is guarded", "correct": false, "explanation": "Guards play no role in the project graph." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "34-q3",
+    "question": "The `accounts` mount has `canActivate: [authGuard]`. What does this lesson claim about it?",
+    "options": [
+      { "text": "It covers all three child routes (verified by the lesson-30 guard spec on the real routes); whether it prevents the chunk download is not verified", "correct": true, "explanation": "loadChildren loads during route matching; canMatch, not canActivate, is the guard that acts during matching. The lesson does not claim the download is prevented." },
+      { "text": "It stops anonymous users from downloading the accounts chunk", "correct": false, "explanation": "Neither Angular page says so, and it was not measured; this is the trap box's point." },
+      { "text": "It must be repeated on every route in lib.routes.ts", "correct": false, "explanation": "The feature's route file has no guards; the mount's guard applies to its children." },
+      { "text": "It is ignored for lazy routes", "correct": false, "explanation": "Anonymous /transfer is redirected to /login?returnUrl=%2Ftransfer, so the guard runs." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "34-q4",
+    "question": "The initial download shrank from 404.51 kB to 303.10 kB. What is the cost the lesson names?",
+    "options": [
+      { "text": "The landing page /accounts is now lazy, so the first visit needs extra requests; Angular recommends eager loading for primary landing pages", "correct": true, "explanation": "The trade-off is stated honestly: smaller first download vs. one more round trip before Alice sees her cards." },
+      { "text": "The tests no longer run, because specs cannot live in lazy libraries", "correct": false, "explanation": "All 63 tests pass, now spread over five projects." },
+      { "text": "The app can no longer be served by the dev server", "correct": false, "explanation": "nx serve ledger-web works as before; only chunk names differ." },
+      { "text": "Each feature is downloaded on every navigation", "correct": false, "explanation": "A chunk is downloaded once; moving between accounts pages downloads nothing new." }
+    ],
+    "multiple": false
+  }
+]

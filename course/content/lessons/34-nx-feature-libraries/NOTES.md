@@ -48,3 +48,20 @@ Then by hand:
 - "buildable vs non-buildable" (CURRICULUM concept): all four libraries are buildable only because `vitest-angular` requires it (L33 notes). The app never consumes `dist/libs/*`; `nx run-many -t build -p web-feature-accounts,web-feature-auth` works and builds the chain (`api-client:generate → api-client:build → web-data-access:build → web-ui:build → features`).
 - The feature libraries were generated WITHOUT `--unitTestRunner` (nx.json's generator default supplies `vitest-angular`).
 - `LoginPage` (feature-auth) still injects the generated `AuthService` from `@ledger/api-client` directly — allowed by L35's rules (feature → client).
+
+## Prof-notes lesson write-up (2026-12-12, lesson writer)
+Written from scratch (lesson.md 5 figures incl. one `sequence`, quiz.json 4 questions, hints.json 3 levels). Carried example: the Low-balance `title` edit again (L32 → L33 → L34 selection), plus account #2 / anonymous /transfer.
+
+Re-verified in a throwaway worktree (reference @ lesson-34-start / lesson-34-solution, Nx 24.0.5):
+- `--dry-run` of the feature-accounts generator at lesson-34-start: CREATE list incl. `src/lib/lib.routes.ts`, `UPDATE tsconfig.base.json`, `UPDATE apps/ledger-web/src/app/app.routes.ts`, no package.json update (quoted with `…` elisions, marked).
+- `nx graph --file`: `ledger-web -> api-client(static), web-data-access(static), web-feature-auth(dynamic), web-feature-accounts(dynamic)`; features as in the builder notes; `web-ui -> web-data-access` still present.
+- affected `-t test`: ui account-card.html → `["web-feature-accounts","ledger-web","web-ui"]`; deposit-form.ts → `["web-feature-accounts","ledger-web"]`; login-page.ts → `["web-feature-auth","ledger-web"]`; app.routes.ts → `["ledger-web"]`. Card edit run: 3.2 s (web-ui:test came from the cache — same file contents had been tested in the L33 run; the lesson reports the selection, not that hit).
+- tests: data-access 5/17, ui 4/11, feature-auth 1/4, feature-accounts 6/23, ledger-web 2/8 = 63.
+- `nx build ledger-web --skip-nx-cache`: initial main 302.59 kB (83.73 kB transfer) + styles 511 B = 303.10 kB (84.24 kB); lazy `-` 84.08 kB, `index` 24.17 kB, `index` 4.48 kB. L33 (measured in the L33 run): initial total 404.51 kB (108.46 kB), lazy transfer-form 6.44, account-detail-page 5.15, transactions-page 3.69 kB. Which `index` is which library is from the builder's notes (sizes match: feature-auth is the small one).
+- Non-test TypeScript in apps/ledger-web/src/app: 766 lines at lesson-31-solution (`git show` of every non-spec .ts), 81 at lesson-34-solution (`wc -l`). Builder's note said 771; the lesson uses my 766.
+- Router backtracking for `/accounts/2/edit`: verified with a throwaway spec (deleted) on the real `appRoutes`: routed element `ledger-not-found-page`.
+
+Docs fetched live today: angular.dev/guide/routing/loading-strategies (quotes: "Lazily loading routes can significantly improve …", "In general, eager loading is recommended for primary landing page(s) …", "The loadChildren property lazily loads child routes during route matching.", chunks sentence); nx.dev/docs/kb/project-dependency-rules ("Feature libraries are almost always app-specific and are often lazy-loaded.").
+
+Unverified (stated as such in the lesson): whether `canActivate` on the mount prevents the chunk download (trap box + Figure 34.3 note); the order of guard vs download in Figure 34.3. The Try-it's dev-server chunk behaviour was not observed in a browser.
+Validator: 0 errors, 0 warnings (2,225 words). render-check ✔.

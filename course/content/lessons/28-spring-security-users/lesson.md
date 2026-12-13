@@ -48,7 +48,7 @@ Anyone who can reach port 8080 can move 40.00 out of Alice's account. Phase 5 fi
 {
   "figure": "28.1",
   "caption": "Phase 5 puts a security layer in front of every controller Ledger already has; this lesson builds its first version.",
-  "look": "Look at the arrow from the dev proxy: it used to end at ledger-app, and now every request meets the security filter chain first. Nothing behind it changes in this lesson.",
+  "look": "Look at the arrow from the dev proxy: it used to end at `ledger-app`, and now every request meets the security filter chain first. Nothing behind it changes in this lesson.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -59,14 +59,15 @@ Anyone who can reach port 8080 can move 40.00 out of Alice's account. Phase 5 fi
     { "state": "current", "label": "this lesson" },
     { "state": "active", "label": "phase 5" },
     { "state": "built", "label": "phases 1–4" },
-    { "state": "muted", "label": "later" }
+    { "state": "muted", "label": "later" },
+    { "line": "dashed", "label": "generates code" }
   ],
   "groups": [
     { "label": "apps/ledger-web", "nodes": ["web", "proxy", "client", "auth", "e2e"], "role": "frontend" },
     { "label": "apps/ledger-api", "nodes": ["security", "app", "core", "flyway", "h2", "contract", "pom"], "role": "backend" }
   ],
   "nodes": [
-    { "id": "web", "label": "Angular app", "sub": "components · signals · forms", "role": "frontend", "state": "built", "x": 20, "y": 40, "w": 150, "h": 46 },
+    { "id": "web", "label": "Angular app", "sub": "components · forms", "role": "frontend", "state": "built", "x": 20, "y": 40, "w": 150, "h": 46 },
     { "id": "proxy", "label": "Dev proxy", "sub": "/api → :8080", "role": "frontend", "state": "built", "x": 20, "y": 108, "w": 150, "h": 40 },
     { "id": "client", "label": "Generated client", "sub": "libs/api-client", "role": "frontend", "state": "built", "x": 20, "y": 168, "w": 150, "h": 40 },
     { "id": "auth", "label": "Login · guard", "sub": "lesson 30", "role": "frontend", "state": "active", "x": 20, "y": 226, "w": 150, "h": 40 },
@@ -143,8 +144,8 @@ Figure 28.2 keeps the six that matter for `GET /api/accounts`.
 ```diagram
 {
   "figure": "28.2",
-  "caption": "GET /api/accounts now crosses twelve security filters before DispatcherServlet; six of them decide its fate.",
-  "look": "Look at the order: the filter that reads credentials runs before the one that fills in anonymousUser, and the one that turns failures into responses wraps the one that says no.",
+  "caption": "`GET /api/accounts` now crosses twelve security filters before `DispatcherServlet`; six of them decide its fate.",
+  "look": "Look at the order: the filter that reads credentials runs before the one that fills in `anonymousUser`, and the one that turns failures into responses wraps the one that says no.",
   "type": "stack",
   "width": 520,
   "legend": [
@@ -177,8 +178,8 @@ We ran both requests with the logger `org.springframework.security` at `TRACE`. 
 ```diagram
 {
   "figure": "28.3",
-  "caption": "The SecurityContext of two requests for /api/accounts, snapshot by snapshot: the same filters run for both, and one entry decides the outcome.",
-  "look": "Look at panel (b): only the request that carried a Basic header gets an identity from BasicAuthenticationFilter. In (c) the anonymous one is given anonymousUser, which is still an identity, just not an authenticated user.",
+  "caption": "The `SecurityContext` of two requests for `/api/accounts`, snapshot by snapshot: the same filters run for both, and one entry decides the outcome.",
+  "look": "Look at panel (b): only the request that carried a Basic header gets an identity from `BasicAuthenticationFilter`. In (c) the anonymous one is given `anonymousUser`, which is still an identity, just not an authenticated user.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -188,22 +189,22 @@ We ran both requests with the logger `org.springframework.security` at `TRACE`. 
     { "box": "dashed", "label": "empty" }
   ],
   "panels": [
-    { "title": "(a) after SecurityContextHolderFilter", "spec": { "type": "boxes",
+    { "title": "(a) after `SecurityContextHolderFilter`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "anon", "label": "curl (no header)", "sub": "Null authentication", "role": "backend", "dashed": true, "x": 0, "y": 0, "w": 240, "h": 44 },
         { "id": "alice", "label": "curl -u alice:password", "sub": "Null authentication", "role": "backend", "dashed": true, "x": 280, "y": 0, "w": 240, "h": 44 }
       ] } },
-    { "title": "(b) after BasicAuthenticationFilter", "spec": { "type": "boxes",
+    { "title": "(b) after `BasicAuthenticationFilter`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "anon", "label": "curl (no header)", "sub": "no header: nothing to check", "role": "backend", "dashed": true, "x": 0, "y": 0, "w": 240, "h": 44 },
         { "id": "alice", "label": "alice", "sub": "ROLE_ADMIN, ROLE_USER", "role": "backend", "mono": true, "accent": true, "x": 280, "y": 0, "w": 240, "h": 44 }
       ] } },
-    { "title": "(c) after AnonymousAuthenticationFilter", "spec": { "type": "boxes",
+    { "title": "(c) after `AnonymousAuthenticationFilter`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "anon", "label": "anonymousUser", "sub": "ROLE_ANONYMOUS", "role": "backend", "mono": true, "accent": true, "x": 0, "y": 0, "w": 240, "h": 44 },
         { "id": "alice", "label": "alice", "sub": "already authenticated: untouched", "role": "backend", "mono": true, "x": 280, "y": 0, "w": 240, "h": 44 }
       ] } },
-    { "title": "(d) AuthorizationFilter: anyRequest().authenticated()", "spec": { "type": "boxes",
+    { "title": "(d) `AuthorizationFilter`: `anyRequest().authenticated()`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "anon", "label": "denied → 401", "sub": "AuthorizationDeniedException", "role": "failure", "accent": true, "x": 0, "y": 0, "w": 240, "h": 44 },
         { "id": "alice", "label": "granted → 200", "sub": "AccountController runs", "role": "backend", "x": 280, "y": 0, "w": 240, "h": 44 }
@@ -245,15 +246,15 @@ WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
 ```diagram
 {
   "figure": "28.4",
-  "caption": "With httpBasic the chain can both read credentials and ask for them; without it, it can do neither, and every refusal becomes 403.",
-  "look": "Look at Alice's row on the right: her correct password is refused, because the filter that would have read the header no longer exists, so she arrives as anonymousUser.",
+  "caption": "With `httpBasic` the chain can both read credentials and ask for them; without it, it can do neither, and every refusal becomes 403.",
+  "look": "Look at Alice's row on the right: her correct password is refused, because the filter that would have read the header no longer exists, so she arrives as `anonymousUser`.",
   "type": "compare",
   "width": 520,
   "legend": [
     { "role": "backend", "label": "allowed" },
     { "role": "failure", "label": "refused" }
   ],
-  "left": { "title": "with .httpBasic(withDefaults())", "spec": { "type": "boxes",
+  "left": { "title": "with `.httpBasic(withDefaults())`", "spec": { "type": "boxes",
     "nodes": [
       { "id": "a", "label": "no credentials", "sub": "401 + WWW-Authenticate", "role": "failure", "x": 0, "y": 0, "w": 230, "h": 44 },
       { "id": "b", "label": "-u alice:password", "sub": "200, two accounts", "role": "backend", "mono": true, "x": 0, "y": 60, "w": 230, "h": 44 }
@@ -285,7 +286,7 @@ A teammate "simplifies" the rule list to `.anyRequest().authenticated()` followe
 ```diagram
 {
   "figure": "28.5",
-  "caption": "Checking Alice's Basic header: Spring's provider loads her row through your UserDetailsService and lets the PasswordEncoder compare, and the comparison is where the time goes.",
+  "caption": "Checking Alice's Basic header: Spring's provider loads her row through your `UserDetailsService` and lets the `PasswordEncoder` compare, and the comparison is where the time goes.",
   "look": "Look at message 4: the plain password travels to the encoder and is compared against a hash; nothing in the database ever holds the word password.",
   "type": "sequence",
   "width": 520,
@@ -306,8 +307,8 @@ A teammate "simplifies" the rule list to `.anyRequest().authenticated()` followe
     { "from": "p", "to": "u", "label": "load(\"alice\")", "mono": true, "step": 2 },
     { "from": "u", "to": "db", "label": "by username", "step": 3 },
     { "from": "db", "to": "p", "label": "{bcrypt}$2a$10$…", "style": "dashed", "mono": true },
-    { "from": "p", "to": "e", "label": "matches(…) ≈ 80 ms", "style": "accent", "step": 4 },
-    { "from": "e", "to": "f", "label": "true → alice", "style": "dashed" }
+    { "from": "p", "to": "e", "label": "matches(…) ≈ 80 ms", "mono": true, "style": "accent", "step": 4 },
+    { "from": "e", "to": "f", "label": "true → alice", "mono": true, "style": "dashed" }
   ]
 }
 ```

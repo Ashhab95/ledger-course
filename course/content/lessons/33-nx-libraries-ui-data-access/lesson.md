@@ -233,7 +233,11 @@ The generator's help says `importPath` "Must be a valid npm name", and npm names
 
 The generators make empty rooms; you move the furniture with `git mv` so Git records moves, not deletions. Into `libs/web/ui/src/lib/`: `account-card.{ts,html,css}`, `account-list.{ts,html}`, `money-pipe.ts`, and your own lesson-22 `account-card.spec.ts`. Into `libs/web/data-access/src/lib/`: `account.ts`, `accounts-store.ts`, `accounts-api.ts`, `transaction.ts`, `transfer.ts`, `transfers-api.ts`, `problem-detail.ts`, `auth-store.ts`, `auth-interceptor.ts`, `auth-guard.ts`, and your `accounts-store.spec.ts`. The pages, forms, `login-page` and `not-found-page` stay in the app until lesson 34; `apps/ledger-web/src/app/shared/` ends up empty and disappears. Your third lesson-22 spec, `deposit-form.spec.ts`, stays with the form and only needs its imports changed.
 
-The rule for imports has two halves. Inside a library, imports stay relative (`account-card.ts` imports `'./money-pipe'`). Across projects, only the alias: never `'../../../../libs/web/ui/src/lib/money-pipe'`, which would reach behind the door and which this lesson's check rejects. In the answer key 18 app files and 6 library files changed their imports and nothing else.
+:::keyidea Relative inside, alias across
+Inside a library, imports stay relative (`account-card.ts` imports `'./money-pipe'`). Across projects, only the alias: never `'../../../../libs/web/ui/src/lib/money-pipe'`, which reaches behind the door, hides the arrow from the public API and fails this lesson's check.
+:::
+
+In the answer key 18 app files and 6 library files changed their imports and nothing else.
 
 :::yourturn The card needs an Account
 After the move, `account-card.ts` in `web-ui` still needs the `Account` type, which now lives in `web-data-access`. (a) Write its import. (b) Which arrow does that add to the graph? (c) Is it allowed by the folder-structure table quoted above?
