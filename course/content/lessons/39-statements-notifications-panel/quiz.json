@@ -1,0 +1,57 @@
+[
+  {
+    "id": "39-q1",
+    "question": "The proxy rule for `/notify` has `target: http://localhost:3001` but no `pathRewrite`. The panel requests `/notify/notifications?accountId=1`. What comes back?",
+    "options": [
+      { "text": "A 404 problem document from Express: \"No route for GET /notify/notifications\"", "correct": true, "explanation": "The proxy forwards the path unchanged. Express's routes are /notifications and /statements, so the request falls through to the notFound middleware." },
+      { "text": "The app's index.html with status 200", "correct": false, "explanation": "That is what happens with no /notify rule at all: the dev server answers unmatched paths with index.html. Here the rule matches, so Express answers." },
+      { "text": "The notifications list, because the proxy strips any prefix that matches its key", "correct": false, "explanation": "Prefix matching only chooses the target. Removing the prefix is a separate, explicit pathRewrite (Vite: rewrite)." },
+      { "text": "A CORS error, because port 3001 is a different origin", "correct": false, "explanation": "The browser only talks to port 4200; the dev server makes the request to 3001 server-side, where CORS does not apply." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "39-q2",
+    "question": "Both generated libraries define `export const BASE_PATH = new InjectionToken<string>('basePath')`. `app.config.ts` calls `provideApi('')` (api-client) and then `provideNotificationsApi('/notify')`. Which base path does `AccountsService` use?",
+    "options": [
+      { "text": "'' — each library has its own token object, and Angular matches tokens by instance, not by description", "correct": true, "explanation": "The InjectionToken docs: the description is \"used only for debugging purposes\"; a new instance with the same description is a different token." },
+      { "text": "'/notify' — the later provider for 'basePath' wins", "correct": false, "explanation": "A later provider wins only for the same token. These are two tokens that share a label." },
+      { "text": "Angular throws because two providers use the same token name", "correct": false, "explanation": "There is no name clash at the DI level. The only clash is the TypeScript import name provideApi, solved by importing one as provideNotificationsApi." },
+      { "text": "http://localhost:8080, because the two calls cancel each other", "correct": false, "explanation": "The contract's servers URL is the fallback only when a library's own BASE_PATH has no value; here it has ''." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "39-q3",
+    "question": "Why does `NotificationsPanel` use `rxResource` rather than lesson 21's `httpResource`?",
+    "options": [
+      { "text": "The generated NotificationsService returns an Observable and owns the URL; httpResource would need the URL written by hand", "correct": true, "explanation": "rxResource maps params to an Observable-returning loader, so the panel calls listNotifications({ accountId }) and keeps the path in generated code. The lesson's check rejects a hand-written /notify/notifications." },
+      { "text": "httpResource cannot send query parameters", "correct": false, "explanation": "It can: lesson 21 passed page and size through a request object's params." },
+      { "text": "rxResource does not cancel stale requests, which a panel needs", "correct": false, "explanation": "It does cancel: when params changes while loading, the previous load is aborted, the same as httpResource." },
+      { "text": "httpResource is deprecated in Angular 22", "correct": false, "explanation": "It is not; it is the right tool when you own the URL. rxResource is stable since 22.0 too." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "39-q4",
+    "question": "Clicking \"Download this month's statement\" saves `statement-1-2026-12.txt` instead of showing the text. What makes that happen?",
+    "options": [
+      { "text": "Content-Disposition: attachment; filename=statement-1-2026-12.txt, set by res.attachment(), plus the anchor's download attribute, honoured because /notify/... is same-origin", "correct": true, "explanation": "Express sets the header from the filename; MDN: download only works for same-origin URLs, which the proxy provides." },
+      { "text": "Content-Type: text/plain always triggers a download", "correct": false, "explanation": "Browsers display text/plain in the tab. The disposition header, not the type, asks for a file." },
+      { "text": "The generated StatementsService.getStatement() writes the file to disk", "correct": false, "explanation": "The panel does not call it. It would return Observable<string>: the text in memory, which you would have to wrap in a Blob yourself." },
+      { "text": "The .txt extension in the URL", "correct": false, "explanation": "The URL is /notify/statements/1?month=2026-12 and has no extension; the filename comes from the header." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "39-q5",
+    "question": "The statement totals `\"40.00\"`, `\"0.20\"` and `\"0.10\"`. Why does the route convert them to BigInt cents instead of `Number`?",
+    "options": [
+      { "text": "Number is binary floating point: the three add to 40.300000000000004, while 4000n + 20n + 10n is exact", "correct": true, "explanation": "Integer cents have no fractional part to round. fromCents then prints 40.20 and 0.10 exactly." },
+      { "text": "Number cannot hold values above 2^31", "correct": false, "explanation": "Number holds integers exactly up to 2^53 − 1; the problem is fractions like 0.1 that have no exact binary form." },
+      { "text": "Express's res.send() only accepts strings and BigInts", "correct": false, "explanation": "The totals are formatted into a string either way; the conversion is about arithmetic, not sending." },
+      { "text": "JSON cannot represent decimals", "correct": false, "explanation": "The statement is plain text, not JSON. Money is a string in the contract to avoid float parsing, the same reason as here." }
+    ],
+    "multiple": false
+  }
+]

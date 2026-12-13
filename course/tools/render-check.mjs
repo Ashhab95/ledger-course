@@ -8,6 +8,8 @@
 //   • any figure text lies outside its SVG viewBox,
 //   • a node label lies outside its node rectangle,
 //   • two labels / pills overlap, or a pill hides a whole edge or an arrowhead,
+//   • a pill's or note's text is wider than its box, anything of the drawing sits on the legend, or a timeline marker
+//     line runs through a segment label,
 //   • figure text renders below 9.5px after scaling (below 11px is a warning).
 //
 //   node course/tools/render-check.mjs [--lesson sample|NN[,NN…]] [--base http://localhost:4300] [--out dir]
@@ -90,6 +92,24 @@ async function inspect(page) {
         const rect = g.querySelector('rect'); if (!rect) return;
         const rr = rectOf(rect);
         g.querySelectorAll('text').forEach((t) => { const tr = rectOf(t); if (tr.w && !contains(rr, tr, 2)) out.push({ fig: n, kind: 'label-outside-node', detail: `"${txt(t)}" (${Math.round(tr.w)}px) exceeds its ${Math.round(rr.w)}px box` }); });
+      });
+      // a text box must stay inside its container: pill text in its pill, a sequence note's text in its box
+      svg.querySelectorAll('g.dk-pill, g.dk-seq-note').forEach((g) => {
+        const rect = g.querySelector('rect'); if (!rect) return;
+        const rr = rectOf(rect);
+        g.querySelectorAll('text').forEach((t) => { if (t.classList.contains('dk-badge-n')) return; const tr = rectOf(t); if (tr.w && (tr.x < rr.x - 1.5 || tr.x + tr.w > rr.x + rr.w + 1.5)) out.push({ fig: n, kind: 'text-outside-its-box', detail: `"${txt(t)}" (${Math.round(tr.w)}px) is wider than its ${Math.round(rr.w)}px ${g.classList.contains('dk-pill') ? 'pill' : 'note box'}` }); });
+      });
+      // nothing of the drawing may sit on the legend
+      const legend = svg.querySelector('g.dk-legend');
+      if (legend) {
+        const lr = rectOf(legend);
+        svg.querySelectorAll('.dk-body text, .dk-body g.dk-pill rect, .dk-body g.dk-node rect').forEach((el) => { const r = rectOf(el); const v = inter(lr, r); if (r.w && v.x > 2 && v.y > 2) out.push({ fig: n, kind: 'overlaps-legend', detail: `${el.tagName === 'text' ? `"${txt(el)}"` : 'a box'} overlaps the legend` }); });
+      }
+      // a timeline marker line must not run through a segment label
+      svg.querySelectorAll('path.dk-marker').forEach((mk) => {
+        const ctm = mk.getScreenCTM(); if (!ctm) return;
+        const segs = [...(mk.getAttribute('d') || '').matchAll(/M(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+)/g)].map((m) => ({ x: ctm.a * +m[1] + ctm.e, y1: ctm.d * +m[2] + ctm.f, y2: ctm.d * +m[4] + ctm.f }));
+        svg.querySelectorAll('rect.dk-seg').forEach((seg) => { const t = seg.nextElementSibling; if (!t || t.tagName !== 'text') return; const tr = rectOf(t); for (const sg of segs) if (sg.x > tr.x + 1 && sg.x < tr.x + tr.w - 1 && Math.min(sg.y2, tr.y + tr.h) - Math.max(sg.y1, tr.y) > 3) out.push({ fig: n, kind: 'marker-through-label', detail: `a marker line crosses the segment label "${txt(t)}"` }); });
       });
       const boxes = [];
       svg.querySelectorAll('g.dk-pill').forEach((g) => { const r = g.querySelector('rect'); if (r) boxes.push({ r: rectOf(r), label: `pill "${txt(g)}"`, pill: true }); });

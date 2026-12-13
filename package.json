@@ -12,7 +12,10 @@
     "screenshots": "node course/tools/screenshots.mjs",
     "server": "tsx course/server/src/main.ts",
     "build:ui": "cd course/ui && npx ng build",
-    "compare": "tsx course/server/src/compare-cli.ts"
+    "compare": "tsx course/server/src/compare-cli.ts",
+    "validate": "node course/tools/validate-content.mjs",
+    "render-check": "node course/tools/render-check.mjs",
+    "motion-check": "node course/tools/motion-check.mjs"
   },
   "engines": {
     "node": ">=22.22.0"

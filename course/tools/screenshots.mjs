@@ -178,6 +178,39 @@ try {
       await shot(page, 'sample-sequence-figure');
       if (theme === 'dark') await assertBlack(page, tag, [['terminal block', '.lesson-body .code-block--terminal'], ['answers panel', '.lesson-body .answers']]);
 
+      // ---- manual highlighting: popover on a fresh selection, highlights in the text, the note editor, the right-pane list
+      await fetch(`${BASE}/api/lessons/sample/highlights?confirm=true`, { method: 'DELETE' });
+      await openLesson(page, 'sample', theme, 'toc');
+      await page.evaluate(() => localStorage.removeItem('ledger-course.highlights.sample'));
+      const select = (a, z) => page.evaluate(([from, to]) => new Promise((res) => {
+        const root = document.querySelector('app-lesson-article .lesson-body');
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let s, e;
+        for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.parentElement.closest('pre, svg')) continue; const i = n.data.indexOf(from); if (!s && i >= 0) s = [n, i]; const j = n.data.indexOf(to); if (s && j >= 0) { e = [n, j + to.length]; break; } }
+        s[0].parentElement.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = document.createRange(); r.setStart(s[0], s[1]); r.setEnd(e[0], e[1]); const g = getSelection(); g.removeAllRanges(); g.addRange(r);
+        setTimeout(() => { root.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); res(g.toString()); }, 200);
+      }), [a, z]);
+      await select('does not call', 'at once'); await page.locator('.hl-pop .swatch--blue').click(); await settle(page, 300);
+      await select('copies the whole', 'buffer included'); await page.locator('.hl-pop .swatch--pink').click(); await settle(page, 300);
+      await select('Our first version', 'exactly that'); await page.locator('.hl-pop .swatch--green').click(); await settle(page, 300);
+      await select('always returns the', 'descriptor 3');
+      await page.waitForSelector('.hl-pop'); await settle(page, 400);
+      await shot(page, 'highlight-popover');
+      await page.locator('.hl-pop .swatch--yellow').click(); await settle(page, 600);
+      await page.locator('mark.hl--yellow').first().click(); await page.waitForSelector('.hl-pop');
+      await page.getByRole('button', { name: 'Add note' }).click(); await page.fill('#hl-note', 'Lowest free entry: the same rule as dup().'); await settle(page, 300);
+      await shot(page, 'highlight-note');
+      await page.getByRole('button', { name: 'Save note' }).click(); await settle(page, 700);
+      await page.evaluate(() => document.querySelector('.hln')?.scrollIntoView({ block: 'end', behavior: 'instant' }));
+      await settle(page, 300);
+      await shot(page, 'highlights-list');
+      if (theme === 'dark') await assertBlack(page, tag, [['highlight popover host (lesson column)', '.pane--lesson'], ['highlights list', '.hln']]);
+      await page.goto(url('/settings', theme), { waitUntil: 'networkidle' });
+      await page.evaluate(() => [...document.querySelectorAll('legend')].find((l) => l.textContent.includes('Highlights'))?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await settle(page, 400);
+      await shot(page, 'settings-highlights');
+      await fetch(`${BASE}/api/lessons/sample/highlights?confirm=true`, { method: 'DELETE' });
+
       // ---- IDE pane open: lesson beside the editor, Task tab, checks passing/failing, solution diff
       setMarkers(true);
       await openLesson(page, 'sample', theme, 'ide', true);

@@ -258,7 +258,7 @@ Is the signature really nothing but HMAC-SHA256 of the first two parts? Compute 
 | third part of the token | `4r3QQPmmT-v6qaCFc3rx3LgT3ZAOWfrjgJ2IYfUH_w0` |
 | equal | `true` |
 
-So the decoder's main check is one HMAC over 249 characters, microseconds of work. It also shows the cost of HS256: any program that knows the secret can produce tokens the server will accept. We signed `{"iss":"somebody-else","sub":"mallory",…}` that way; the server answered `200`, although no user `mallory` exists.
+So the decoder's main check is one HMAC over 250 characters, microseconds of work. It also shows the cost of HS256: any program that knows the secret can produce tokens the server will accept. We signed `{"iss":"somebody-else","sub":"mallory",…}` that way; the server answered `200`, although no user `mallory` exists.
 :::
 
 ```diagram

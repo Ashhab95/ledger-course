@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Three pieces: an Express route GET /statements/:accountId (text/plain attachment), a second generated client libs/notifications-client (copy libs/api-client and point it at libs/notifications-contract/openapi/notifications-api.yaml), and a NotificationsPanel in feature-accounts that uses rxResource over NotificationsService.listNotifications. Then provideNotificationsApi('/notify') in app.config.ts and a /notify proxy rule with pathRewrite."
+  },
+  {
+    "level": 2,
+    "text": "Proxy: \"/notify\": { \"target\": \"http://localhost:3001\", \"secure\": false, \"pathRewrite\": { \"^/notify\": \"\" } } (restart ng serve). Library: same generate command as api-client with -i libs/notifications-contract/openapi/notifications-api.yaml -o libs/notifications-client/src/generated, inputs on the notifications contract, implicitDependencies [\"notifications-contract\"], tags type:client + scope:web, a build target dependsOn generate; git-ignore src/generated; tsconfig.base.json alias; add notifications-client to ledger-web's build/serve/test generate dependsOn and to feature-accounts/package.json. Express: res.attachment(`statement-${accountId}-${month}.txt`) then res.type('text/plain').send(...); validate with ValidationError; sum amounts as BigInt cents."
+  },
+  {
+    "level": 3,
+    "text": "notifications-panel.ts:\n\nreadonly accountId = input.required<number>();\nprivate readonly notificationsApi = inject(NotificationsService);\nprivate readonly basePath = inject(BASE_PATH, { optional: true }) ?? '';\nprotected readonly notifications = rxResource({\n  params: () => this.accountId(),\n  stream: ({ params: accountId }) => this.notificationsApi.listNotifications({ accountId }),\n});\nprotected readonly statementUrl = computed(() => `${this.basePath}/statements/${this.accountId()}?month=${new Date().toISOString().slice(0, 7)}`);\nprotected refresh(): void { this.notifications.reload(); }\n\n(BASE_PATH and NotificationsService from '@ledger/notifications-client'; rxResource from '@angular/core/rxjs-interop'.) Template: @if (notifications.error()) <p class=\"error\">… @else if (notifications.hasValue()) @for … <article class=\"notification\" [class.received]=\"notification.type === 'TRANSFER_RECEIVED'\"> … @empty No notifications yet. @else Loading notifications…; a <button class=\"refresh\" (click)=\"refresh()\">; <a class=\"statement\" [href]=\"statementUrl()\" download>. Add <ledger-notifications-panel [accountId]=\"account.id\" /> to account-detail-page.html and NotificationsPanel to its imports."
+  }
+]

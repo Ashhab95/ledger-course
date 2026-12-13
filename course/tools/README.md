@@ -117,6 +117,12 @@ blocks and a short body). Use it to review rendering, not as a gate.
   spec; a figure clipped by its column or anything scrolling sideways (figure, code block, the lesson pane); a natural
   width over 576px; text or shapes outside the SVG viewBox; a label outside its node; overlapping labels/pills; a pill
   hiding a whole edge or an arrowhead; figure text under 9.5px (under 11px warns). Needs the server on :4300.
+- `node course/tools/motion-check.mjs [--out dir] [--gpu]` measures frame times (requestAnimationFrame deltas) during
+  pane switches and route changes at both target viewports, checks that the IDE iframe is the same element and document
+  after being hidden and shown, and saves mid-transition screenshots. `✔` = no frame over 32 ms, `~` = 1–3 long frames
+  at the DOM swap, `✘` = more (fails).
+- render-check also fails when a pill's or note's text is wider than its box, when part of the drawing sits on the
+  legend, and when a timeline marker line runs through a segment label.
 - `node course/tools/screenshots.mjs` regenerates `screenshots/` (both themes × both target viewports, plus a 1280×800
   sanity pair) and asserts the OLED contract in dark mode: computed `rgb(0, 0, 0)` for body, rail, sidebar, main column,
   cards, code blocks, the build pane and the IDE panes. It seeds `.course-state/progress.json` for the pass and restores it.

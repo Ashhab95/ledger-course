@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "e2e-shape", "title": "apps/ledger-web-e2e is an Nx project (tagged, linted) whose playwright.config starts three web servers on dedicated ports (14200 / 18080 / 13001) with reuseExistingServer: false; page objects in src/pages; ledger-web has an e2e serve configuration with its own proxy; @nx/playwright/plugin infers the e2e target", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/e2e-shape.mjs\" \"$PWD\" && npx nx lint ledger-web-e2e --output-style=static", "timeoutSec": 300 },
+    { "id": "e2e", "title": "npx nx e2e ledger-web-e2e passes: Chromium → Angular (:14200) → Spring Boot (:18080) → Express (:13001); login, a refused login, a 40.00 transfer with its notification and correlation id, bob's side, a refused transfer — and no server is left running afterwards", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/e2e.mjs\" \"$PWD\"", "timeoutSec": 600 }
+  ]
+}

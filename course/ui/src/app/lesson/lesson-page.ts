@@ -128,14 +128,19 @@ export class LessonPage implements OnDestroy {
     if (m === this.mode()) return;
     if (motionOff()) { this.mode.set(m); this.paneState.set('idle'); return; }
     clearTimeout(this.paneTimer);
+    this.pendingMode.set(m); // the pill indicator starts sliding at once
     this.paneState.set('leaving');
     this.paneTimer = setTimeout(() => {
       this.mode.set(m);
+      this.pendingMode.set(undefined);
       this.paneState.set('entering');
       this.paneTimer = setTimeout(() => this.paneState.set('idle'), 320);
     }, 170);
   }
   private paneTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The pane the reader just asked for, while the outgoing one is still easing out. */
+  protected readonly pendingMode = signal<PaneMode | undefined>(undefined);
+  protected readonly shownMode = computed(() => this.pendingMode() ?? this.mode());
 
   // ---------------------------------------------------------------- highlights & notes
   jumpToHighlight(id: string): void { this.article()?.jumpTo(id); }

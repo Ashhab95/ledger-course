@@ -78,7 +78,7 @@
       <header class="side-bar">
         <div class="segmented" appSegmentedThumb role="tablist" aria-label="Side pane">
           @for (m of modes; track m.id) {
-            <button class="segmented__item" type="button" role="tab" [attr.aria-selected]="mode() === m.id" [class.segmented__item--active]="mode() === m.id" (click)="setMode(m.id)" [title]="m.title">
+            <button class="segmented__item" type="button" role="tab" [attr.aria-selected]="shownMode() === m.id" [class.segmented__item--active]="shownMode() === m.id" (click)="setMode(m.id)" [title]="m.title">
               @if (m.id === 'ide') { <span class="ide-dot" [class.ide-dot--ok]="store.ide()?.ready" [class.ide-dot--warn]="store.ide() && !store.ide()?.ready"></span> }
               {{ m.label }}
             </button>

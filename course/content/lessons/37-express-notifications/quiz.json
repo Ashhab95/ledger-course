@@ -1,0 +1,57 @@
+[
+  {
+    "id": "37-q1",
+    "question": "`store.ts` starts with `import type { NewNotification, Notification } from '@ledger/notifications-contract';` and `npx nx serve notifications` runs `node --watch apps/notifications/src/main.ts`. Why does Node start the service although it ignores the tsconfig `paths` that define `@ledger/notifications-contract`?",
+    "options": [
+      { "text": "Type stripping deletes the whole `import type` line, so Node never has to resolve the alias", "correct": true, "explanation": "Type-only imports exist only for the compiler. Node 24 strips them before running the file; an ordinary `import` would survive and fail with ERR_MODULE_NOT_FOUND, as it did when we removed the word `type`." },
+      { "text": "Node 24 reads tsconfig.base.json when it finds one in a parent folder", "correct": false, "explanation": "The Node docs say the opposite: Node ignores tsconfig.json, and features that depend on it, such as paths, are intentionally unsupported." },
+      { "text": "The esbuild bundle replaced the alias with a relative path before Node ran", "correct": false, "explanation": "`serve` runs the source file directly, with no esbuild step. Only `build` bundles." },
+      { "text": "The generate-ts target installs @ledger/notifications-contract into node_modules", "correct": false, "explanation": "generate-ts writes git-ignored files under libs/notifications-contract/generated/ts; it installs nothing. Node would not find the package, and the run with a plain `import` proved it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q2",
+    "question": "Someone moves `app.use(notFound)` above `app.use('/notifications', notificationsRouter(store))` in `createApp()`. What does `POST /notifications` with Alice's valid notification return?",
+    "options": [
+      { "text": "404 problem document: notFound matches every request and never calls next(), so the router is unreachable", "correct": true, "explanation": "Express walks middleware in registration order. When we ran it: \"No route for POST /notifications\" with status 404." },
+      { "text": "201 Created: Express sorts specific routes before catch-all middleware", "correct": false, "explanation": "Express sorts nothing. The order of app.use calls is the order every request meets them." },
+      { "text": "500: two handlers for the same path are a configuration error", "correct": false, "explanation": "Express does not check for that. The first middleware that sends a response ends the cycle." },
+      { "text": "400 validation-failed, because notFound runs before express.json()", "correct": false, "explanation": "express.json() is still registered first, and notFound answers 404 without reading the body." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q3",
+    "question": "With `app.use(errorHandler)` commented out, the body `{\"accountId\":1}` produces a 500 HTML page instead of a 400 problem document. Why 500?",
+    "options": [
+      { "text": "Express's built-in handler uses the error's `status` property; a ValidationError has none, so it defaults to 500", "correct": true, "explanation": "The malformed-JSON error from body-parser carries status 400 and stays 400 even without our handler; our ValidationError carries only `errors`, so the default handler falls back to 500." },
+      { "text": "Without the error handler, parseNewNotification is never called", "correct": false, "explanation": "The route still runs and throws ValidationError. What changes is who turns the exception into a response." },
+      { "text": "express.json() rejects bodies with missing fields", "correct": false, "explanation": "express.json() only parses JSON syntax. `{\"accountId\":1}` is valid JSON; the missing fields are found by parseNewNotification." },
+      { "text": "notFound turns every unhandled error into a 500", "correct": false, "explanation": "notFound has three parameters, so Express never calls it with an error; it only sees requests that matched no route." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q4",
+    "question": "Why does `createApp()` return the Express app without calling `listen()`?",
+    "options": [
+      { "text": "So supertest can drive a fresh app per test in-process, and only main.ts opens a port, taken from PORT", "correct": true, "explanation": "Eight tests each call createApp(); if each bound port 3001, the second would fail with EADDRINUSE. The smoke check starts the bundle on a free PORT, which only main.ts reads." },
+      { "text": "Express 5 forbids calling listen() inside a function", "correct": false, "explanation": "There is no such rule; it is a design choice for testability." },
+      { "text": "listen() is asynchronous and would make createApp() return a Promise", "correct": false, "explanation": "listen() returns an http.Server synchronously and reports errors through its callback in Express 5." },
+      { "text": "Nx's serve target calls listen() itself", "correct": false, "explanation": "serve runs `node --watch apps/notifications/src/main.ts`; main.ts is what calls listen()." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q5",
+    "question": "Validating and storing a notification takes about 0.7 µs; a localhost POST round trip took about 150 µs; 1,000 concurrent POSTs finished in roughly the time of 1,000 sequential ones. What does this say about the event loop?",
+    "options": [
+      { "text": "One thread serves many clients because it never waits for I/O itself, but CPU work still runs one callback at a time", "correct": true, "explanation": "Concurrency removed no work, so the total stayed similar; what the event loop saves is threads held during waits, which Tomcat spends one per request." },
+      { "text": "Node runs each concurrent request on its own thread, like Tomcat", "correct": false, "explanation": "JavaScript runs on one event-loop thread; `ps -M` showed 7 threads in total, the rest being libuv's pool and V8 helpers, not one per request." },
+      { "text": "The handler is the bottleneck, so optimising parseNewNotification would make requests about 200 times faster", "correct": false, "explanation": "The handler is under 1% of the round trip; the rest is HTTP handling on both ends." },
+      { "text": "Concurrent requests are always faster in Node because the event loop is parallel", "correct": false, "explanation": "The event loop is concurrent, not parallel: the measured concurrent run was not faster than the sequential one." }
+    ],
+    "multiple": false
+  }
+]

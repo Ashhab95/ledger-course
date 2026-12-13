@@ -62,7 +62,7 @@ try {
   const serve = project.targets?.serve ?? {};
   const candidates = [serve.options?.proxyConfig, ...Object.values(serve.configurations ?? {}).map((c) => c?.proxyConfig)].filter(Boolean);
   candidates.length > 0 ? ok(`serve target references proxyConfig (${candidates.join(', ')})`) : bad('project.json: add "proxyConfig": "apps/ledger-web/proxy.conf.json" to targets.serve.options (or its development configuration)');
-  candidates.every((c) => /proxy\.conf\.json$/.test(c) && existsSync(path.join(webDir, '..', '..', c))) ? ok('proxyConfig path resolves from the workspace root') : bad('proxyConfig must be workspace-relative: apps/ledger-web/proxy.conf.json');
+  /* lesson 40 adds an e2e serve configuration with its own proxy file: every referenced file must exist, and the dev one stays proxy.conf.json */ candidates.some((c) => /(^|\/)proxy\.conf\.json$/.test(c)) && candidates.every((c) => /\.json$/.test(c) && existsSync(path.join(webDir, '..', '..', c))) ? ok('proxyConfig path resolves from the workspace root') : bad('proxyConfig must be workspace-relative: apps/ledger-web/proxy.conf.json');
   serve.executor === '@angular/build:dev-server' ? ok('serve executor is @angular/build:dev-server (accepts proxyConfig)') : bad(`serve executor should stay @angular/build:dev-server, got ${serve.executor}`);
 } catch (e) {
   bad(`project.json unreadable: ${e.message}`);

@@ -104,6 +104,37 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 - Tools opened with `?theme=` no longer flip the shared IDE theme or move the learner's current lesson (`track=0`);
   `screenshots.mjs` sets the IDE theme per pass explicitly.
 
+## Navigation motion and highlighting (2026-12-13, CLAUDE.md "NAVIGATION MOTION AND HIGHLIGHTING")
+- **Routes:** `withViewTransitions()`; `styles.css` names three groups (`rail`, `side`, `main`): the rail and the lesson
+  list stay put, the outgoing main column fades out (170 ms) and the incoming one fades in and rises 10px (300 ms,
+  `cubic-bezier(0.32,0.72,0,1)`). No scale on `main`: it is a very large snapshot on a 27-inch screen. Browsers without
+  the API get a CSS `pop-in` on the page root (`html:not(.vt)`).
+- **Right pane:** `LessonPage.setMode` runs leave (170 ms, opacity + scale 0.985) → swap → enter (`pop-in` 300 ms) on
+  `.side-body`; the IDE iframe stays mounted inside it (`[hidden]`), only the container animates. The pill thumb
+  (`shared/segmented-thumb.ts`, used by every `.segmented`) and the rail indicator slide with `transform`.
+- **Also animated:** sidebar close (170 ms ease-out before the column closes), dialogs / toasts / highlight popover
+  (`animate.enter` / `animate.leave`), reveal file list (staggerless `reveal`), Your-turn solutions (open: `pop-down`;
+  close: eased out, then the `<details>` closes).
+- **Scroll:** `core/scroll-memory.service.ts` remembers the lesson pane's scrollTop per lesson and restores it only on a
+  history move (popstate).
+- **Off switches:** `prefers-reduced-motion`, Settings → Reduce motion (`html[data-motion=reduce]`), and tool pages
+  (`?theme=…` sets `html[data-tool]`: no entrance animation, no transition delay, view transitions skipped;
+  `&motion=1` keeps motion).
+- **Highlighting:** `highlights/anchoring.ts` (pure: quote + 32-char prefix/suffix + block index/offset; `locate`,
+  `resolveAll`, `reanchor`, `exportMarkdown`), `highlights/dom.ts` (text blocks = `p, li, td, th, h2–h4, dt, dd,
+  summary, caption, look`, never inside `pre`/code blocks/SVG; a selection becomes one highlight per block; `<mark
+  class="hl hl--colour">` wraps text nodes), `highlights/highlights.service.ts` (server + localStorage cache,
+  highlighter mode, last colour). UI: popover in `lesson-article.ts` (four colours, Add note, Copy; on an existing
+  highlight: change colour, edit note, Remove), ⌥H = highlight the selection with the last colour, "Highlighter"
+  toggle in the lesson header, "Highlights & notes" under On this page (jump, orphans with Remove, Export as
+  Markdown), Settings → Highlights (default colour, show/hide, clear a lesson with confirmation).
+  Server: `highlights.ts`, `GET/PUT/DELETE /api/lessons/:id/highlights`, `GET /api/highlights`, files in
+  `.course-state/highlights/<lesson>.json`.
+- **Kit fixes (figure fixers' list):** text widths come from measured per-character advances (SF Pro Text in Chromium);
+  a node's `sub` line widens / heightens the box instead of spilling; an explicit `height` never clips notes; sequence
+  actor boxes share a height that fits wrapped labels and subs and never exceed their column; timeline marker lines
+  break around segment labels; italic notes wrap 5% narrower; unused legend roles warn. Tests in `kit-features.spec.ts`.
+
 ## Known limitations / to watch
 - Cross-panel links are straight or single-arc; there is no orthogonal routing between panels.
 - The "answer key note" on the reveal screen is the solution tag's commit subject (one line per lesson, not per file);

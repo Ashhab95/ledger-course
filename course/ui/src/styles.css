@@ -612,8 +612,10 @@ html[data-hl='off'] mark.hl { background: transparent; color: inherit; text-deco
 ::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(rail), ::view-transition-new(rail), ::view-transition-old(side), ::view-transition-new(side) { animation-duration: 200ms; }
-::view-transition-old(main) { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
-::view-transition-new(main) { animation: pop-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+/* the main column is a very large snapshot on a 27-inch screen: it fades and rises (no scale), which keeps every frame cheap */
+::view-transition-old(main) { animation: fade-out 170ms cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(main) { animation: route-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes route-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 html[data-motion='reduce']::view-transition-group(*), html[data-motion='reduce']::view-transition-old(*), html[data-motion='reduce']::view-transition-new(*) { animation: none !important; }
 /* pages opened by tools (?theme=…): no entrance animations, no transition delays — measurements see the final layout at once */
