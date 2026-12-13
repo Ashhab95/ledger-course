@@ -42,29 +42,32 @@ A plugin is a contractor firm, a goal is one job on its price list, and an execu
 {
   "figure": "24.1",
   "caption": "An execution is the glue: it names one goal of the plugin, binds it to one phase, and carries the configuration for that run.",
-  "look": "Look at where the configuration hangs: on the execution, not on the plugin. A second execution of the same plugin (lesson 38 adds one) gets its own inputSpec and generator without touching this one.",
+  "look": "Look at where the configuration hangs: on the execution, not on the plugin. A second execution of the same plugin (lesson 38 adds one) gets its own `inputSpec` and generator without touching this one.",
   "type": "boxes",
   "width": 520,
-  "height": 230,
+  "height": 256,
   "legend": [
     { "role": "build", "label": "Maven / plugin" },
     { "role": "infra", "label": "files" },
-    { "role": "backend", "label": "generated Java" }
+    { "role": "backend", "label": "generated Java" },
+    { "line": "muted", "label": "file read or written" }
   ],
   "nodes": [
     { "id": "plugin", "label": "openapi-generator-maven-plugin", "sub": "7.27.0 · goals: generate, …", "role": "build", "mono": true, "x": 0, "y": 0, "w": 250, "h": 46 },
     { "id": "exec", "label": "<execution>", "sub": "id generate-ledger-api", "role": "build", "mono": true, "accent": true, "x": 0, "y": 92, "w": 250, "h": 46 },
-    { "id": "goal", "label": "goal: generate", "role": "build", "mono": true, "x": 0, "y": 184, "w": 115, "h": 40 },
-    { "id": "phase", "label": "phase: generate-sources", "role": "build", "mono": true, "x": 125, "y": 184, "w": 175, "h": 40 },
+    { "id": "goal", "label": "goal: generate", "role": "build", "mono": true, "x": 0, "y": 184, "w": 105, "h": 40 },
+    { "id": "phase", "label": "phase: generate-sources", "role": "build", "mono": true, "x": 115, "y": 184, "w": 150, "h": 40 },
     { "id": "spec", "label": "ledger-api.yaml", "sub": "inputSpec", "role": "infra", "mono": true, "x": 330, "y": 92, "w": 190, "h": 46 },
-    { "id": "out", "label": "dev.ledger.api.*", "sub": "target/generated-sources/openapi", "role": "backend", "mono": true, "x": 330, "y": 184, "w": 190, "h": 40 }
+    { "id": "out", "label": "dev.ledger.api.*", "sub": "target/generated-sources/openapi", "role": "backend", "mono": true, "x": 335, "y": 184, "w": 185, "h": 40 }
   ],
   "edges": [
     { "from": "plugin", "to": "exec", "label": "<executions>", "mono": true },
+    { "from": "exec", "to": "goal", "label": "names", "via": [ { "x": 125, "y": 161 }, { "x": 52, "y": 161 } ] },
+    { "from": "exec", "to": "phase", "label": "binds to", "via": [ { "x": 125, "y": 161 }, { "x": 190, "y": 161 } ] },
     { "from": "exec", "to": "spec", "label": "reads", "style": "muted" },
     { "from": "phase", "to": "out", "label": "writes", "style": "muted" }
   ],
-  "notes": [ { "x": 270, "y": 160, "text": "runs when the build reaches it" } ]
+  "notes": [ { "x": 115, "y": 234, "text": "runs when the build reaches it" } ]
 }
 ```
 
@@ -167,7 +170,7 @@ The plugin resolves a bare relative path against the directory Maven was *starte
 ```diagram
 {
   "figure": "24.2",
-  "caption": "The same three ../ segments land outside the workspace when they start from the shell's folder, and at the workspace root when they start from the module.",
+  "caption": "The same three `../` segments land outside the workspace when they start from the shell's folder, and at the workspace root when they start from the module.",
   "look": "Look at the first row of each column: that starting folder is the only difference, and it is chosen by whoever ran Maven, not by the POM.",
   "type": "compare",
   "width": 520,
@@ -222,8 +225,8 @@ Figure 24.3 shows the same three moments as snapshots of the module's folder. Th
 ```diagram
 {
   "figure": "24.3",
-  "caption": "ledger-contract after clean, after generate-sources and after compile: the generator writes sources the module never had, and javac turns them into classes.",
-  "look": "Look at panel (a): the only file in the module is the POM. Everything in (b) and (c) can be deleted and rebuilt from the YAML, which is why none of it is committed.",
+  "caption": "`ledger-contract` after `clean`, after `generate-sources` and after `compile`: the generator writes sources the module never had, and `javac` turns them into classes.",
+  "look": "Look at panel (a): the only file in the module is the POM. Each later panel's crimson arrow is the one step that ran. Everything in (b) and (c) can be deleted and rebuilt from the YAML, which is why none of it is committed.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -233,28 +236,28 @@ Figure 24.3 shows the same three moments as snapshots of the module's folder. Th
     { "box": "dashed", "label": "does not exist yet" }
   ],
   "panels": [
-    { "title": "(a) after ./mvnw -pl ledger-contract clean", "spec": { "type": "boxes",
+    { "title": "(a) after `./mvnw -pl ledger-contract clean`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 125, "h": 44 },
-        { "id": "g", "label": "generated-sources", "sub": "absent", "role": "backend", "mono": true, "dashed": true, "x": 195, "y": 0, "w": 140, "h": 44 },
+        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 118, "h": 44 },
+        { "id": "g", "label": "generated-sources", "sub": "absent", "role": "backend", "mono": true, "dashed": true, "x": 200, "y": 0, "w": 137, "h": 44 },
         { "id": "c", "label": "target/classes", "sub": "absent", "role": "backend", "mono": true, "dashed": true, "x": 405, "y": 0, "w": 115, "h": 44 }
       ]
     } },
-    { "title": "(b) after generate-sources", "spec": { "type": "boxes",
+    { "title": "(b) after `generate-sources`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 125, "h": 44 },
-        { "id": "g", "label": "generated-sources", "sub": "4 *Api + 12 models", "role": "backend", "mono": true, "x": 195, "y": 0, "w": 140, "h": 44 },
+        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 118, "h": 44 },
+        { "id": "g", "label": "generated-sources", "sub": "4 *Api + 12 models", "role": "backend", "mono": true, "x": 200, "y": 0, "w": 137, "h": 44 },
         { "id": "c", "label": "target/classes", "sub": "absent", "role": "backend", "mono": true, "dashed": true, "x": 405, "y": 0, "w": 115, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "g", "label": "generate", "style": "accent", "mono": true } ]
+      "edges": [ { "from": "y", "to": "g", "label": "generate", "style": "accent" } ]
     } },
-    { "title": "(c) after compile", "spec": { "type": "boxes",
+    { "title": "(c) after `compile`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 125, "h": 44 },
-        { "id": "g", "label": "generated-sources", "sub": "rewritten again", "role": "backend", "mono": true, "x": 195, "y": 0, "w": 140, "h": 44 },
+        { "id": "y", "label": "ledger-api.yaml", "sub": "pom.xml beside it", "role": "build", "mono": true, "x": 0, "y": 0, "w": 118, "h": 44 },
+        { "id": "g", "label": "generated-sources", "sub": "rewritten again", "role": "backend", "mono": true, "x": 200, "y": 0, "w": 137, "h": 44 },
         { "id": "c", "label": "target/classes", "sub": "16 .class files", "role": "backend", "mono": true, "x": 405, "y": 0, "w": 115, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "g", "label": "generate", "mono": true }, { "from": "g", "to": "c", "label": "javac", "mono": true } ]
+      "edges": [ { "from": "y", "to": "g", "label": "generate" }, { "from": "g", "to": "c", "label": "javac", "mono": true, "style": "accent" } ]
     } }
   ]
 }
@@ -265,8 +268,8 @@ In the full reactor the module builds first, which is why lesson 25 can make `le
 ```diagram
 {
   "figure": "24.4",
-  "caption": "In the reactor, ledger-contract generates and compiles first, so the modules after it compile against fresh interfaces.",
-  "look": "Look at the crimson segment: it exists only in the ledger-contract row. ledger-core and ledger-app have no generate-sources work; from lesson 25 on, ledger-app receives the result as an ordinary dependency.",
+  "caption": "In the reactor, `ledger-contract` generates and compiles first, so the modules after it compile against fresh interfaces.",
+  "look": "Look at the crimson segment: it exists only in the `ledger-contract` row. `ledger-core` and `ledger-app` have no `generate-sources` work; from lesson 25 on, `ledger-app` receives the result as an ordinary dependency.",
   "type": "timeline",
   "width": 520,
   "legend": [
@@ -339,7 +342,7 @@ public class DepositRequest {
 {
   "figure": "24.5",
   "caption": "Three lines of schema become a class: a field, two constructors, a fluent setter and an annotated getter.",
-  "look": "Look at the crimson getter: its @Pattern came from Money's pattern, and it sits on a BigDecimal. It compiles today; lesson 25 shows what it does when a request arrives.",
+  "look": "Look at the crimson getter: its `@Pattern` came from `Money`'s pattern, and it sits on a `BigDecimal`. It compiles today; lesson 25 shows what it does when a request arrives.",
   "type": "boxes",
   "width": 520,
   "height": 236,

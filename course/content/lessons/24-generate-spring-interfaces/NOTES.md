@@ -42,3 +42,9 @@
 - CURRICULUM.md says webmvc `provided`; the answer key uses compile scope; the lesson follows the answer key (says "compile scope, Maven's default").
 - Kit wishes: 24.3 would benefit from panel-to-panel links; 24.1 "writes" pill is lifted (cosmetic).
 - Validator: 0 errors, 3 cosmetic warnings (edge labels lifted). Links 6/6 ok. Render-check pending (nothing listening on 4300); figures eyeballed via a local kit render in the light palette.
+
+## Figure pass (2026-12-12)
+- 24.1: the goal and phase boxes hung under `<execution>` with no arrow, though the caption says the execution names the goal and binds the phase; added "names" and "binds to" arrows (orthogonal, sharing one trunk). Boxes re-spaced so the "writes" pill stays on its line (validator warning); the note moved under the phase box and the figure height raised to 256 (with height 230 the note was drawn over the legend). Legend entry for the muted file arrows.
+- 24.3: per-panel accent — (b) `generate`, (c) `javac` — and the look names them; boxes re-spaced and the "generate" label set in sans so no pill is lifted (2 validator warnings). Panel titles in monospace.
+- 24.2, 24.4, 24.5: backtick code spans in captions/looks.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.

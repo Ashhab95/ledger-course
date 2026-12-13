@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Two files: a new pom.xml at the workspace root that only aggregates apps/ledger-api (no parent, no dependencies), and nx.json, where `npx nx add @nx/maven` registers the plugin. Then read what it inferred with `nx show projects` and `nx show project <name> --json`. Do not run any mvn-* target."
+  },
+  {
+    "level": 2,
+    "text": "Root pom.xml: modelVersion 4.0.0, groupId dev.ledger, artifactId ledger-workspace, version 0.1.0-SNAPSHOT, packaging pom, <modules><module>apps/ledger-api</module></modules>. Run npx nx add @nx/maven (it adds the dev.nx.maven:nx-maven-plugin analyzer to the root POM and \"@nx/maven\" to nx.json plugins). Then replace that string with an object carrying options.targetNamePrefix \"mvn-\". The Maven projects are named dev.ledger:ledger-app etc. If ~/.m2/repository/dev/ledger exists, delete it: the check fails otherwise."
+  },
+  {
+    "level": 3,
+    "text": "pom.xml at the workspace root:\n\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project …>   (copy the <project …> line with its namespaces from apps/ledger-api/pom.xml)\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>dev.ledger</groupId>\n  <artifactId>ledger-workspace</artifactId>\n  <version>0.1.0-SNAPSHOT</version>\n  <packaging>pom</packaging>\n  <name>Ledger workspace (aggregator)</name>\n  <modules>\n    <module>apps/ledger-api</module>\n  </modules>\n</project>\n\nThen npx nx add @nx/maven, and in nx.json plugins:\n\n{ \"plugin\": \"@nx/eslint/plugin\", \"options\": { \"targetName\": \"lint\" } },\n{ \"plugin\": \"@nx/maven\", \"options\": { \"targetNamePrefix\": \"mvn-\" } }\n\nVerify: npx nx show projects lists 12; npx nx show project dev.ledger:ledger-app --json has mvn-test."
+  }
+]

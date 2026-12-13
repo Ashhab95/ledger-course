@@ -62,3 +62,21 @@ Then by hand:
 - `@ledger/web/ui` is not a valid npm name (two slashes) although the docs say importPath "Must be a valid npm name"; the generator and ng-packagr accept it (`Built @ledger/web/ui`). Kept because CURRICULUM fixes the aliases. Worth one honest GOTCHA; these packages are `private` and never published.
 - api-client had to become buildable (not in CURRICULUM's file list).
 - Lint is not part of this lesson's checks: `nx run-many -t lint` is still red for `api-client` (ESLint walks the generated code: `134 problems (44 errors, 90 warnings)`); L35 fixes that with an ignore. `nx lint web-ui web-data-access ledger-web` are green here.
+
+## Prof-notes lesson write-up (2026-12-12, lesson writer)
+Written from scratch (lesson.md 6 figures, quiz.json 4 questions, hints.json 3 levels). Carried example: lesson 32's Low-balance `title` edit, now in `libs/web/ui/src/lib/account-card.html`.
+
+Re-verified in a throwaway worktree (reference @ lesson-33-start / lesson-33-solution, Nx 24.0.5, NX_DAEMON=false):
+- `--dry-run` of the web-ui generator at lesson-33-start: the CREATE/UPDATE list quoted in the lesson (verbatim, 17 lines + NOTE).
+- Start state: `nx show projects` = the 4 old projects; `nx test ledger-web` fails with `TS2307: Cannot find module '@ledger/web/data-access'`.
+- Solution graph (`nx graph --file`): `ledger-web -> web-ui, web-data-access, api-client (static)`, `web-ui -> web-data-access`, `web-data-access -> api-client`, `api-client -> api-contract(implicit)`, `ledger-api -> api-contract(implicit)`.
+- affected `-t test`: ui account-card.html/.ts → `["ledger-web","web-ui"]`; data-access accounts-store.ts → all three web projects; app.ts → `["ledger-web"]`; tsconfig.base.json → `["web-data-access","ledger-api","ledger-web","web-ui"]` (`-t build` adds api-client).
+- `nx run-many -t test --exclude=ledger-api` cold: web-ui 4/11, web-data-access 5/17, ledger-web 9/35, 6.3 s, `0/4 hit`. `nx affected -t test --uncommitted` after the card edit: web-ui + ledger-web ran, `1/3 hit`, 3.5 s; after a store edit: all three, `1/4 hit`, 4.1 s.
+- `rm -rf dist && nx build web-ui`: `Running target build for project web-ui and 3 tasks it depends on`, generate [local cache] → api-client:build → web-data-access:build → web-ui:build, `Built @ledger/…`, 2.8 s; `dist/libs/web/ui` holds `esm2022/`, `index.d.ts`, `package.json` (not `fesm2022` as the builder's note said — ng-packagr-lite output).
+- `nx build ledger-web --skip-nx-cache`: only generate + ledger-web:build; lazy chunks `transfer-form`, `account-detail-page`, `transactions-page`.
+
+Quoted from the builder's notes (not re-run): TS6059 and the `Buildable libraries cannot import or export from non-buildable libraries` lint message; `TS2307: Cannot find module './generated'` after deleting src/generated; `^generate` looking through web-data-access; `added 37 packages`; the ng-packagr deprecation warning; `@nx/dependency-checks` messages; the vitest-angular --help sentence; "18 app files and 6 library files".
+
+Docs fetched live today: library types now at https://nx.dev/docs/kb/project-dependency-rules (the CURRICULUM URL /docs/concepts/decisions/project-dependency-rules 301-redirects there); quotes for ui/data-access/feature/util definitions. https://nx.dev/docs/kb/folder-structure table: ui → "ui, util", data-access → "data-access, util", feature → "Any type". generate-code ("generators are just functions with a specific signature…"; the page does not mention --dry-run — the flag's behaviour is the observed NOTE line). crafting-your-workspace: discourages tsconfig `paths` for new workspaces in favour of TS project references (paraphrased in the trap; no long verbatim quote).
+
+Validator: 0 errors, 0 warnings (2,397 words). render-check ✔.

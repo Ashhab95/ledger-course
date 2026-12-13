@@ -1,0 +1,46 @@
+[
+  {
+    "id": "33-q1",
+    "question": "After this lesson, `deposit-form.ts` imports `AccountsStore` from `'@ledger/web/data-access'`. What makes that module name resolve?",
+    "options": [
+      { "text": "A `paths` entry in tsconfig.base.json mapping the alias to libs/web/data-access/src/index.ts, which re-exports the class", "correct": true, "explanation": "The generator added the alias; index.ts is the library's public API. Nx reads the same mapping to draw the graph arrow." },
+      { "text": "npm installed the library into node_modules/@ledger", "correct": false, "explanation": "There is no @ledger folder in node_modules; the library is never published or installed." },
+      { "text": "The Angular build reads dist/libs/web/data-access", "correct": false, "explanation": "The app compiles libraries from source through paths; it never reads dist/libs." },
+      { "text": "Nx rewrites the import to a relative path before compiling", "correct": false, "explanation": "Nx does not touch source files; resolution is TypeScript's paths feature." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q2",
+    "question": "Why does `nx build web-data-access` fail with TS6059 while `nx test web-data-access` passes, as long as api-client has no build target?",
+    "options": [
+      { "text": "ng-packagr packages one library from its own folder and needs its dependencies as built packages; the tests compile all sources together through the aliases", "correct": true, "explanation": "The error says api-client's generated files are not under data-access's rootDir. Giving api-client a build target (ng-packagr-lite, dependsOn generate) fixes it." },
+      { "text": "The tests are skipped when the build is broken", "correct": false, "explanation": "All 17 tests actually ran and passed." },
+      { "text": "The generated client contains a syntax error that only the production build sees", "correct": false, "explanation": "The same generated code compiles fine in the app and the tests; the problem is where the files are, not what they contain." },
+      { "text": "Buildable libraries cannot have dependencies at all", "correct": false, "explanation": "They can, provided the dependencies are buildable too; web-ui depends on web-data-access and builds." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q3",
+    "question": "With the lesson-33 solution, you edit `libs/web/ui/src/lib/account-card.html`. Which test tasks does `nx affected -t test` select?",
+    "options": [
+      { "text": "web-ui:test and ledger-web:test", "correct": true, "explanation": "Observed: [\"ledger-web\",\"web-ui\"]; 11 + 35 tests ran. Nothing in web-data-access points at web-ui." },
+      { "text": "All three web test tasks", "correct": false, "explanation": "That is what an edit to accounts-store.ts selects, because both other projects point at data-access." },
+      { "text": "Only web-ui:test", "correct": false, "explanation": "ledger-web imports @ledger/web/ui, so the library's files are among the app's test inputs (^production)." },
+      { "text": "Only ledger-web:test, as in lesson 32", "correct": false, "explanation": "The card now belongs to web-ui, so web-ui's own test task is selected too." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q4",
+    "question": "Why is `--buildable` passed to the library generator in this lesson?",
+    "options": [
+      { "text": "The vitest-angular runner uses the @nx/angular:unit-test executor, which requires a buildable or publishable library", "correct": true, "explanation": "That is the generator's own --help text. Without it Nx would choose a different test setup." },
+      { "text": "Because the app consumes the libraries from dist/libs", "correct": false, "explanation": "The app compiles them from source; the trap box shows nx build ledger-web never builds the libraries." },
+      { "text": "Because Nx cannot cache tests of non-buildable libraries", "correct": false, "explanation": "Caching depends on cache: true and inputs, not on buildability." },
+      { "text": "Because otherwise the library gets no path alias", "correct": false, "explanation": "Every generated library gets its importPath alias in tsconfig.base.json." }
+    ],
+    "multiple": false
+  }
+]

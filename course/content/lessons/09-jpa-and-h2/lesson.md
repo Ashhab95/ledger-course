@@ -44,7 +44,7 @@ Phase 1 (lessons 01 to 08, plus the Maven lab in lesson 43) built Ledger's backe
     { "role": "backend", "label": "Spring Boot / Express" },
     { "role": "build", "label": "build tooling" },
     { "role": "infra", "label": "database" },
-    { "state": "built", "label": "phase 1" },
+    { "state": "built", "label": "built in phase 1" },
     { "state": "current", "label": "this lesson" },
     { "state": "active", "label": "later in phase 2" },
     { "state": "muted", "label": "later phases" }
@@ -95,7 +95,7 @@ public interface AccountRepository {            // lesson 08's version
 ```diagram
 {
   "figure": "9.2",
-  "caption": "The database replaces the class behind the interface, so AccountService and every caller above it stay exactly as lesson 08 left them.",
+  "caption": "The database replaces the class behind the interface, so `AccountService` and every caller above it stay exactly as lesson 08 left them.",
   "look": "Look at the AccountService box: identical in both panels. The only changed arrow is the one into the interface, which now comes from a proxy Spring Data generates instead of a class you wrote.",
   "type": "panels",
   "width": 520,
@@ -176,7 +176,7 @@ Hibernate: create table accounts (balance numeric(19,4) not null, id bigint gene
 ```diagram
 {
   "figure": "9.3",
-  "caption": "Each annotated field of Account lands in exactly one column of accounts, and the annotations are the whole contract between them.",
+  "caption": "Each annotated field of `Account` lands in exactly one column of `accounts`, and the annotations are the whole contract between them.",
   "look": "Look at the balance arrow: it is the only mapping that carries a number format. Whatever scale you save, the column hands back four decimals.",
   "type": "boxes",
   "width": 520,
@@ -190,14 +190,14 @@ Hibernate: create table accounts (balance numeric(19,4) not null, id bigint gene
     { "label": "table accounts", "nodes": ["cid", "cown", "cbal", "copen"], "role": "infra" }
   ],
   "nodes": [
-    { "id": "fid", "label": "Long id", "x": 10, "y": 40, "w": 150, "h": 34, "role": "backend", "mono": true },
-    { "id": "fown", "label": "String ownerName", "x": 10, "y": 96, "w": 150, "h": 34, "role": "backend", "mono": true },
-    { "id": "fbal", "label": "BigDecimal balance", "x": 10, "y": 152, "w": 150, "h": 34, "role": "backend", "mono": true },
-    { "id": "fopen", "label": "Instant openedAt", "x": 10, "y": 208, "w": 150, "h": 34, "role": "backend", "mono": true },
-    { "id": "cid", "label": "id BIGINT", "sub": "identity, primary key", "x": 325, "y": 40, "w": 178, "h": 40, "role": "infra", "mono": true },
-    { "id": "cown", "label": "owner_name VARCHAR(120)", "x": 325, "y": 96, "w": 178, "h": 34, "role": "infra", "mono": true },
-    { "id": "cbal", "label": "balance NUMERIC(19,4)", "x": 325, "y": 152, "w": 178, "h": 34, "role": "infra", "mono": true },
-    { "id": "copen", "label": "opened_at", "sub": "TIMESTAMP(6) WITH TIME ZONE", "x": 325, "y": 208, "w": 178, "h": 40, "role": "infra", "mono": true }
+    { "id": "fid", "label": "id", "sub": "Long", "x": 10, "y": 40, "w": 140, "h": 40, "role": "backend", "mono": true },
+    { "id": "fown", "label": "ownerName", "sub": "String", "x": 10, "y": 98, "w": 140, "h": 40, "role": "backend", "mono": true },
+    { "id": "fbal", "label": "balance", "sub": "BigDecimal", "x": 10, "y": 156, "w": 140, "h": 40, "role": "backend", "mono": true },
+    { "id": "fopen", "label": "openedAt", "sub": "Instant", "x": 10, "y": 214, "w": 140, "h": 40, "role": "backend", "mono": true },
+    { "id": "cid", "label": "id", "sub": "BIGINT · identity, primary key", "x": 310, "y": 40, "w": 190, "h": 40, "role": "infra", "mono": true },
+    { "id": "cown", "label": "owner_name", "sub": "VARCHAR(120)", "x": 310, "y": 98, "w": 190, "h": 40, "role": "infra", "mono": true },
+    { "id": "cbal", "label": "balance", "sub": "NUMERIC(19,4)", "x": 310, "y": 156, "w": 190, "h": 40, "role": "infra", "mono": true },
+    { "id": "copen", "label": "opened_at", "sub": "TIMESTAMP(6) WITH TIME ZONE", "x": 310, "y": 214, "w": 190, "h": 40, "role": "infra", "mono": true }
   ],
   "edges": [
     { "from": "fid", "to": "cid", "label": "@Id IDENTITY", "mono": true, "dir": "both" },
@@ -352,7 +352,7 @@ Without `clear()`, `findById` found Alice in the persistence context and returne
 ```diagram
 {
   "figure": "9.5",
-  "caption": "findById answers from the persistence context when it can, so a test proves what the database stores only after clear().",
+  "caption": "`findById` answers from the persistence context when it can, so a test proves what the database stores only after `clear()`.",
   "look": "Look at panel (a): there is no arrow to the table at all. The read never left the JVM, which is why the scale was still 2.",
   "type": "panels",
   "width": 520,
@@ -421,7 +421,7 @@ The third step is the one that bites. Boot 4's default, `replace = NON_TEST`, sw
 ```diagram
 {
   "figure": "9.6",
-  "caption": "By default the JPA slice swaps your DataSource for plain embedded H2; replace = NONE keeps the PostgreSQL-mode database you configured.",
+  "caption": "By default the JPA slice swaps your `DataSource` for plain embedded H2; `replace = NONE` keeps the PostgreSQL-mode database you configured.",
   "look": "Look at the bottom-left box: it is still H2 and every test still passes on it, which is why the swap goes unnoticed until a PostgreSQL-only behaviour differs.",
   "type": "compare",
   "width": 520,
@@ -431,12 +431,12 @@ The third step is the one that bites. Boot 4's default, `replace = NON_TEST`, sw
     { "role": "failure", "label": "not what we configured" },
     { "box": "accent", "label": "what the app runs on" }
   ],
-  "left": { "title": "@DataJpaTest alone", "spec": { "type": "boxes", "nodes": [
+  "left": { "title": "`@DataJpaTest` alone", "spec": { "type": "boxes", "nodes": [
     { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
     { "id": "d", "label": "embedded DataSource", "sub": "replaces yours (NON_TEST)", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
     { "id": "db", "label": "jdbc:h2:mem:<uuid>", "sub": "no MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "failure", "mono": true } ],
     "edges": [ { "from": "t", "to": "d", "label": "injects" }, { "from": "d", "to": "db", "label": "connects" } ] } },
-  "right": { "title": "+ replace = NONE", "spec": { "type": "boxes", "nodes": [
+  "right": { "title": "+ `replace = NONE`", "spec": { "type": "boxes", "nodes": [
     { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
     { "id": "d", "label": "your DataSource (Hikari)", "sub": "from application.yaml", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
     { "id": "db", "label": "ledger-core-<uuid>", "sub": "MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "infra", "mono": true, "accent": true } ],

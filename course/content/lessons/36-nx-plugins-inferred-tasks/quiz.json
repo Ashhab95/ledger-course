@@ -1,0 +1,57 @@
+[
+  {
+    "id": "36-q1",
+    "question": "`libs/web/ui/project.json` declares only `build` and `test`, yet `npx nx show project web-ui --json` lists `lint`. Where does `lint` come from?",
+    "options": [
+      { "text": "@nx/eslint/plugin, registered in nx.json, infers it because an ESLint config covers the project and the project has lintable files", "correct": true, "explanation": "The plugin finds eslint.config.* files and adds a target named by its targetName option to every project at or below one that contains files ESLint would lint." },
+      { "text": "targetDefaults in nx.json defines lint for every project", "correct": false, "explanation": "targetDefaults only adjusts targets that exist; Ledger's nx.json has no lint entry there. And api-contract and ledger-api have no lint, which a default for every project could not explain." },
+      { "text": "The Angular library generator wrote it into a hidden file", "correct": false, "explanation": "Nothing is written to disk. Inferred targets are recomputed from the tool's files whenever Nx computes the project graph." },
+      { "text": "From libs/web/ui/eslint.config.mjs alone; deleting that file removes the target", "correct": false, "explanation": "Deleting it kept lint: the root eslint.config.mjs also covers libs/web/ui, the same way api-client got its lint target without a config of its own." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "36-q2",
+    "question": "The new root `pom.xml` lists `<module>apps/ledger-api</module>` and has no `<parent>`. What does it change for `apps/ledger-api/pom.xml`?",
+    "options": [
+      { "text": "Nothing it inherits: its parent is still spring-boot-starter-parent; the root only adds it to a reactor started at the workspace root", "correct": true, "explanation": "Aggregation is written in the aggregator and carries commands down; inheritance is written in the child's <parent>. The root does the first only (lesson 01, Figure 1.6)." },
+      { "text": "apps/ledger-api now inherits the root's groupId and version", "correct": false, "explanation": "Inheritance requires the child to name the parent in <parent>. apps/ledger-api/pom.xml was not touched." },
+      { "text": "Dependency versions managed in the root would apply to ledger-core", "correct": false, "explanation": "Managed versions travel down <parent> links. The root is nobody's parent, so its dependencyManagement would govern only itself." },
+      { "text": "The root must use packaging jar so that Nx can find it", "correct": false, "explanation": "Any POM with <modules> must use packaging pom; Maven rejects an aggregator with packaging jar." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "36-q3",
+    "question": "Why does the course read `dev.ledger:ledger-app:mvn-test` with `--json` and `--graph=<file>` but never run it?",
+    "options": [
+      { "text": "Its dependsOn chain runs mvn-install on ledger-api, ledger-contract and ledger-core, writing Ledger artifacts into ~/.m2, which lets later -pl builds silently use stale jars", "correct": true, "explanation": "The builder's one run left ~/.m2/repository/dev/ledger behind. Lesson 07's trap and lesson 43's lab both depend on that folder not existing." },
+      { "text": "The inferred target fails because the plugin cannot find the tests", "correct": false, "explanation": "It worked: 81 tasks, 28.0 s, Tests run: 73, Failures: 0 for ledger-app. The problem is the side effect, not the result." },
+      { "text": "It would overwrite apps/ledger-api/project.json", "correct": false, "explanation": "Running a target never edits project.json, and inferred configuration is never written to disk." },
+      { "text": "Passing -Dmaven.repo.local after -- makes it safe, so the course simply prefers the shorter command", "correct": false, "explanation": "The builder tried exactly that; the scratch repository stayed empty and the artifacts still landed in ~/.m2." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "36-q4",
+    "question": "Which Maven relationships became edges in the Nx project graph after adding `@nx/maven`?",
+    "options": [
+      { "text": "<parent> (module → ledger-api) and <dependency> (ledger-app → ledger-core, ledger-contract), but not <modules>", "correct": true, "explanation": "Nx edges mean 'needs that project first'. The root aggregator appears as a project with no edges, just as nothing orders it in Maven's reactor." },
+      { "text": "Only <modules>: the root points to ledger-api, which points to its three modules", "correct": false, "explanation": "The root has no edges at all; aggregation is not a dependency in either direction." },
+      { "text": "All of them, including the <inputSpec> path to the OpenAPI contract", "correct": false, "explanation": "The plugin did not discover <inputSpec>; ledger-api → api-contract is still lesson 32's implicitDependencies entry." },
+      { "text": "None: Maven projects appear in the graph without edges", "correct": false, "explanation": "nx graph --file listed ledger-app → ledger-core, ledger-contract, ledger-api and each module → ledger-api." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "36-q5",
+    "question": "What would happen without `\"targetNamePrefix\": \"mvn-\"`?",
+    "options": [
+      { "text": "The three modules would get inferred targets named test, install, …, so `nx run-many -t test --exclude=ledger-api` would also run dev.ledger:ledger-app:test and its install chain", "correct": true, "explanation": "Target selection is by name. The builder tried it; the prefix is what keeps the course's own run-many commands from installing artifacts." },
+      { "text": "ledger-api's explicit test target would be replaced by the inferred one", "correct": false, "explanation": "project.json is the highest layer; ledger-api kept its own test, validate, build and clean. It only gained compile, install and the rest." },
+      { "text": "The plugin would refuse to load", "correct": false, "explanation": "The option defaults to undefined and the plugin works without it; the target names are then the phase names." },
+      { "text": "Nothing; the prefix is cosmetic", "correct": false, "explanation": "Names decide which projects a run-many or affected command selects, so a collision changes what runs." }
+    ],
+    "multiple": false
+  }
+]

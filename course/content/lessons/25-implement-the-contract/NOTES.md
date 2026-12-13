@@ -35,3 +35,10 @@
 - Unverified: Your turn "Three questions to the bean" (a) `instanceof` = true is from Java subclass semantics, not run.
 - Kit wishes: 25.1 is a natural `sequence` figure (browser → Jackson → controller → service → mapper) with step badges once the kit's sequence type is validated.
 - Validator: 0 errors, 1 cosmetic warning. Links 5/5 ok. Render-check pending (no server on 4300); figures eyeballed via local kit render.
+
+## Figure pass (2026-12-12)
+- 25.6: the "returns" pill was lifted off a 40px edge (validator warning); the three boxes are now a vertical chain (getBean → CGLIB subclass → your class) with both labels on their own segments. Legend entry for the muted relationship arrow.
+- 25.4: "pattern on Money" wrapped in its box; left column widened. Panel titles use code spans.
+- 25.1 deliberately kept as a `stack` (not converted to `sequence`): its look argues about layers ("generated at the top and bottom, hand-written in between"), which a lifeline diagram would not show; the request goes one way through it with no interesting returns.
+- 25.1–25.6: backtick code spans in captions and looks.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

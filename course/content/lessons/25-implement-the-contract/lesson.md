@@ -58,8 +58,8 @@ When we ran it against the answer key on port 8087: `HTTP/1.1 201`, `{"id":1,"ac
 ```diagram
 {
   "figure": "25.1",
-  "caption": "Alice's deposit enters as JSON, becomes a generated DepositRequest, passes through hand-written domain code, and leaves as a generated Transaction.",
-  "look": "Look at the two generated layers at the top and bottom: of the three hand-written layers between them, only the crimson controller changed in this lesson. The contract decides the shapes at the edges; the domain in between never imports dev.ledger.api.",
+  "caption": "Alice's deposit enters as JSON, becomes a generated `DepositRequest`, passes through hand-written domain code, and leaves as a generated `Transaction`.",
+  "look": "Look at the two generated layers at the top and bottom: of the three hand-written layers between them, only the crimson controller changed in this lesson. The contract decides the shapes at the edges; the domain in between never imports `dev.ledger.api`.",
   "type": "stack",
   "width": 520,
   "legend": [
@@ -130,7 +130,7 @@ Records became JavaBeans, so lesson 11's `request.amount()` is now `request.getA
 {
   "figure": "25.2",
   "caption": "Before, the controller declared its own endpoint; after, it inherits the endpoint from a generated interface and keeps only Ledger's logic.",
-  "look": "Look at what the right column lost: the path, the verb and both parameter annotations moved up into AccountsApi. The one line that calls the service is the same in both.",
+  "look": "Look at what the right column lost: the path, the verb and both parameter annotations moved up into `AccountsApi`. The one line that calls the service is the same in both.",
   "type": "compare",
   "width": 520,
   "legend": [
@@ -167,7 +167,7 @@ Now the payoff. Rename the operation `getAccount` to `fetchAccount` in the YAML 
 {
   "figure": "25.3",
   "caption": "A renamed operation travels from the YAML through the generated interface into a compile error in the controller, without ever reaching a running server.",
-  "look": "Look at the red column: every box in it is produced by the build. The mismatch is caught by javac, two steps after the YAML edit.",
+  "look": "Look at the red column: every box in it is produced by the build. The mismatch is caught by `javac`, two steps after the YAML edit.",
   "type": "boxes",
   "width": 520,
   "height": 226,
@@ -233,7 +233,7 @@ When we ran it, all three `DepositControllerTest` tests failed with `UnexpectedT
 {
   "figure": "25.4",
   "caption": "The same deposit body meets two versions of the contract: a pattern on a decimal crashes validation, a minimum becomes a proper 400.",
-  "look": "Look at the middle box of each row (contract keyword → generated annotation → what one deposit request gets): both annotations compile, and only the request in (a) discovers that Bean Validation has no @Pattern check for BigDecimal.",
+  "look": "Look at the middle box of each row (contract keyword → generated annotation → what one deposit request gets): both annotations compile, and only the request in (a) discovers that Bean Validation has no `@Pattern` check for `BigDecimal`.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -244,18 +244,18 @@ When we ran it, all three `DepositControllerTest` tests failed with `UnexpectedT
     { "role": "neutral", "label": "handled response" }
   ],
   "panels": [
-    { "title": "(a) lesson 23's contract: amount → $ref Money with pattern", "spec": { "type": "boxes",
+    { "title": "(a) lesson 23's contract: `amount` → `$ref Money` with `pattern`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "pattern on Money", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 180, "y": 0, "w": 150, "h": 44 },
+        { "id": "y", "label": "pattern on Money", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
+        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 190, "y": 0, "w": 150, "h": 44 },
         { "id": "r", "label": "HV000030", "sub": "no validator found", "role": "failure", "mono": true, "accent": true, "x": 380, "y": 0, "w": 140, "h": 44 }
       ],
       "edges": [ { "from": "y", "to": "a" }, { "from": "a", "to": "r" } ]
     } },
-    { "title": "(b) lesson 25's contract: amount inline, minimum: 0.01", "spec": { "type": "boxes",
+    { "title": "(b) lesson 25's contract: `amount` inline, `minimum: 0.01`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "minimum: 0.01", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 180, "y": 0, "w": 150, "h": 44 },
+        { "id": "y", "label": "minimum: 0.01", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
+        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 190, "y": 0, "w": 150, "h": 44 },
         { "id": "r", "label": "400 problem", "sub": "only for 0.00", "role": "neutral", "x": 380, "y": 0, "w": 140, "h": 44 }
       ],
       "edges": [ { "from": "y", "to": "a" }, { "from": "a", "to": "r" } ]
@@ -311,8 +311,8 @@ public final class ApiMapper {                                // static helpers,
 ```diagram
 {
   "figure": "25.5",
-  "caption": "ApiMapper is the seam: the domain on one side never sees a generated class, and the controllers on the other never return an entity.",
-  "look": "Look at the missing arrow between ledger-core and dev.ledger.api.model: ledger-core does not depend on ledger-contract at all, so a contract change can never break a service or an entity.",
+  "caption": "`ApiMapper` is the seam: the domain on one side never sees a generated class, and the controllers on the other never return an entity.",
+  "look": "Look at the missing arrow between `ledger-core` and `dev.ledger.api.model`: `ledger-core` does not depend on `ledger-contract` at all, so a contract change can never break a service or an entity.",
   "type": "boxes",
   "width": 520,
   "height": 170,
@@ -346,19 +346,20 @@ An **AOP proxy** is an object Spring places in front of a bean to run extra logi
 ```diagram
 {
   "figure": "25.6",
-  "caption": "The bean registered for AccountsApi is a runtime subclass of your controller, so annotations that are not inherited are visible only on the class underneath.",
-  "look": "Look at the arrow labelled getTargetClass: it is the only path from the bean back to the class that carries @RestController.",
+  "caption": "The bean registered for `AccountsApi` is a runtime subclass of your controller, so annotations that are not inherited are visible only on the class underneath.",
+  "look": "Look at the arrow labelled `getTargetClass`: it is the only path from the bean back to the class that carries `@RestController`.",
   "type": "boxes",
   "width": 520,
-  "height": 150,
+  "height": 236,
   "legend": [
     { "role": "infra", "label": "Spring runtime" },
-    { "role": "backend", "label": "your class" }
+    { "role": "backend", "label": "your class" },
+    { "line": "muted", "label": "class relationship" }
   ],
   "nodes": [
-    { "id": "ctx", "label": "getBean(AccountsApi.class)", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
-    { "id": "proxy", "label": "AccountController$$SpringCGLIB$$0", "sub": "no @RestController", "role": "infra", "mono": true, "accent": true, "x": 250, "y": 0, "w": 270, "h": 44 },
-    { "id": "ctrl", "label": "AccountController", "sub": "@RestController", "role": "backend", "mono": true, "x": 250, "y": 104, "w": 270, "h": 44 }
+    { "id": "ctx", "label": "getBean(AccountsApi.class)", "role": "infra", "mono": true, "x": 125, "y": 0, "w": 270, "h": 44 },
+    { "id": "proxy", "label": "AccountController$$SpringCGLIB$$0", "sub": "no @RestController", "role": "infra", "mono": true, "accent": true, "x": 125, "y": 94, "w": 270, "h": 44 },
+    { "id": "ctrl", "label": "AccountController", "sub": "@RestController", "role": "backend", "mono": true, "x": 125, "y": 188, "w": 270, "h": 44 }
   ],
   "edges": [
     { "from": "ctx", "to": "proxy", "label": "returns" },
