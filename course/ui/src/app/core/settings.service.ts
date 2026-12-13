@@ -13,12 +13,14 @@ export interface Settings {
   ideFollowsTheme: boolean;
   ideOpenByDefault: boolean;
   solutionsExpanded: boolean;
+  highlightColor: 'yellow' | 'green' | 'blue' | 'pink';
+  highlightsVisible: boolean;
 }
 export interface Range { min: number; max: number; step: number }
 export type NumericSetting = 'readingSize' | 'codeSize' | 'lineHeight' | 'columnWidth' | 'ideFontSize';
 
 // Mirrors course/server/src/settings.ts; the server's copy wins as soon as it answers.
-export const DEFAULTS: Settings = { theme: 'dark', readingSize: 18, codeSize: 15, readingFont: 'sans', lineHeight: 1.6, columnWidth: 1100, reduceMotion: false, ideFontSize: 14, ideFollowsTheme: true, ideOpenByDefault: true, solutionsExpanded: false };
+export const DEFAULTS: Settings = { theme: 'dark', readingSize: 18, codeSize: 15, readingFont: 'sans', lineHeight: 1.6, columnWidth: 1100, reduceMotion: false, ideFontSize: 14, ideFollowsTheme: true, ideOpenByDefault: true, solutionsExpanded: false, highlightColor: 'yellow', highlightsVisible: true };
 export const RANGES: Record<NumericSetting, Range> = {
   readingSize: { min: 14, max: 28, step: 1 },
   codeSize: { min: 12, max: 22, step: 1 },
@@ -123,6 +125,7 @@ export class SettingsService {
     root.dataset['theme'] = theme;
     root.dataset['themePref'] = this.override ?? s.theme;
     if (s.reduceMotion) root.dataset['motion'] = 'reduce'; else delete root.dataset['motion'];
+    if (s.highlightsVisible === false) root.dataset['hl'] = 'off'; else delete root.dataset['hl'];
     if (s.readingFont === 'sans') delete root.dataset['readingFont']; else root.dataset['readingFont'] = s.readingFont;
     // A size left at its default is AUTOMATIC: nothing is written inline and the stylesheet's viewport-aware value applies
     // (text 17px on a 14-inch laptop, 18px mid-size, 22px on ≥2200px screens; code 15/16px; column 1100/1200px).

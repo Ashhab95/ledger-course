@@ -310,6 +310,7 @@ export function validateDiagram(spec: unknown): ValidationResult {
   if (spec['size'] !== undefined && spec['size'] !== 'compact' && spec['size'] !== 'normal') errors.push('size must be "compact" or "normal"');
 
   const tally: Tally = { accents: 0, roles: new Set(), styledLines: false };
+  const unusedLegend: string[] = [];
   checkSub(spec, 'spec', errors, tally, true);
 
   const legend = spec['legend'] as LegendItem[] | undefined;
@@ -325,8 +326,14 @@ export function validateDiagram(spec: unknown): ValidationResult {
   if (needsLegend && (!Array.isArray(legend) || legend.length === 0)) {
     errors.push(`legend is required because colour or line style carries meaning here (${[...tally.roles].join(', ') || 'line styles'})`);
   }
+  // a legend entry for a role that nothing in the figure uses misleads the reader
+  if (Array.isArray(legend)) {
+    const norm = (r: string) => (['tooling', 'nx', 'maven'].includes(r) ? 'build' : ['db', 'database', 'files'].includes(r) ? 'infra' : ['error', 'errors'].includes(r) ? 'failure' : r);
+    const used = new Set([...tally.roles].map(norm));
+    for (const it of legend) if (isObj(it) && isStr(it['role']) && it['role'] !== 'neutral' && !used.has(norm(it['role']))) unusedLegend.push(`legend lists the role "${it['role']}" ("${String(it['label'])}") but no element of the figure uses it`);
+  }
   if (tally.accents > 1) errors.push(`at most ONE accent element per figure (found ${tally.accents}; in panels/compare the limit is one per panel plus one accent link)`);
-  const warnings: string[] = [];
+  const warnings: string[] = [...unusedLegend];
   if (errors.length === 0) {
     // structural checks passed: lay the figure out once; auto-corrected layout problems come back as warnings
     try {

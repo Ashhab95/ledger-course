@@ -44,9 +44,20 @@ export class CourseStore {
     return this.curriculum()?.phases.find((p) => p.lessons.some((l) => l.id === id));
   }
 
+  /** True for the ~170 ms the sidebar eases out before its column actually closes. */
+  readonly sidebarLeaving = signal(false);
+
   toggleSidebar(): void {
+    const persist = () => { try { localStorage.setItem('ledger-course.sidebar', String(this.sidebarOpen())); } catch { /* ignore */ } };
+    const d = document.documentElement.dataset;
+    const still = d['tool'] === '1' || d['motion'] === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.sidebarOpen() && !still && !this.sidebarLeaving()) {
+      this.sidebarLeaving.set(true);
+      setTimeout(() => { this.sidebarOpen.set(false); this.sidebarLeaving.set(false); persist(); }, 170);
+      return;
+    }
     this.sidebarOpen.update((v) => !v);
-    try { localStorage.setItem('ledger-course.sidebar', String(this.sidebarOpen())); } catch { /* ignore */ }
+    persist();
   }
 
   /** Poll IDE status until ready (or give up after ~90 s). */

@@ -7,9 +7,7 @@
 .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); font-size: 13px; }
 
-.hero { display: grid; grid-template-columns: 1fr 400px; gap: 32px; align-items: stretch; margin-bottom: 40px; animation: page-in 220ms var(--ease) both; }
-.phases { animation: page-in 220ms var(--ease) 40ms both; }
-.map { animation: page-in 220ms var(--ease) 80ms both; }
+.hero { display: grid; grid-template-columns: 1fr 400px; gap: 32px; align-items: stretch; margin-bottom: 40px; }
 .hero__title { margin: 0 0 14px; font-size: clamp(40px, 3.4vw, 60px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; }
 .hero__accent { color: var(--accent); }
 .hero__lede { margin: 0 0 22px; max-width: 60ch; font-size: 17px; line-height: 1.65; color: var(--text-2); }
@@ -71,3 +69,6 @@
 /* passed, but only after the solution was revealed: a hollow mark instead of a filled one */
 .ld[data-status='passed'][data-revealed='true'] { background: var(--surface); border-style: dashed; color: var(--warning); border-color: var(--warning); }
 .ld[data-status='started'][data-revealed='true'] { border-style: dashed; }
+
+/* CSS fallback when the View Transitions API is missing */
+:host-context(html:not(.vt)) .dash__inner { animation: pop-in var(--t-slow) var(--ease-sheet) both; }

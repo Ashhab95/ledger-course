@@ -17,6 +17,8 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
   const rowH = 28, gap = 8;
   const top = markers.length ? 22 : 4;
   const parts: string[] = [];
+  /** Boxes of segment labels: marker lines are broken around them instead of being drawn through the text. */
+  const labelBoxes: Array<{ x1: number; x2: number; y1: number; y2: number }> = [];
 
   rows.forEach((r, i) => {
     const y = top + i * (rowH + gap);
@@ -31,12 +33,17 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
       if (s.label) {
         const size = FONT.small;
         const tw = measure(s.label, size, s.mono);
+        const cy = y + rowH / 2;
+        const box = (lx: number) => labelBoxes.push({ x1: lx - 3, x2: lx + tw + 3, y1: cy - size * 0.75, y2: cy + size * 0.75 });
         if (tw + 8 <= w) {
-          parts.push(textLines(xa + w / 2, y + rowH / 2, [s.label], { size, mono: s.mono, fill: 'var(--dk-ink)', weight: s.accent ? 600 : 500 }));
+          parts.push(textLines(xa + w / 2, cy, [s.label], { size, mono: s.mono, fill: 'var(--dk-ink)', weight: s.accent ? 600 : 500 }));
+          box(xa + w / 2 - tw / 2);
         } else if (xb + 5 + tw <= x1) {
-          parts.push(textLines(xb + 5, y + rowH / 2, [s.label], { size, mono: s.mono, anchor: 'start', fill: 'var(--dk-slate)' }));
+          parts.push(textLines(xb + 5, cy, [s.label], { size, mono: s.mono, anchor: 'start', fill: 'var(--dk-slate)' }));
+          box(xb + 5);
         } else {
-          parts.push(textLines(xa - 5, y + rowH / 2, [s.label], { size, mono: s.mono, anchor: 'end', fill: 'var(--dk-slate)' }));
+          parts.push(textLines(xa - 5, cy, [s.label], { size, mono: s.mono, anchor: 'end', fill: 'var(--dk-slate)' }));
+          box(xa - 5 - tw);
         }
       }
     }
@@ -61,7 +68,13 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
   markers.forEach((m) => {
     const x = sx(m.t);
     const color = m.accent ? 'var(--dk-accent)' : 'var(--dk-slate)';
-    parts.push(`<path d="M${fmt(x)},${fmt(top - 4)} L${fmt(x)},${fmt(axisY)}" stroke="${color}" stroke-width="${m.accent ? 1.5 : 1}" stroke-dasharray="4 3"/>`);
+    // the marker line stops short of every segment label it would cross and resumes below it
+    const gaps = labelBoxes.filter((b) => x >= b.x1 && x <= b.x2).sort((p, q) => p.y1 - q.y1);
+    let from = top - 4;
+    const pieces: string[] = [];
+    for (const g of gaps) { if (g.y1 > from) pieces.push(`M${fmt(x)},${fmt(from)} L${fmt(x)},${fmt(g.y1)}`); from = Math.max(from, g.y2); }
+    if (axisY > from) pieces.push(`M${fmt(x)},${fmt(from)} L${fmt(x)},${fmt(axisY)}`);
+    parts.push(`<path class="dk-marker" d="${pieces.join(' ')}" stroke="${color}" stroke-width="${m.accent ? 1.5 : 1}" stroke-dasharray="4 3"/>`);
     // keep the marker label inside the drawing even when the marker sits at either end of the axis
     const mw = measure(m.label, FONT.small, false, !!m.accent) / 2 + 2;
     parts.push(textLines(Math.min(width - mw, Math.max(mw, x)), 8, [m.label], { size: FONT.small, fill: color, weight: m.accent ? 600 : 500 }));

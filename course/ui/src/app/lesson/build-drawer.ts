@@ -6,6 +6,7 @@ import { ToastService } from '../core/toast.service';
 import { MOD } from '../core/shortcuts.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { DiffView } from './diff-view';
+import { SegmentedThumb } from '../shared/segmented-thumb';
 
 type Tab = 'task' | 'hints' | 'checks' | 'solution';
 interface CheckRow { id: string; title: string; state: 'pending' | 'running' | 'pass' | 'fail' | 'timeout'; durationMs?: number; output?: string; open?: boolean }
@@ -13,13 +14,13 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
 /** The build drawer: task + files, hints 1–3, "Check my work" (streamed checks + a file-by-file comparison with the answer key), and the deliberate "Reveal solution" step with per-file diffs, apply and reset. */
 @Component({
   selector: 'app-build-drawer',
-  imports: [ConfirmDialog, DiffView, DatePipe],
+  imports: [ConfirmDialog, DiffView, DatePipe, SegmentedThumb],
   template: `
     @let l = lesson();
     <div class="drawer">
       <div class="grab" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the build drawer; double-click to expand or collapse" tabindex="0" (pointerdown)="grabDown.emit($event)" (dblclick)="expand.emit()" (keydown.enter)="expand.emit()"><span></span></div>
       <nav class="tabs" role="tablist" aria-label="Build drawer">
-        <div class="segmented">
+        <div class="segmented" appSegmentedThumb>
         @for (t of tabs; track t.id) {
           <button class="segmented__item" role="tab" type="button" [id]="'tab-' + t.id" [attr.aria-selected]="tab() === t.id" [class.segmented__item--active]="tab() === t.id" (click)="tab.set(t.id)">
             {{ t.label }}
@@ -238,11 +239,11 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     </div>
 
     @if (confirm() === 'reveal') {
-      <app-confirm-dialog title="Reveal the solution?" body="You will see your version of every file beside the answer key's. This lesson will no longer count as solved unaided. You are asked only once per lesson." confirmLabel="Reveal solution" [danger]="false" (confirm)="doReveal()" (cancel)="confirm.set(undefined)" />
+      <app-confirm-dialog animate.leave="overlay-out" title="Reveal the solution?" body="You will see your version of every file beside the answer key's. This lesson will no longer count as solved unaided. You are asked only once per lesson." confirmLabel="Reveal solution" [danger]="false" (confirm)="doReveal()" (cancel)="confirm.set(undefined)" />
     } @else if (confirm() === 'reset') {
-      <app-confirm-dialog title="Reset to the lesson start?" body="This discards every change you made since starting this lesson and deletes untracked files in practice/. Your commits before the lesson start are untouched." [detail]="'git reset --hard lesson-' + l.id + '-start && git clean -fd'" confirmLabel="Reset my repo" (confirm)="doReset()" (cancel)="confirm.set(undefined)" />
+      <app-confirm-dialog animate.leave="overlay-out" title="Reset to the lesson start?" body="This discards every change you made since starting this lesson and deletes untracked files in practice/. Your commits before the lesson start are untouched." [detail]="'git reset --hard lesson-' + l.id + '-start && git clean -fd'" confirmLabel="Reset my repo" (confirm)="doReset()" (cancel)="confirm.set(undefined)" />
     } @else if (confirm() === 'apply') {
-      <app-confirm-dialog title="Apply the solution?" body="Copies every file the answer key changes in this lesson into practice/ (overwriting yours) and commits. Use it when you are stuck and have read the diff." confirmLabel="Apply solution" [danger]="false" (confirm)="doApply()" (cancel)="confirm.set(undefined)" />
+      <app-confirm-dialog animate.leave="overlay-out" title="Apply the solution?" body="Copies every file the answer key changes in this lesson into practice/ (overwriting yours) and commits. Use it when you are stuck and have read the diff." confirmLabel="Apply solution" [danger]="false" (confirm)="doApply()" (cancel)="confirm.set(undefined)" />
     }
   `,
   styles: `
@@ -341,7 +342,8 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .cmp__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .gate { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); }
     .gate p { margin: 0; color: var(--text-2); line-height: 1.55; }
-    .rfile { margin: 0 0 18px; }
+    .rfile { margin: 0 0 18px; animation: reveal var(--t-slow) var(--ease-sheet) both; }
+    .gate { animation: reveal var(--t) var(--ease) both; }
     .rfile__head .verdict__path { flex: 0 1 auto; }
     .rfile__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 0 8px; border-top: 1px solid var(--border); }
     .rfile__head .verdict__label { grid-column: auto; }

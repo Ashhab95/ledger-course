@@ -1,5 +1,5 @@
 import type { SequenceSpec } from '../types.js';
-import { FONT, fmt, wrap } from '../text.js';
+import { FONT, ITALIC, fmt, wrap } from '../text.js';
 import { type Body, type Ctx, type Rect, edge, fillFor, node, pill, pillBox, textLines } from '../svg.js';
 
 const ROW = 36;
@@ -19,7 +19,12 @@ export function layoutSequence(spec: Omit<SequenceSpec, 'figure' | 'caption' | '
   const xs = new Map<string, number>();
   actors.forEach((a, i) => xs.set(a.id, colW * (i + 0.5)));
   const boxW = Math.min(colW - 10, 150);
-  const boxH = actors.some((a) => a.sub) ? 44 : 32;
+  // actor boxes share one height: tall enough for the most-wrapped label + sub text (six actors leave ~76px per box)
+  const boxH = Math.max(32, ...actors.map((a) => {
+    const labelLines = Math.min(2, wrap(a.label, boxW - 10, FONT.label, a.mono).length);
+    const subLines = a.sub ? wrap(a.sub, boxW - 8, FONT.tiny).length : 0;
+    return Math.ceil(labelLines * FONT.label * 1.3 + (subLines ? subLines * FONT.tiny * 1.3 + 2 : 0) + 12);
+  }));
   const acts = spec.activations ?? [];
   const active = (actor: string, k: number) => acts.some((a) => a.actor === actor && k >= a.from && k <= a.to);
 
@@ -39,7 +44,7 @@ export function layoutSequence(spec: Omit<SequenceSpec, 'figure' | 'caption' | '
       else { const w = Math.min(width, Math.max(110, Math.min(200, colW * 1.7))); x1 = cx[0] - w / 2; x2 = cx[0] + w / 2; }
       if (x1 < 0) { x2 -= x1; x1 = 0; }
       if (x2 > width) { x1 = Math.max(0, x1 - (x2 - width)); x2 = width; }
-      const tl = wrap(nt.text, x2 - x1 - 14, FONT.small);
+      const tl = wrap(nt.text, (x2 - x1 - 14) / ITALIC, FONT.small);
       const h = tl.length * FONT.small * 1.3 + 10;
       y += 4;
       noteParts.push(`<g class="dk-seq-note"><rect x="${fmt(x1)}" y="${fmt(y)}" width="${fmt(x2 - x1)}" height="${fmt(h)}" rx="3" fill="var(--dk-fill-box)" stroke="var(--dk-rule)" stroke-width="1"/>` +
@@ -53,7 +58,7 @@ export function layoutSequence(spec: Omit<SequenceSpec, 'figure' | 'caption' | '
     const xa = xs.get(m.from), xb = xs.get(m.to);
     if (xa === undefined || xb === undefined) { msgY.push(y); return; }
     const style = m.style ?? 'primary';
-    const po = { mono: m.mono, step: m.step, fill: style === 'accent' ? 'var(--dk-accent)' : style === 'primary' ? 'var(--dk-ink)' : 'var(--dk-slate)', badgeFill: style === 'accent' ? 'var(--dk-accent)' : undefined };
+    const po = { pad: 3, mono: m.mono, step: m.step, fill: style === 'accent' ? 'var(--dk-accent)' : style === 'primary' ? 'var(--dk-ink)' : 'var(--dk-slate)', badgeFill: style === 'accent' ? 'var(--dk-accent)' : undefined };
     const has = !!m.label || m.step !== undefined;
     const box = has ? pillBox(0, 0, m.label, po) : undefined;
     if (m.from === m.to) {
@@ -112,7 +117,7 @@ export function layoutSequence(spec: Omit<SequenceSpec, 'figure' | 'caption' | '
     const x = xs.get(a.id)!;
     const r = { x: x - boxW / 2, y: 0, w: boxW, h: boxH };
     anchors.set(a.id, r);
-    parts.push(node({ ...r, ctx, id: a.id, label: a.label, sub: a.sub, role: a.role, mono: a.mono, accent: a.accent }));
+    parts.push(node({ ...r, ctx, id: a.id, label: a.label, sub: a.sub, role: a.role, mono: a.mono, accent: a.accent, maxW: colW - 2 }));
   }
   parts.push(...labels);
   return { body: parts.join(''), w: width, h: bottom, anchors };

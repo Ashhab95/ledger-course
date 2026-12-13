@@ -1,6 +1,6 @@
 /** SVG primitives shared by every layout: nodes, labelled edges with pill labels, groups, notes, legend, markers. */
 import type { EdgeDir, EdgeStyle, LegendItem, NodeState, Point, Role } from './types.js';
-import { FONT, esc, fmt, measure, wrap } from './text.js';
+import { FONT, ITALIC, esc, fmt, measure, wrap } from './text.js';
 
 export interface Ctx {
   /** Unique id prefix for this figure (markers). */
@@ -126,6 +126,8 @@ export interface NodeOpts extends Rect {
   dashed?: boolean;
   rx?: number;
   id?: string;
+  /** Widest the box may be auto-widened to (layouts with fixed columns, e.g. sequence actors). */
+  maxW?: number;
 }
 
 /** A role-filled box with a 1px ink outline and a centred (wrapped) label. */
@@ -155,7 +157,30 @@ export function node(input: NodeOpts): string {
     o.ctx?.issues.push(`node "${o.label}" was widened from ${o.w}px to ${o.w + extra}px to fit its label${o.mono ? ' (mono)' : ''}${bold ? ' (bold)' : ''} — set w ≥ ${o.w + extra} in the spec`);
     o = { ...o, x: o.x - extra / 2, w: o.w + extra };
   }
-  const subLines = o.sub ? wrap(o.sub, o.w - 8, FONT.tiny, false) : [];
+  let subLines = o.sub ? wrap(o.sub, o.w - 8, FONT.tiny, false) : [];
+  if (subLines.length) {
+    // the sub line(s) must fit INSIDE the box: first widen the box until the sub text needs no more lines than there is
+    // room for (and no single word is wider than the box), then, as a last resort, grow the box's height
+    const room = Math.max(1, Math.floor((o.h - 6 - lines.length * size * 1.3 - 2) / (FONT.tiny * 1.3)));
+    const fits = (w: number) => { const l = wrap(o.sub!, w - 8, FONT.tiny, false); return l.length <= room && l.every((x) => measure(x, FONT.tiny) <= w - 6); };
+    if (!fits(o.w)) {
+      const max = o.maxW ?? Math.max(o.w, measure(o.sub!, FONT.tiny) + 12);
+      let w = o.w;
+      while (w < max && !fits(w)) w += 4;
+      w = Math.min(w, max);
+      if (w > o.w) {
+        o.ctx?.issues.push(`node "${o.label}" was widened from ${Math.round(o.w)}px to ${Math.round(w)}px so its sub line "${o.sub}" fits inside it — set w ≥ ${Math.ceil(w)} (or h ≥ ${Math.ceil(lines.length * size * 1.3 + subLines.length * FONT.tiny * 1.3 + 10)}) in the spec`);
+        o = { ...o, x: o.x - (w - o.w) / 2, w };
+      }
+      subLines = wrap(o.sub!, o.w - 8, FONT.tiny, false);
+      if (subLines.some((x) => measure(x, FONT.tiny) > o.w - 6)) o.ctx?.issues.push(`node "${o.label}": the sub line "${o.sub}" is wider than the ${Math.round(o.w)}px the box can have here — shorten it or break it into words`);
+    }
+    const need = lines.length * size * 1.3 + subLines.length * FONT.tiny * 1.3 + 2 + 6;
+    if (need > o.h) {
+      o.ctx?.issues.push(`node "${o.label}" was made ${Math.ceil(need)}px tall (spec: ${Math.round(o.h)}px) so its ${subLines.length}-line sub text stays inside it — set h ≥ ${Math.ceil(need)} in the spec`);
+      o = { ...o, y: o.y - (need - o.h) / 2, h: need };
+    }
+  }
   const total = lines.length * size * 1.3 + (subLines.length ? subLines.length * FONT.tiny * 1.3 + 2 : 0);
   const cy = o.y + o.h / 2;
   const labelCy = cy - total / 2 + (lines.length * size * 1.3) / 2;
@@ -171,7 +196,7 @@ export function node(input: NodeOpts): string {
 /** Diameter of a numbered step badge (its numeral is 11px, the kit's minimum). */
 export const BADGE = 17;
 
-export interface PillOpts { mono?: boolean; size?: number; fill?: string; step?: number | string; badgeFill?: string }
+export interface PillOpts { mono?: boolean; size?: number; fill?: string; step?: number | string; badgeFill?: string; /** Extra horizontal padding (px per side) so lines passing behind the pill do not hug its text. */ pad?: number }
 
 /** Geometry of a label pill centred at (cx, cy). With `step`, a numbered badge sits at the pill's left end (or is the whole pill when there is no text). */
 export function pillBox(cx: number, cy: number, text: string | undefined, o: PillOpts = {}): Rect & { lines: string[]; size: number; badge: boolean } {
@@ -179,7 +204,7 @@ export function pillBox(cx: number, cy: number, text: string | undefined, o: Pil
   const badge = o.step !== undefined && o.step !== null && String(o.step) !== '';
   const lines = text ? wrap(text, 260, size, o.mono) : [];
   const textW = lines.length ? Math.max(...lines.map((l) => measure(l, size, o.mono))) : 0;
-  const w = (lines.length ? textW + 10 : 0) + (badge ? BADGE + (lines.length ? 3 : 2) : 0);
+  const w = (lines.length ? textW + 10 + 2 * (o.pad ?? 0) : 0) + (badge ? BADGE + (lines.length ? 3 : 2) : 0);
   const h = Math.max(lines.length * size * 1.3 + 4, badge ? BADGE + 2 : 0);
   return { x: cx - w / 2, y: cy - h / 2, w, h, lines, size, badge };
 }
@@ -409,7 +434,7 @@ export function group(r: Rect, label: string, role?: Role): string {
 
 /** A slate annotation. */
 export function note(x: number, y: number, text: string, w = 200): string {
-  const lines = wrap(text, w, FONT.small);
+  const lines = wrap(text, w / ITALIC, FONT.small);
   return textLines(x, y, lines, { size: FONT.small, anchor: 'start', fill: 'var(--dk-slate)', italic: true, valign: 'top' });
 }
 

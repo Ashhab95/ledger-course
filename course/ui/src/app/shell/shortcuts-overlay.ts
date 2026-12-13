@@ -5,7 +5,7 @@ import { SHORTCUTS, ShortcutsService } from '../core/shortcuts.service';
   selector: 'app-shortcuts-overlay',
   template: `
     @if (shortcuts.helpOpen()) {
-      <div class="backdrop" (click)="shortcuts.helpOpen.set(false)">
+      <div class="backdrop" animate.leave="overlay-out" (click)="shortcuts.helpOpen.set(false)">
         <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sc-title" (click)="$event.stopPropagation()">
           <header class="dialog__head">
             <h2 id="sc-title">Keyboard shortcuts</h2>

@@ -1,8 +1,8 @@
-<div class="shell" [class.shell--sidebar]="store.sidebarOpen()">
+<div class="shell" [class.shell--sidebar]="store.sidebarOpen()" [class.shell--side-leaving]="store.sidebarLeaving()">
   <app-rail class="shell__rail" />
   <app-sidebar class="shell__side" id="curriculum" [open]="store.sidebarOpen()" />
   @if (store.sidebarOpen()) {
-    <div class="shell__scrim" (click)="store.toggleSidebar()" aria-hidden="true"></div>
+    <div class="shell__scrim" animate.leave="fade-out-quick" (click)="store.toggleSidebar()" aria-hidden="true"></div>
   }
   <main class="shell__main">
     @if (store.loadError(); as err) {

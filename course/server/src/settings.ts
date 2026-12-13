@@ -17,6 +17,10 @@ export interface Settings {
   ideFollowsTheme: boolean;
   ideOpenByDefault: boolean;
   solutionsExpanded: boolean;
+  /** Colour a new highlight gets until the reader picks another one. */
+  highlightColor: 'yellow' | 'green' | 'blue' | 'pink';
+  /** Off hides the highlight colours in lessons (the highlights and notes are kept). */
+  highlightsVisible: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ideFollowsTheme: true,
   ideOpenByDefault: true,
   solutionsExpanded: false,
+  highlightColor: 'yellow',
+  highlightsVisible: true,
 };
 
 export const SETTING_RANGES = {
@@ -57,7 +63,8 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     const snapped = Math.round(Math.min(max, Math.max(min, v)) / step) * step;
     out[k] = Math.round(snapped * 100) / 100;
   }
-  for (const k of ['reduceMotion', 'ideFollowsTheme', 'ideOpenByDefault', 'solutionsExpanded'] as const) {
+  if (src['highlightColor'] === 'yellow' || src['highlightColor'] === 'green' || src['highlightColor'] === 'blue' || src['highlightColor'] === 'pink') out.highlightColor = src['highlightColor'];
+  for (const k of ['reduceMotion', 'ideFollowsTheme', 'ideOpenByDefault', 'solutionsExpanded', 'highlightsVisible'] as const) {
     if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
   }
   return out;

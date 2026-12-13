@@ -1,5 +1,5 @@
 import type { StackSpec } from '../types.js';
-import { FONT, measure, wrap } from '../text.js';
+import { FONT, ITALIC, measure, wrap } from '../text.js';
 import { type Body, type Ctx, type Rect, edge, node, rule, textLines } from '../svg.js';
 
 /** `stack`: layers top→bottom, arrows in the gaps (adjacent) or along a left gutter (spanning), side notes on the right. */
@@ -78,7 +78,7 @@ export function layoutStack(spec: Omit<StackSpec, 'figure' | 'caption' | 'look'>
     const sx = layerX + layerW + 18;
     const cy = ys[i] + hs[i] / 2;
     parts.push(rule(layerX + layerW + 2, cy, sx - 4, cy));
-    const lines = wrap(s.text, sideW - 4, FONT.small);
+    const lines = wrap(s.text, (sideW - 6) / ITALIC, FONT.small); // italic: see text.ts
     parts.push(textLines(sx, cy, lines, { size: FONT.small, anchor: 'start', fill: 'var(--dk-slate)', italic: true }));
   }
 

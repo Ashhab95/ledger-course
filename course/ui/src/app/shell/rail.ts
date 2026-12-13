@@ -1,4 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CourseStore } from '../core/course.store';
 import { SettingsService } from '../core/settings.service';
@@ -10,6 +13,7 @@ import { ShortcutsService } from '../core/shortcuts.service';
   imports: [RouterLink, RouterLinkActive],
   template: `
     <nav class="rail" aria-label="Primary">
+      <span class="rail__indicator" aria-hidden="true" [style.transform]="'translateY(' + indicatorY() + 'px)'" [style.opacity]="indicatorY() < 0 ? 0 : 1"></span>
       <a routerLink="/" class="brand" aria-label="Ledger course home" title="Ledger course">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="var(--accent)"/><path d="M11 8v16h11" fill="none" stroke="var(--accent-ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
@@ -54,7 +58,9 @@ import { ShortcutsService } from '../core/shortcuts.service';
     .item:hover { color: var(--text); text-decoration: none; }
     .item:active { transform: scale(0.97); }
     .item--active { color: var(--text); }
-    .item--active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+    /* one indicator bar that slides to the active item (transform only) */
+    .rail { position: relative; }
+    .rail__indicator { position: absolute; left: 0; top: 0; width: 2px; height: 44px; background: var(--accent); transition: transform var(--t-slow) var(--ease-sheet), opacity var(--t-fast); pointer-events: none; }
     .item--small { padding: 9px 4px; font-size: 11px; gap: 3px; }
     .item--small svg { width: 20px; height: 20px; }
     .grow { flex: 1; }
@@ -67,5 +73,17 @@ export class Rail {
   protected readonly settings = inject(SettingsService);
   protected readonly shortcuts = inject(ShortcutsService);
   protected readonly onLesson = computed(() => !!this.store.activeLesson());
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly url = toSignal(inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
+  protected readonly indicatorY = signal(-1);
+
+  constructor() {
+    // after every render that follows a navigation, slide the bar to the active item's vertical centre
+    afterRenderEffect(() => {
+      this.url(); this.onLesson();
+      const active = this.host.querySelector<HTMLElement>('.item--active');
+      this.indicatorY.set(active ? active.offsetTop + (active.offsetHeight - 44) / 2 : -1);
+    });
+  }
   protected readonly themeLabel = computed(() => ({ dark: 'Dark', light: 'Light', system: 'Auto' })[this.settings.settings().theme]);
 }

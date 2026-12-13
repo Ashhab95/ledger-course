@@ -1,6 +1,6 @@
 import type { BoxesSpec, Point } from '../types.js';
 import { type Body, type Ctx, type Rect, curveControl, curvedEdge, edge, group, node, note, portTowards, selfLoop, translate } from '../svg.js';
-import { FONT, wrap } from '../text.js';
+import { FONT, ITALIC, wrap } from '../text.js';
 
 /** `boxes`: explicit x/y nodes, labelled edges (straight, routed via waypoints, curved, or self-loops), groups behind, notes. Deterministic — nothing is auto-placed. */
 export function layoutBoxes(spec: Omit<BoxesSpec, 'figure' | 'caption' | 'look'> & { width?: number }, ctx: Ctx, width: number): Body {
@@ -60,7 +60,7 @@ export function layoutBoxes(spec: Omit<BoxesSpec, 'figure' | 'caption' | 'look'>
   for (const nt of spec.notes ?? []) {
     const nw = nt.w ?? Math.max(120, width - nt.x - 8);
     parts.push(note(nt.x, nt.y, nt.text, nw));
-    maxY = Math.max(maxY, nt.y + wrap(nt.text, nw, FONT.small).length * FONT.small * 1.3 + 6);
+    maxY = Math.max(maxY, nt.y + wrap(nt.text, nw / ITALIC, FONT.small).length * FONT.small * 1.3 + 6);
   }
 
   // anything that pokes out above/left of the origin (a lifted pill, a loop, a curve's peak, a group border) shifts the
@@ -77,5 +77,5 @@ export function layoutBoxes(spec: Omit<BoxesSpec, 'figure' | 'caption' | 'look'>
     anchors = new Map([...rects].map(([k, r]) => [k, { ...r, x: r.x - minX, y: r.y - minY }]));
     maxX -= minX; maxY -= minY;
   }
-  return { body, w: Math.max(width, maxX), h: spec.height ? spec.height - minY : maxY + 4, anchors };
+  return { body, w: Math.max(width, maxX), h: Math.max(spec.height ? spec.height - minY : 0, maxY + 4), anchors }; // an explicit height never clips notes or labels below it
 }

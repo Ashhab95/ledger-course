@@ -6,7 +6,9 @@
    toc   — wide reading column, "On this page" on the right (IDE closed)
    build — reading column + the build tools docked on the right, no IDE
    ide   — reading column | resizable handle | IDE with the build tools as a sheet over it */
-.lp { --left: 50%; display: grid; height: 100%; min-height: 0; animation: page-in var(--t) var(--ease) both; }
+.lp { --left: 50%; display: grid; height: 100%; min-height: 0; }
+/* CSS fallback for browsers without the View Transitions API (html.vt is set when it exists) */
+:host-context(html:not(.vt)) .lp { animation: pop-in var(--t-slow) var(--ease-sheet) both; }
 /* the column and its contents list are centred TOGETHER: half of the leftover width goes left of the column, half right of the list */
 .lp--toc { --free: max(0px, calc((100cqw - var(--track) - 64px - var(--toc-w)) / 2)); grid-template-columns: minmax(0, 1fr) 0 calc(var(--toc-w) + var(--free)); }
 .lp--toc .lesson { margin-right: 0; }
@@ -65,19 +67,24 @@
 /* "On this page": tracks the scroll position of the lesson column */
 .toc { flex: 1; min-height: 0; padding: 14px 20px 32px 4px; }
 .toc__title { margin: 0 0 10px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
-.toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+.toc > ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
 /* the padding sits on the <li> and the clamp on the inner span, so a clamped third line can never peek through */
-.toc li { margin-left: -1px; padding: 7px 0 7px 16px; border-left: 1px solid transparent; }
-.toc li.toc__sub { padding-left: 32px; }
-.toc li.is-active { border-left-color: var(--accent); }
-.toc li a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.35; }
-.toc li.toc__sub a { font-size: 13.5px; }
-.toc li a:hover { color: var(--text); text-decoration: none; }
-.toc li a.is-active { color: var(--accent); }
-@media (min-width: 2200px) { .toc li a { font-size: 16px; } .toc li.toc__sub a { font-size: 15px; } .toc__title { font-size: 22px; } }
+.toc > ul > li { margin-left: -1px; padding: 7px 0 7px 16px; border-left: 1px solid transparent; }
+.toc > ul > li.toc__sub { padding-left: 32px; }
+.toc > ul > li.is-active { border-left-color: var(--accent); }
+.toc > ul > li a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.toc > ul > li.toc__sub a { font-size: 13.5px; }
+.toc > ul > li a:hover { color: var(--text); text-decoration: none; }
+.toc > ul > li a.is-active { color: var(--accent); }
+@media (min-width: 2200px) { .toc > ul > li a { font-size: 16px; } .toc > ul > li.toc__sub a { font-size: 15px; } .toc__title { font-size: 22px; } }
 .toc__top { margin: 14px 0 0 6px; padding: 4px 8px; border: 0; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 600; }
 .toc__top:hover { color: var(--text); }
 
+/* pane switch: the outgoing pane eases out, the layout swaps while it is invisible, the incoming pane pops in.
+   The IDE iframe lives inside .side-body and stays mounted; only this container's opacity/transform animate. */
+.side-body { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; transform-origin: 50% 20%; }
+.side-body.is-leaving { opacity: 0; transform: scale(0.985); transition: opacity 170ms cubic-bezier(0.4, 0, 1, 1), transform 170ms cubic-bezier(0.4, 0, 1, 1); }
+.side-body.is-entering { animation: pop-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
 .ide-stack { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 .ide-stack__ide { position: absolute; inset: 0; }
 /* in IDE mode the build tools are a sheet that slides up over the editor — only transform/opacity animate */
@@ -101,6 +108,25 @@
 .sheet--dragging {  }
 /* docked: the build tools fill the side pane */
 .lp--build .sheet { left: 0; right: 0; top: 0; height: auto; max-height: none; border-radius: 0; border: 0; box-shadow: none; transform: none; opacity: 1; pointer-events: auto;  }
+
+/* highlights & notes list under the contents */
+.hln { margin: 26px 0 0 6px; padding-top: 18px; border-top: 1px solid var(--border); }
+.hln__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.hln__title { margin: 0; font-size: 16px; font-weight: 600; }
+.hln__hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.hln__sub { margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--warning); }
+.hln__list { list-style: none; margin: 0; padding: 0; border: 0 !important; }
+.hln__list li { margin: 0; padding: 0; border: 0; }
+.hln__item, .hln__orphan { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 8px; align-items: baseline; width: 100%; padding: 7px 4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); text-align: left; font-size: 13.5px; line-height: 1.4; }
+.hln__item:hover { background: var(--fill); color: var(--text); }
+.hln__dot { width: 9px; height: 9px; border-radius: 50%; transform: translateY(1px); }
+.hln__dot--yellow { background: var(--hl-yellow-dot); } .hln__dot--green { background: var(--hl-green-dot); } .hln__dot--blue { background: var(--hl-blue-dot); } .hln__dot--pink { background: var(--hl-pink-dot); }
+.hln__quote { min-width: 0; overflow-wrap: break-word; }
+.hln__note { grid-column: 2; font-size: 12.5px; color: var(--muted); font-style: italic; overflow-wrap: break-word; }
+.hln__orphan { color: var(--muted); }
+.hln__remove { grid-column: 2; justify-self: start; padding: 0; border: 0; background: transparent; color: var(--danger); font-size: 12.5px; }
+.btn--on { border-color: var(--hl-yellow-dot); background: var(--hl-yellow); }
+@media (min-width: 2200px) { .hln__title { font-size: 19px; } .hln__item, .hln__orphan { font-size: 15.5px; } .hln__note, .hln__hint { font-size: 14.5px; } }
 
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; color: var(--muted); }
 .state--error p { margin: 0; }

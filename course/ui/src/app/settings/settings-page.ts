@@ -1,7 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { type DiagramSpec, renderDiagramSafe } from '../../../../diagrams/src/index';
+import { ApiService, errorMessage } from '../core/api.service';
 import { CourseStore } from '../core/course.store';
+import { ToastService } from '../core/toast.service';
+import { HIGHLIGHT_COLORS, type HighlightColor } from '../highlights/anchoring';
+import { ConfirmDialog } from '../shared/confirm-dialog';
+import { SegmentedThumb } from '../shared/segmented-thumb';
 import { DYSLEXIC_FACES, type NumericSetting, type Settings, SettingsService, installedFaces } from '../core/settings.service';
 
 const PREVIEW_FIGURE: DiagramSpec = {
@@ -22,6 +27,7 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
 /** /settings — every control applies instantly (CSS variables on <html>) and is saved by the helper server. */
 @Component({
   selector: 'app-settings-page',
+  imports: [SegmentedThumb, ConfirmDialog],
   template: `
     @let s = svc.settings();
     <div class="page scroll">
@@ -39,7 +45,7 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
               <legend>Appearance</legend>
               <div class="row">
                 <span class="row__label" id="lbl-theme">Theme</span>
-                <div class="segmented" role="radiogroup" aria-labelledby="lbl-theme">
+                <div class="segmented" appSegmentedThumb role="radiogroup" aria-labelledby="lbl-theme">
                   @for (t of themes; track t.id) {
                     <button type="button" class="segmented__item" role="radio" [attr.aria-checked]="s.theme === t.id" [class.segmented__item--active]="s.theme === t.id" (click)="set('theme', t.id)">{{ t.label }}</button>
                   }
@@ -56,7 +62,7 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
               <legend>Reading</legend>
               <div class="row">
                 <span class="row__label" id="lbl-font">Reading font</span>
-                <div class="segmented" role="radiogroup" aria-labelledby="lbl-font">
+                <div class="segmented" appSegmentedThumb role="radiogroup" aria-labelledby="lbl-font">
                   @for (f of fonts; track f.id) {
                     <button type="button" class="segmented__item" role="radio" [attr.aria-checked]="s.readingFont === f.id" [class.segmented__item--active]="s.readingFont === f.id" (click)="set('readingFont', f.id)">{{ f.label }}</button>
                   }
@@ -78,6 +84,38 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
               <div class="row">
                 <label class="check"><input type="checkbox" [checked]="s.solutionsExpanded" (change)="set('solutionsExpanded', checked($event))"> <span>Show "Your turn" solutions expanded</span></label>
                 <p class="row__help">Off: each solution stays behind "Show solution" until you ask for it.</p>
+              </div>
+            </fieldset>
+
+            <fieldset class="group card">
+              <legend>Highlights</legend>
+              <div class="row">
+                <span class="row__label" id="lbl-hl">Default highlight colour</span>
+                <div class="swatches" role="radiogroup" aria-labelledby="lbl-hl">
+                  @for (c of colors; track c) {
+                    <button type="button" class="swatch swatch--{{ c }}" role="radio" [attr.aria-checked]="s.highlightColor === c" [class.swatch--current]="s.highlightColor === c" (click)="set('highlightColor', c)" [attr.aria-label]="c" [title]="c"></button>
+                  }
+                  <mark class="hl hl--{{ s.highlightColor }} swatches__sample">a highlighted phrase</mark>
+                </div>
+                <p class="row__help">Select text in a lesson to highlight it, add a note or copy it. A new highlight uses this colour until you pick another one. ⌥H highlights the selection with the last colour; "Highlighter" in the lesson header highlights every selection at once.</p>
+              </div>
+              <div class="row">
+                <label class="check"><input type="checkbox" [checked]="s.highlightsVisible" (change)="set('highlightsVisible', checked($event))"> <span>Show highlights in lessons</span></label>
+                <p class="row__help">Off hides the colours while you re-read; your highlights and notes are kept.</p>
+              </div>
+              <div class="row">
+                <label class="row__label" for="set-hl-lesson">Clear a lesson's highlights</label>
+                @if (hlLessons().length) {
+                  <div class="clear">
+                    <select id="set-hl-lesson" #pick>
+                      @for (l of hlLessons(); track l.lesson) { <option [value]="l.lesson">Lesson {{ l.lesson }} — {{ l.count }} highlight{{ l.count === 1 ? '' : 's' }}, {{ l.notes }} note{{ l.notes === 1 ? '' : 's' }}</option> }
+                    </select>
+                    <button type="button" class="btn btn--danger btn--sm" (click)="clearing.set(pick.value)">Clear…</button>
+                  </div>
+                } @else {
+                  <p class="row__help" id="set-hl-lesson">No lesson has highlights yet.</p>
+                }
+                <p class="row__help">Highlights are stored per lesson in <code>.course-state/highlights/</code>.</p>
               </div>
             </fieldset>
 
@@ -125,11 +163,24 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
         </div>
       </div>
     </div>
+    @if (clearing(); as id) {
+      <app-confirm-dialog animate.leave="overlay-out" [title]="'Delete every highlight and note of lesson ' + id + '?'" body="This cannot be undone. Export them first from the lesson's Highlights & notes list if you want a copy." confirmLabel="Delete highlights" (confirm)="clearLesson(id)" (cancel)="clearing.set(undefined)" />
+    }
   `,
   styles: `
     :host { display: block; height: 100%; min-height: 0; }
     .page { height: 100%; }
-    .inner { max-width: 1500px; margin: 0 auto; padding: 44px 40px 80px; animation: page-in var(--t) var(--ease) both; }
+    .swatches { display: flex; align-items: center; gap: 10px; }
+    .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--bg); outline: 1px solid var(--border-strong); background: var(--sw); transition: transform var(--t-fast) var(--ease); }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch--current { outline: 2px solid var(--text); }
+    .swatch--yellow { --sw: var(--hl-yellow-dot); } .swatch--green { --sw: var(--hl-green-dot); } .swatch--blue { --sw: var(--hl-blue-dot); } .swatch--pink { --sw: var(--hl-pink-dot); }
+    .swatches__sample { margin-left: 8px; font-size: 15px; cursor: default; }
+    .clear { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select { height: 32px; max-width: 100%; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
+    .row code { font-size: 0.9em; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--inline-code-bg); }
+    .inner { max-width: 1500px; margin: 0 auto; padding: 44px 40px 80px; }
+    :host-context(html:not(.vt)) .inner { animation: pop-in var(--t-slow) var(--ease-sheet) both; }
     .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     h1 { margin: 0 0 10px; font-size: 40px; line-height: 1.1; font-weight: 600; }
     .lede { margin: 0 0 28px; max-width: 70ch; color: var(--text-2); font-size: 16px; }
@@ -157,10 +208,31 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
     @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } .preview { position: static; } .inner { padding: 28px 22px 60px; } }
   `,
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit {
   protected readonly svc = inject(SettingsService);
   protected readonly store = inject(CourseStore);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly api = inject(ApiService);
+  private readonly toasts = inject(ToastService);
+  protected readonly colors = HIGHLIGHT_COLORS;
+  protected readonly hlLessons = signal<Array<{ lesson: string; count: number; notes: number }>>([]);
+  protected readonly clearing = signal<string | undefined>(undefined);
+
+  ngOnInit(): void { void this.loadHighlightLessons(); }
+
+  private async loadHighlightLessons(): Promise<void> {
+    try { this.hlLessons.set((await this.api.highlightSummary()).lessons); } catch { /* the group simply shows none */ }
+  }
+
+  async clearLesson(id: string): Promise<void> {
+    this.clearing.set(undefined);
+    try {
+      await this.api.clearHighlights(id);
+      try { localStorage.removeItem(`ledger-course.highlights.${id}`); } catch { /* ignore */ }
+      this.toasts.success(`Highlights of lesson ${id} deleted.`);
+      await this.loadHighlightLessons();
+    } catch (e) { this.toasts.error(errorMessage(e)); }
+  }
 
   protected readonly themes: Array<{ id: Settings['theme']; label: string }> = [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Match system' }];
   protected readonly fonts: Array<{ id: Settings['readingFont']; label: string }> = [{ id: 'sans', label: 'System sans' }, { id: 'serif', label: 'Serif' }, { id: 'dyslexic', label: 'Dyslexia-friendly' }];

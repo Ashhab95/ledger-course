@@ -9,7 +9,13 @@
 .shell--sidebar { grid-template-columns: var(--rail-w) var(--sidebar-w) minmax(0, 1fr); }
 .shell__rail { grid-column: 1; min-height: 0; z-index: 41; }
 .shell__side { grid-column: 2; min-width: 0; min-height: 0; overflow: hidden; }
-.shell--sidebar .shell__side { animation: side-in var(--t) var(--ease-sheet) both; }
+.shell--sidebar .shell__side { animation: side-in var(--t-slow) var(--ease-sheet) both; }
+.shell--side-leaving .shell__side { animation: side-out 170ms ease-in both; }
+@keyframes side-out { to { opacity: 0; transform: translateX(-12px); } }
+/* named groups for route view transitions: the rail and the lesson list stay put, only the main column animates */
+.shell__rail { view-transition-name: rail; }
+.shell__side { view-transition-name: side; }
+.shell__main { view-transition-name: main; }
 .shell__main { grid-column: 3; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 
 .banner { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 13px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text); flex: none; }

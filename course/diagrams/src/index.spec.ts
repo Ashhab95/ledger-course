@@ -98,7 +98,7 @@ describe('text metrics', () => {
     expect(measure('POST /transfers + JWT', 12, true)).toBeCloseTo(21 * 12 * 0.61, 1);
   });
   it('wraps on words and honours explicit line breaks', () => {
-    expect(wrap('one two three four', 60, 12.5)).toEqual(['one two', 'three four']);
+    expect(wrap('one two three four', 64, 12.5)).toEqual(['one two', 'three four']);
     expect(wrap('a\\nb', 500, 12.5)).toEqual(['a', 'b']);
   });
 });

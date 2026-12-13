@@ -31,6 +31,10 @@
             @if (l.status !== 'passed' && l.revealed) { <span class="chip chip--warning">Solution revealed</span> }
             @if (l.quizRecord; as q) { <span class="chip" [class.chip--success]="q.score === q.total">Quiz {{ q.score }}/{{ q.total }}</span> }
             <span class="grow"></span>
+            <button class="btn btn--sm" type="button" (click)="hl.toggleMode()" [attr.aria-pressed]="hl.mode()" [class.btn--on]="hl.mode()" title="Highlighter mode: every selection is highlighted at once (⌥H highlights one selection)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 2.5 4 4-6 6H4v-3.5z"/><path d="M2.5 14.5h11"/></svg>
+              Highlighter{{ hl.mode() ? ' on' : '' }}
+            </button>
             <button class="btn btn--primary btn--sm" type="button" (click)="checkMyWork()" [disabled]="!l.checks.length || !practiceReady()" title="Run the checks and compare your files with the solution (⌘ Enter)">
               <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.4 2.7a.6.6 0 0 0-.9.5Z"/></svg>
               Check my work
@@ -72,7 +76,7 @@
 
     <section class="pane pane--side" aria-label="Side pane">
       <header class="side-bar">
-        <div class="segmented" role="tablist" aria-label="Side pane">
+        <div class="segmented" appSegmentedThumb role="tablist" aria-label="Side pane">
           @for (m of modes; track m.id) {
             <button class="segmented__item" type="button" role="tab" [attr.aria-selected]="mode() === m.id" [class.segmented__item--active]="mode() === m.id" (click)="setMode(m.id)" [title]="m.title">
               @if (m.id === 'ide') { <span class="ide-dot" [class.ide-dot--ok]="store.ide()?.ready" [class.ide-dot--warn]="store.ide() && !store.ide()?.ready"></span> }
@@ -89,6 +93,7 @@
         }
       </header>
 
+      <div class="side-body" [class.is-leaving]="paneState() === 'leaving'" [class.is-entering]="paneState() === 'entering'">
       @if (mode() === 'toc') {
         <nav class="toc scroll" aria-label="On this page">
           <p class="toc__title">On this page</p>
@@ -99,11 +104,50 @@
             @if (l.quiz.length) { <li [class.is-active]="activeToc() === 'quiz'"><a href="#quiz" [class.is-active]="activeToc() === 'quiz'" (click)="goTo($event, 'quiz')">Quiz</a></li> }
           </ul>
           <button class="toc__top" type="button" (click)="goTop()">↑ Back to the top</button>
+
+          <section class="hln" aria-label="Highlights and notes">
+            <header class="hln__head">
+              <p class="hln__title">Highlights &amp; notes</p>
+              @if (hl.list().length) { <button class="btn btn--sm" type="button" (click)="exportHighlights()" title="Download this lesson's highlights and notes as a Markdown file">Export</button> }
+            </header>
+            @if (!hl.list().length) {
+              <p class="hln__hint">Select text in the lesson to highlight it, add a note or copy it. <kbd class="key">⌥</kbd> <kbd class="key">H</kbd> repeats the last colour.</p>
+            } @else {
+              <ul class="hln__list">
+                @for (r of hl.resolved(); track r.highlight.id) {
+                  @if (r.at) {
+                    <li>
+                      <button class="hln__item" type="button" (click)="jumpToHighlight(r.highlight.id)" [title]="'Jump to this highlight'">
+                        <span class="hln__dot hln__dot--{{ r.highlight.color }}" aria-hidden="true"></span>
+                        <span class="hln__quote">{{ snippet(r.highlight.quote) }}</span>
+                        @if (r.highlight.note) { <span class="hln__note">{{ snippet(r.highlight.note, 140) }}</span> }
+                      </button>
+                    </li>
+                  }
+                }
+              </ul>
+              @if (hl.orphans().length) {
+                <p class="hln__sub">Not found in the current text ({{ hl.orphans().length }})</p>
+                <ul class="hln__list">
+                  @for (r of hl.orphans(); track r.highlight.id) {
+                    <li class="hln__orphan">
+                      <span class="hln__dot hln__dot--{{ r.highlight.color }}" aria-hidden="true"></span>
+                      <span class="hln__quote">{{ snippet(r.highlight.quote) }}</span>
+                      @if (r.highlight.note) { <span class="hln__note">{{ snippet(r.highlight.note, 140) }}</span> }
+                      <button class="hln__remove" type="button" (click)="hl.remove(r.highlight.id)" aria-label="Remove this highlight">Remove</button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @if (hl.saveError(); as err) { <p class="hln__hint" role="alert">{{ err }}</p> }
+          </section>
         </nav>
       }
       <div class="ide-stack" #ideStack [hidden]="mode() === 'toc'">
         <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="mode() !== 'ide'" />
         <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen() || mode() === 'build'" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() || mode() === 'build' ? null : ''" [attr.aria-hidden]="!(drawerOpen() || mode() === 'build')" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
+      </div>
       </div>
     </section>
   </div>

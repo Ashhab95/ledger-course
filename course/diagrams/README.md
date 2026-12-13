@@ -23,7 +23,15 @@ server renders it to inline SVG (`course/diagrams/src`). Every example below is 
 - `` `backticks` `` inside `caption`, `look`, notes, panel titles and labels render as monospace.
 - Text is never smaller than 11px. Labels that do not fit are auto-corrected (a node is widened, a pill is lifted off its
   line) and reported as a warning by the validator; fix the spec when you see one.
-- Arrow labels always sit on a pill. Keep them short (≤ 28 characters is a good limit).
+- Arrow labels always sit on a pill. Keep them short (≤ 28 characters is a good limit). **A label stays ON its edge
+  only when the edge is at least the label's width + about 20px long**; a shorter edge gets its label lifted above the
+  line (horizontal) or moved beside it (vertical), and the validator tells you. Rough label widths: sans text ≈ 6px per
+  character at the pill size, monospace ≈ 7px per character, + 10px padding, + 20px for a step badge.
+- A node's `sub` line must fit inside the box: if it would wrap past the bottom border the box is widened (then made
+  taller) and the validator warns with the size to use. In a `sequence`, actor boxes grow in height together and never
+  wider than their column, so a one-word `sub` longer than the column is reported: shorten it.
+- An explicit `height` never clips: notes or labels placed below it extend the drawing, and the legend follows them.
+- The legend should list only roles the figure uses; the validator warns about an unused one.
 
 ## What is new (2026-12-12)
 

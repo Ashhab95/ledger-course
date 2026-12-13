@@ -3,7 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, type Lesson, errorMessage } from '../core/api.service';
 import { CourseStore } from '../core/course.store';
+import { ScrollMemory } from '../core/scroll-memory.service';
 import { SettingsService } from '../core/settings.service';
+import { motionOff } from '../highlights/dom';
+import { HighlightsService } from '../highlights/highlights.service';
+import { SegmentedThumb } from '../shared/segmented-thumb';
 import { ShortcutsService } from '../core/shortcuts.service';
 import { ToastService } from '../core/toast.service';
 import { LessonArticle } from './lesson-article';
@@ -24,7 +28,7 @@ export type PaneMode = 'toc' | 'build' | 'ide';
 
 @Component({
   selector: 'app-lesson-page',
-  imports: [RouterLink, LessonArticle, Quiz, BuildDrawer, IdePane],
+  imports: [RouterLink, LessonArticle, Quiz, BuildDrawer, IdePane, SegmentedThumb],
   templateUrl: './lesson-page.html',
   styleUrl: './lesson-page.css',
   host: { '[class.is-dragging]': 'dragging()' },
@@ -38,6 +42,11 @@ export class LessonPage implements OnDestroy {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly settings = inject(SettingsService);
+  private readonly scrollMemory = inject(ScrollMemory);
+  protected readonly hl = inject(HighlightsService);
+  private readonly article = viewChild(LessonArticle);
+  /** Pane switch choreography: the outgoing pane eases out (170 ms), the layout swaps, the incoming pane pops in. */
+  protected readonly paneState = signal<'idle' | 'leaving' | 'entering'>('idle');
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly lesson = signal<Lesson | undefined>(undefined);
@@ -110,12 +119,40 @@ export class LessonPage implements OnDestroy {
     this.store.activeLesson.set(undefined);
     if (this.collapsedSidebar) this.store.sidebarOpen.set(true);
     cancelAnimationFrame(this.scrollRaf);
+    clearTimeout(this.paneTimer);
+    void this.hl.flush();
   }
 
   setMode(m: PaneMode): void {
     this.modeTouched = true;
-    this.mode.set(m);
+    if (m === this.mode()) return;
+    if (motionOff()) { this.mode.set(m); this.paneState.set('idle'); return; }
+    clearTimeout(this.paneTimer);
+    this.paneState.set('leaving');
+    this.paneTimer = setTimeout(() => {
+      this.mode.set(m);
+      this.paneState.set('entering');
+      this.paneTimer = setTimeout(() => this.paneState.set('idle'), 320);
+    }, 170);
   }
+  private paneTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // ---------------------------------------------------------------- highlights & notes
+  jumpToHighlight(id: string): void { this.article()?.jumpTo(id); }
+
+  exportHighlights(): void {
+    const l = this.lesson();
+    if (!l) return;
+    const md = this.hl.markdown(`${l.id !== 'sample' ? `Lesson ${l.id}: ` : ''}${l.title}`);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+    a.download = `lesson-${l.id}-highlights.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.toasts.show(`Exported ${this.hl.list().length} highlight${this.hl.list().length === 1 ? '' : 's'} as Markdown`);
+  }
+
+  snippet(text: string, n = 90): string { const t = text.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; }
 
   /** Make the build tools visible in whatever layout is active. */
   private showDrawer(): void {
@@ -132,7 +169,12 @@ export class LessonPage implements OnDestroy {
   // ---------------------------------------------------------------- "On this page"
   onScroll(): void {
     if (this.scrollRaf) return;
-    this.scrollRaf = requestAnimationFrame(() => { this.scrollRaf = 0; this.trackToc(); });
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      this.trackToc();
+      const pane = this.lessonCol()?.nativeElement;
+      if (pane && this.lesson()) this.scrollMemory.track(`lesson:${this.lesson()!.id}`, pane.scrollTop);
+    });
   }
 
   private trackToc(): void {
@@ -169,7 +211,9 @@ export class LessonPage implements OnDestroy {
       this.lesson.set(l);
       this.store.activeLesson.set({ id: l.id, title: l.title, phase: l.phase, phaseTitle: l.phaseTitle, prev: l.prev, next: l.next });
       document.title = `${l.id !== 'sample' ? l.id + ' · ' : ''}${l.title} — Ledger course`;
-      this.lessonCol()?.nativeElement.scrollTo({ top: 0, behavior: 'instant' });
+      void this.hl.load(l.id);
+      // back/forward returns to where the reader was; a fresh visit starts at the top
+      setTimeout(() => { const pane = this.lessonCol()?.nativeElement; if (!this.scrollMemory.restore(`lesson:${l.id}`, pane)) pane?.scrollTo({ top: 0, behavior: 'instant' }); }, 0);
       this.activeToc.set(undefined);
       void this.store.refresh();
     } catch (e) {

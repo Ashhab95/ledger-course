@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 
-export type ShortcutAction = 'check' | 'next' | 'prev' | 'hint' | 'help' | 'toggle-drawer' | 'toggle-sidebar' | 'escape';
+export type ShortcutAction = 'highlight' | 'check' | 'next' | 'prev' | 'hint' | 'help' | 'toggle-drawer' | 'toggle-sidebar' | 'escape';
 
 export interface ShortcutDef { action: ShortcutAction; keys: string[]; label: string }
 
@@ -13,6 +13,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { action: 'next', keys: [MOD, 'Shift', '→'], label: 'Next lesson' },
   { action: 'prev', keys: [MOD, 'Shift', '←'], label: 'Previous lesson' },
   { action: 'hint', keys: [MOD, 'Shift', 'H'], label: 'Reveal the next hint' },
+  { action: 'highlight', keys: ['⌥', 'H'], label: 'Highlight the selection (last colour)' },
   { action: 'toggle-drawer', keys: [MOD, 'Shift', 'B'], label: 'Toggle the build drawer' },
   { action: 'toggle-sidebar', keys: [MOD, 'Shift', 'S'], label: 'Toggle the curriculum sidebar' },
   { action: 'help', keys: ['?'], label: 'Show this list' },
@@ -30,6 +31,7 @@ export class ShortcutsService {
     const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
     const mod = IS_MAC ? ev.metaKey : ev.ctrlKey;
     if (ev.key === 'Escape') return 'escape';
+    if (!typing && ev.altKey && !mod && !ev.shiftKey && ev.code === 'KeyH') return 'highlight';
     if (mod && !ev.shiftKey && !ev.altKey && ev.key === 'Enter') return 'check';
     if (mod && ev.shiftKey && ev.key === 'ArrowRight') return 'next';
     if (mod && ev.shiftKey && ev.key === 'ArrowLeft') return 'prev';

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "38-q1",
+    "question": "`TransferService.transfer` calls `events.publishEvent(new TransferCompletedEvent(…))` inside its `@Transactional` method. When does `TransferNotifier.onTransferCompleted`, annotated `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`, run?",
+    "options": [
+      { "text": "After the transaction has committed, on the same request thread, before the HTTP response is written", "correct": true, "explanation": "The event is held by the transaction and delivered once the commit succeeds. Delivery is synchronous, on the caller's thread, so both POSTs finish before the controller writes the 201." },
+      { "text": "Immediately inside publishEvent, before the commit", "correct": false, "explanation": "That is what a plain @EventListener does. A transactional listener is bound to a phase of the publishing transaction; AFTER_COMMIT is the default." },
+      { "text": "On a background thread, after the 201 has been sent", "correct": false, "explanation": "Nothing in Ledger makes it asynchronous. Spring's default multicaster delivers events synchronously in the caller thread; the user waits for both calls (Figure 38.6)." },
+      { "text": "Never, because the listener lives in ledger-app and the publisher in ledger-core", "correct": false, "explanation": "Modules are a build-time split; at runtime both beans live in one ApplicationContext, which delivers the event to every listener for its type." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "38-q2",
+    "question": "Why does `NotificationsClientConfig` build the client as `new ApiClient(builder.build())` from the injected `RestClient.Builder` instead of calling `new ApiClient()`?",
+    "options": [
+      { "text": "The auto-configured builder carries the application's JsonMapper (with MoneySerializer), the spring.http.clients timeouts and the MockRestServiceServer hook", "correct": true, "explanation": "Only the application's mapper writes BigDecimal money as \"40.00\"; the timeouts and the test hook also arrive only through Boot's builder." },
+      { "text": "The no-argument constructor does not compile with useSpringBoot4=true", "correct": false, "explanation": "It compiles; the generated ApiClient has both constructors. The problem is what it sends, not whether it builds." },
+      { "text": "RestClient.Builder is a singleton, so sharing it saves memory", "correct": false, "explanation": "Boot's RestClient.Builder is a prototype bean: each injection point gets its own pre-configured copy, precisely because builders are stateful." },
+      { "text": "Without the builder the base URL could not be set", "correct": false, "explanation": "setBasePath works on any ApiClient. The base URL comes from LedgerProperties either way." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "38-q3",
+    "question": "In the solution, a broken notifications service answers 500 to both calls. What does the user's transfer request return, and what happens to the second notification?",
+    "options": [
+      { "text": "201 with moved balances; the second notification is still attempted because each call has its own try/catch", "correct": true, "explanation": "The money has committed before the listener runs. Each send catches RestClientException and logs a WARN, so the first failure does not stop the second call." },
+      { "text": "500, and the transfer is rolled back", "correct": false, "explanation": "The transaction has already committed when an AFTER_COMMIT listener runs; nothing can roll it back from there." },
+      { "text": "201, but the second notification is skipped", "correct": false, "explanation": "That is what happened when the builder removed the catch: Spring logged the exception, the 201 survived, and the listener ended after the first failure. With the per-call catch both calls are made." },
+      { "text": "502 Bad Gateway, forwarded from the notifications service", "correct": false, "explanation": "Spring does not forward the neighbour's status. The listener catches the RestClientResponseException and the transfer's own result, 201, is returned." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "38-q4",
+    "question": "The course test `aRolledBackTransferNotifiesNobody` sends 500.00 from an account holding 10.00 and expects zero notifications. Why does it not, on its own, prove that the listener is bound to AFTER_COMMIT?",
+    "options": [
+      { "text": "withdraw throws InsufficientFundsException before the publishEvent line, so no event is published at all", "correct": true, "explanation": "No event, no listener call, whichever listener type is used. That is why the check also reads the source for @TransactionalEventListener and forbids a plain @EventListener." },
+      { "text": "MockRestServiceServer cannot count requests that never happen", "correct": false, "explanation": "ExpectedCount.never() does exactly that: verify() fails if any request arrives." },
+      { "text": "The test runs without a transaction, so the listener is skipped", "correct": false, "explanation": "The transfer goes through TransferService's @Transactional method as in production. (Without a transaction a transactional listener is skipped unless fallbackExecution is true, but that is not the case here.)" },
+      { "text": "422 responses are never logged", "correct": false, "explanation": "Logging is irrelevant; the test counts HTTP requests to the fake service." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "38-q5",
+    "question": "Why does the second `openapi-generator-maven-plugin` execution in `ledger-contract/pom.xml` set its own `<output>` folder and `<id>`?",
+    "options": [
+      { "text": "So the two executions never write into each other's folder, and because execution ids must be unique within a plugin", "correct": true, "explanation": "The java generator writes a whole project skeleton; in a shared folder files at the same path would be overwritten. Maven validation rejects two executions with the same id." },
+      { "text": "Because the java generator cannot run in the generate-sources phase", "correct": false, "explanation": "Both executions run in generate-sources; that is why every compile regenerates both." },
+      { "text": "So Nx can cache the second contract separately", "correct": false, "explanation": "Nx learns about the second contract through implicitDependencies in apps/ledger-api/project.json, not through Maven output folders." },
+      { "text": "Because generated sources must be committed and need a separate git path", "correct": false, "explanation": "Generated sources are never committed in Ledger; they live under target/ and are regenerated on every build." }
+    ],
+    "multiple": false
+  }
+]

@@ -8,6 +8,7 @@ import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, r
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
 import { applySolutionFile, compareLesson, revealLesson } from './compare.js';
+import { clearHighlights, highlightSummary, readHighlights, writeHighlights } from './highlights.js';
 import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeFontSize, setIdeTheme, startIde } from './ide.js';
 import { DEFAULT_SETTINGS, SETTING_RANGES, readSettings, resetSettings, writeSettings } from './settings.js';
 import { getHint, getLesson, gradeQuiz, hasChecks, lessonFiles } from './lessons.js';
@@ -220,6 +221,24 @@ export function createApp(): express.Express {
     const graded = gradeQuiz(meta, answers);
     recordQuiz(meta.id, { score: graded.score, total: graded.total, answers, at: new Date().toISOString() });
     res.json(graded);
+  }));
+
+  // ---------------------------------------------------------------- highlights and notes
+  app.get('/api/highlights', wrap((_req, res) => res.json({ lessons: highlightSummary() })));
+  app.get('/api/lessons/:id/highlights', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    res.json({ lesson: meta.id, highlights: readHighlights(meta.id) });
+  }));
+  app.put('/api/lessons/:id/highlights', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (!Array.isArray(req.body?.highlights)) return res.status(400).json({ error: 'bad-request', message: 'Send { "highlights": [...] }.' });
+    res.json({ lesson: meta.id, highlights: writeHighlights(meta.id, req.body.highlights) });
+  }));
+  app.delete('/api/lessons/:id/highlights', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (req.query['confirm'] !== 'true') return res.status(400).json({ error: 'confirm-required', message: 'Add ?confirm=true to delete every highlight and note of this lesson.' });
+    clearHighlights(meta.id);
+    res.json({ lesson: meta.id, highlights: [] });
   }));
 
   // ---------------------------------------------------------------- reader settings

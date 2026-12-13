@@ -6,7 +6,7 @@ import { ToastService } from '../core/toast.service';
   template: `
     <div class="stack" aria-live="polite" aria-atomic="false">
       @for (t of toasts.toasts(); track t.id) {
-        <div class="toast" [class.toast--success]="t.kind === 'success'" [class.toast--danger]="t.kind === 'danger'" role="status">
+        <div class="toast" animate.leave="fade-out-quick" [class.toast--success]="t.kind === 'success'" [class.toast--danger]="t.kind === 'danger'" role="status">
           <span class="toast__text">{{ t.text }}</span>
           <button class="btn btn--ghost btn--icon btn--sm" type="button" (click)="toasts.dismiss(t.id)" aria-label="Dismiss">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>

@@ -105,6 +105,9 @@ html[data-theme='dark'] {
   --bx-recipe: #38d5c1;    --bx-recipe-ink: #000000;    --bx-recipe-bg: #03130f;    --bx-recipe-border: #1f8577;
   --bx-ink: #e8e8e8;       --bx-ink-ink: #000000;       --bx-ink-bg: #000000;       --bx-ink-border: #4a4a4f;
   --bx-slate: #a3acb9;     --bx-slate-ink: #000000;     --bx-slate-bg: #000000;     --bx-slate-border: #3a3f47;
+  /* highlights: a dark tint behind unchanged text (≥ 10:1 with --text), and a bright dot for swatches and lists */
+  --hl-yellow: #4a3c00; --hl-green: #0f3d24; --hl-blue: #0f2f57; --hl-pink: #4f1836;
+  --hl-yellow-dot: #ffd43b; --hl-green-dot: #51cf66; --hl-blue-dot: #74b0ff; --hl-pink-dot: #ff8cc6;
   --q-bg: #050c18;         --q-border: #16304f;
   --ans-bg: #000000;       --ans-border: #2a3350;       --ans-text: #f5f5f7;        --ans-muted: #9aa4b8;       --ans-no: #ff6b6b;
 }
@@ -155,6 +158,8 @@ html[data-theme='light'] {
   --bx-recipe: #0f766e;    --bx-recipe-ink: #ffffff;    --bx-recipe-bg: #e6f4f2;    --bx-recipe-border: #0f766e;
   --bx-ink: #15181d;       --bx-ink-ink: #ffffff;       --bx-ink-bg: #f6f7f9;       --bx-ink-border: #8a93a4;
   --bx-slate: #5a6472;     --bx-slate-ink: #ffffff;     --bx-slate-bg: #ffffff;     --bx-slate-border: #b9c0cc;
+  --hl-yellow: #fff1a8; --hl-green: #c9f2d4; --hl-blue: #cfe3ff; --hl-pink: #ffd4e8;
+  --hl-yellow-dot: #f2c200; --hl-green-dot: #2f9e44; --hl-blue-dot: #1d5fd6; --hl-pink-dot: #d6338a;
   --q-bg: #eff5fd;         --q-border: #cfe0f7;
   --ans-bg: #111a2e;       --ans-border: #111a2e;       --ans-text: #ffffff;        --ans-muted: #aab4c8;       --ans-no: #ff6b6b;
 }
@@ -326,6 +331,10 @@ kbd.key {
 @keyframes sheet-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes side-in { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-down { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.985); } }
 
 /* ------------------------------------------------------------------ lesson article (server-rendered HTML) */
 .lesson-body {
@@ -505,7 +514,7 @@ html[data-theme='light'] .callout .lead { color: var(--c); }
 .solution > summary::before { content: ''; width: 0.5em; height: 0.5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--t-fast) var(--ease); }
 .solution[open] > summary::before { transform: rotate(45deg); }
 .solution:not([open]) .solution__hide, .solution[open] .solution__show { display: none; }
-.solution__body { padding: 0.2em 1.1em 0.2em; font-size: 0.94em; animation: fade-in var(--t) var(--ease); }
+.solution__body { padding: 0.2em 1.1em 0.2em; font-size: 0.94em; animation: pop-down var(--t-slow) var(--ease-sheet); }
 .solution__body > :last-child { margin-bottom: 0.9em; }
 
 /* ---- answers: a dark panel in both themes */
@@ -580,3 +589,45 @@ html[data-theme='light'] .diff-table td.code span { color: var(--shiki-light); f
   .questions__eyebrow, .answers__eyebrow { font-size: 13.5px; }
   .qcard__n { font-size: 13px; }
 }
+
+/* ------------------------------------------------------------------ highlights (learner's own marks in the lesson text) */
+mark.hl { background: var(--hl); color: var(--text); border-radius: 2px; padding: 0.08em 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer; }
+mark.hl--yellow { --hl: var(--hl-yellow); } mark.hl--green { --hl: var(--hl-green); } mark.hl--blue { --hl: var(--hl-blue); } mark.hl--pink { --hl: var(--hl-pink); }
+mark.hl--note { text-decoration: underline dotted; text-decoration-color: var(--text-2); text-underline-offset: 4px; }
+mark.hl code { background: transparent !important; }
+mark.hl a { color: inherit; }
+.answers mark.hl { color: #15181d; }
+html[data-theme='dark'] .answers mark.hl { color: var(--text); }
+.callout__tab mark.hl { background: transparent; color: inherit; }
+mark.hl--flash { animation: hl-flash 900ms var(--ease) 1; }
+@keyframes hl-flash { 0%, 60% { opacity: 0.35; } 30%, 100% { opacity: 1; } }
+html[data-hl='off'] mark.hl { background: transparent; color: inherit; text-decoration: none; cursor: inherit; }
+.lesson-body.is-highlighter { cursor: text; }
+/* closing a Your-turn solution: ease out, then the <details> closes */
+.solution.is-closing > .solution__body { opacity: 0; transform: translateY(-4px); transition: opacity 160ms ease-in, transform 160ms ease-in; }
+
+/* ------------------------------------------------------------------ navigation motion (CLAUDE.md "NAVIGATION MOTION")
+   Route changes use the View Transitions API: the outgoing main column eases out (180 ms) while the incoming one pops in
+   (opacity + 10px rise + 0.985→1 scale, 300 ms, sheet easing). Transform and opacity only. */
+::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(rail), ::view-transition-new(rail), ::view-transition-old(side), ::view-transition-new(side) { animation-duration: 200ms; }
+::view-transition-old(main) { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(main) { animation: pop-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+html[data-motion='reduce']::view-transition-group(*), html[data-motion='reduce']::view-transition-old(*), html[data-motion='reduce']::view-transition-new(*) { animation: none !important; }
+/* pages opened by tools (?theme=…): no entrance animations, no transition delays — measurements see the final layout at once */
+html[data-tool] *, html[data-tool] *::before, html[data-tool] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+.fade-out-quick { animation: fade-out 160ms ease-in both; }
+
+/* sliding selection thumb for pill groups (shared/segmented-thumb.ts) */
+.segmented--thumb { position: relative; }
+.segmented--thumb .segmented__item { position: relative; z-index: 1; }
+.segmented--thumb .segmented__item--active { background: transparent; }
+.segmented__thumb { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: var(--pill); background: var(--fill-2); transition: transform var(--t-slow) var(--ease-sheet); pointer-events: none; }
+
+/* dialogs and overlays: pop in, ease out */
+.overlay-in { animation: fade-in var(--t) ease-out both; }
+.overlay-out { animation: fade-out 170ms ease-in both; }
+.dialog-in { animation: pop-in var(--t-slow) var(--ease-sheet) both; }
+.overlay-out .dialog, .overlay-out > * { animation: pop-out 170ms ease-in both; }

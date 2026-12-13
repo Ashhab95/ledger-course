@@ -71,3 +71,11 @@ The body Spring sent for the first call (as asserted STRICTly by `NotificationsC
 ## Unverified
 - Whether `@RestClientTest` would pick up `MoneySerializer` without the explicit `@Import` (not tried; the import makes the slice explicit either way).
 - The "what `new ApiClient()` would send" claim (number vs string) is from reading the generated code, not from a run.
+
+## Lesson writer (2026-12-13): lesson.md, quiz.json, hints.json
+- 2,586 prose words (validator count), 6 figures (38.1 boxes: two executions; 38.2 boxes: client wiring; 38.3 timeline: inside-tx vs after-commit; 38.4 panels: event held/delivered/discarded; 38.5 boxes: module direction; 38.6 sequence: request thread waits for both POSTs). Boxes: 3 keyidea, 1 worked, 5 yourturn, 2 trap, 1 tryit, 3 docs quotes.
+- Docs re-fetched live 2026-12-13: Spring Framework rest-clients (RestClient "synchronous HTTP client…", HTTP Service Client intro, @RequestBody/@RequestParam arguments, 4xx/5xx → RestClientException subclass), transaction/event.html (phases, fallbackExecution), core/beans/context-introduction ("by default, event listeners receive events synchronously. This means that the publishEvent() method blocks…"), Boot io/rest-client (prototype builder, stateful builder, spring.http.clients.*, @ImportHttpServices, spring.http.serviceclient.<group>, @PostExchange named there), openapi-generator java (restclient, useJackson3, useSpringBoot4, generateClientAsBean).
+- Nothing run by the writer; all outputs are the builder's (above). Reasoned, not run, and marked as such in the text: Your turn "Move the publish above the withdrawal" (all parts), Your turn "Why its own output folder" (b), the hanging-service timings (4 s / 2 s), the `new ApiClient()` number-vs-string claim (inherited from the builder), the hand-written @HttpExchange interface (illustration, not compiled).
+- Figure 38.3: POST durations are real (receivedAt − occurredAt = 49/63 ms); transaction length (3 ms) and row (a) are a stated round assumption.
+- Observation (not a bug): `aRolledBackTransferNotifiesNobody` passes trivially because `withdraw` throws before `publishEvent`; the lesson turns this into a Common trap and relies on client-shape's source check for the listener type.
+- Validator: 0 errors, 0 warnings (links checked). Render-check: pass at 2560×1440 and 1512×982, IDE open/closed, both themes.

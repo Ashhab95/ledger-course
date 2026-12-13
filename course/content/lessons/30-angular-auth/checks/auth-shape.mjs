@@ -34,7 +34,7 @@ const icp = code(read(path.join(app, 'auth', 'auth-interceptor.ts')));
 /logout\(\)/.test(icp) && /navigate(ByUrl)?\s*\(/.test(icp) && /\/login/.test(icp) ? ok('on 401: store.logout() + navigate to /login') : bad('on 401 clear the store (logout()) and router.navigate(["/login"], …)');
 /throwError\s*\(/.test(icp) ? ok('re-throws so the caller still sees the error') : bad('return throwError(() => error) after handling — swallowing the error would make callers think the request succeeded');
 const config = read(path.join(app, 'app.config.ts'));
-/provideHttpClient\(\s*withInterceptors\(\s*\[\s*authInterceptor\s*\]\s*\)\s*\)/.test(config) ? ok('app.config.ts: provideHttpClient(withInterceptors([authInterceptor]))') : bad('register it: provideHttpClient(withInterceptors([authInterceptor])) in app.config.ts');
+/provideHttpClient\(\s*withInterceptors\(\s*\[[^\]]*\bauthInterceptor\b[^\]]*\]\s*\)\s*\)/.test(config) /* lesson 44 adds a second interceptor to the list */ ? ok('app.config.ts: provideHttpClient(withInterceptors([authInterceptor]))') : bad('register it: provideHttpClient(withInterceptors([authInterceptor])) in app.config.ts');
 
 // 4. The guard: CanActivateFn returning a UrlTree with returnUrl.
 const guard = code(read(path.join(app, 'auth', 'auth-guard.ts')));

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { renderDiagram, validateDiagram, type DiagramSpec } from '../../diagrams/src/index.js';
+import { measure, renderDiagram, validateDiagram, type DiagramSpec } from '../../diagrams/src/index.js';
 
 const README = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'diagrams', 'README.md'), 'utf8');
 const examples: DiagramSpec[] = [...README.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]) as DiagramSpec);
@@ -158,5 +158,70 @@ describe('palette contrast (WCAG AA) for text inside role-filled boxes', () => {
   }
   it('node sub lines use the --dk-sub token', () => {
     expect(renderDiagram(byFig('0.24'))).toMatch(/fill="var\(--dk-sub, var\(--dk-slate\)\)"[^>]*class="dk-sub"/);
+  });
+});
+
+describe('figure-fixer regressions (2026-12-12)', () => {
+  const base = { figure: '0.40', caption: 'A caption that is long enough.', look: 'Look at the label and the box around it.' };
+  const pills = (html: string) => [...html.matchAll(/<g class="dk-pill[^"]*"><rect x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)"/g)].map((m) => ({ x: +m[1], w: +m[2] }));
+
+  it('(1) a sans-serif edge label gets a pill at least as wide as its text (156.2px measured in Chromium)', () => {
+    const html = renderDiagram({ ...base, type: 'boxes', width: 520, nodes: [{ id: 'a', label: 'a', x: 0, y: 0, w: 120, h: 40 }, { id: 'b', label: 'b', x: 400, y: 0, w: 120, h: 40 }], edges: [{ from: 'a', to: 'b', label: '200 + data, no CORS header' }] } as DiagramSpec);
+    expect(pills(html)[0].w).toBeGreaterThanOrEqual(156.2 + 8);
+  });
+  it('(1) measured advances match real widths within 3%', () => {
+    for (const [text, size, real] of [['200 + data, no CORS header', 11.5, 156.21], ['TransferService', 13, 97.78], ['amount must be at least 0.01', 11, 151.24]] as const) {
+      const m = measure(text, size);
+      expect(m).toBeGreaterThanOrEqual(real);
+      expect(m).toBeLessThan(real * 1.04);
+    }
+  });
+  it('(2) a node whose sub line would wrap past its bottom border is widened, with a warning', () => {
+    const spec = { ...base, type: 'boxes', nodes: [{ id: 'e', label: '.error', sub: 'amount must be at least 0.01', x: 100, y: 20, w: 140, h: 44, mono: true }] };
+    const v = validateDiagram(spec);
+    expect(v.ok).toBe(true);
+    expect(v.warnings!.join('\n')).toMatch(/node "\.error" was widened from 140px to \d+px so its sub line/);
+    const html = renderDiagram(spec as DiagramSpec);
+    const w = +/<g class="dk-node[^>]*><rect x="[-\d.]+" y="[-\d.]+" width="([\d.]+)"/.exec(html)![1];
+    expect(w).toBeGreaterThanOrEqual(151.24 + 6);
+    expect(html.match(/class="dk-sub"><tspan/g)?.length).toBe(1);
+    expect(html.match(/amount must be at least 0\.01<\/tspan>/)).toBeTruthy(); // still one line
+  });
+  it('(3) a note below an explicit height extends the drawing, so the legend starts below the note', () => {
+    const spec = { ...base, type: 'boxes', height: 230, legend: [{ line: 'dashed', label: 'response' }], nodes: [{ id: 'a', label: 'a', x: 0, y: 0, w: 80, h: 40 }, { id: 'b', label: 'b', x: 200, y: 0, w: 80, h: 40 }], edges: [{ from: 'a', to: 'b', style: 'dashed' }], notes: [{ x: 115, y: 234, text: 'a note under the drawing' }] };
+    const html = renderDiagram(spec as DiagramSpec);
+    const legendY = +/translate\(8,([\d.]+)\)"><g class="dk-legend"/.exec(html)![1];
+    expect(legendY).toBeGreaterThan(8 + 234 + 11.5 * 1.3);
+  });
+  it('(4)+(7) sequence actors: sub text wraps inside taller boxes; a sub wider than its column is reported', () => {
+    const actors = ['Browser', 'Filter', 'Jwt', 'Ctx', 'Ctl', 'Svc'].map((label, i) => ({ id: `a${i}`, label, sub: i === 2 ? 'resource server' : i === 3 ? 'SecurityContext' : undefined }));
+    const six = { ...base, type: 'sequence', width: 520, actors, messages: [{ from: 'a0', to: 'a1', label: 'x' }] };
+    const html = renderDiagram(six as DiagramSpec);
+    const rects = [...html.matchAll(/<g class="dk-node[^>]*><rect x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: +m[1], w: +m[2], h: +m[3] }));
+    expect(Math.min(...rects.map((r) => r.h))).toBeGreaterThanOrEqual(44); // "resource server" needs two sub lines
+    for (const r of rects) expect(r.w).toBeLessThanOrEqual(520 / 6);
+    const five = { ...base, type: 'sequence', width: 520, actors: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'd', label: 'D' }, { id: 'adv', label: 'Advice', sub: 'ApiExceptionHandlerForEverything' }], messages: [{ from: 'a', to: 'b' }] };
+    expect(validateDiagram(five).warnings!.join('\n')).toMatch(/sub line "ApiExceptionHandlerForEverything" is wider than/);
+    const fits = { ...five, actors: [...five.actors.slice(0, 4), { id: 'adv', label: 'Advice', sub: 'ApiExceptionHandler' }] };
+    expect(validateDiagram(fits).warnings!.join('\n')).toMatch(/node "Advice" was widened/);
+  });
+  it('(5) a timeline marker line is broken around a segment label it would cross', () => {
+    const html = renderDiagram({ ...base, type: 'timeline', rows: [{ label: 'token', segments: [{ from: 0, to: 60, label: 'skew' }] }, { label: 'other', segments: [{ from: 60, to: 100 }] }], markers: [{ t: 30, label: 'now' }] } as DiagramSpec);
+    const d = /class="dk-marker" d="([^"]+)"/.exec(html)![1];
+    expect(d.match(/M/g)?.length).toBe(2);
+  });
+  it('(6) stack side notes wrap inside the figure width', () => {
+    const spec = { ...base, type: 'stack', width: 520, layers: [{ id: 's1', label: 'compile' }, { id: 's4', label: 'package' }], side: [{ layer: 's4', text: 'Could not resolve dependencies · package … does not exist' }] };
+    const html = renderDiagram(spec as DiagramSpec);
+    const lines = [...html.matchAll(/font-style="italic"[^>]*>((?:<tspan[^>]*>[^<]*<\/tspan>)+)/g)].flatMap((m) => [...m[1].matchAll(/<tspan x="([\d.]+)"[^>]*>([^<]*)<\/tspan>/g)].map((t) => ({ x: +t[1], text: t[2] })));
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines) expect(l.x + measure(l.text.replace(/&#39;/g, "'"), 11.5) * 1.05).toBeLessThanOrEqual(520);
+  });
+  it('(8) warns when the legend lists a role nothing uses', () => {
+    const spec = { ...base, type: 'boxes', legend: [{ role: 'frontend', label: 'Angular' }, { role: 'db', label: 'database' }], nodes: [{ id: 'a', label: 'a', role: 'frontend', x: 0, y: 0, w: 80, h: 40 }] };
+    const v = validateDiagram(spec);
+    expect(v.ok).toBe(true);
+    expect(v.warnings).toEqual(['legend lists the role "db" ("database") but no element of the figure uses it']);
+    expect(validateDiagram({ ...spec, nodes: [...spec.nodes, { id: 'b', label: 'b', role: 'infra', x: 100, y: 0, w: 80, h: 40 }] }).warnings).toEqual([]);
   });
 });

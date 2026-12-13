@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { BoxesSpec } from '../../../../diagrams/src/index';
 import type { NumericSetting, Range, Settings } from './settings.service';
+import type { Highlight } from '../highlights/anchoring';
 
 export type LessonStatus = 'not-started' | 'started' | 'passed';
 
@@ -80,6 +81,10 @@ export class ApiService {
   compare(id: string) { return firstValueFrom(this.http.get<CompareResult>(`/api/lessons/${id}/compare`)); }
   reveal(id: string, confirm: boolean) { return firstValueFrom(this.http.post<RevealResult>(`/api/lessons/${id}/reveal`, { confirm })); }
   applySolutionFile(id: string, path: string) { return firstValueFrom(this.http.post<{ lesson: string; path: string; action: 'written' | 'deleted' }>(`/api/lessons/${id}/solution/apply-file`, { confirm: true, path })); }
+  highlights(id: string) { return firstValueFrom(this.http.get<{ lesson: string; highlights: Highlight[] }>(`/api/lessons/${id}/highlights`)); }
+  saveHighlights(id: string, highlights: Highlight[]) { return firstValueFrom(this.http.put<{ lesson: string; highlights: Highlight[] }>(`/api/lessons/${id}/highlights`, { highlights })); }
+  clearHighlights(id: string) { return firstValueFrom(this.http.delete<{ lesson: string }>(`/api/lessons/${id}/highlights?confirm=true`)); }
+  highlightSummary() { return firstValueFrom(this.http.get<{ lessons: Array<{ lesson: string; count: number; notes: number }> }>('/api/highlights')); }
   settings() { return firstValueFrom(this.http.get<SettingsResponse>('/api/settings')); }
   settingsSave(s: Settings) { return firstValueFrom(this.http.put<SettingsResponse>('/api/settings', s)); }
   settingsReset() { return firstValueFrom(this.http.post<SettingsResponse>('/api/settings/reset', {})); }
