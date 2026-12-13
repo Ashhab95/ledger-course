@@ -51,7 +51,7 @@ Phases 1 and 2 built the backend: a Maven reactor that opens accounts, takes dep
     { "label": "apps/ledger-api", "nodes": ["app", "core", "flyway", "h2", "contract", "security", "pom"], "role": "backend" }
   ],
   "nodes": [
-    { "id": "web", "label": "Angular app", "sub": "components · signals · forms", "role": "frontend", "state": "built", "x": 20, "y": 40, "w": 150, "h": 46 },
+    { "id": "web", "label": "Angular app", "sub": "components · forms", "role": "frontend", "state": "built", "x": 20, "y": 40, "w": 150, "h": 46 },
     { "id": "proxy", "label": "Dev proxy", "sub": "/api → :8080", "role": "frontend", "state": "built", "x": 20, "y": 126, "w": 150, "h": 40 },
     { "id": "client", "label": "Generated client", "sub": "libs/api-client · L26", "role": "frontend", "state": "active", "x": 20, "y": 206, "w": 150, "h": 40 },
     { "id": "e2e", "label": "Playwright e2e", "role": "frontend", "state": "muted", "x": 20, "y": 286, "w": 150, "h": 32 },
@@ -86,7 +86,7 @@ A mismatch between those copies is not an error anywhere: each compiler sees onl
 {
   "figure": "23.2",
   "caption": "In phase 3 each tier kept its own hand-made copy of every message; from phase 4 both copies are generated from one schema, so a disagreement is a compile error.",
-  "look": "Look at the arrows in (a): they end at the tiers but start at a document no compiler reads. In (b) the arrows start at a file the build reads every time, and nothing runs between the two generated files.",
+  "look": "Look at the arrows in (a): they end at the tiers but start at a document no compiler reads. The arrow between the panels replaces that document with the crimson schema; in (b) the arrows start at a file the build reads every time, and nothing runs between the two generated files.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -109,7 +109,7 @@ A mismatch between those copies is not an error anywhere: each compiler sees onl
         { "from": "sheet", "to": "ts", "label": "copied", "style": "muted" }
       ]
     } },
-    { "title": "(b) lessons 23–26: one schema, two generated copies", "spec": { "type": "boxes",
+    { "title": "(b) from lesson 23: one schema", "spec": { "type": "boxes",
       "nodes": [
         { "id": "yaml", "label": "ledger-api.yaml", "sub": "DepositRequest schema", "role": "build", "mono": true, "accent": true, "x": 160, "y": 0, "w": 200, "h": 44 },
         { "id": "java", "label": "DepositRequest.java", "sub": "spring generator, L24", "role": "backend", "mono": true, "x": 0, "y": 96, "w": 200, "h": 44 },
@@ -120,6 +120,9 @@ A mismatch between those copies is not an error anywhere: each compiler sees onl
         { "from": "yaml", "to": "ts", "style": "dashed" }
       ]
     } }
+  ],
+  "links": [
+    { "from": { "panel": 0, "node": "sheet" }, "to": { "panel": 1, "node": "yaml" }, "label": "replaced by", "style": "muted" }
   ]
 }
 ```
@@ -170,8 +173,8 @@ The description is written in **OpenAPI**, a standard format for HTTP APIs. In i
     { "id": "ts", "label": "accounts.service.ts · account.ts", "sub": "libs/api-client/src/generated", "role": "frontend", "mono": true, "x": 275, "y": 196, "w": 245, "h": 58 }
   ],
   "edges": [
-    { "from": "spec", "to": "mvn", "label": "inputSpec", "mono": true },
-    { "from": "spec", "to": "cli", "label": "-i", "mono": true },
+    { "from": "spec", "to": "mvn", "label": "inputSpec", "mono": true, "via": [ { "x": 230, "y": 70 }, { "x": 122, "y": 70 } ] },
+    { "from": "spec", "to": "cli", "label": "-i", "mono": true, "via": [ { "x": 290, "y": 70 }, { "x": 397, "y": 70 } ] },
     { "from": "mvn", "to": "java", "style": "dashed" },
     { "from": "cli", "to": "ts", "style": "dashed" }
   ]
@@ -189,8 +192,8 @@ An operation does not copy a schema it shares with others. It points at it with 
 ```diagram
 {
   "figure": "23.4",
-  "caption": "An OpenAPI document is a tree: paths hold operations, components hold everything reused, and $ref links the two.",
-  "look": "Look at the crimson leaf: the deposit operation carries its own operationId and tag, but its request body and its error responses are only pointers into components.",
+  "caption": "An OpenAPI document is a tree: `paths` hold operations, `components` hold everything reused, and `$ref` links the two.",
+  "look": "Look at the crimson leaf: the deposit operation carries its own `operationId` and tag, but its request body and its error responses are only pointers into components.",
   "type": "tree",
   "direction": "down",
   "width": 520,
@@ -284,8 +287,8 @@ Figure 23.5 does the same for the start tag's `Account` schema.
 ```diagram
 {
   "figure": "23.5",
-  "caption": "Each property of the Account schema becomes one Java field and one TypeScript property; the same keyword is read differently by each generator.",
-  "look": "Look at the balance row: one $ref to Money becomes a BigDecimal on the left and a plain string on the right, and no Money class or type exists on either side.",
+  "caption": "Each property of the `Account` schema becomes one Java field and one TypeScript property; the same keyword is read differently by each generator.",
+  "look": "Look at the balance row: one `$ref` to `Money` becomes a `BigDecimal` on the left and a plain `string` on the right, and no `Money` class or type exists on either side.",
   "type": "boxes",
   "width": 520,
   "height": 276,
@@ -431,7 +434,7 @@ The first is `libs/api-contract/project.json`, which makes the folder the Nx pro
 {
   "figure": "23.6",
   "caption": "The validator rejects a broken pointer but accepts a wrong type, so the lesson's second check compares the contract with what the backend really sends.",
-  "look": "Look at panel (b): the validator passes and still the contract is wrong. Only the shape check, which knows that balance travels as \"100.00\", turns it red.",
+  "look": "Look at panel (b): the validator passes and still the contract is wrong. Only the shape check, which knows that `balance` travels as \"100.00\", turns it red.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -441,15 +444,15 @@ The first is `libs/api-contract/project.json`, which makes the folder the Nx pro
     { "role": "neutral", "label": "passes" }
   ],
   "panels": [
-    { "title": "(a) $ref: '#/components/schemas/TransferRequst'", "spec": { "type": "boxes",
+    { "title": "(a) `$ref: '#/components/schemas/TransferRequst'`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "sub": "typo in one $ref", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
         { "id": "v", "label": "validate", "role": "build", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },
-        { "id": "r", "label": "Spec has 1 errors.", "role": "failure", "mono": true, "x": 390, "y": 0, "w": 130, "h": 44 }
+        { "id": "r", "label": "Spec has 1 errors.", "role": "failure", "mono": true, "x": 375, "y": 0, "w": 145, "h": 44 }
       ],
       "edges": [ { "from": "y", "to": "v", "label": "-i" , "mono": true }, { "from": "v", "to": "r" } ]
     } },
-    { "title": "(b) balance: { type: integer }", "spec": { "type": "boxes",
+    { "title": "(b) `balance: { type: integer }`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "sub": "wrong type", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
         { "id": "v", "label": "validate", "sub": "No validation issues", "role": "neutral", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },

@@ -64,9 +64,9 @@ The split moves files, not code. **Packages stay the same**; only the module dir
     "groups": [ { "label": "ledger-app", "nodes": ["c", "s", "h", "p"], "role": "backend" } ],
     "nodes": [
       { "id": "c", "label": "AccountController", "x": 10, "y": 24, "w": 180, "h": 32, "role": "backend", "mono": true },
-      { "id": "s", "label": "AccountService", "x": 10, "y": 92, "w": 180, "h": 32, "role": "backend", "mono": true },
-      { "id": "h", "label": "ApiExceptionHandler", "x": 10, "y": 136, "w": 180, "h": 32, "role": "backend", "mono": true },
-      { "id": "p", "label": "LedgerProperties", "x": 10, "y": 180, "w": 180, "h": 32, "role": "backend", "mono": true } ],
+      { "id": "s", "label": "AccountService", "x": 10, "y": 112, "w": 180, "h": 32, "role": "backend", "mono": true },
+      { "id": "h", "label": "ApiExceptionHandler", "x": 10, "y": 156, "w": 180, "h": 32, "role": "backend", "mono": true },
+      { "id": "p", "label": "LedgerProperties", "x": 10, "y": 200, "w": 180, "h": 32, "role": "backend", "mono": true } ],
     "edges": [ { "from": "s", "to": "c", "label": "may import", "style": "dashed" } ] } },
   "right": { "title": "after: two modules", "spec": { "type": "boxes",
     "groups": [ { "label": "ledger-app", "nodes": ["h", "c"], "role": "backend" }, { "label": "ledger-core", "nodes": ["s", "p"], "role": "backend" } ],
@@ -179,15 +179,15 @@ The parent plays two roles at once, and they point in opposite directions. **Inh
     { "line": "muted", "label": "<module>: aggregates" }
   ],
   "nodes": [
-    { "id": "p", "label": "ledger-api", "sub": "packaging pom", "x": 150, "y": 0, "w": 170, "h": 44, "role": "build", "mono": true },
+    { "id": "p", "label": "ledger-api", "sub": "packaging pom", "x": 158, "y": 0, "w": 140, "h": 44, "role": "build", "mono": true },
     { "id": "c", "label": "ledger-core", "x": 0, "y": 150, "w": 140, "h": 44, "role": "backend", "mono": true },
-    { "id": "a", "label": "ledger-app", "x": 300, "y": 150, "w": 140, "h": 44, "role": "backend", "mono": true }
+    { "id": "a", "label": "ledger-app", "x": 316, "y": 150, "w": 140, "h": 44, "role": "backend", "mono": true }
   ],
   "edges": [
-    { "from": "c", "to": "p", "label": "<parent>", "mono": true, "style": "dashed", "via": [ { "x": 20, "y": 22 } ] },
-    { "from": "a", "to": "p", "label": "<parent>", "mono": true, "style": "dashed", "via": [ { "x": 412, "y": 22 } ] },
-    { "from": "p", "to": "c", "label": "<module>", "mono": true, "style": "muted", "via": [ { "x": 200, "y": 96 }, { "x": 110, "y": 96 } ] },
-    { "from": "p", "to": "a", "label": "<module>", "mono": true, "style": "muted", "via": [ { "x": 270, "y": 96 }, { "x": 340, "y": 96 } ] },
+    { "from": "c", "to": "p", "label": "<parent>", "mono": true, "style": "dashed", "labelPos": 0.72, "via": [ { "x": 20, "y": 22 } ] },
+    { "from": "a", "to": "p", "label": "<parent>", "mono": true, "style": "dashed", "labelPos": 0.72, "via": [ { "x": 436, "y": 22 } ] },
+    { "from": "p", "to": "c", "label": "<module>", "mono": true, "style": "muted", "via": [ { "x": 198, "y": 96 }, { "x": 70, "y": 96 } ] },
+    { "from": "p", "to": "a", "label": "<module>", "mono": true, "style": "muted", "via": [ { "x": 258, "y": 96 }, { "x": 386, "y": 96 } ] },
     { "from": "a", "to": "c", "label": "depends on", "style": "accent" }
   ]
 }
@@ -294,7 +294,7 @@ The reactor builds one project at a time in that order, running the whole reques
 ```diagram
 {
   "figure": "7.5",
-  "caption": "One ./mvnw test is three builds in a row, and ledger-app's compile starts only after ledger-core's tests have passed.",
+  "caption": "One `./mvnw test` is three builds in a row, and ledger-app's compile starts only after ledger-core's tests have passed.",
   "look": "Look at the marker: ledger-app starts at 1.25 s, the moment ledger-core finishes. A failing test in ledger-core would stop the run there, and ledger-app would never compile.",
   "type": "timeline",
   "width": 468,
@@ -324,7 +324,7 @@ Now the first question. When Maven compiles `ledger-app`, it needs the artifact 
 ```diagram
 {
   "figure": "7.6",
-  "caption": "Maven resolves a sibling module by looking in the current reactor first, then in ~/.m2, then in Maven Central, which is why a sibling outside the run is usually not found at all.",
+  "caption": "Maven resolves a sibling module by looking in the current reactor first, then in `~/.m2`, then in Maven Central, which is why a sibling outside the run is usually not found at all.",
   "look": "Look at the top layer: it is the only place that holds the code currently on disk. Both lower layers can only hold a copy from some earlier moment, or nothing.",
   "type": "stack",
   "width": 468,
@@ -362,7 +362,7 @@ Figure 7.6 has the same shape as Figure 5.1 in lesson 05: a ranked list, first h
 ```diagram
 {
   "figure": "7.7",
-  "caption": "Each command fills some reactor slots, and -pl ledger-app alone leaves the ledger-core slot to be filled from ~/.m2, which on a clean machine fails.",
+  "caption": "Each command fills some reactor slots, and `-pl ledger-app` alone leaves the ledger-core slot to be filled from `~/.m2`, which on a clean machine fails.",
   "look": "Look at the second row: ledger-core is not built, only looked up. Adding -am in the third row fills that slot from the source on disk.",
   "type": "timeline",
   "width": 468,
@@ -515,26 +515,33 @@ The parent's `<skip>true</skip>` (`ledger-api`, line 54) appears in the same fil
 ```diagram
 {
   "figure": "7.9",
-  "caption": "./mvnw -pl ledger-app -am spring-boot:run builds core, skips the goal twice, and starts the one application with core's fresh classes on its classpath.",
-  "look": "Look at the edge into ledger-app: the classes it starts with come from ledger-core/target/classes in this run, not from ~/.m2.",
-  "type": "boxes",
-  "width": 468,
+  "caption": "`./mvnw -pl ledger-app -am spring-boot:run` builds core, skips the goal twice, and starts the one application with core's fresh classes on its classpath.",
+  "look": "Look at message 3, the crimson one: the classes `ledger-app` starts with come from `ledger-core/target/classes` in this run, not from `~/.m2`. Messages 1 and 2 are the two skipped runs.",
+  "type": "sequence",
+  "width": 520,
   "legend": [
     { "role": "build", "label": "Maven" },
     { "role": "backend", "label": "module" },
-    { "role": "frontend", "label": "HTTP client" }
+    { "role": "frontend", "label": "HTTP client" },
+    { "line": "dashed", "label": "response" }
   ],
-  "nodes": [
-    { "id": "m", "label": "./mvnw -pl ledger-app -am", "sub": "spring-boot:run", "x": 0, "y": 0, "w": 220, "h": 44, "role": "build", "mono": true },
-    { "id": "c", "label": "ledger-core", "sub": "compiled, run skipped", "x": 0, "y": 110, "w": 160, "h": 44, "role": "backend", "mono": true },
-    { "id": "a", "label": "ledger-app", "sub": "LedgerApplication", "x": 280, "y": 110, "w": 180, "h": 44, "role": "backend", "mono": true },
-    { "id": "h", "label": "curl :8080/api/bank", "sub": "Ledger Bank (dev)", "x": 280, "y": 220, "w": 180, "h": 44, "role": "frontend", "mono": true }
+  "actors": [
+    { "id": "m", "label": "./mvnw", "sub": "reactor", "role": "build", "mono": true },
+    { "id": "p", "label": "ledger-api", "sub": "parent", "role": "build" },
+    { "id": "c", "label": "ledger-core", "role": "backend" },
+    { "id": "a", "label": "ledger-app", "role": "backend" },
+    { "id": "h", "label": "curl", "sub": ":8080", "role": "frontend", "mono": true }
   ],
-  "edges": [
-    { "from": "m", "to": "c", "label": "builds first" },
-    { "from": "c", "to": "a", "label": "classes", "style": "accent" },
-    { "from": "h", "to": "a", "label": "GET" }
-  ]
+  "messages": [
+    { "from": "m", "to": "p", "label": "run: skipped", "step": 1 },
+    { "from": "m", "to": "c", "label": "compile; run: skipped", "step": 2 },
+    { "from": "c", "to": "a", "label": "target/classes", "mono": true, "style": "accent", "step": 3 },
+    { "from": "m", "to": "a", "label": "spring-boot:run", "mono": true, "step": 4 },
+    { "from": "a", "to": "a", "label": "LedgerApplication" },
+    { "from": "h", "to": "a", "label": "GET /api/bank", "mono": true, "step": 5 },
+    { "from": "a", "to": "h", "label": "Ledger Bank (dev)", "style": "dashed" }
+  ],
+  "activations": [ { "actor": "a", "from": 3, "to": 6 } ]
 }
 ```
 

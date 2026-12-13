@@ -145,6 +145,7 @@ Both edits ship 1.0.2, by different rules. The direct declaration *won a contest
   "legend": [
     { "role": "infra", "label": "dependency" },
     { "role": "build", "label": "dependencyManagement" },
+    { "role": "backend", "label": "Ledger module" },
     { "box": "dashed", "label": "omitted" }
   ],
   "panels": [
@@ -155,8 +156,9 @@ Both edits ship 1.0.2, by different rules. The direct declaration *won a contest
     { "title": "(b) direct 1.0.2", "spec": { "type": "boxes", "nodes": [
       { "id": "g", "label": "guava", "x": 0, "y": 0, "w": 132, "h": 34, "role": "infra", "mono": true },
       { "id": "o", "label": "1.0.3", "sub": "omitted: conflict", "x": 0, "y": 68, "w": 132, "h": 40, "dashed": true, "mono": true },
-      { "id": "f", "label": "failureaccess", "sub": "1.0.2, depth 1", "x": 0, "y": 150, "w": 132, "h": 40, "role": "infra", "mono": true, "accent": true } ],
-      "edges": [ { "from": "g", "to": "o", "label": "asks" } ] } },
+      { "id": "f", "label": "failureaccess", "sub": "1.0.2, depth 1", "x": 0, "y": 150, "w": 132, "h": 40, "role": "infra", "mono": true, "accent": true },
+      { "id": "c", "label": "ledger-core", "x": 0, "y": 250, "w": 132, "h": 34, "role": "backend", "mono": true } ],
+      "edges": [ { "from": "g", "to": "o", "label": "asks" }, { "from": "c", "to": "f", "label": "declares" } ] } },
     { "title": "(c) managed 1.0.2", "spec": { "type": "boxes", "nodes": [
       { "id": "m", "label": "managed", "sub": "failureaccess 1.0.2", "x": 0, "y": 0, "w": 132, "h": 40, "role": "build" },
       { "id": "f", "label": "failureaccess", "sub": "managed from 1.0.3", "x": 0, "y": 150, "w": 132, "h": 40, "role": "infra", "mono": true } ],
@@ -321,17 +323,17 @@ Scopes also propagate: a dependency's own `test` dependencies never reach you at
 {
   "figure": "8.6",
   "caption": "Each scope is a set of moments when the jar is on the classpath, and only compile and runtime jars are still there when the application ships.",
-  "look": "Look at the test row: it ends before the packaging column. JUnit, Mockito and AssertJ exist while ./mvnw test runs and nowhere after.",
+  "look": "Look at the test row: it ends before the packaging column. JUnit, Mockito and AssertJ exist while `./mvnw test` runs and nowhere after.",
   "type": "timeline",
   "width": 468,
   "legend": [
     { "role": "infra", "label": "on the classpath" },
-    { "role": "failure", "label": "test only" }
+    { "box": "accent", "label": "test-only jars" }
   ],
   "rows": [
     { "label": "compile", "mono": true, "segments": [ { "from": 0, "to": 3, "label": "compile, test, jar", "role": "infra" } ] },
     { "label": "runtime", "mono": true, "segments": [ { "from": 1, "to": 3, "label": "test, jar", "role": "infra" } ] },
-    { "label": "test", "mono": true, "segments": [ { "from": 1, "to": 2, "label": "test", "role": "failure", "accent": true } ] },
+    { "label": "test", "mono": true, "segments": [ { "from": 1, "to": 2, "label": "test", "role": "infra", "accent": true } ] },
     { "label": "optional", "mono": true, "segments": [ { "from": 0, "to": 2, "label": "compile, test", "role": "infra" } ] }
   ],
   "ticks": [ { "t": 0.5, "label": "compile" }, { "t": 1.5, "label": "test" }, { "t": 2.5, "label": "BOOT-INF/lib" } ],
@@ -358,8 +360,8 @@ Scopes also propagate: a dependency's own `test` dependencies never reach you at
 ```diagram
 {
   "figure": "8.7",
-  "caption": "spring-boot:repackage copies compile and runtime jars into BOOT-INF/lib and leaves out test jars, the optional processor and the empty starters.",
-  "look": "Look at the test group: its only arrow goes to the test classpath. Nothing connects JUnit, Mockito or AssertJ to the jar you ship.",
+  "caption": "`spring-boot:repackage` copies compile and runtime jars into `BOOT-INF/lib` and leaves out test jars, the optional processor and the empty starters.",
+  "look": "Look at the test group: its only arrows go to the test classpath. Nothing connects JUnit, Mockito or AssertJ to the jar you ship.",
   "type": "boxes",
   "width": 468,
   "legend": [
@@ -381,7 +383,9 @@ Scopes also propagate: a dependency's own `test` dependencies never reach you at
     { "id": "tests", "label": "test classpath", "sub": "./mvnw test only", "x": 300, "y": 200, "w": 160, "h": 50, "role": "build" }
   ],
   "edges": [
+    { "from": "c1", "to": "jar" },
     { "from": "c2", "to": "jar", "label": "packaged" },
+    { "from": "t1", "to": "tests" },
     { "from": "t2", "to": "tests", "label": "test only" }
   ]
 }

@@ -35,7 +35,7 @@ After lesson 20 Ledger writes to the bank: lesson 19's deposit form credits one 
 {
   "figure": "21.1",
   "caption": "Lesson 20's app could write to accounts but not show their history; lesson 21 adds a page that reads the history endpoint lesson 14 built.",
-  "look": "Look at the crimson TransactionsPage in (b): no service sits between it and HttpClient. Its request is declared inside the component, which is the subject of the first section.",
+  "look": "Look at the crimson `TransactionsPage` in (b): no service sits between it and `HttpClient`. Its request is declared inside the component, which is the subject of the first section.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -90,7 +90,7 @@ With `httpResource` you never fetch. You write a function from signals to a requ
 {
   "figure": "21.2",
   "caption": "The request is a function of two signals; change either and the resource computes a new request and cancels the old one.",
-  "look": "Look at what is missing: there is no subscribe, no ngOnInit and no switchMap anywhere in the picture. The arrows into the request function are reads, not calls; nobody tells it to fetch.",
+  "look": "Look at what is missing: there is no `subscribe`, no `ngOnInit` and no `switchMap` anywhere in the picture. The arrows into the request function are reads, not calls; nobody tells it to fetch.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -205,8 +205,8 @@ In the error row `transactions.value()` threw `Resource is currently in an error
 ```diagram
 {
   "figure": "21.3",
-  "caption": "Changing a signal drops the old value; reload() keeps it; an error leaves no value at all.",
-  "look": "Look at the hasValue() row after \"Next\": it has a gap, so the table disappears while page 2 loads. After \"reload\" there is no gap; reloading keeps the old page on screen. After the 404 there is nothing to show, and reading value() would throw.",
+  "caption": "Changing a signal drops the old value; `reload()` keeps it; an error leaves no value at all.",
+  "look": "Look at the `hasValue()` row after \"Next\": it has a gap, so the table disappears while page 2 loads. After \"reload\" there is no gap; reloading keeps the old page on screen. After the 404 there is nothing to show, and reading `value()` would throw.",
   "type": "timeline",
   "width": 520,
   "legend": [
@@ -339,8 +339,8 @@ The docs' example is a shipping-method picker whose selection falls back to the 
 ```diagram
 {
   "figure": "21.4",
-  "caption": "Of the three ways to hold the page number, only linkedSignal both follows the account id and accepts Next and Previous.",
-  "look": "Look at signal(0): it is the only box with no arrow from id(). That missing arrow is the bug. computed has the arrow but refuses the writes; linkedSignal has both.",
+  "caption": "Of the three ways to hold the page number, only `linkedSignal` both follows the account id and accepts Next and Previous.",
+  "look": "Look at `signal(0)`: it is the only box with no arrow from `id()`. That missing arrow is the bug. `computed` has the arrow but refuses the writes; `linkedSignal` has both.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -350,18 +350,18 @@ The docs' example is a shipping-method picker whose selection falls back to the 
     { "box": "accent", "label": "the answer key" }
   ],
   "nodes": [
-    { "id": "id", "label": "id()", "sub": "router input", "role": "frontend", "mono": true, "x": 10, "y": 0, "w": 150, "h": 44 },
-    { "id": "btn", "label": "Next / Previous", "sub": "page.update(…)", "role": "frontend", "mono": true, "x": 360, "y": 0, "w": 150, "h": 44 },
-    { "id": "comp", "label": "computed(() => 0)", "sub": "follows id · no set()", "role": "failure", "mono": true, "x": 0, "y": 120, "w": 160, "h": 44 },
-    { "id": "linked", "label": "linkedSignal", "sub": "follows id · set() works", "role": "frontend", "mono": true, "accent": true, "x": 180, "y": 120, "w": 160, "h": 44 },
-    { "id": "sig", "label": "signal(0)", "sub": "set() works · ignores id", "role": "failure", "mono": true, "x": 360, "y": 120, "w": 160, "h": 44 }
+    { "id": "id", "label": "id()", "sub": "router input", "role": "frontend", "mono": true, "x": 185, "y": 0, "w": 150, "h": 44 },
+    { "id": "comp", "label": "computed(() => 0)", "sub": "follows id · no set()", "role": "failure", "mono": true, "x": 0, "y": 100, "w": 160, "h": 44 },
+    { "id": "linked", "label": "linkedSignal", "sub": "follows id · set() works", "role": "frontend", "mono": true, "accent": true, "x": 180, "y": 100, "w": 160, "h": 44 },
+    { "id": "sig", "label": "signal(0)", "sub": "set() works · ignores id", "role": "failure", "mono": true, "x": 360, "y": 100, "w": 160, "h": 44 },
+    { "id": "btn", "label": "Next / Previous", "sub": "page.update(…)", "role": "frontend", "mono": true, "x": 185, "y": 200, "w": 150, "h": 44 }
   ],
   "edges": [
-    { "from": "id", "to": "comp", "label": "source", "style": "muted" },
+    { "from": "id", "to": "comp", "label": "source", "style": "muted", "via": [ { "x": 80, "y": 22 } ] },
     { "from": "id", "to": "linked", "label": "source" },
     { "from": "btn", "to": "linked", "label": "update" },
-    { "from": "btn", "to": "sig", "label": "update", "style": "muted" },
-    { "from": "btn", "to": "comp", "label": "no set()", "style": "dashed", "via": [ { "x": 300, "y": 80 }, { "x": 80, "y": 80 } ] }
+    { "from": "btn", "to": "sig", "label": "update", "style": "muted", "via": [ { "x": 440, "y": 222 } ] },
+    { "from": "btn", "to": "comp", "label": "no set()", "style": "dashed", "via": [ { "x": 80, "y": 222 } ] }
   ]
 }
 ```
@@ -433,7 +433,7 @@ With it, the lesson-21 spec reports `Tests 7 passed (7)`, and the throwaway trac
 ```diagram
 {
   "figure": "21.5",
-  "caption": "When the router hands the reused page a new account id, a plain signal keeps the old page number, while linkedSignal starts over at page 0.",
+  "caption": "When the router hands the reused page a new account id, a plain signal keeps the old page number, while `linkedSignal` starts over at page 0.",
   "look": "Look at the two lower panels: same component, same id change, and only the page value differs. The crimson request is the one the spec expects.",
   "type": "panels",
   "width": 520,
@@ -451,13 +451,13 @@ With it, the lesson-21 spec reports `Tests 7 passed (7)`, and the throwaway trac
         { "id": "r", "label": "GET …/1/transactions?page=1", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
       ],
       "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 2" } ] } },
-    { "title": "(b) id → '2', page = signal(0)", "spec": { "type": "boxes",
+    { "title": "(b) id → '2', `page = signal(0)`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "c", "label": "id '2' · page 1", "role": "failure", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
         { "id": "r", "label": "GET …/2/transactions?page=1", "role": "failure", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
       ],
       "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 1" } ] } },
-    { "title": "(c) id → '2', page = linkedSignal", "spec": { "type": "boxes",
+    { "title": "(c) id → '2', `page = linkedSignal`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "c", "label": "id '2' · page 0", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
         { "id": "r", "label": "GET …/2/transactions?page=0", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }

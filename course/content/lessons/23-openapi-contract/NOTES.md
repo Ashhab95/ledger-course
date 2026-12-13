@@ -36,3 +36,11 @@
 - Unverified: none new beyond the items above.
 - Kit wishes: Figure 23.5 would read better as a true three-column table figure; Figure 23.2 could use edges between panels (kit `links`) to show "(a) becomes (b)".
 - Validator (updated version, prof-notes directives accepted): 0 errors, 1 warning (23.3 "inputSpec" label lifted, cosmetic). Links: 5/5 ok. Render-check pending: nothing answered on port 4300 (ERR_CONNECTION_REFUSED); figures were checked by rendering the kit to PNG locally in the light palette.
+
+## Figure pass (2026-12-12)
+- 23.2: now uses `panels.links`: a muted "replaced by" arrow runs from (a)'s `ledger-api-shapes.md` to (b)'s crimson `ledger-api.yaml`, which is the story of the figure. (b)'s title shortened so the link does not cross it; look extended to name the arrow.
+- 23.3: the lifted "inputSpec" pill sat on the YAML box's corner (validator warning); both generator edges are now orthogonal routes with their labels on the horizontal segments.
+- 23.1: Angular app sub-line shortened ("components · forms") — it overflowed its 150px box by a pixel.
+- 23.6: "Spec has 1 errors." box widened; panel titles in monospace.
+- 23.4–23.6: backtick code spans in captions/looks.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

@@ -42,3 +42,9 @@
 **Unverified.** Try-it not run in a browser. Old unverified items above still stand (CDN latency row; params encoding).
 **Validator.** 0 errors, 0 warnings (link check run once). Render-check pending (no course server on 4300).
 **Kit.** Figure 21.5 could use arrows between panels (`links`) to show the same instance across (a)→(b)/(c) once that feature is documented.
+
+## Figure pass (2026-12-12)
+- 21.4 (render-check: pill "source" × pill "no set()"): redrawn. `id()` now sits above the three candidates and `Next / Previous` below them, with orthogonal routes, so no arrow crosses another and every pill has its own segment. The missing `id() → signal(0)` arrow (the point of the look) is still the only absence.
+- 21.1–21.5: backtick code spans in captions, looks and panel titles.
+- 21.5 kept as three stacked panels without `panels.links`: in the one-column layout an inter-panel arrow between the stacked `c` boxes would have to cross the next panel's title; the per-row comparison already reads.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.

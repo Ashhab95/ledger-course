@@ -82,7 +82,7 @@ Which first line you get depends on how far Maven got. Maven works in a fixed or
     { "layer": "s1", "text": "Non-parseable POM · Non-resolvable parent POM · version is missing" },
     { "layer": "s2", "text": "Could not find the selected project" },
     { "layer": "s3", "text": "Plugin … could not be resolved · RequireJavaVersion failed" },
-    { "layer": "s4", "text": "Could not resolve dependencies · package … does not exist" },
+    { "layer": "s4", "text": "Could not resolve dependencies ·\npackage … does not exist" },
     { "layer": "s5", "text": "There are test failures" }
   ]
 }
@@ -223,7 +223,7 @@ Start lesson 43, then run `./mvnw validate` from `apps/ledger-api`. (a) Copy the
 ```diagram
 {
   "figure": "43.3",
-  "caption": "Ledger's POM reaches its BOM through two parents, and each parent is fetched from ~/.m2 or Central, never from disk.",
+  "caption": "Ledger's POM reaches its BOM through two parents, and each parent is fetched from `~/.m2` or Central, never from disk.",
   "look": "Look at the dashed BOM: with 4.1.99 requested, Maven never reads it. The whole inheritance chain stops at the crimson lookup, the one question Central cannot answer.",
   "type": "tree",
   "direction": "down",
@@ -273,7 +273,7 @@ This is Maven's "refresh". `-U` ("Forces a check for missing releases and update
 ```diagram
 {
   "figure": "43.4",
-  "caption": "A failed download is remembered in ~/.m2, so the second run never reaches Central until -U forces it to.",
+  "caption": "A failed download is remembered in `~/.m2`, so the second run never reaches Central until `-U` forces it to.",
   "look": "Look at panel (b): there is no arrow to Central. The changed message comes from that missing arrow, not from anything Central said.",
   "type": "panels",
   "width": 520,
@@ -377,7 +377,7 @@ Without `-am`, Maven looks for `ledger-core` in `~/.m2`, and this course never r
 ```diagram
 {
   "figure": "43.5",
-  "caption": "Without -am, ledger-app looks for ledger-core in ~/.m2, where nothing in this course ever installed it.",
+  "caption": "Without `-am`, `ledger-app` looks for `ledger-core` in `~/.m2`, where nothing in this course ever installed it.",
   "look": "Look at where the arrow from ledger-app ends: inside the reactor in (a), in ~/.m2 in (b). The POMs are identical in both panels; only the command line changed.",
   "type": "panels",
   "width": 520,
@@ -388,7 +388,7 @@ Without `-am`, Maven looks for `ledger-core` in `~/.m2`, and this course never r
     { "line": "accent", "label": "the lookup that fails" }
   ],
   "panels": [
-    { "title": "(a) -pl ledger-app -am", "spec": { "type": "boxes",
+    { "title": "(a) `-pl ledger-app -am`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "app", "label": "ledger-app", "x": 20, "y": 30, "w": 190, "h": 34, "role": "backend", "mono": true },
         { "id": "core", "label": "ledger-core", "sub": "built first", "x": 20, "y": 130, "w": 190, "h": 42, "role": "backend", "mono": true },
@@ -398,14 +398,14 @@ Without `-am`, Maven looks for `ledger-core` in `~/.m2`, and this course never r
         { "from": "app", "to": "core", "label": "needs ledger-core" }
       ],
       "groups": [ { "label": "reactor", "nodes": ["app", "core"] } ] } },
-    { "title": "(b) -pl ledger-app", "spec": { "type": "boxes",
+    { "title": "(b) `-pl ledger-app`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "app", "label": "ledger-app", "x": 20, "y": 30, "w": 190, "h": 34, "role": "backend", "mono": true },
         { "id": "core", "label": "ledger-core", "sub": "not in the reactor", "x": 20, "y": 130, "w": 190, "h": 42, "role": "backend", "mono": true, "dashed": true },
         { "id": "m2", "label": "~/.m2/repository", "sub": "no dev/ledger folder", "x": 20, "y": 230, "w": 190, "h": 42, "role": "infra", "mono": true }
       ],
       "edges": [
-        { "from": "app", "to": "m2", "label": "0.1.0-SNAPSHOT?", "style": "accent", "via": [ { "x": 0, "y": 47 }, { "x": 0, "y": 251 } ] }
+        { "from": "app", "to": "m2", "label": "0.1.0-SNAPSHOT?", "mono": true, "style": "accent", "labelPos": 0.72, "via": [ { "x": 0, "y": 47 }, { "x": 0, "y": 251 } ] }
       ],
       "groups": [ { "label": "reactor", "nodes": ["app"] } ] } }
   ]
@@ -465,7 +465,7 @@ The compiler plugin recompiles only when a source file is newer than its class i
 ```diagram
 {
   "figure": "43.6",
-  "caption": "Removing a jar changes no .java file, so the compiler keeps the old classes and the failure surfaces late, in the tests.",
+  "caption": "Removing a jar changes no `.java` file, so the compiler keeps the old classes and the failure surfaces late, in the tests.",
   "look": "Look at javac in panel (a): it is dashed because it never ran. The error in (a) is real but late; clean moves it to the stage where it belongs.",
   "type": "panels",
   "width": 520,
@@ -477,7 +477,7 @@ The compiler plugin recompiles only when a source file is newer than its class i
     { "box": "accent", "label": "runs again after clean" }
   ],
   "panels": [
-    { "title": "(a) ./mvnw test", "spec": { "type": "boxes",
+    { "title": "(a) `./mvnw test`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "src", "label": "AccountService.java", "sub": "unchanged", "x": 10, "y": 0, "w": 210, "h": 40, "role": "infra", "mono": true },
         { "id": "javac", "label": "javac", "sub": "Nothing to compile", "x": 10, "y": 76, "w": 210, "h": 40, "role": "build", "dashed": true },
@@ -489,7 +489,7 @@ The compiler plugin recompiles only when a source file is newer than its class i
         { "from": "javac", "to": "cls", "style": "dashed" },
         { "from": "cls", "to": "out", "label": "no jar at test time" }
       ] } },
-    { "title": "(b) ./mvnw clean test", "spec": { "type": "boxes",
+    { "title": "(b) `./mvnw clean test`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "src", "label": "AccountService.java", "sub": "unchanged", "x": 10, "y": 0, "w": 210, "h": 40, "role": "infra", "mono": true },
         { "id": "javac", "label": "javac", "sub": "compiles 7 files", "x": 10, "y": 76, "w": 210, "h": 40, "role": "build", "accent": true },
@@ -498,7 +498,7 @@ The compiler plugin recompiles only when a source file is newer than its class i
       ],
       "edges": [
         { "from": "src", "to": "javac" },
-        { "from": "javac", "to": "out", "label": "stage 4", "via": [ { "x": 236, "y": 96 }, { "x": 236, "y": 245 } ] }
+        { "from": "javac", "to": "out", "label": "stage 4", "labelPos": 0.75, "via": [ { "x": 236, "y": 96 }, { "x": 236, "y": 245 } ] }
       ] } }
   ]
 }

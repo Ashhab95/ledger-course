@@ -41,7 +41,7 @@ The pieces around it come from the toolchain. **Vitest** is the test runner (Ang
 {
   "figure": "22.1",
   "caption": "A component spec stacks a runner, a test injector and a fixture on one real component rendered into a fake DOM.",
-  "look": "Look at where the waiting happens: on the fixture, not on the component or the DOM. Nothing below it renders until you await whenStable(), which is why every course spec awaits it after setInput and after every event.",
+  "look": "Look at where the waiting happens: on the fixture, not on the component or the DOM. Nothing below it renders until you await `whenStable()`, which is why every course spec awaits it after `setInput` and after every event.",
   "type": "stack",
   "width": 520,
   "legend": [
@@ -57,15 +57,15 @@ The pieces around it come from the toolchain. **Vitest** is the test runner (Ang
     { "label": "jsdom", "sub": "DOM without a browser", "role": "infra" }
   ],
   "arrows": [
-    { "from": 0, "to": 1, "label": "it(…)" },
-    { "from": 1, "to": 2, "label": "createComponent()" },
-    { "from": 2, "to": 3, "label": "setInput()" },
+    { "from": 0, "to": 1, "label": "it(…)", "mono": true },
+    { "from": 1, "to": 2, "label": "createComponent()", "mono": true },
+    { "from": 2, "to": 3, "label": "setInput()", "mono": true },
     { "from": 3, "to": 4, "label": "renders" }
   ],
   "side": [
-    { "layer": 1, "text": "configureTestingModule({ providers })" },
-    { "layer": 2, "text": "await whenStable() = wait for the render" },
-    { "layer": 4, "text": "query with nativeElement" }
+    { "layer": 1, "text": "`configureTestingModule(…)`" },
+    { "layer": 2, "text": "`await whenStable()`: wait for the render" },
+    { "layer": 4, "text": "query with `nativeElement`" }
   ]
 }
 ```
@@ -91,7 +91,7 @@ Look at the fourth row: the input says 50.00 and the screen still shows the 5.00
 ```diagram
 {
   "figure": "22.2",
-  "caption": "createComponent and setInput change the component but not the DOM; only awaiting whenStable() renders what you set.",
+  "caption": "`createComponent` and `setInput` change the component but not the DOM; only awaiting `whenStable()` renders what you set.",
   "look": "Look at the DOM box in (b): it is still empty although the input is set. The crimson arrow in (c) is the only one that reaches the DOM.",
   "type": "panels",
   "width": 520,
@@ -102,17 +102,17 @@ Look at the fourth row: the input says 50.00 and the screen still shows the 5.00
     { "line": "accent", "label": "the render" }
   ],
   "panels": [
-    { "title": "(a) createComponent", "spec": { "type": "boxes",
+    { "title": "(a) `createComponent`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "c", "label": "AccountCard", "sub": "account unset", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
         { "id": "d", "label": "DIV host", "sub": "text \"\"", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 150, "h": 44 }
       ] } },
-    { "title": "(b) setInput", "spec": { "type": "boxes",
+    { "title": "(b) `setInput`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "c", "label": "AccountCard", "sub": "Bob · 5.00", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
         { "id": "d", "label": "DIV host", "sub": "text \"\"", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 150, "h": 44 }
       ] } },
-    { "title": "(c) await whenStable", "spec": { "type": "boxes",
+    { "title": "(c) `await whenStable()`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "c", "label": "AccountCard", "sub": "Bob · 5.00", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
         { "id": "d", "label": "DIV host", "sub": "Bob $5.00 Low balance", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 150, "h": 44 }
@@ -203,8 +203,8 @@ For the form, the network is the part to replace, and Angular replaces it at the
 ```diagram
 {
   "figure": "22.3",
-  "caption": "In the deposit spec everything down to HttpClient is real; only the backend is replaced by HttpTestingController, which the spec both reads and answers.",
-  "look": "Look at the dashed Spring Boot box: no arrow reaches it. The crimson flush arrow comes from the spec itself, which is why the test knows exactly what the server said.",
+  "caption": "In the deposit spec everything down to `HttpClient` is real; only the backend is replaced by `HttpTestingController`, which the spec both reads and answers.",
+  "look": "Look at the dashed Spring Boot box: no arrow reaches it. The crimson `flush` arrow comes from the spec itself, which is why the test knows exactly what the server said.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -214,17 +214,17 @@ For the form, the network is the part to replace, and Angular replaces it at the
     { "line": "accent", "label": "the answer the spec chooses" }
   ],
   "nodes": [
-    { "id": "spec", "label": "deposit-form.spec.ts", "sub": "types 25, submits", "role": "build", "mono": true, "x": 0, "y": 0, "w": 180, "h": 44 },
-    { "id": "form", "label": "DepositForm", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 180, "h": 36 },
-    { "id": "client", "label": "AccountsApi → HttpClient", "role": "frontend", "mono": true, "x": 0, "y": 170, "w": 180, "h": 36 },
-    { "id": "ctl", "label": "HttpTestingController", "sub": "records requests", "role": "build", "mono": true, "x": 300, "y": 160, "w": 200, "h": 50 },
-    { "id": "boot", "label": "Spring Boot", "role": "backend", "dashed": true, "x": 300, "y": 250, "w": 200, "h": 36 }
+    { "id": "spec", "label": "deposit-form.spec.ts", "sub": "types 25, submits", "role": "build", "mono": true, "x": 0, "y": 0, "w": 220, "h": 44 },
+    { "id": "form", "label": "DepositForm", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 220, "h": 36 },
+    { "id": "client", "label": "AccountsApi → HttpClient", "role": "frontend", "mono": true, "x": 0, "y": 170, "w": 220, "h": 36 },
+    { "id": "ctl", "label": "HttpTestingController", "sub": "records requests", "role": "build", "mono": true, "x": 310, "y": 163, "w": 200, "h": 50 },
+    { "id": "boot", "label": "Spring Boot", "role": "backend", "dashed": true, "x": 310, "y": 250, "w": 200, "h": 36 }
   ],
   "edges": [
-    { "from": "spec", "to": "form", "label": "input + submit events" },
+    { "from": "spec", "to": "form", "label": "fires events" },
     { "from": "form", "to": "client", "label": "deposit(1, '25.00')", "mono": true },
     { "from": "client", "to": "ctl", "label": "POST" },
-    { "from": "spec", "to": "ctl", "label": "expectOne · flush 201", "style": "accent", "via": [ { "x": 400, "y": 22 } ] }
+    { "from": "spec", "to": "ctl", "label": "expectOne · flush(201)", "mono": true, "style": "accent", "via": [ { "x": 410, "y": 22 } ] }
   ]
 }
 ```
@@ -301,8 +301,8 @@ The course's sabotage check does it for the badge rule. `checks/sabotage.mjs` ba
 ```diagram
 {
   "figure": "22.4",
-  "caption": "The same spec passes against the real AccountCard and fails against the mutant, which is exactly what makes it worth keeping.",
-  "look": "Look at the third row, the first one a spec can see: a .badge on the left, none on the right. A spec that never queries .badge sees no difference between the columns, and the sabotage check reports it.",
+  "caption": "The same spec passes against the real `AccountCard` and fails against the mutant, which is exactly what makes it worth keeping.",
+  "look": "Look at the third row, the first one a spec can see: a `.badge` on the left, none on the right. A spec that never queries `.badge` sees no difference between the columns, and the sabotage check reports it.",
   "type": "compare",
   "width": 520,
   "legend": [

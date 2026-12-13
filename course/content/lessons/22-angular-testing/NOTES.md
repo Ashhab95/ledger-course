@@ -47,3 +47,9 @@
 - Missing `await` and fresh-store-per-test results are from the earlier notes (not re-run).
 **Unverified.** Try-it (mutant on the running app) not run in a browser; badge outcome derived from the rule and the demo balances (Alice 100.00, Bob 50.00). Earlier unverified items (CDK/Material harness packaging, "Vitest default since v21" version) still stand; the harness sentence no longer names packages.
 **Validator.** 0 errors, 0 warnings (link check run once). Render-check pending (no course server on 4300).
+
+## Figure pass (2026-12-12)
+- 22.3: `AccountsApi → HttpClient` wrapped onto two lines in a 36px box; left column widened to 220. Edge labels that were wider than their pills ("input + submit events", "expectOne · flush 201") became "fires events" and the monospace `expectOne · flush(201)`.
+- 22.1: arrow labels `it(…)`, `createComponent()`, `setInput()` set in monospace (the sans pill was narrower than its text); the wrapping side note shortened to `configureTestingModule(…)`.
+- 22.1–22.4: backtick code spans in captions, looks, panel titles and side notes. 22.5 unchanged.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.
