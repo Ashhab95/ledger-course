@@ -44,3 +44,5 @@
 - Validator passes with no errors (the validator already accepts the new directives).
 - Kit wishes: 5.2 would read better with curved edges (the routed right-side edges stand in for them), and 5.7 would be better drawn as a `sequence` diagram (Environment → conditions → binding → runners).
 - Unverified: "the condition compares without regard to case" is inferred from the `TRUE` run, not quoted from docs.
+
+**Figure pass (2026-12-12).** Figure 5.5: the accent sat on `dailyTransfer` while caption and Look paragraph point at `bankName`; the accent now marks `bankName` (Look says "the crimson leaf"). Figures 5.4–5.7: code in captions, Look paragraphs and panel titles in backticks. Kit wishes reconsidered: 5.2's routed right-side edges read cleanly (curves would cross the stacked sources), and 5.7 stays a timeline because its point is the order of phases, which a sequence diagram would not show better. Render-check ✔ (7 figures); validator 0 errors, 0 warnings.

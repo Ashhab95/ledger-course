@@ -44,3 +44,5 @@
 - **Kit:** no further features needed; Figure 3.2 (c) uses step badges.
 - **Validator:** 0 errors, 0 warnings, 2,408 words, links 9/9 ok. **Render-check pending** (no server on :4300); figures inspected in both palettes with a local Playwright render of the kit.
 - quiz.json and hints.json unchanged (consistent with the new text).
+
+**Figure pass (2026-12-12).** Figure 3.2: the (a) edges were bare dashed arrows; now labelled "needs" with a legend entry for the dashed line; (c) puts the one accent on the repository (the only change, as the Look paragraph says); panel titles use backticks; Look wording matches the arrow directions. Figure 3.4: "getBean #1" wrapped onto two lines in an 84px box; now `getBean` with a "call 1/2" sub-line. Figure 3.5: caption code in backticks. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.

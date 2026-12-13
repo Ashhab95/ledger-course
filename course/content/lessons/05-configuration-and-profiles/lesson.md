@@ -236,8 +236,8 @@ When `spring-boot:run` launches the application, it turns that list into the pro
 ```diagram
 {
   "figure": "5.4",
-  "caption": "The dev profile is switched on by the Maven plugin, so the same jar started with java -jar runs without it.",
-  "look": "Look at the third layer on each side: spring-boot:run injects one program argument, and java -jar has nothing in that slot, so Boot falls back to the default profile and never opens application-dev.yaml.",
+  "caption": "The dev profile is switched on by the Maven plugin, so the same jar started with `java -jar` runs without it.",
+  "look": "Look at the third layer on each side: `spring-boot:run` injects one program argument, and `java -jar` has nothing in that slot, so Boot falls back to the default profile and never opens `application-dev.yaml`.",
   "type": "compare",
   "width": 468,
   "legend": [
@@ -245,13 +245,13 @@ When `spring-boot:run` launches the application, it turns that list into the pro
     { "role": "backend", "label": "the running app" },
     { "role": "infra", "label": "config files" }
   ],
-  "left": { "title": "./mvnw spring-boot:run", "spec": { "type": "stack", "layers": [
+  "left": { "title": "`./mvnw spring-boot:run`", "spec": { "type": "stack", "layers": [
     { "label": "ledger-app/pom.xml", "sub": "profiles: dev", "role": "build", "mono": true },
     { "label": "spring-boot:run", "sub": "launches LedgerApplication", "role": "build", "mono": true },
     { "label": "program argument", "sub": "--spring.profiles.active=dev", "role": "backend", "accent": true },
     { "label": "dev profile active", "sub": "base + dev file", "role": "infra" }
   ], "arrows": [ { "from": 0, "to": 1 }, { "from": 1, "to": 2 }, { "from": 2, "to": 3 } ] } },
-  "right": { "title": "java -jar ledger-app-….jar", "spec": { "type": "stack", "layers": [
+  "right": { "title": "`java -jar ledger-app-….jar`", "spec": { "type": "stack", "layers": [
     { "label": "the packaged jar", "sub": "no plugin involved", "role": "build" },
     { "label": "java launcher", "sub": "launches LedgerApplication", "role": "backend" },
     { "label": "no arguments", "sub": "nothing sets the profile", "role": "backend" },
@@ -303,8 +303,8 @@ public BankInfoResponse info() {
 ```diagram
 {
   "figure": "5.5",
-  "caption": "The ledger subtree becomes a tree of records, and every leaf except bankName has a default, so the app starts even when the YAML block is missing.",
-  "look": "Look at bankName: it is the only leaf with no default. Delete the key from every source and the app still starts, but GET /api/bank prints null for the name.",
+  "caption": "The ledger subtree becomes a tree of records, and every leaf except `bankName` has a default, so the app starts even when the YAML block is missing.",
+  "look": "Look at the crimson leaf, `bankName`: it is the only leaf with no default. Delete the key from every source and the app still starts, but `GET /api/bank` prints `null` for the name.",
   "type": "tree",
   "direction": "right",
   "width": 468,
@@ -314,10 +314,10 @@ public BankInfoResponse info() {
     { "box": "dashed", "label": "no default" }
   ],
   "root": { "label": "LedgerProperties", "sub": "prefix ledger", "role": "backend", "mono": true, "children": [
-    { "label": "bankName", "sub": "no default", "role": "infra", "mono": true, "dashed": true },
+    { "label": "bankName", "sub": "no default", "role": "infra", "mono": true, "dashed": true, "accent": true },
     { "label": "currency", "sub": "default CAD", "role": "infra", "mono": true },
     { "label": "limits", "sub": "empty default", "role": "backend", "mono": true, "children": [
-      { "label": "dailyTransfer", "sub": "5000.00", "role": "infra", "mono": true, "accent": true }
+      { "label": "dailyTransfer", "sub": "5000.00", "role": "infra", "mono": true }
     ] },
     { "label": "demoData", "sub": "empty default", "role": "backend", "mono": true, "children": [
       { "label": "enabled", "sub": "default true", "role": "infra", "mono": true }
@@ -357,8 +357,8 @@ Component scanning finds `DemoDataLoader` as before, but before registering it t
 ```diagram
 {
   "figure": "5.6",
-  "caption": "The same class meets three Environments, and the condition alone decides whether a DemoDataLoader bean is ever created.",
-  "look": "Look at panel (c): the bean is not created and then switched off. It is never created at all, so there is nothing to call run() on and nothing seeds the two demo accounts.",
+  "caption": "The same class meets three Environments, and the condition alone decides whether a `DemoDataLoader` bean is ever created.",
+  "look": "Look at panel (c): the bean is not created and then switched off. It is never created at all, so there is nothing to call `run()` on and nothing seeds the two demo accounts.",
   "type": "panels",
   "width": 468,
   "legend": [
@@ -418,8 +418,8 @@ We ran it: `GET /api/accounts` returned `[]`, and a throwaway test printed `enab
 ```diagram
 {
   "figure": "5.7",
-  "caption": "Startup happens in a fixed order, and conditions run before any bean exists, which is why a condition can read the Environment but never LedgerProperties.",
-  "look": "Look at where LedgerProperties is bound: in the third row, after every condition has already been decided. Nothing in the second row can depend on it.",
+  "caption": "Startup happens in a fixed order, and conditions run before any bean exists, which is why a condition can read the Environment but never `LedgerProperties`.",
+  "look": "Look at where `LedgerProperties` is bound: in the third row, after every condition has already been decided. Nothing in the second row can depend on it.",
   "type": "timeline",
   "width": 468,
   "legend": [

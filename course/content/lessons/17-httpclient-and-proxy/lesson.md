@@ -322,8 +322,8 @@ An **Observable** (from RxJS) is that description, lazy like a Python generator:
 ```diagram
 {
   "figure": "17.2",
-  "caption": "An HttpClient Observable sends its request only when subscribed, and answers once, later, through next().",
-  "look": "Look at panel (a): list() has returned and the arrow to Spring is missing. The request in (b) exists only because of subscribe(), and in (c) the answer travels back as a callback, not as a return value.",
+  "caption": "An `HttpClient` Observable sends its request only when subscribed, and answers once, later, through `next()`.",
+  "look": "Look at panel (a): `list()` has returned and the arrow to Spring is missing. The crimson request in (b) exists only because of `subscribe()`, and in (c) the crimson `next()` is the answer travelling back as a callback, not as a return value.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -333,7 +333,7 @@ An **Observable** (from RxJS) is that description, lazy like a Python generator:
     { "line": "muted", "label": "value handed back" }
   ],
   "panels": [
-    { "title": "(a) after const accounts$ = api.list()", "spec": { "type": "boxes",
+    { "title": "(a) after `const accounts$ = api.list()`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "role": "frontend", "mono": true, "x": 0, "y": 10, "w": 130, "h": 44 },
         { "id": "obs", "label": "Observable<Account[]>", "role": "frontend", "mono": true, "x": 185, "y": 10, "w": 170, "h": 44 },
@@ -344,7 +344,7 @@ An **Observable** (from RxJS) is that description, lazy like a Python generator:
       ],
       "notes": [ { "x": 0, "y": 100, "w": 520, "text": "No request yet: the Network tab is empty." } ]
     } },
-    { "title": "(b) after accounts$.subscribe({ next, error })", "spec": { "type": "boxes",
+    { "title": "(b) after `accounts$.subscribe({ next, error })`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "role": "frontend", "mono": true, "x": 0, "y": 10, "w": 130, "h": 44 },
         { "id": "obs", "label": "Observable<Account[]>", "role": "frontend", "mono": true, "x": 185, "y": 10, "w": 170, "h": 44 },
@@ -354,7 +354,7 @@ An **Observable** (from RxJS) is that description, lazy like a Python generator:
         { "from": "page", "to": "obs", "label": "subscribe()", "mono": true, "via": [ { "x": 65, "y": 80 }, { "x": 240, "y": 80 } ] },
         { "from": "obs", "to": "boot", "label": "GET /api/accounts", "style": "accent", "mono": true, "via": [ { "x": 300, "y": 80 }, { "x": 455, "y": 80 } ] }
       ],
-      "notes": [ { "x": 0, "y": 100, "w": 520, "text": "loading() is true; the page keeps drawing and handling clicks." } ]
+      "notes": [ { "x": 0, "y": 100, "w": 520, "text": "`loading()` is true; the page keeps drawing and handling clicks." } ]
     } },
     { "title": "(c) about 3.6 ms later", "spec": { "type": "boxes",
       "nodes": [
@@ -364,9 +364,9 @@ An **Observable** (from RxJS) is that description, lazy like a Python generator:
       ],
       "edges": [
         { "from": "boot", "to": "obs", "label": "200 JSON", "mono": true, "via": [ { "x": 455, "y": 80 }, { "x": 300, "y": 80 } ] },
-        { "from": "obs", "to": "page", "label": "next([alice, bob])", "style": "muted", "mono": true, "via": [ { "x": 240, "y": 80 }, { "x": 65, "y": 80 } ] }
+        { "from": "obs", "to": "page", "label": "next([alice, bob])", "style": "accent", "mono": true, "via": [ { "x": 240, "y": 80 }, { "x": 65, "y": 80 } ] }
       ],
-      "notes": [ { "x": 0, "y": 100, "w": 520, "text": "next() calls store.setAccounts(); the Observable completes and calls nothing again." } ]
+      "notes": [ { "x": 0, "y": 100, "w": 520, "text": "`next()` calls `store.setAccounts()`; the Observable completes and calls nothing again." } ]
     } }
   ]
 }
@@ -430,8 +430,8 @@ When we ran it, the page showed two cards and "Total across all accounts: $150.0
 ```diagram
 {
   "figure": "17.3",
-  "caption": "Between subscribe() and the response, the page's thread is free: on this machine the gap is about 3.6 ms, six weeks on the one-second-per-call scale.",
-  "look": "Look at the long empty stretch on the main-thread row: the page does not wait. It renders \"Loading accounts…\" and stays clickable, and the answer arrives as one next() call at the end.",
+  "caption": "Between `subscribe()` and the response, the page's thread is free: on this machine the gap is about 3.6 ms, six weeks on the one-second-per-call scale.",
+  "look": "Look at the long empty stretch on the main-thread row: the page does not wait. It renders \"Loading accounts…\" and stays clickable, and the answer arrives as one `next()` call at the end.",
   "type": "timeline",
   "width": 520,
   "axis": "milliseconds (request time measured; the main-thread split is illustrative)",
@@ -511,17 +511,17 @@ Spring did answer: curl with the browser's `Origin` header got `200`, Alice and 
     { "line": "dashed", "label": "withheld" }
   ],
   "panels": [
-    { "title": "(a) curl -H 'Origin: http://localhost:4200' localhost:8080/api/accounts", "spec": { "type": "boxes",
+    { "title": "(a) `curl` with the header `Origin: http://localhost:4200`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "curl", "label": "curl", "sub": "not a browser", "role": "infra", "mono": true, "x": 0, "y": 34, "w": 120, "h": 44 },
         { "id": "boot", "label": "Spring Boot", "sub": ":8080", "role": "backend", "x": 400, "y": 34, "w": 120, "h": 44 }
       ],
       "edges": [
         { "from": "curl", "to": "boot", "label": "GET /api/accounts + Origin", "mono": true, "via": [ { "x": 60, "y": 108 }, { "x": 460, "y": 108 } ] },
-        { "from": "boot", "to": "curl", "label": "200, Alice and Bob, no CORS header", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
+        { "from": "boot", "to": "curl", "label": "200, no CORS header", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
       ]
     } },
-    { "title": "(b) the page at :4200 calls fetch('http://localhost:8080/api/accounts')", "spec": { "type": "boxes",
+    { "title": "(b) the page at :4200 calls `fetch('http://localhost:8080/api/accounts')`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "sub": "origin :4200", "role": "frontend", "mono": true, "x": 0, "y": 34, "w": 120, "h": 44 },
         { "id": "check", "label": "browser", "sub": "same-origin check", "role": "frontend", "accent": true, "x": 200, "y": 34, "w": 120, "h": 44 },
@@ -532,7 +532,7 @@ Spring did answer: curl with the browser's `Origin` header got `200`, Alice and 
         { "from": "boot", "to": "check", "label": "200, same bytes", "via": [ { "x": 460, "y": 12 }, { "x": 260, "y": 12 } ] },
         { "from": "check", "to": "page", "label": "withheld", "style": "dashed" }
       ],
-      "notes": [ { "x": 0, "y": 128, "w": 520, "text": "The page sees only TypeError: Failed to fetch; the Console names the missing Access-Control-Allow-Origin header." } ]
+      "notes": [ { "x": 0, "y": 128, "w": 520, "text": "The page sees only `TypeError: Failed to fetch`; the Console names the missing `Access-Control-Allow-Origin` header." } ]
     } }
   ]
 }
@@ -628,7 +628,7 @@ The dev server learns about the file from Nx's `project.json`, whose **targets**
 {
   "figure": "17.6",
   "caption": "A target is a small tree: the executor that runs it, options every run gets, and named configurations merged over those options.",
-  "look": "Look at where the crimson box hangs: under options, not under either configuration, so both serve:development and serve:production inherit the proxy.",
+  "look": "Look at where the crimson box hangs: under options, not under either configuration, so both `serve:development` and `serve:production` inherit the proxy.",
   "type": "tree",
   "direction": "right",
   "width": 520,
@@ -663,7 +663,7 @@ When Spring is down, the request still reaches the proxy, which is up and must a
 {
   "figure": "17.7",
   "caption": "The same three servers in three situations: the browser reads a response only when it comes back through the page's own origin, and the proxy can answer even when Spring cannot.",
-  "look": "Look at panel (a): the request reaches Spring and Spring answers 200, yet the data never reaches the page. The only difference in (b) is the crimson hop, made by a server rather than the browser; in (c) the answer comes from the dev server itself.",
+  "look": "Look at panel (a): the request reaches Spring and Spring answers 200, yet the data never reaches the page. The only difference in (b) is the crimson hop, made by a server rather than the browser; in (c) the crimson 502 comes from the dev server itself. The badges in (c) are the steps of the worked example below.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -675,7 +675,7 @@ When Spring is down, the request still reaches the proxy, which is up and must a
     { "box": "dashed", "label": "not on this path / not running" }
   ],
   "panels": [
-    { "title": "(a) direct: fetch('http://localhost:8080/api/accounts')", "spec": { "type": "boxes",
+    { "title": "(a) direct: `fetch('http://localhost:8080/api/accounts')`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "sub": "origin :4200", "role": "frontend", "mono": true, "x": 0, "y": 34, "w": 120, "h": 44 },
         { "id": "dev", "label": "dev server", "sub": ":4200", "role": "build", "dashed": true, "x": 200, "y": 34, "w": 120, "h": 44 },
@@ -683,10 +683,10 @@ When Spring is down, the request still reaches the proxy, which is up and must a
       ],
       "edges": [
         { "from": "page", "to": "boot", "label": "GET :8080/api/accounts", "mono": true, "via": [ { "x": 60, "y": 108 }, { "x": 460, "y": 108 } ] },
-        { "from": "boot", "to": "page", "label": "200, withheld by the browser", "style": "dashed", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
+        { "from": "boot", "to": "page", "label": "200, withheld", "style": "dashed", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
       ]
     } },
-    { "title": "(b) proxied: fetch('/api/accounts')", "spec": { "type": "boxes",
+    { "title": "(b) proxied: `fetch('/api/accounts')`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "sub": "origin :4200", "role": "frontend", "mono": true, "x": 0, "y": 34, "w": 120, "h": 44 },
         { "id": "dev", "label": "dev server", "sub": ":4200 + proxy", "role": "build", "x": 200, "y": 34, "w": 120, "h": 44 },
@@ -695,21 +695,22 @@ When Spring is down, the request still reaches the proxy, which is up and must a
       "edges": [
         { "from": "page", "to": "dev", "label": "GET /api/accounts", "mono": true, "via": [ { "x": 60, "y": 108 }, { "x": 230, "y": 108 } ] },
         { "from": "dev", "to": "boot", "label": "forwarded", "style": "accent", "via": [ { "x": 290, "y": 108 }, { "x": 460, "y": 108 } ] },
-        { "from": "boot", "to": "page", "label": "200 JSON via :4200, same origin", "style": "muted", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
+        { "from": "boot", "to": "page", "label": "200 via :4200", "style": "muted", "via": [ { "x": 460, "y": 12 }, { "x": 60, "y": 12 } ] }
       ]
     } },
-    { "title": "(c) backend stopped: fetch('/api/accounts')", "spec": { "type": "boxes",
+    { "title": "(c) backend stopped: `fetch('/api/accounts')`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "page", "label": "AccountsPage", "sub": "origin :4200", "role": "frontend", "mono": true, "x": 0, "y": 34, "w": 120, "h": 44 },
         { "id": "dev", "label": "dev server", "sub": ":4200 + proxy", "role": "build", "x": 200, "y": 34, "w": 120, "h": 44 },
         { "id": "boot", "label": "Spring Boot", "sub": "not running", "role": "backend", "dashed": true, "x": 400, "y": 34, "w": 120, "h": 44 }
       ],
       "edges": [
-        { "from": "page", "to": "dev", "label": "GET /api/accounts", "mono": true, "via": [ { "x": 60, "y": 108 }, { "x": 230, "y": 108 } ] },
-        { "from": "dev", "to": "boot", "label": "ECONNREFUSED", "style": "dashed", "mono": true, "via": [ { "x": 290, "y": 108 }, { "x": 460, "y": 108 } ] },
-        { "from": "dev", "to": "page", "label": "502 text/plain", "mono": true, "via": [ { "x": 260, "y": 12 }, { "x": 60, "y": 12 } ] }
+        { "from": "page", "to": "dev", "label": "GET /api/accounts", "mono": true, "step": 1, "via": [ { "x": 60, "y": 108 }, { "x": 230, "y": 108 } ] },
+        { "from": "dev", "to": "boot", "label": "connect", "style": "dashed", "step": 2, "via": [ { "x": 290, "y": 108 }, { "x": 460, "y": 108 } ] },
+        { "from": "boot", "to": "dev", "label": "ECONNREFUSED", "style": "dashed", "mono": true, "step": 3, "via": [ { "x": 460, "y": 12 }, { "x": 290, "y": 12 } ] },
+        { "from": "dev", "to": "page", "label": "502 text/plain", "style": "accent", "mono": true, "step": 4, "via": [ { "x": 230, "y": 12 }, { "x": 60, "y": 12 } ] }
       ],
-      "notes": [ { "x": 0, "y": 128, "w": 520, "text": "HttpClient calls error(); the page shows the red banner and no cards." } ]
+      "notes": [ { "x": 0, "y": 128, "w": 520, "text": "Steps 5–6: `HttpClient` calls `error()`; the page shows the red banner and no cards." } ]
     } }
   ]
 }
@@ -755,11 +756,11 @@ it('shows an error message when the API cannot be reached', async () => {
 ```diagram
 {
   "figure": "17.8",
-  "caption": "In a spec, everything above HttpClient's backend is the real Ledger code; only the bottom layer is swapped for a recorder the test answers by hand.",
-  "look": "Look at what the right-hand column is missing: there is no dev server and no Spring Boot. The request stops at the crimson layer and waits for flush().",
+  "caption": "In a spec, everything above the backend of `HttpClient` is the real Ledger code; only the bottom layer is swapped for a recorder the test answers by hand.",
+  "look": "Look at what the right-hand column is missing: there is no dev server and no Spring Boot. The request stops at the crimson layer and waits for `flush()`.",
   "type": "compare",
   "width": 520,
-  "legend": [ { "role": "frontend", "label": "Angular code" }, { "role": "build", "label": "dev server" }, { "role": "backend", "label": "Spring Boot" } ],
+  "legend": [ { "role": "frontend", "label": "Angular code" }, { "role": "build", "label": "dev server" }, { "role": "backend", "label": "Spring Boot" }, { "line": "muted", "label": "answer written by the test" } ],
   "left": { "title": "running app", "spec": { "type": "stack",
     "layers": [
       { "id": "page", "label": "AccountsPage", "role": "frontend", "mono": true },
@@ -770,6 +771,7 @@ it('shows an error message when the API cannot be reached', async () => {
     ],
     "arrows": [
       { "from": "page", "to": "api", "label": "list()", "mono": true },
+      { "from": "api", "to": "http", "label": "get()", "mono": true },
       { "from": "http", "to": "dev", "label": "GET", "mono": true },
       { "from": "dev", "to": "boot", "label": "forwarded" }
     ]
@@ -783,6 +785,7 @@ it('shows an error message when the API cannot be reached', async () => {
     ],
     "arrows": [
       { "from": "page", "to": "api", "label": "list()", "mono": true },
+      { "from": "api", "to": "http", "label": "get()", "mono": true },
       { "from": "http", "to": "fake", "label": "recorded", "mono": true },
       { "from": "fake", "to": "http", "label": "flush(…)", "style": "muted", "mono": true }
     ]

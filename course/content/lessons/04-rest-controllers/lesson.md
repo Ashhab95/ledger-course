@@ -146,7 +146,7 @@ What happens between `curl` and the repository when Carol opens her account? The
 ```diagram
 {
   "figure": "4.2",
-  "caption": "One POST /api/accounts crosses five components, and only the controller knows it was HTTP.",
+  "caption": "One `POST /api/accounts` crosses five components, and only the controller knows it was HTTP.",
   "look": "Look at message 4, the crimson one: the controller hands the service two plain Java values, not a request. Below that arrow nothing knows HTTP exists, which is why lesson 03's AccountServiceTest needed no web code.",
   "type": "sequence",
   "width": 520,
@@ -201,7 +201,7 @@ Spring MVC also says no on your behalf. Several malformed requests are answered 
 ```diagram
 {
   "figure": "4.3",
-  "caption": "Wrong content types, broken JSON, unknown methods and unconvertible ids are rejected by Spring MVC before AccountController is called.",
+  "caption": "Wrong content types, broken JSON, unknown methods and unconvertible ids are rejected by Spring MVC before `AccountController` is called.",
   "look": "Look at the controller box: no arrow from the four failures reaches it. Every 4xx here was produced by the framework, and the log line names the exception it resolved.",
   "type": "boxes",
   "width": 520,

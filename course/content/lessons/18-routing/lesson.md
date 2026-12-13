@@ -202,17 +202,17 @@ export class NotFoundPage {}
   "columns": 1,
   "legend": [ { "role": "frontend", "label": "Angular component" }, { "role": "neutral", "label": "router directive" } ],
   "panels": [
-    { "title": "(a) at /accounts", "spec": { "type": "boxes",
+    { "title": "(a) at `/accounts`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "app", "label": "App shell", "sub": "header · nav", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "outlet", "label": "<router-outlet />", "role": "neutral", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },
+        { "id": "app", "label": "App shell", "sub": "header · nav", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 100, "h": 44 },
+        { "id": "outlet", "label": "<router-outlet />", "role": "neutral", "mono": true, "x": 165, "y": 0, "w": 150, "h": 44 },
         { "id": "page", "label": "AccountsPage", "sub": "cards · Open link", "role": "frontend", "mono": true, "x": 390, "y": 0, "w": 130, "h": 44 }
       ],
       "edges": [ { "from": "app", "to": "outlet", "label": "holds" }, { "from": "outlet", "to": "page", "label": "sibling" } ] } },
-    { "title": "(b) after clicking Open on Bob: /accounts/2", "spec": { "type": "boxes",
+    { "title": "(b) after clicking Open on Bob: `/accounts/2`", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "app", "label": "App shell", "sub": "header · nav", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "outlet", "label": "<router-outlet />", "role": "neutral", "mono": true, "x": 195, "y": 0, "w": 130, "h": 44 },
+        { "id": "app", "label": "App shell", "sub": "header · nav", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 100, "h": 44 },
+        { "id": "outlet", "label": "<router-outlet />", "role": "neutral", "mono": true, "x": 165, "y": 0, "w": 150, "h": 44 },
         { "id": "page", "label": "AccountDetailPage", "sub": "id() = '2'", "role": "frontend", "mono": true, "accent": true, "x": 390, "y": 0, "w": 130, "h": 44 }
       ],
       "edges": [ { "from": "app", "to": "outlet", "label": "holds" }, { "from": "outlet", "to": "page", "label": "sibling" } ] } }
@@ -239,7 +239,7 @@ The detail page needs to know which account it shows. Lesson 15 gave components 
 {
   "figure": "18.3",
   "caption": "From the address bar to the page: the router matches, loads the code if needed, renders into the outlet, and hands the parameter over as an input.",
-  "look": "Look at the bottom layer: the page receives id as a plain input, the same mechanism as lesson 15's [account]. It never asks the router anything.",
+  "look": "Look at the bottom layer: the page receives `id` as a plain input, the same mechanism as lesson 15's `[account]`. It never asks the router anything.",
   "type": "stack",
   "width": 520,
   "legend": [ { "role": "frontend", "label": "Angular" }, { "role": "infra", "label": "network / files" } ],
@@ -358,8 +358,8 @@ The response is not kept in the page. `subscribe` hands it to lesson 16's `store
 ```diagram
 {
   "figure": "18.4",
-  "caption": "When the id changes before the first answer arrives, switchMap cancels the old request, so the only account that can reach the store is the one the URL now names.",
-  "look": "Look at message 3: the request for account 1 is cancelled, never answered, so it can never overwrite the screen with Alice after Bob.",
+  "caption": "When the id changes before the first answer arrives, `switchMap` cancels the old request, so the only account that can reach the store is the one the URL now names.",
+  "look": "Look at message 4: the request for account 1 is cancelled, never answered, so it can never overwrite the screen with Alice after Bob.",
   "type": "sequence",
   "width": 520,
   "legend": [ { "role": "frontend", "label": "Angular" }, { "role": "backend", "label": "API (through the proxy)" }, { "line": "dashed", "label": "response" } ],
@@ -372,9 +372,9 @@ The response is not kept in the page. `subscribe` hands it to lesson 16's `store
     { "from": "router", "to": "page", "label": "id = '1'", "mono": true, "step": 1 },
     { "from": "page", "to": "api", "label": "GET /api/accounts/1", "mono": true, "step": 2 },
     { "from": "router", "to": "page", "label": "id = '2' (same page)", "mono": true, "step": 3 },
-    { "from": "page", "to": "api", "label": "cancel 1 · GET …/2", "mono": true, "style": "accent", "step": 3 },
-    { "from": "api", "to": "page", "label": "200 Bob", "mono": true, "style": "dashed", "step": 4 },
-    { "from": "page", "to": "page", "label": "store.upsert(Bob)", "mono": true, "step": 5 }
+    { "from": "page", "to": "api", "label": "cancel 1 · GET …/2", "mono": true, "style": "accent", "step": 4 },
+    { "from": "api", "to": "page", "label": "200 Bob", "mono": true, "style": "dashed", "step": 5 },
+    { "from": "page", "to": "page", "label": "store.upsert(Bob)", "mono": true, "step": 6 }
   ]
 }
 ```
@@ -425,19 +425,19 @@ A module is in the initial bundle if anything in the initial bundle imports it s
 ```diagram
 {
   "figure": "18.5",
-  "caption": "One ordinary import of AccountDetailPage moves its code into the initial chunk and leaves a 72-byte lazy chunk behind, and the build reports no error.",
+  "caption": "One ordinary import of `AccountDetailPage` moves its code into the initial chunk and leaves a 72-byte lazy chunk behind, and the build reports no error.",
   "look": "Look at the right-hand lazy chunk: it still exists and still carries the page's name, which is why this mistake survives a glance at the build output.",
   "type": "compare",
   "width": 520,
   "legend": [ { "role": "build", "label": "build output" }, { "role": "failure", "label": "laziness lost" } ],
-  "left": { "title": "loadComponent only", "spec": { "type": "boxes", "nodes": [
+  "left": { "title": "`loadComponent` only", "spec": { "type": "boxes", "nodes": [
     { "id": "init", "label": "initial chunk", "sub": "271.44 kB", "role": "build", "x": 8, "y": 0, "w": 220, "h": 44 },
     { "id": "lazy", "label": "account-detail-page", "sub": "1.96 kB, on first visit", "role": "build", "mono": true, "x": 8, "y": 96, "w": 220, "h": 44 }
-  ], "edges": [ { "from": "init", "to": "lazy", "label": "import() later" } ] } },
+  ], "edges": [ { "from": "init", "to": "lazy", "label": "`import()` later" } ] } },
   "right": { "title": "plus a static import", "spec": { "type": "boxes", "nodes": [
     { "id": "init", "label": "initial chunk", "sub": "273.09 kB (+1.65 kB)", "role": "failure", "accent": true, "x": 8, "y": 0, "w": 220, "h": 44 },
     { "id": "lazy", "label": "account-detail-page", "sub": "72 bytes, an empty shell", "role": "build", "mono": true, "x": 8, "y": 96, "w": 220, "h": 44 }
-  ], "edges": [ { "from": "init", "to": "lazy", "label": "import() later" } ] } },
+  ], "edges": [ { "from": "init", "to": "lazy", "label": "`import()` later" } ] } },
   "verdict": "Same routes, same behaviour; only the chunk sizes show the difference."
 }
 ```

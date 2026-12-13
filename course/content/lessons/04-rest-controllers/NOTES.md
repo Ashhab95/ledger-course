@@ -49,3 +49,5 @@
 - **Unverified (unchanged):** Jackson annotations staying in `com.fasterxml.jackson.annotation` (inferred from the dependency tree); curl `-d` default content type (verified by the server log only). "a version number for locking (lesson 13)" follows CURRICULUM L13, not checked against that tag.
 - **Kit:** no further features needed. Validator 0 errors, 0 warnings, 2,065 words, links 11/11. **Render-check pending** (no server on :4300); figures inspected in both palettes with a local Playwright render of the kit.
 - quiz.json and hints.json unchanged (consistent with the new text).
+
+**Figure pass (2026-12-12).** All five figures inspected at 1512×982 in both themes; layouts were already clean (4.2 is a sequence diagram with step badges). Only change: captions of 4.2 and 4.3 put code in backticks. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.

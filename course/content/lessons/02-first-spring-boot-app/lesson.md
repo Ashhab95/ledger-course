@@ -151,7 +151,7 @@ YAML nests keys by indentation, so this sets `spring.application.name` and `serv
 ```diagram
 {
   "figure": "2.2",
-  "caption": "SpringApplication.run builds the context, lets auto-configuration decide what to create from the classpath, and starts Tomcat; only the first call is Ledger's code.",
+  "caption": "`SpringApplication.run` builds the context, lets auto-configuration decide what to create from the classpath, and starts Tomcat; only the first call is Ledger's code.",
   "look": "Look at message 3, the crimson one: auto-configuration asks the classpath, not Ledger's code, what to build. Ledger never mentions Tomcat; Tomcat starts because its classes are present.",
   "type": "sequence",
   "width": 520,
@@ -294,7 +294,7 @@ Trace `./mvnw -DskipTests package` in `apps/ledger-api`, goal by goal.
 ```diagram
 {
   "figure": "2.4",
-  "caption": "./mvnw package in ledger-app runs one goal after another, and the package phase holds two: jar:jar, then spring-boot:repackage.",
+  "caption": "`./mvnw package` in `ledger-app` runs one goal after another, and the `package` phase holds two: `jar:jar`, then `spring-boot:repackage`.",
   "look": "Look at the package row: two goals bound to one phase. `jar:jar` writes the thin jar; `repackage` replaces it with the executable one. Redrawn from real output; the resources goals are omitted.",
   "type": "timeline",
   "width": 520,
@@ -302,9 +302,9 @@ Trace `./mvnw -DskipTests package` in `apps/ledger-api`, goal by goal.
   "rows": [
     { "label": "validate", "mono": true, "segments": [ { "from": 0, "to": 1.4, "label": "enforce", "role": "build", "mono": true } ] },
     { "label": "compile", "mono": true, "segments": [ { "from": 1.4, "to": 2.8, "label": "compile", "role": "build", "mono": true } ] },
-    { "label": "test-compile", "mono": true, "segments": [ { "from": 2.8, "to": 4.8, "label": "testCompile", "role": "build", "mono": true } ] },
-    { "label": "test", "mono": true, "segments": [ { "from": 4.8, "to": 6.0, "label": "test", "role": "build", "mono": true } ] },
-    { "label": "package", "mono": true, "segments": [ { "from": 6.0, "to": 7.6, "label": "jar:jar", "role": "build", "mono": true }, { "from": 7.6, "to": 9.6, "label": "repackage", "role": "build", "accent": true, "mono": true } ] }
+    { "label": "test-compile", "mono": true, "segments": [ { "from": 2.8, "to": 5.1, "label": "testCompile", "role": "build", "mono": true } ] },
+    { "label": "test", "mono": true, "segments": [ { "from": 5.1, "to": 6.1, "label": "test", "role": "build", "mono": true } ] },
+    { "label": "package", "mono": true, "segments": [ { "from": 6.1, "to": 7.6, "label": "jar:jar", "role": "build", "mono": true }, { "from": 7.6, "to": 9.6, "label": "repackage", "role": "build", "accent": true, "mono": true } ] }
   ],
   "ticks": [ { "t": 0, "label": "start" }, { "t": 9.6, "label": "BUILD SUCCESS" } ],
   "axis": "execution order →"
@@ -366,7 +366,7 @@ Where did those nine bindings come from? Ledger wrote one of them. They arrive i
 ```diagram
 {
   "figure": "2.5",
-  "caption": "A plugin in <build><plugins> runs in the parent and every child; a plugin in <pluginManagement> runs only in modules that declare it.",
+  "caption": "A plugin in `<build><plugins>` runs in the parent and every child; a plugin in `<pluginManagement>` runs only in modules that declare it.",
   "look": "Look at the crimson arrow in (b): the only module where `repackage` runs is the one that named the plugin. The parent, which never declares it, builds no executable jar.",
   "type": "panels",
   "width": 520,
@@ -374,10 +374,11 @@ Where did those nine bindings come from? Ledger wrote one of them. They arrive i
   "legend": [
     { "role": "build", "label": "where the plugin is configured" },
     { "role": "backend", "label": "Ledger module" },
-    { "box": "dashed", "label": "goal does not run" }
+    { "box": "dashed", "label": "goal does not run" },
+    { "line": "dashed", "label": "managed, not declared" }
   ],
   "panels": [
-    { "title": "(a) enforcer in ledger-api's <build><plugins>", "spec": { "type": "boxes",
+    { "title": "(a) enforcer in `ledger-api`'s `<build><plugins>`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "cfg", "label": "<build><plugins>", "sub": "ledger-api pom.xml", "role": "build", "mono": true, "x": 0, "y": 20, "w": 170, "h": 44 },
         { "id": "p", "label": "ledger-api", "sub": "enforce runs", "role": "backend", "mono": true, "x": 330, "y": 0, "w": 190, "h": 40 },
@@ -385,13 +386,13 @@ Where did those nine bindings come from? Ledger wrote one of them. They arrive i
       ],
       "edges": [ { "from": "cfg", "to": "p", "label": "runs", "step": 1 }, { "from": "cfg", "to": "a", "label": "inherited", "style": "accent", "step": 2 } ]
     } },
-    { "title": "(b) repackage in spring-boot-starter-parent's <pluginManagement>", "spec": { "type": "boxes",
+    { "title": "(b) repackage in the starter parent's `<pluginManagement>`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "cfg", "label": "<pluginManagement>", "sub": "starter parent", "role": "build", "mono": true, "x": 0, "y": 20, "w": 170, "h": 44 },
         { "id": "p", "label": "ledger-api", "sub": "not declared", "role": "backend", "mono": true, "dashed": true, "x": 330, "y": 0, "w": 190, "h": 40 },
         { "id": "a", "label": "ledger-app", "sub": "declared: repackage runs", "role": "backend", "mono": true, "x": 330, "y": 52, "w": 190, "h": 40 }
       ],
-      "edges": [ { "from": "cfg", "to": "p", "style": "muted" }, { "from": "cfg", "to": "a", "label": "declared", "style": "accent" } ]
+      "edges": [ { "from": "cfg", "to": "p", "label": "no run", "style": "dashed" }, { "from": "cfg", "to": "a", "label": "declared", "style": "accent" } ]
     } }
   ]
 }
@@ -429,7 +430,7 @@ Start-Class: dev.ledger.LedgerApplication
 ```diagram
 {
   "figure": "2.6",
-  "caption": "java -jar starts Boot's launcher, not Ledger: the launcher builds a classpath from the nested jars and then calls Ledger's main.",
+  "caption": "`java -jar` starts Boot's launcher, not Ledger: the launcher builds a classpath from the nested jars and then calls Ledger's main.",
   "look": "Look at the two manifest lines: `Main-Class` is what Java starts, `Start-Class` is what the launcher starts. The thin jar from `jar:jar` has neither, which is the `no main manifest attribute` error.",
   "type": "boxes",
   "width": 520,
@@ -441,7 +442,7 @@ Start-Class: dev.ledger.LedgerApplication
   "groups": [ { "label": "ledger-app-0.1.0-SNAPSHOT.jar · 19,963,355 bytes", "nodes": ["mf", "launch", "lib", "cls"] } ],
   "nodes": [
     { "id": "mf", "label": "META-INF/MANIFEST.MF", "role": "infra", "mono": true, "x": 0, "y": 30, "w": 170, "h": 36 },
-    { "id": "launch", "label": "JarLauncher", "sub": "Boot's loader", "role": "build", "mono": true, "x": 0, "y": 120, "w": 170, "h": 44 },
+    { "id": "launch", "label": "JarLauncher", "sub": "Boot's loader", "role": "build", "mono": true, "x": 10, "y": 120, "w": 150, "h": 44 },
     { "id": "lib", "label": "BOOT-INF/lib/", "sub": "34 jars · Tomcat, Spring, Jackson", "role": "infra", "mono": true, "x": 286, "y": 30, "w": 206, "h": 44 },
     { "id": "cls", "label": "BOOT-INF/classes/", "sub": "LedgerApplication · application.yaml", "role": "backend", "mono": true, "x": 286, "y": 120, "w": 206, "h": 44 }
   ],

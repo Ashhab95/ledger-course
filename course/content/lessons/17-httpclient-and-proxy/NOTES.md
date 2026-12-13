@@ -33,3 +33,11 @@
 - **Not re-run, reused from the original notes:** the 0.73 ns / 3.6 ms timings, the CORS console text (port 4298), the dev-proxy 200 and 502 behaviour, and the Vite log line (quoted with an ellipsis because the full line was not recorded). `npx nx serve ledger-api` itself was not run; the identical Maven command was.
 - **Unverified reasoning in exercises:** "A renamed field" (b) relies on Angular interpolation rendering `undefined` as an empty string (standard behaviour, not run here); "How many requests?" was reasoned from the RxJS/HttpClient semantics and the docs' toSignal quote, not run in a browser.
 - **Diagram-kit needs (for the orchestrator):** (1) per-panel accent: the kit allows one accent per figure, but snapshot panels want "one accented change per panel" (17.2, 17.4, 17.7 accent only one panel's change); (2) step badges on arrows (would let 17.7(c) carry the worked example's step numbers 1–6); (3) arrows between panels; (4) inline code in `caption`/`look` (backticks render literally, so they are written as plain text).
+
+## Figure pass (2026-12-12)
+- 17.2: per-panel accent now used — (b) the request, (c) `next([alice, bob])` is crimson; look updated to name both. Panel titles, notes, caption and look use backtick code spans.
+- 17.4: (a) title shortened (the long curl command pushed the title to the column edge); return labels shortened to "200, no CORS header" so the pill no longer touches its line.
+- 17.7: (c) now carries the worked example's step badges 1–4 (GET, connect, ECONNREFUSED as its own return arrow, the 502 as the panel's accent) with steps 5–6 in the note; return labels shortened ("200, withheld", "200 via :4200"); look updated.
+- 17.8: added the missing `AccountsApi → HttpClient` arrow (`get()`) on both sides and a legend entry for the muted `flush(…)` answer.
+- 17.3, 17.6: backtick code spans in caption/look only. 17.1, 17.5 unchanged.
+- render-check ✔ (8 figures, 0 problems); validator 0 errors, 0 warnings.

@@ -283,13 +283,14 @@ Order falls out of the arrows: the clock and the repository depend on nothing, s
 {
   "figure": "3.2",
   "caption": "The container first only reads recipes, then builds beans in the order their constructors demand, then runs startup code.",
-  "look": "Look at AccountService in (b): it is built only after both beans it points to exist. In (c) the only thing that changes is data: the repository now holds Alice and Bob.",
+  "look": "Look at `AccountService` in (b): it is built only after both beans it needs exist. In (c) the only thing that changes is data: the repository now holds Alice and Bob.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [
     { "role": "backend", "label": "bean (object exists)" },
-    { "box": "dashed", "label": "definition only" }
+    { "box": "dashed", "label": "definition only" },
+    { "line": "dashed", "label": "constructor parameter, not yet resolved" }
   ],
   "panels": [
     { "title": "(a) scan: definitions found, nothing built", "spec": { "type": "boxes", "nodes": [
@@ -298,10 +299,10 @@ Order falls out of the arrows: the clock and the repository depend on nothing, s
       { "id": "svc", "label": "AccountService", "mono": true, "dashed": true, "x": 150, "y": 90, "w": 170, "h": 36 },
       { "id": "loader", "label": "DemoDataLoader", "mono": true, "dashed": true, "x": 150, "y": 180, "w": 170, "h": 36 } ],
       "edges": [
-        { "from": "svc", "to": "clock", "style": "dashed" },
-        { "from": "svc", "to": "repo", "style": "dashed" },
-        { "from": "loader", "to": "svc", "style": "dashed" } ] } },
-    { "title": "(b) build in dependency order, then @PostConstruct", "spec": { "type": "boxes", "nodes": [
+        { "from": "svc", "to": "clock", "label": "needs", "style": "dashed" },
+        { "from": "svc", "to": "repo", "label": "needs", "style": "dashed" },
+        { "from": "loader", "to": "svc", "label": "needs", "style": "dashed" } ] } },
+    { "title": "(b) build in dependency order, then `@PostConstruct`", "spec": { "type": "boxes", "nodes": [
       { "id": "clock", "label": "Clock", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 120, "h": 36 },
       { "id": "repo", "label": "InMemoryAccountRepository", "sub": "empty map", "role": "backend", "mono": true, "x": 290, "y": 0, "w": 230, "h": 40 },
       { "id": "svc", "label": "AccountService", "sub": "new AccountService(repo, clock)", "role": "backend", "mono": true, "accent": true, "x": 130, "y": 90, "w": 210, "h": 40 },
@@ -310,9 +311,9 @@ Order falls out of the arrows: the clock and the repository depend on nothing, s
         { "from": "clock", "to": "svc", "label": "injected" },
         { "from": "repo", "to": "svc", "label": "injected" },
         { "from": "svc", "to": "loader", "label": "injected" } ] } },
-    { "title": "(c) context ready: ApplicationRunner.run()", "spec": { "type": "boxes", "nodes": [
+    { "title": "(c) context ready: `ApplicationRunner.run()`", "spec": { "type": "boxes", "nodes": [
       { "id": "clock", "label": "Clock", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 120, "h": 36 },
-      { "id": "repo", "label": "InMemoryAccountRepository", "sub": "Alice 100.00 · Bob 50.00", "role": "backend", "mono": true, "x": 290, "y": 0, "w": 230, "h": 40 },
+      { "id": "repo", "label": "InMemoryAccountRepository", "sub": "Alice 100.00 · Bob 50.00", "role": "backend", "mono": true, "accent": true, "x": 290, "y": 0, "w": 230, "h": 40 },
       { "id": "svc", "label": "AccountService", "role": "backend", "mono": true, "x": 130, "y": 90, "w": 210, "h": 40 },
       { "id": "loader", "label": "DemoDataLoader", "sub": "run(): Seeded 2 demo accounts", "role": "backend", "mono": true, "x": 130, "y": 180, "w": 210, "h": 40 } ],
       "edges": [
@@ -472,13 +473,13 @@ public class ReferenceGenerator {
   "width": 520,
   "legend": [ { "role": "backend", "label": "bean instance" } ],
   "left": { "title": "singleton: AccountService", "spec": { "type": "boxes", "nodes": [
-    { "id": "a", "label": "getBean #1", "mono": true, "x": 0, "y": 0, "w": 84, "h": 32 },
-    { "id": "b", "label": "getBean #2", "mono": true, "x": 0, "y": 90, "w": 84, "h": 32 },
+    { "id": "a", "label": "getBean", "sub": "call 1", "mono": true, "x": 0, "y": 0, "w": 84, "h": 40 },
+    { "id": "b", "label": "getBean", "sub": "call 2", "mono": true, "x": 0, "y": 86, "w": 84, "h": 40 },
     { "id": "s", "label": "AccountService", "sub": "one instance", "role": "backend", "mono": true, "x": 140, "y": 40, "w": 120, "h": 42 } ],
     "edges": [ { "from": "a", "to": "s", "label": "same" }, { "from": "b", "to": "s", "label": "same" } ] } },
   "right": { "title": "prototype: ReferenceGenerator", "spec": { "type": "boxes", "nodes": [
-    { "id": "a", "label": "getBean #1", "mono": true, "x": 0, "y": 0, "w": 84, "h": 32 },
-    { "id": "b", "label": "getBean #2", "mono": true, "x": 0, "y": 90, "w": 84, "h": 32 },
+    { "id": "a", "label": "getBean", "sub": "call 1", "mono": true, "x": 0, "y": 0, "w": 84, "h": 40 },
+    { "id": "b", "label": "getBean", "sub": "call 2", "mono": true, "x": 0, "y": 86, "w": 84, "h": 40 },
     { "id": "p1", "label": "LDG-6AAF", "sub": "next(): LDG-6AAF-1", "role": "backend", "mono": true, "x": 140, "y": 0, "w": 120, "h": 42 },
     { "id": "p2", "label": "LDG-EC88", "sub": "next(): LDG-EC88-1", "role": "backend", "mono": true, "accent": true, "x": 140, "y": 84, "w": 120, "h": 42 } ],
     "edges": [ { "from": "a", "to": "p1", "label": "new" }, { "from": "b", "to": "p2", "label": "new" } ] } }
@@ -571,7 +572,7 @@ Start the app with `./mvnw -pl ledger-app spring-boot:run` and read the lines Le
 ```diagram
 {
   "figure": "3.5",
-  "caption": "@PostConstruct runs while the context is still being built; ApplicationRunner.run waits until it is complete.",
+  "caption": "`@PostConstruct` runs while the context is still being built; `ApplicationRunner.run` waits until it is complete.",
   "look": "Look at the gap between the two DemoDataLoader segments: Tomcat starts and the context completes in between. Seeding in the second segment is safe because every bean, the service included, is finished by then.",
   "type": "timeline",
   "width": 520,

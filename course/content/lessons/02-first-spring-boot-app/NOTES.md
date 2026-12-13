@@ -50,3 +50,5 @@
 - **Figures and the kit:** no further kit features needed. Figure 2.4's `testCompile` label is placed beside its segment by the kit (segment too short for the mono label); acceptable. One validator warning remains (Figure 2.6 "Start-Class" pill lifted above its edge, by design of the kit).
 - **Validator:** 0 errors, 1 warning (above), 2,351 words, links 8/8 ok. **Render-check pending** (no course server on :4300); all six figures were rendered with the kit in both palettes by a local Playwright preview and inspected.
 - quiz.json and hints.json unchanged (consistent with the new text).
+
+**Figure pass (2026-12-12).** Figure 2.4: test-compile segment widened so `testCompile` sits inside its bar (other bars re-spaced, order and total unchanged). Figure 2.5: the bare muted arrow into the dashed ledger-api box in (b) is now a labelled dashed "no run" arrow with a legend entry; panel titles and caption use backticks. Figure 2.6: launcher narrowed and centred under the manifest so the "Start-Class" pill sits on its arrow (validator warning gone). Captions of 2.2, 2.4, 2.6 put code in backticks. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.

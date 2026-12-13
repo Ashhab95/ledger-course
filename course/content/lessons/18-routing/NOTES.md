@@ -26,3 +26,9 @@
 - **Reasoned, not run:** Your turn "catchError in the wrong place" (RxJS semantics: an outer catchError replaces the stream with EMPTY, which completes); Spring's response to `/api/accounts/NaN` is described only as "an error status" (`@PathVariable Long id`, type conversion fails; not run against the backend); `href` full reload and dev-server `index.html` fallback (from Angular/dev-server semantics, as in the earlier notes); Try-it chunk downloaded once in the dev server.
 - **Docs:** reused the earlier fetches (quote from show-routes-with-outlets kept, used inline). No new doc claims.
 - **Validator:** 0 errors, 0 warnings; links 11/11 ok. Render-check pending (no course server on :4300).
+
+## Figure pass (2026-12-12)
+- 18.2: `<router-outlet />` wrapped onto two lines (the `/>` alone on line 2); boxes re-spaced so it fits on one line and both edge pills stay on their lines.
+- 18.4: two messages both carried badge 3; renumbered 1–6 (the accented cancel is now message 4) and the look updated to "message 4".
+- 18.3, 18.5: backtick code spans in caption/look/titles/edge labels. 18.1 unchanged.
+- render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.
