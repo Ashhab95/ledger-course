@@ -50,7 +50,7 @@ Lessons 29 and 30 taught Ledger who is calling: every request carries a JWT whos
     { "role": "backend", "label": "Bob's account" },
     { "role": "failure", "label": "Alice's account, shown to Bob" }
   ],
-  "left": { "title": "lesson 30: Bob's GET /api/accounts", "spec": { "type": "boxes", "nodes": [
+  "left": { "title": "lesson 30: Bob's `GET /api/accounts`", "spec": { "type": "boxes", "nodes": [
     { "id": "q", "label": "findAll…()", "role": "neutral", "mono": true, "x": 0, "y": 0, "w": 200, "h": 36 },
     { "id": "a", "label": "1 · Alice · 100.00", "role": "failure", "mono": true, "x": 0, "y": 60, "w": 200, "h": 34 },
     { "id": "b", "label": "2 · Bob · 50.00", "role": "backend", "mono": true, "x": 0, "y": 104, "w": 200, "h": 34 } ],
@@ -99,13 +99,13 @@ CREATE INDEX idx_accounts_owner ON accounts (owner_user_id);
     { "title": "(a) after V6", "spec": { "type": "boxes", "nodes": [
       { "id": "r1", "label": "1 · Alice · 100.0000", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 230, "h": 32 },
       { "id": "r2", "label": "2 · Bob · 50.0000", "role": "infra", "mono": true, "x": 0, "y": 44, "w": 230, "h": 32 } ] } },
-    { "title": "(b) ADD COLUMN, nullable", "spec": { "type": "boxes", "nodes": [
+    { "title": "(b) `ADD COLUMN`, nullable", "spec": { "type": "boxes", "nodes": [
       { "id": "r1", "label": "1 · Alice · owner null", "role": "infra", "mono": true, "dashed": true, "x": 0, "y": 0, "w": 230, "h": 32 },
       { "id": "r2", "label": "2 · Bob · owner null", "role": "infra", "mono": true, "dashed": true, "x": 0, "y": 44, "w": 230, "h": 32 } ] } },
     { "title": "(c) two UPDATEs backfill", "spec": { "type": "boxes", "nodes": [
       { "id": "r1", "label": "1 · Alice · owner 1", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 230, "h": 32 },
       { "id": "r2", "label": "2 · Bob · owner 2", "role": "infra", "mono": true, "x": 0, "y": 44, "w": 230, "h": 32 } ] } },
-    { "title": "(d) SET NOT NULL + index", "spec": { "type": "boxes", "nodes": [
+    { "title": "(d) `SET NOT NULL` + index", "spec": { "type": "boxes", "nodes": [
       { "id": "r1", "label": "1 · Alice · owner 1", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 230, "h": 32 },
       { "id": "r2", "label": "2 · Bob · owner 2", "role": "infra", "mono": true, "x": 0, "y": 44, "w": 230, "h": 32 },
       { "id": "rule", "label": "NOT NULL · FK → users(id)", "role": "neutral", "mono": true, "accent": true, "x": 0, "y": 88, "w": 230, "h": 30 } ] } }
@@ -175,26 +175,34 @@ Spring's usual idiom is a controller parameter, `getAccount(Long id, @Authentica
 {
   "figure": "31.3",
   "caption": "Bob's name travels from the signed token through Spring's filter into the security context, and from there as a plain string into the query that decides what he can see.",
-  "look": "Look at where the username enters ledger-core: as a String argument. Below the controller nothing knows that a JWT was involved, and the decision is a WHERE clause.",
-  "type": "stack",
+  "look": "Look at message 3, where the username enters `ledger-core`: as a `String` argument. Below the controller nothing knows that a JWT was involved, and the decision is the crimson repository call, a `WHERE` clause.",
+  "type": "sequence",
   "width": 520,
   "legend": [
     { "role": "backend", "label": "Spring Boot (ledger-app, ledger-core)" },
-    { "role": "infra", "label": "database" }
+    { "role": "infra", "label": "database" },
+    { "line": "dashed", "label": "return" }
   ],
-  "layers": [
-    { "id": "f", "label": "resource server filter", "sub": "verifies Bearer JWT, sub = bob", "role": "backend" },
-    { "id": "ctx", "label": "SecurityContextHolder", "sub": "Authentication, name \"bob\"", "role": "backend", "mono": true },
-    { "id": "cu", "label": "CurrentUser.username()", "sub": "AccountController", "role": "backend", "mono": true },
-    { "id": "svc", "label": "getAccount(1, \"bob\")", "sub": "AccountService, ledger-core", "role": "backend", "mono": true },
-    { "id": "repo", "label": "findByIdAndOwnerUserId(1, 2)", "role": "backend", "mono": true, "accent": true },
-    { "id": "db", "label": "WHERE id = 1 AND owner_user_id = 2", "sub": "no row", "role": "infra", "mono": true }
+  "actors": [
+    { "id": "f", "label": "filter", "sub": "Bearer JWT", "role": "backend" },
+    { "id": "ctx", "label": "context", "sub": "holds auth", "role": "backend" },
+    { "id": "ctl", "label": "controller", "sub": "CurrentUser", "role": "backend" },
+    { "id": "svc", "label": "service", "sub": "ledger-core", "role": "backend" },
+    { "id": "repo", "label": "repository", "sub": "Spring Data", "role": "backend" },
+    { "id": "db", "label": "H2", "sub": "accounts", "role": "infra" }
   ],
-  "side": [
-    { "layer": "cu", "text": "the only Spring Security call" },
-    { "layer": "repo", "text": "the decision is here" },
-    { "layer": "db", "text": "Optional.empty() → 404" }
-  ]
+  "messages": [
+    { "from": "f", "to": "ctx", "label": "JWT ok, sub bob", "step": 1 },
+    { "from": "ctl", "to": "ctx", "label": "username()", "mono": true, "step": 2 },
+    { "from": "ctx", "to": "ctl", "label": "\"bob\"", "mono": true, "style": "dashed" },
+    { "from": "ctl", "to": "svc", "label": "getAccount(1, \"bob\")", "mono": true, "step": 3 },
+    { "from": "svc", "to": "repo", "label": "findByIdAndOwnerUserId(1, 2)", "mono": true, "style": "accent", "step": 4 },
+    { "from": "repo", "to": "db", "label": "… AND owner_user_id = 2", "mono": true, "step": 5 },
+    { "from": "db", "to": "repo", "label": "no row", "style": "dashed" },
+    { "from": "repo", "to": "svc", "label": "Optional.empty()", "mono": true, "style": "dashed" },
+    { "from": "svc", "to": "ctl", "label": "404", "mono": true, "style": "dashed" }
+  ],
+  "notes": [ { "over": ["ctx", "ctl"], "after": 2, "text": "the only Spring Security call" } ]
 }
 ```
 
@@ -262,7 +270,7 @@ Checked: Bob's `POST /api/transfers` with `{"fromAccountId":1,"toAccountId":2,"a
 {
   "figure": "31.4",
   "caption": "A transfer checks existence before ownership, so a missing account is a 404 for everyone and only an existing account that the caller does not own becomes a 403.",
-  "look": "Look at the destination: no arrow ever asks whose it is. Only the source is checked against the caller, which is why Bob can pay Alice but not pay himself from her account.",
+  "look": "Look at the destination: no arrow ever asks whose it is. Only the source is checked against the caller, at badge 2, after the existence check of badge 1, which is why Bob can pay Alice but not pay himself from her account.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -277,10 +285,10 @@ Checked: Bob's `POST /api/transfers` with `{"fromAccountId":1,"toAccountId":2,"a
     { "id": "fb", "label": "403 forbidden", "sub": "Bob: 1 → 2", "role": "failure", "mono": true, "x": 330, "y": 88, "w": 190, "h": 44 }
   ],
   "edges": [
-    { "from": "lock", "to": "nf", "label": "missing" },
+    { "from": "lock", "to": "nf", "label": "missing", "step": 1 },
     { "from": "lock", "to": "own", "label": "both exist" },
-    { "from": "own", "to": "fb", "label": "no" },
-    { "from": "own", "to": "move", "label": "yes" }
+    { "from": "own", "to": "fb", "label": "no", "step": 2 },
+    { "from": "own", "to": "move", "label": "yes", "step": 3 }
   ]
 }
 ```
@@ -333,8 +341,8 @@ and the chain uses it: `.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jw
 ```diagram
 {
   "figure": "31.5",
-  "caption": "The roles claim becomes ROLE_ authorities only when a converter is told which claim to read and which prefix to add; without it, hasRole('ADMIN') has nothing to match.",
-  "look": "Look at the third authority on the right: FACTOR_PASSWORD, which Spring Security 7 adds to every password login, comes back as ROLE_FACTOR_PASSWORD. Nothing checks for it, so it is harmless, but it shows the converter copies whatever the claim holds.",
+  "caption": "The `roles` claim becomes `ROLE_` authorities only when a converter is told which claim to read and which prefix to add; without it, `hasRole('ADMIN')` has nothing to match.",
+  "look": "Look at the third authority on the right: `FACTOR_PASSWORD`, which Spring Security 7 adds to every password login, comes back as `ROLE_FACTOR_PASSWORD`. Nothing checks for it, so it is harmless, but it shows the converter copies whatever the claim holds.",
   "type": "panels",
   "width": 520,
   "columns": 2,
@@ -343,11 +351,11 @@ and the chain uses it: `.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jw
     { "box": "dashed", "label": "nothing found" }
   ],
   "panels": [
-    { "title": "(a) default: reads scope / scp", "spec": { "type": "boxes", "nodes": [
+    { "title": "(a) default: reads `scope` / `scp`", "spec": { "type": "boxes", "nodes": [
       { "id": "c", "label": "roles: [ADMIN, USER, …]", "role": "neutral", "mono": true, "x": 0, "y": 0, "w": 230, "h": 34 },
       { "id": "none", "label": "no SCOPE_ or ROLE_ authority", "role": "neutral", "dashed": true, "x": 0, "y": 70, "w": 230, "h": 34 } ],
       "edges": [ { "from": "c", "to": "none", "label": "claim ignored", "style": "muted" } ] } },
-    { "title": "(b) rolesConverter: roles + ROLE_", "spec": { "type": "boxes", "nodes": [
+    { "title": "(b) `rolesConverter`: `roles` + `ROLE_`", "spec": { "type": "boxes", "nodes": [
       { "id": "c", "label": "roles: [ADMIN, USER, …]", "role": "neutral", "mono": true, "x": 0, "y": 0, "w": 230, "h": 34 },
       { "id": "a", "label": "ROLE_ADMIN", "role": "backend", "mono": true, "accent": true, "x": 0, "y": 70, "w": 230, "h": 30 },
       { "id": "u", "label": "ROLE_USER", "role": "backend", "mono": true, "x": 0, "y": 108, "w": 230, "h": 30 },
@@ -399,18 +407,18 @@ The same rule is tested without a real token. The slice test sends a mock JWT th
 {
   "figure": "31.6",
   "caption": "In the web slice, method security wraps the controller in an interface proxy unless told otherwise, and Spring MVC does not register that proxy as a controller, so the endpoint vanishes.",
-  "look": "Look at the left: the proxy implements AdminApi but is not an AdminAccountsController, so the request finds no handler and becomes a 404, not a 403. The full application never shows this because Boot's AOP auto-configuration defaults to class proxies.",
+  "look": "Look at the left: the proxy implements `AdminApi` but is not an `AdminAccountsController`, so the request finds no handler and becomes a 404, not a 403. The full application never shows this because Boot's AOP auto-configuration defaults to class proxies.",
   "type": "compare",
   "width": 520,
   "legend": [
     { "role": "backend", "label": "bean in the context" },
     { "role": "failure", "label": "what the slice test saw" }
   ],
-  "left": { "title": "@EnableMethodSecurity (slice)", "spec": { "type": "boxes", "nodes": [
+  "left": { "title": "`@EnableMethodSecurity` (slice)", "spec": { "type": "boxes", "nodes": [
     { "id": "p", "label": "JDK proxy", "sub": "implements AdminApi", "role": "backend", "x": 0, "y": 0, "w": 210, "h": 44 },
     { "id": "r", "label": "404, both tests", "role": "failure", "x": 0, "y": 90, "w": 210, "h": 36 } ],
     "edges": [ { "from": "p", "to": "r", "label": "no handler" } ] } },
-  "right": { "title": "proxyTargetClass = true", "spec": { "type": "boxes", "nodes": [
+  "right": { "title": "`proxyTargetClass = true`", "spec": { "type": "boxes", "nodes": [
     { "id": "p", "label": "CGLIB subclass", "sub": "of AdminAccountsController", "role": "backend", "accent": true, "x": 0, "y": 0, "w": 210, "h": 44 },
     { "id": "r", "label": "200 / 403 as expected", "role": "backend", "x": 0, "y": 90, "w": 210, "h": 36 } ],
     "edges": [ { "from": "p", "to": "r", "label": "mapped" } ] } }

@@ -63,7 +63,7 @@ Phase 1 built the server: the POM (01), the application context that hands `Acco
     { "role": "infra", "label": "Database" },
     { "state": "current", "label": "this lesson" },
     { "state": "active", "label": "phase 3" },
-    { "state": "built", "label": "phases 1–2" },
+    { "state": "built", "label": "built in phases 1–2" },
     { "state": "muted", "label": "later" },
     { "line": "dashed", "label": "generates code" }
   ],
@@ -83,7 +83,7 @@ Phase 1 built the server: the POM (01), the application context that hands `Acco
     { "id": "core", "label": "ledger-core", "sub": "entities · services", "role": "backend", "state": "built", "mono": true, "x": 370, "y": 126, "w": 135, "h": 40 },
     { "id": "flyway", "label": "Flyway", "role": "infra", "state": "built", "x": 370, "y": 180, "w": 64, "h": 28 },
     { "id": "h2", "label": "H2", "role": "infra", "state": "built", "x": 441, "y": 180, "w": 64, "h": 28 },
-    { "id": "contract", "label": "ledger-contract", "role": "backend", "state": "muted", "mono": true, "x": 370, "y": 222, "w": 135, "h": 28 },
+    { "id": "contract", "label": "ledger-contract", "role": "backend", "state": "muted", "x": 370, "y": 222, "w": 135, "h": 28 },
     { "id": "security", "label": "JWT security", "role": "backend", "state": "muted", "x": 370, "y": 258, "w": 135, "h": 28 },
     { "id": "pom", "label": "Parent POM + mvnw", "role": "build", "state": "built", "x": 370, "y": 294, "w": 135, "h": 28 }
   ],
@@ -160,22 +160,22 @@ The **selector** `ledger-account-card` is the custom tag that creates a card (th
 {
   "figure": "15.2",
   "caption": "One tag in a parent's template becomes a card in four steps, the first at build time and the other three at run time, and none of them is code you write.",
-  "look": "Look at where the account enters: in step 3, after the instance exists and before anything is drawn. The class never fetches its own data.",
+  "look": "Look at where the account enters: at badge 3, after the instance exists and before anything is drawn. The class never fetches its own data.",
   "type": "boxes",
   "width": 520,
   "legend": [ { "role": "build", "label": "build time" }, { "role": "frontend", "label": "run time" } ],
   "nodes": [
-    { "id": "tag", "label": "<ledger-account-card [account]>", "sub": "in account-list.html", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 240, "h": 44 },
+    { "id": "tag", "label": "<ledger-account-card>", "sub": "[account] · account-list.html", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 205, "h": 44 },
     { "id": "cmp", "label": "Angular compiler", "sub": "finds the tag in imports", "role": "build", "x": 340, "y": 0, "w": 170, "h": 44 },
     { "id": "host", "label": "new AccountCard", "sub": "inside a new host element", "role": "frontend", "mono": true, "x": 340, "y": 100, "w": 170, "h": 44 },
     { "id": "in", "label": "account input set", "sub": "from the parent", "role": "frontend", "accent": true, "x": 340, "y": 200, "w": 170, "h": 44 },
-    { "id": "dom", "label": "account-card.html rendered", "sub": "inside the host element", "role": "frontend", "x": 0, "y": 200, "w": 240, "h": 44 }
+    { "id": "dom", "label": "account-card.html rendered", "sub": "inside the host element", "role": "frontend", "x": 0, "y": 200, "w": 205, "h": 44 }
   ],
   "edges": [
-    { "from": "tag", "to": "cmp", "label": "1 type-check" },
-    { "from": "cmp", "to": "host", "label": "2 create" },
-    { "from": "host", "to": "in", "label": "3 bind" },
-    { "from": "in", "to": "dom", "label": "4 render" }
+    { "from": "tag", "to": "cmp", "label": "type-check", "step": 1 },
+    { "from": "cmp", "to": "host", "label": "create", "step": 2 },
+    { "from": "host", "to": "in", "label": "bind", "step": 3 },
+    { "from": "in", "to": "dom", "label": "render", "step": 4 }
   ]
 }
 ```
@@ -327,14 +327,14 @@ This is what **standalone** means (the default since Angular 19): each component
   "width": 520,
   "legend": [ { "role": "frontend", "label": "Angular code" }, { "role": "failure", "label": "build error" } ],
   "panels": [
-    { "title": "(a) imports: [AccountCard]", "spec": { "type": "boxes",
+    { "title": "(a) `imports: [AccountCard]`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "tpl", "label": "<ledger-account-card>", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 200, "h": 34 },
         { "id": "imp", "label": "imports: [AccountCard]", "role": "frontend", "mono": true, "x": 0, "y": 84, "w": 200, "h": 34 },
         { "id": "ok", "label": "AccountCard", "sub": "compiled into the list", "role": "frontend", "mono": true, "x": 0, "y": 168, "w": 200, "h": 40 }
       ],
       "edges": [ { "from": "tpl", "to": "imp", "label": "looks up" }, { "from": "imp", "to": "ok", "label": "found" } ] } },
-    { "title": "(b) imports: []", "spec": { "type": "boxes",
+    { "title": "(b) `imports: []`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "tpl", "label": "<ledger-account-card>", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 200, "h": 34 },
         { "id": "imp", "label": "imports: []", "role": "frontend", "mono": true, "x": 0, "y": 84, "w": 200, "h": 34 },
@@ -428,7 +428,7 @@ A template is a function of state, so something must decide when to apply it aga
       { "id": "plain", "label": "this.x = 1 in setTimeout", "role": "neutral", "mono": true, "x": 0, "y": 84, "w": 220, "h": 34 },
       { "id": "cd", "label": "schedule a render", "role": "frontend", "accent": true, "x": 0, "y": 168, "w": 220, "h": 34 }
     ],
-    "edges": [ { "from": "sig", "to": "cd", "label": "notifies", "via": [ { "x": 236, "y": 17 }, { "x": 236, "y": 185 } ] }, { "from": "plain", "to": "cd", "label": "silent", "style": "dashed" } ] } }
+    "edges": [ { "from": "sig", "to": "cd", "label": "notifies", "labelPos": 0.3, "via": [ { "x": 236, "y": 17 }, { "x": 236, "y": 185 } ] }, { "from": "plain", "to": "cd", "label": "silent", "style": "dashed" } ] } }
 }
 ```
 
@@ -475,12 +475,12 @@ We ran this as a throwaway spec against the solution's `AccountList`, comparing 
       { "id": "b", "label": "2 · Bob 50.00", "role": "frontend", "x": 0, "y": 44, "w": 140, "h": 32 },
       { "id": "c", "label": "3 · Carol 7.50", "role": "frontend", "x": 0, "y": 88, "w": 140, "h": 32 }
     ] } },
-    { "title": "(b) track account.id", "spec": { "type": "boxes", "nodes": [
+    { "title": "(b) `track account.id`", "spec": { "type": "boxes", "nodes": [
       { "id": "a", "label": "1 · Alice 125.00", "role": "frontend", "x": 0, "y": 0, "w": 140, "h": 32 },
       { "id": "b", "label": "2 · Bob 50.00", "role": "frontend", "x": 0, "y": 44, "w": 140, "h": 32 },
       { "id": "d", "label": "4 · Dave 20.00", "role": "frontend", "dashed": true, "x": 0, "y": 88, "w": 140, "h": 32 }
     ] } },
-    { "title": "(c) track account", "spec": { "type": "boxes", "nodes": [
+    { "title": "(c) `track account`", "spec": { "type": "boxes", "nodes": [
       { "id": "a", "label": "1 · Alice 125.00", "role": "failure", "x": 0, "y": 0, "w": 140, "h": 32 },
       { "id": "b", "label": "2 · Bob 50.00", "role": "failure", "accent": true, "x": 0, "y": 44, "w": 140, "h": 32 },
       { "id": "d", "label": "4 · Dave 20.00", "role": "frontend", "dashed": true, "x": 0, "y": 88, "w": 140, "h": 32 }

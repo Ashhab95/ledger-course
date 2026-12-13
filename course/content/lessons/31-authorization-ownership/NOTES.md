@@ -42,3 +42,9 @@
 - The curriculum lists `@AuthenticationPrincipal Jwt` as a concept; the answer key uses a `CurrentUser` bean instead. The lesson explains why (an `@Override` of a generated interface method cannot add a parameter) in a trap box.
 - Figures that want kit features: 31.4 would read better with edge `step` badges; 31.3 could become a `sequence` diagram (filter → context → controller → service → repository → DB) once `sequence` renders.
 - Render-check pending: no course server on :4300. Figures rendered locally with the kit (tsx + Playwright, dark palette, 530 px) and inspected; validator 0 warnings.
+
+## Figure pass (2026-12-12)
+- 31.3: redrawn as a `sequence` (filter → context → controller → service → repository → H2) instead of a stack of layers with no arrows: Bob's name now visibly travels (badges 1–5), `CurrentUser.username()` is a call into the context with "the only Spring Security call" as a note, the derived query is the accent, and the empty result comes back as `Optional.empty()` → 404. Look updated to name message 3 and the crimson repository call.
+- 31.4: step badges on the exits in the order they are checked (1 missing → 404, 2 not owned → 403, 3 yes → move); look mentions the badges.
+- 31.1, 31.2, 31.5, 31.6: backtick code spans in captions, looks and titles.
+- render-check ✔ (6 figures, 0 problems); validator 0 errors, 0 warnings.

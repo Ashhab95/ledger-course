@@ -30,3 +30,5 @@
 - **Reasoned, not run:** Your turn "Why two cards" swapped-order case; Your turn "Which updates notify" (follows from Object.is equality); "A third computed" run pattern.
 - **Kit:** 16.5 uses the new `sequence` type and `step`; render-check pending (no course server on :4300).
 - **Validator:** 0 errors, 0 warnings; links 11/11 ok.
+
+**Figure pass (2026-12-12).** Figure 16.1: the `_accounts` → `selected` edge took a three-corner detour with a crowded "read by" pill next to the other one; it is now a two-corner route through the free lane, and the three identical "read by" pills were dropped because the legend already says a muted arrow means "read by a computed". Figure 16.3: the Look paragraph said "the missing arrow in (b)" although (b) draws a dashed "silent" arrow; reworded to match. Code in captions, Look paragraphs and panel titles of 16.1–16.5 in backticks. 16.5's repeated badges (2, 2, 4, 4) are intentional: they match the steps of the worked example that follows. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.

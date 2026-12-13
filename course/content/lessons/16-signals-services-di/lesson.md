@@ -132,7 +132,7 @@ Together they form a small graph (Figure 16.1): two writable signals at the top,
 {
   "figure": "16.1",
   "caption": "The accounts page is a dependency graph: two writable signals at the top, two computed signals in the middle, one template that reads them.",
-  "look": "Look at what is not connected: selectedId has no arrow to total. Clicking a card can therefore never make the total recompute.",
+  "look": "Look at what is not connected: `selectedId` has no arrow to `total`. Clicking a card can therefore never make the total recompute.",
   "type": "boxes",
   "width": 520,
   "legend": [ { "line": "muted", "label": "read by a computed" }, { "line": "primary", "label": "read by the template" }, { "box": "accent", "label": "today's key piece" } ],
@@ -144,9 +144,9 @@ Together they form a small graph (Figure 16.1): two writable signals at the top,
     { "id": "tpl", "label": "accounts-page.html", "sub": "re-renders when a signal it read changes", "role": "frontend", "mono": true, "x": 130, "y": 240, "w": 260, "h": 46 }
   ],
   "edges": [
-    { "from": "acc", "to": "total", "label": "read by", "style": "muted", "via": [ { "x": 85, "y": 23 } ] },
-    { "from": "acc", "to": "selected", "label": "read by", "style": "muted", "via": [ { "x": 340, "y": 46 }, { "x": 340, "y": 100 }, { "x": 380, "y": 100 } ], "labelPos": 0.45 },
-    { "from": "sel", "to": "selected", "label": "read by", "style": "muted" },
+    { "from": "acc", "to": "total", "style": "muted", "via": [ { "x": 85, "y": 23 } ] },
+    { "from": "acc", "to": "selected", "style": "muted", "via": [ { "x": 310, "y": 80 }, { "x": 400, "y": 80 } ] },
+    { "from": "sel", "to": "selected", "style": "muted" },
     { "from": "acc", "to": "tpl", "label": "accounts()", "mono": true },
     { "from": "total", "to": "tpl", "label": "total()", "mono": true, "via": [ { "x": 85, "y": 263 } ], "labelPos": 0.35 },
     { "from": "selected", "to": "tpl", "label": "selected()", "mono": true, "via": [ { "x": 435, "y": 263 } ], "labelPos": 0.35 }
@@ -176,7 +176,7 @@ Look at the third row: the click re-ran `selected` and left `total` alone, becau
 {
   "figure": "16.2",
   "caption": "The same graph at three moments: a set marks only the signals downstream of what changed, and only those formulas run again.",
-  "look": "Look at total in panel (b): its box is dashed because its formula did not run, and it still answers 157.50 from its cache.",
+  "look": "Look at `total` in panel (b): its box is dashed because its formula did not run, and it still answers 157.50 from its cache.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -190,7 +190,7 @@ Look at the third row: the click re-ran `selected` and left `total` alone, becau
         { "id": "selected", "label": "selected", "sub": "null · runs 1", "role": "frontend", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 }
       ],
       "edges": [ { "from": "acc", "to": "total", "style": "muted" }, { "from": "acc", "to": "selected", "style": "muted" }, { "from": "sel", "to": "selected", "style": "muted" } ] } },
-    { "title": "(b) after selectedId.set(2)", "spec": { "type": "boxes",
+    { "title": "(b) after `selectedId.set(2)`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "acc", "label": "_accounts", "sub": "unchanged", "role": "frontend", "mono": true, "dashed": true, "x": 0, "y": 0, "w": 230, "h": 44 },
         { "id": "sel", "label": "selectedId", "sub": "2", "role": "frontend", "mono": true, "accent": true, "x": 290, "y": 0, "w": 230, "h": 44 },
@@ -198,7 +198,7 @@ Look at the third row: the click re-ran `selected` and left `total` alone, becau
         { "id": "selected", "label": "selected", "sub": "Bob · runs 2", "role": "frontend", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 }
       ],
       "edges": [ { "from": "acc", "to": "total", "style": "dashed" }, { "from": "acc", "to": "selected", "style": "dashed" }, { "from": "sel", "to": "selected", "label": "stale" } ] } },
-    { "title": "(c) after upsert(Alice 125.00)", "spec": { "type": "boxes",
+    { "title": "(c) after `upsert(Alice 125.00)`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "acc", "label": "_accounts", "sub": "a new array", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 0, "w": 230, "h": 44 },
         { "id": "sel", "label": "selectedId", "sub": "2, unchanged", "role": "frontend", "mono": true, "dashed": true, "x": 290, "y": 0, "w": 230, "h": 44 },
@@ -227,20 +227,20 @@ The page should say "1 account below $10". (a) Write the computed, and say where
 ```diagram
 {
   "figure": "16.3",
-  "caption": "update() notifies only when it returns a different object, so mutating the array in place changes the data and leaves every reader holding a stale answer.",
-  "look": "Look at the missing arrow in (b): the array really does contain 125.00, but the comparison says same object, so total is never marked stale.",
+  "caption": "`update()` notifies only when it returns a different object, so mutating the array in place changes the data and leaves every reader holding a stale answer.",
+  "look": "Look at the dashed, silent arrow in (b): the array really does contain 125.00, but the comparison says same object, so no notification is sent and `total` is never marked stale.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [ { "role": "frontend", "label": "Angular signal" }, { "role": "failure", "label": "stale answer on screen" }, { "line": "dashed", "label": "no notification" } ],
   "panels": [
-    { "title": "(a) accounts.map(…) returns a new array", "spec": { "type": "boxes",
+    { "title": "(a) `accounts.map(…)` returns a new array", "spec": { "type": "boxes",
       "nodes": [
         { "id": "upd", "label": "update(fn)", "sub": "old ≠ new (Object.is false)", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
         { "id": "total", "label": "total", "sub": "marked stale → 175.00", "role": "frontend", "mono": true, "x": 310, "y": 0, "w": 210, "h": 44 }
       ],
       "edges": [ { "from": "upd", "to": "total", "label": "notifies", "style": "accent" } ] } },
-    { "title": "(b) accounts[i] = account; return accounts", "spec": { "type": "boxes",
+    { "title": "(b) `accounts[i] = account; return accounts`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "upd", "label": "update(fn)", "sub": "old === new (Object.is true)", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
         { "id": "total", "label": "total", "sub": "cached → still 150.00", "role": "failure", "mono": true, "x": 310, "y": 0, "w": 210, "h": 44 }
@@ -272,7 +272,7 @@ This is lesson 03 again. Spring's application context hired `AccountService` and
 {
   "figure": "16.4",
   "caption": "Angular's root injector and Spring's application context do the same job, one shared instance handed to whoever asks; they differ in when they build it and how you ask.",
-  "look": "Look at the top box on each side: Spring builds its singletons when the context starts, Angular builds AccountsStore only when the first inject() runs.",
+  "look": "Look at the top box on each side: Spring builds its singletons when the context starts, Angular builds `AccountsStore` only when the first `inject()` runs.",
   "type": "compare",
   "width": 520,
   "legend": [ { "role": "backend", "label": "Spring (phase 1)" }, { "role": "frontend", "label": "Angular" } ],
@@ -409,7 +409,7 @@ A parent listens with **event binding**, `(selected)="…"`; inside the quotes, 
 {
   "figure": "16.5",
   "caption": "One click on Bob's card travels up as two emits and one set, and comes back down as two input bindings; no component ever calls another.",
-  "look": "Look at message 3: the only write in the whole trip happens in the page, the one component that owns selectedId.",
+  "look": "Look at message 3: the only write in the whole trip happens in the page, the one component that owns `selectedId`.",
   "type": "sequence",
   "width": 520,
   "legend": [ { "role": "frontend", "label": "Angular component" }, { "line": "dashed", "label": "input binding, flowing down" } ],
