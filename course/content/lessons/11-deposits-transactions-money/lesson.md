@@ -148,8 +148,21 @@ CREATE TABLE transactions (
 
 Rows are **append-only**: a mistake is corrected by a new row, never by an edit. `balance_after` is stored so a statement can print 125.00 next to the deposit without replaying history. The entity mirrors the table:
 
-**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transaction/Transaction.java`** (imports: the `jakarta.persistence` annotations used below, `java.math.BigDecimal`, `java.time.Instant`)
+**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transaction/Transaction.java`**
 ```java
+package dev.ledger.transaction;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+
 /**
  * One line in the ledger. Rows are append-only: we never edit a transaction, we add a compensating one.
  * {@code balanceAfter} is denormalised on purpose — a statement can be rendered without replaying history.
@@ -206,14 +219,23 @@ public class Transaction {
 }
 ```
 
-**`TransactionType.java`** and **`TransactionRepository.java`** (same package; the repository imports `java.util.List` and `org.springframework.data.jpa.repository.JpaRepository`)
+**`TransactionType.java`** and **`TransactionRepository.java`**, in the same folder
 ```java
+package dev.ledger.transaction;
+
 /** Stored as text (see {@code @Enumerated(EnumType.STRING)}): the database stays readable and reordering the enum is safe. */
 public enum TransactionType {
   DEPOSIT,
   TRANSFER_IN,
   TRANSFER_OUT
 }
+```
+
+```java
+package dev.ledger.transaction;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
@@ -1257,21 +1279,34 @@ All paths are under `apps/ledger-api/`. The start tag added `DepositServiceTest`
 1. Create `src/main/resources/db/migration/V3__create_transactions.sql` (listing above).
 2. Create the package `dev.ledger.transaction` with `TransactionType`, `Transaction` and `TransactionRepository` (listings above).
 3. Create `dev/ledger/money/Money.java` (listing above).
-4. `Account.java`: `this.balance = Money.normalize(openingBalance);` in the public constructor, plus the `deposit(BigDecimal)` method.
-5. `AccountService.java`: the `transactions` field, the three-argument constructor, `deposit` and `nextReference` (listing above). Imports: `dev.ledger.money.Money`, `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionRepository`, `java.util.UUID`, `org.springframework.transaction.annotation.Transactional`.
+4. `Account.java`: import `dev.ledger.money.Money`, `this.balance = Money.normalize(openingBalance);` in the public constructor, and the `deposit(BigDecimal)` method right after that constructor.
+5. `AccountService.java`: the `transactions` field, the three-argument constructor, `deposit` and `nextReference` at the end of the class, after `openAccount` (listing above). Imports: `dev.ledger.money.Money`, `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionRepository`, `java.util.UUID`, `org.springframework.transaction.annotation.Transactional`.
 
 **ledger-app** (package `dev.ledger.account` unless noted)
 
-6. `DepositRequest.java` (imports `jakarta.validation.constraints.DecimalMin`, `jakarta.validation.constraints.NotNull`, `java.math.BigDecimal`):
+6. `DepositRequest.java`:
    ```java
+   package dev.ledger.account;
+
+   import jakarta.validation.constraints.DecimalMin;
+   import jakarta.validation.constraints.NotNull;
+   import java.math.BigDecimal;
+
    /** Body of POST /api/accounts/{id}/deposits. Arrives as a JSON string ("25.00") or number — Jackson binds both into BigDecimal. */
    public record DepositRequest(
        @NotNull(message = "amount is required")
        @DecimalMin(value = "0.01", message = "amount must be at least 0.01")
        BigDecimal amount) {}
    ```
-7. `TransactionResponse.java` (imports `dev.ledger.transaction.Transaction`, `dev.ledger.transaction.TransactionType`, `java.math.BigDecimal`, `java.time.Instant`):
+7. `TransactionResponse.java`:
    ```java
+   package dev.ledger.account;
+
+   import dev.ledger.transaction.Transaction;
+   import dev.ledger.transaction.TransactionType;
+   import java.math.BigDecimal;
+   import java.time.Instant;
+
    public record TransactionResponse(Long id, Long accountId, TransactionType type, BigDecimal amount, BigDecimal balanceAfter, Instant occurredAt, String reference) {
 
      static TransactionResponse from(Transaction tx) {
@@ -1279,7 +1314,7 @@ All paths are under `apps/ledger-api/`. The start tag added `DepositServiceTest`
      }
    }
    ```
-8. `AccountController.java`: add (imports `dev.ledger.transaction.Transaction`, `org.springframework.http.HttpStatus`)
+8. `AccountController.java`: import `dev.ledger.transaction.Transaction` and `org.springframework.http.HttpStatus`, and add at the end of the class, after `open`:
    ```java
    @PostMapping("/{id}/deposits")
    public ResponseEntity<TransactionResponse> deposit(@PathVariable Long id, @Valid @RequestBody DepositRequest request) {

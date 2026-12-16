@@ -25,20 +25,22 @@ figures: 7
 ---
 
 :::questions
-1. **Same command, new message.** Run `./mvnw validate` on the broken lab twice. The first run says `Could not find artifact … in central`; the second, that the parent `was not found … during a previous attempt`. You changed nothing. What did change?
+1. **Same command, new message.** Run `./mvnw validate` on the broken lab twice. On a machine that never tried this parent, the first run says `Could not find artifact … in central`; the second, that the parent `was not found … during a previous attempt`. You changed nothing. What did change?
 2. **Green with two breaks.** With the parent fixed, `./mvnw validate` prints `BUILD SUCCESS`, though `commons-text` `1.99.0` was never released and `ledger-app` has left the build. How?
 3. **One missing jar, two failures.** Delete the `commons-text` dependency: `./mvnw test` prints `Nothing to compile - all classes are up to date` and two tests die with `NoClassDefFound`; `./mvnw clean test` gives a compilation error instead. Why two different places?
 
 *Write a guess down. The first answer is a small file in `~/.m2`; the second, the order in which Maven needs things; the third, a folder Maven trusts too much.*
 :::
 
-Lessons 01 to 08 built Ledger's backend as a Maven reactor: a parent POM on `spring-boot-starter-parent` 4.1.2, the modules `ledger-core` and `ledger-app`, and lesson 08's `commons-text` and Guava, which `AccountService` uses to turn `"  alice SMITH "` into `Alice Smith`. Those builds passed because the POMs you were handed were correct. Real POMs break, and this lesson starts by breaking yours in three places at once. By the end you read a Maven failure from its first line, the reactor is repaired, and `apps/ledger-api` carries its own build defaults and a `TROUBLESHOOTING.md`.
+Lessons 01 to 08 built Ledger's backend as a Maven reactor: a parent POM on `spring-boot-starter-parent` 4.1.2, the modules `ledger-core` and `ledger-app`, and lesson 08's `commons-text` and Guava, which `AccountService` uses to turn `"  alice SMITH "` into `Alice Smith`. Real POMs break; this lesson breaks yours in three places at once. By the end you read a Maven failure from its first line, the reactor is repaired, and `apps/ledger-api` carries its own build defaults and a `TROUBLESHOOTING.md`.
 
 ## A failure is forty lines, and one of them matters
 
-Here is the whole output of one real failure on this project (Maven 3.9.15, blank lines removed):
+One real failure on this project, in full (Maven 3.9.15, blank lines removed):
 
 ```text
+[INFO] Scanning for projects...
+[ERROR] [ERROR] Could not find the selected project in the reactor: ledger-app @
 [ERROR] Could not find the selected project in the reactor: ledger-app -> [Help 1]
 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
@@ -46,7 +48,7 @@ Here is the whole output of one real failure on this project (Maven 3.9.15, blan
 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MavenExecutionException
 ```
 
-Only the first line is about your project. The rest is a footer printed after every failure: a `[Help 1]` wiki link for the exception class, the switches that print more and, in a reactor, a last line `mvn <args> -rf :module` to resume. Longer failures insert a reactor summary and dozens of `[ERROR]` lines that mostly restate the first. The first `[ERROR]` or `[FATAL]` line is the diagnosis; the rest is commentary.
+Only the first two `[ERROR]` lines are about your project, and they say one thing twice (hence the doubled prefix and the dangling `@`). The rest is a footer printed after every failure: a `[Help 1]` wiki link for the exception class, the switches that print more and, in a reactor, a last line `mvn <args> -rf :module` to resume. Longer failures insert a reactor summary and dozens of `[ERROR]` lines that mostly restate the first. The first `[ERROR]` or `[FATAL]` line that names something in your project is the diagnosis (a generic header such as `Some problems were encountered while processing the POMs:` is not); the rest is commentary.
 
 :::jargon -e, -X, mojo
 `-e` (`--errors`, "Produce execution error messages") adds the exception chain. `-X` (`--debug`, "Produce execution debug output") logs the settings read, the repositories asked and, for every **mojo** (one goal of one plugin, such as `compiler:compile`), the plugin version and each parameter's final value: 869 lines for one module's `compile`.
@@ -89,7 +91,7 @@ Which first line you get depends on how far Maven got. Maven works in a fixed or
 ```
 
 :::keyidea Read the first line, name the stage, run one command
-Read the first `[ERROR]` or `[FATAL]` line, decide which stage of Figure 43.1 produced it, and run the one command that shows what Maven saw at that stage (Figure 43.2). Fix that one cause and run the same command again: the next break may only now become visible.
+Read the first `[ERROR]` or `[FATAL]` line that names your project, decide which stage of Figure 43.1 produced it, and run the one command that shows what Maven saw at that stage (Figure 43.2). Fix that one cause and run the same command again: the next break may only now become visible.
 :::
 
 ```diagram
@@ -142,8 +144,6 @@ Read the first `[ERROR]` or `[FATAL]` line, decide which stage of Figure 43.1 pr
 }
 ```
 
-Every row of Figure 43.2 gets a worked example or a Your turn below.
-
 :::yourturn Which line is the diagnosis?
 A failed `./mvnw test` on this project ends like this (real output, shortened):
 
@@ -177,7 +177,7 @@ Stage 1 turns XML into a **model**, Maven's in-memory picture of each project af
 | stage, command | 1, parsing; none: the message gives line 30, column 31 |
 | fix | close the tag as `</module>` |
 
-With the tag closed, `./mvnw validate` was green again: here the first line is the whole answer.
+Closed, `./mvnw validate` was green: here the first line is the whole answer.
 :::
 
 :::worked A dependency with no version
@@ -268,7 +268,7 @@ https\://repo.maven.apache.org/maven2/.lastUpdated=1794275490391
 "In Maven 3 resolver errors of type 1 are always cached and the ones of type 2 are never cached." Type 1 is "not found"; for it the `.error` value "is empty".
 :::
 
-This is Maven's "refresh". `-U` ("Forces a check for missing releases and updated snapshots on remote repositories") ignores the markers and asks again; `./mvnw -U validate` brings back the first-run wording, as does deleting that one file. The same interval is why a teammate's new `-SNAPSHOT` reaches you only after a day, or with `-U`.
+This is Maven's "refresh". `-U` ("Forces a check for missing releases and updated snapshots on remote repositories") ignores the markers and asks again; `./mvnw -U validate` brings back the first-run wording, as does deleting that one file. If even your first run said `previous attempt`, an earlier build on this machine wrote the marker. The same interval is why a teammate's new `-SNAPSHOT` reaches you only after a day, or with `-U`.
 
 ```diagram
 {
@@ -346,11 +346,11 @@ Run the checks' command: `./mvnw -pl ledger-app -am test -Dgroups=lesson-02 -Dsu
 
 ---
 
-(a) `[ERROR] Could not find the selected project in the reactor: ledger-app`.
+(a) `[ERROR] [ERROR] Could not find the selected project in the reactor: ledger-app @`, repeated without the doubled prefix on the next line.
 
 (b) Stage 2, reactor selection: Maven has not resolved or compiled anything yet.
 
-(c) `-pl` ("Comma-delimited list of specified reactor projects to build instead of all projects") selects from the reactor, and the reactor is the parent plus its `<modules>`. A plain `./mvnw validate` lists only `Ledger API (parent)` and `Ledger Core`, and `./mvnw -q -N help:evaluate -Dexpression=project.modules -DforceStdout` prints `<strings><string>ledger-core</string></strings>`. `ledger-app/pom.xml` is on disk, but no `<module>` line points at it, so Maven never reads it.
+(c) `-pl` ("Comma-delimited list of specified reactor projects to build instead of all projects") selects from the reactor, and the reactor is the parent plus its `<modules>`. A plain `./mvnw validate` lists only `Ledger API (parent)` and `Ledger Core`, and `./mvnw -q -N help:evaluate -Dexpression=project.modules -DforceStdout` prints, after four JDK `sun.misc.Unsafe` warnings from a library inside the help plugin, a `<strings>` element holding one `<string>ledger-core</string>`. `ledger-app/pom.xml` is on disk, but no `<module>` line points at it, so Maven never reads it.
 
 (d) Put `<module>ledger-app</module>` back under `<modules>` in `pom.xml`.
 :::
@@ -421,7 +421,7 @@ With (a) and (c) fixed, run the check command again. (a) First `[ERROR]`, and th
 
 (a) `[ERROR] Failed to execute goal on project ledger-core: Could not resolve dependencies for project dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT`, then `dependency: org.apache.commons:commons-text:jar:1.99.0 (compile)` and `Could not find artifact org.apache.commons:commons-text:jar:1.99.0 in central`. Before it: `[WARNING] The POM for org.apache.commons:commons-text:jar:1.99.0 is missing, no dependency information available`.
 
-(b) `./mvnw -pl ledger-core dependency:tree` fails the same way in `ledger-core` alone.
+(b) `./mvnw -pl ledger-core compile` fails the same way in `ledger-core` alone (so does `dependency:resolve`). `dependency:tree` does not: it reads POMs only, so it prints the warning, a `commons-text:jar:1.99.0:compile` node and `BUILD SUCCESS`. A tree shows where a version came from; only a goal that needs the jar proves it exists.
 
 (c) Dependencies are resolved only when a plugin needs the classpath; the first such plugin is the compiler in stage 4, and `validate` ends before it.
 
@@ -508,7 +508,7 @@ The compiler plugin recompiles only when a source file is newer than its class i
 It means "no source file is newer than its class", nothing more. After a POM change (a removed dependency, a new Java release), run `./mvnw clean` before you trust the result: it is the refresh for `target/`.
 :::
 
-A genuine test failure, the one you will meet most from lesson 09 on, reads differently.
+A genuine test failure reads differently.
 
 :::worked A test that fails
 `AccountService` is changed to call `WordUtils.capitalize` instead of `capitalizeFully`. Run `./mvnw test`.
@@ -523,7 +523,7 @@ A genuine test failure, the one you will meet most from lesson 09 on, reads diff
 | command | `./mvnw -pl ledger-core test -Dtest=AccountServiceNormalisationTest` re-runs one class (4 s here); the full report is in `ledger-core/target/surefire-reports/` |
 | fix | `capitalizeFully` again: `capitalize` upper-cases first letters and leaves `SMITH` alone |
 
-With `capitalizeFully` restored the class passed; the report file holds the assertion and stack trace when the console has scrolled away.
+The report file keeps the assertion and stack trace after the console has scrolled away.
 :::
 
 :::tryit Break a test, then resume
@@ -541,8 +541,6 @@ VS Code's Java support (the Red Hat extension, which runs a **Java language serv
 1. **Java: Reload Projects** (Command Palette) "forces project configuration / classpath updates (eg. dependency changes or Java compilation level), according to the project build descriptor".
 2. **Java: Clean Java Language Server Workspace** when a reload is not enough; **Java: Open Java Language Server Log File** shows the server's errors.
 3. `"java.configuration.updateBuildConfiguration": "automatic"` (or `disabled`, `interactive`) re-imports on every POM save.
-
-VS Code's Maven page does not mention these; the extension's README does.
 
 :::keyidea Refresh the copy that is stale
 "Refresh" is three operations on three copies: `-U` re-asks the remote for `~/.m2`, `clean` rebuilds `target/`, **Java: Reload Projects** re-imports the POMs into the IDE. Name the stale copy before you pick one (Figure 43.7).
@@ -601,9 +599,9 @@ Work in `apps/ledger-api`; diagnose each break from its first line, not from the
 
 1. **Break (a).** `./mvnw validate` twice, then `-e`; fix the parent version in `pom.xml`.
 2. **Break (c).** `./mvnw -pl ledger-app -am test -Dgroups=lesson-02 -Dsurefire.failIfNoSpecifiedTests=false`; read a plain `./mvnw validate`'s `Reactor Build Order:`; fix `<modules>`.
-3. **Break (b).** Step 2 again; reproduce with `./mvnw -pl ledger-core dependency:tree`; fix `commons-text` in `ledger-core/pom.xml`. Step 2 now ends in `BUILD SUCCESS`.
+3. **Break (b).** Step 2 again; reproduce with `./mvnw -pl ledger-core compile`; fix `commons-text` in `ledger-core/pom.xml`. Step 2 now ends in `BUILD SUCCESS`.
 4. **Effective POM.** `./mvnw -N help:effective-pom -Doutput=target/effective-pom.xml`; find `spring-boot-starter-parent` and `4.1.2`.
-5. **Defaults.** `.mvn/maven.config`: `--batch-mode`, `--no-transfer-progress`, `--fail-at-end`, one per line. `.mvn/jvm.config`: `-Xmx1g`.
+5. **Defaults.** Add `--batch-mode` and `--fail-at-end` to the existing `.mvn/maven.config`, one per line. `.mvn/jvm.config`: `-Xmx1g`.
 6. **`TROUBLESHOOTING.md`.** A table `| Symptom | Diagnostic command | Cause | Fix |`: one row per break, quoting "Non-resolvable parent POM", "Could not resolve dependencies" and "Could not find the selected project", plus rows for `-U`, `-X`, `help:effective-pom`, `dependency:tree`. Later lessons drop this file; keep a copy.
 7. **IDE.** **Java: Reload Projects**; `AccountService.java` shows no red imports.
 8. **Check.** The course UI's **Check** button, or `npm run check -- 43 --repo practice`.
@@ -612,7 +610,7 @@ Work in `apps/ledger-api`; diagnose each break from its first line, not from the
 Checked: step 2's command runs `Tests run: 2` in `dev.ledger.LedgerApplicationTests`. **Check** runs `validate`, step 2 plus a test-ran guard, step 4's search, and `lab-shape.mjs` (the POM repairs; the `.mvn` files and table when `TROUBLESHOOTING.md` exists).
 
 :::answers
-1. `~/.m2` changed. The first run wrote a `.lastUpdated` marker recording that Central had no 4.1.99; the second run read it and never asked Central. `-U` asks again, but cannot make 4.1.99 exist.
+1. `~/.m2` changed. The first run wrote a `.lastUpdated` marker recording that Central had no 4.1.99; the second run read it and never asked Central.
 2. `validate` ends before the stages that would fail: it builds only the reactor, which no longer listed `ledger-app`, and never resolves the compile classpath, so `commons-text` waits for `compile`.
 3. Removing a jar changes no source, so `./mvnw test` kept the old `AccountService.class` and failed at test time; `clean` deleted it, javac ran and reported `package org.apache.commons.text does not exist`.
 
@@ -621,13 +619,13 @@ Checked: step 2's command runs `Tests run: 2` in `dev.ledger.LedgerApplicationTe
 
 ## Takeaways
 
-1. The first `[ERROR]` or `[FATAL]` line is the diagnosis. Its words name the stage that failed, and an early stage hides every break behind it.
+1. The first `[ERROR]` or `[FATAL]` line that names your project is the diagnosis. Its words name the stage that failed, and an early stage hides every break behind it.
 2. Each stage has one command that shows what Maven saw: the line and column, `help:effective-pom`, `-e`, the `Reactor Build Order`, `dependency:tree`, the surefire report, `./mvnw -v`.
 3. "Refresh" is three operations on three copies: `-U` for `~/.m2`, `clean` for `target/`, **Java: Reload Projects** for the IDE. The terminal build is the reference.
 
 ## Suggested reading
 
-- [Maven command line options](https://maven.apache.org/ref/current/maven-embedder/cli.html): every flag quoted here; read the list once.
+- [Maven command line options](https://maven.apache.org/ref/current/maven-embedder/cli.html): every flag quoted here.
 - [Configuring Apache Maven](https://maven.apache.org/configure.html): `.mvn/maven.config`, `.mvn/jvm.config`, `MAVEN_OPTS`.
 - [Guide to configuring Maven](https://maven.apache.org/guides/mini/guide-configuring-maven.html): where `~/.m2/repository` comes from.
 - [Maven Help Plugin](https://maven.apache.org/plugins/maven-help-plugin/): `effective-pom`, `effective-settings`, `describe`, `evaluate`.

@@ -511,11 +511,11 @@ public record BankInfoResponse(String bankName, String currency, BigDecimal dail
 ```
    and **`dev/ledger/bank/BankController.java`**: a `@RestController` with `@RequestMapping("/api/bank")`, a constructor taking `LedgerProperties`, and the `@GetMapping info()` method shown above.
 6. **`DemoDataLoader.java`**: add the `@ConditionalOnProperty(...)` line under `@Component`, importing `org.springframework.boot.autoconfigure.condition.ConditionalOnProperty`.
-7. Run this lesson's tests: `./mvnw -q -B test -Dgroups=lesson-05 -Dsurefire.failIfNoSpecifiedTests=false` (the second flag is explained in lesson 07), or press **Check** in the course UI, or run `npm run check -- 05 --repo practice` from the course root.
+7. Run this lesson's tests: `./mvnw -q -B test -Dgroups=lesson-05 -Dsurefire.failIfNoSpecifiedTests=false` (lesson 07 explains the second flag), or press **Check**, or run `npm run check -- 05 --repo practice` from the course root.
 8. See it live: `./mvnw -pl ledger-app spring-boot:run`, then `curl localhost:8080/api/bank` in another terminal. Stop with Ctrl+C.
 :::
 
-Checked: the step-7 command ends with `Checked: 7 test(s) in 3 class(es) ran in this invocation.`
+Checked: step 7 is silent on success; **Check** ends with `Checked: 7 test(s) in 3 class(es) ran in this invocation.`
 Checked: step 8 returns `{"bankName":"Ledger Bank (dev)","currency":"CAD","dailyTransferLimit":5000.0}`.
 
 **Check** runs every `lesson-05` test, then a script that reads your files for the record, the scan annotation, both YAML files, the plugin's `<profile>dev</profile>`, the condition and the `/api/bank` controller.

@@ -445,13 +445,13 @@ Run from `apps/ledger-api`. The start tag added `ledger-core/src/test/java/dev/l
 
 1. **`pom.xml`** (parent): add the `guava-bom` import inside `<dependencyManagement><dependencies>`, after the `ledger-core` entry.
 2. **`ledger-core/pom.xml`**: add `commons-text` (version `1.15.0`) and `guava` (no version, with the `j2objc-annotations` exclusion) after `spring-boot-starter`, exactly as shown.
-3. **`ledger-core/src/main/java/dev/ledger/account/AccountService.java`**: add `import org.apache.commons.text.WordUtils;` after the `java.util` imports, `import com.google.common.base.Preconditions;` in its own group after `org.springframework.stereotype.Service`, and the two new lines in `openAccount`.
+3. **`ledger-core/src/main/java/dev/ledger/account/AccountService.java`**: add `import org.apache.commons.text.WordUtils;` after the `java.util` imports, `import com.google.common.base.Preconditions;` in its own group after `org.springframework.stereotype.Service` (the answer key's order; import order never affects compilation, so your IDE's order is fine), and the two new lines in `openAccount`.
 4. Tests: `./mvnw -q -B test -Dgroups=lesson-08 -Dsurefire.failIfNoSpecifiedTests=false`, then `./mvnw -q -B test` (earlier lessons still pass: `"Alice"` stays `"Alice"`). Or press **Check**, or run `npm run check -- 08 --repo practice` from the course root.
 5. Read the decisions: `./mvnw -pl ledger-app -am dependency:tree -Dverbose`; find the `commons-lang3` line.
 6. Read the jar: `./mvnw -q -DskipTests package`, then `unzip -Z1 ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar | grep BOOT-INF/lib`.
 :::
 
-Checked: step 4's first command ends with `Checked: 2 test(s) in 1 class(es) ran in this invocation.`; step 5 shows `commons-lang3:jar:3.20.0:compile (version managed from 3.20.0)`.
+Checked: step 4's commands print nothing on success, and **Check** ends with `Checked: 2 test(s) in 1 class(es) ran in this invocation.`; step 5 shows `commons-lang3:jar:3.20.0:compile (version managed from 3.20.0)`.
 
 **Check** runs the two `lesson-08` tests, then a script that writes `ledger-app`'s verbose tree to a file and requires `commons-text` at compile scope, `commons-lang3` at the BOM's 3.20.0, a `-jre` Guava, and no non-omitted `j2objc-annotations`; it reads the POMs for the import (`type pom`, `scope import`), a version-less `guava` and a versioned `commons-text`; then it packages and checks `BOOT-INF/lib` for `commons-text` and the absence of test jars.
 

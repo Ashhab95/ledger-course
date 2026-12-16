@@ -164,8 +164,25 @@ The entity gets the two factories next to lesson 11's `deposit` in `Transaction.
 
 The deposit lived in `AccountService` because it touched one account. A transfer touches two, so it gets its own service in a new feature package, `dev.ledger.transfer`, in `ledger-core`:
 
-**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java`** (imports: Guava's `Preconditions`, `Account`, `AccountNotFoundException`, `AccountRepository`, `Money`, `ReferenceGenerator`, `Transaction`, `TransactionRepository`, `BigDecimal`, `Clock`, `Instant`, `ObjectProvider`, `Service`, Spring's `Transactional`)
+**`apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java`**
 ```java
+package dev.ledger.transfer;
+
+import com.google.common.base.Preconditions;
+import dev.ledger.account.Account;
+import dev.ledger.account.AccountNotFoundException;
+import dev.ledger.account.AccountRepository;
+import dev.ledger.money.Money;
+import dev.ledger.support.ReferenceGenerator;
+import dev.ledger.transaction.Transaction;
+import dev.ledger.transaction.TransactionRepository;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 /**
  * Moves money between two accounts as ONE unit of work: two balance updates and two ledger rows
  * commit together or not at all. (Lesson 13 adds locking so two transfers cannot race.)
@@ -930,14 +947,21 @@ Without an idempotency key, the client above retries the identical request once 
 All paths are under `apps/ledger-api/`. The start tag added `TransferServiceTest` and `TransferControllerTest` (both in `ledger-app`, package `dev.ledger.transfer`).
 
 **ledger-core**, package `dev.ledger.transfer`:
-1. `TransferResult.java` (imports `java.math.BigDecimal`, `java.time.Instant`):
+1. `TransferResult.java`:
    ```java
+   package dev.ledger.transfer;
+
+   import java.math.BigDecimal;
+   import java.time.Instant;
+
    /** What the service hands back: enough for a receipt, nothing the web layer has to recompute. */
    public record TransferResult(String reference, Long fromAccountId, Long toAccountId, BigDecimal amount, Instant occurredAt, BigDecimal fromBalanceAfter, BigDecimal toBalanceAfter) {}
    ```
 2. `InsufficientFundsException.java` (listing above).
 3. `SameAccountTransferException.java`:
    ```java
+   package dev.ledger.transfer;
+
    public class SameAccountTransferException extends RuntimeException {
 
      private final Long accountId;
@@ -951,20 +975,31 @@ All paths are under `apps/ledger-api/`. The start tag added `TransferServiceTest
    }
    ```
 4. `TransferService.java` (listing above).
-5. `dev/ledger/account/Account.java`: add `withdraw` (listing above) and `import dev.ledger.transfer.InsufficientFundsException;`.
-6. `dev/ledger/transaction/Transaction.java`: add `transferOut` and `transferIn` (listing above).
+5. `dev/ledger/account/Account.java`: add `withdraw` (listing above) right after `deposit`, and `import dev.ledger.transfer.InsufficientFundsException;`.
+6. `dev/ledger/transaction/Transaction.java`: add `transferOut` and `transferIn` (listing above) right after the `deposit` factory.
 
 **ledger-app**, package `dev.ledger.transfer`:
 
-7. `TransferRequest.java` (imports `jakarta.validation.constraints.DecimalMin`, `jakarta.validation.constraints.NotNull`, `java.math.BigDecimal`):
+7. `TransferRequest.java`:
    ```java
+   package dev.ledger.transfer;
+
+   import jakarta.validation.constraints.DecimalMin;
+   import jakarta.validation.constraints.NotNull;
+   import java.math.BigDecimal;
+
    public record TransferRequest(
        @NotNull(message = "fromAccountId is required") Long fromAccountId,
        @NotNull(message = "toAccountId is required") Long toAccountId,
        @NotNull(message = "amount is required") @DecimalMin(value = "0.01", message = "amount must be at least 0.01") BigDecimal amount) {}
    ```
-8. `TransferResponse.java` (imports `java.math.BigDecimal`, `java.time.Instant`):
+8. `TransferResponse.java`:
    ```java
+   package dev.ledger.transfer;
+
+   import java.math.BigDecimal;
+   import java.time.Instant;
+
    public record TransferResponse(String reference, Long fromAccountId, Long toAccountId, BigDecimal amount, Instant occurredAt, BigDecimal fromBalanceAfter, BigDecimal toBalanceAfter) {
 
      static TransferResponse from(TransferResult r) {
@@ -974,6 +1009,16 @@ All paths are under `apps/ledger-api/`. The start tag added `TransferServiceTest
    ```
 9. `TransferController.java`:
    ```java
+   package dev.ledger.transfer;
+
+   import jakarta.validation.Valid;
+   import org.springframework.http.HttpStatus;
+   import org.springframework.http.ResponseEntity;
+   import org.springframework.web.bind.annotation.PostMapping;
+   import org.springframework.web.bind.annotation.RequestBody;
+   import org.springframework.web.bind.annotation.RequestMapping;
+   import org.springframework.web.bind.annotation.RestController;
+
    /** POST /api/transfers — a transfer is a resource you CREATE (hence 201), not a verb on an account. */
    @RestController
    @RequestMapping("/api/transfers")
@@ -992,12 +1037,12 @@ All paths are under `apps/ledger-api/`. The start tag added `TransferServiceTest
      }
    }
    ```
-10. `dev/ledger/web/ApiExceptionHandler.java`: the two constants
+10. `dev/ledger/web/ApiExceptionHandler.java`: the two constants, under the existing two
     ```java
     private static final URI INSUFFICIENT_FUNDS = URI.create("https://ledger.dev/problems/insufficient-funds");
     private static final URI SAME_ACCOUNT = URI.create("https://ledger.dev/problems/same-account");
     ```
-    and the two handler methods above (imports `dev.ledger.transfer.InsufficientFundsException`, `dev.ledger.transfer.SameAccountTransferException`).
+    and the two handler methods above, after `handleAccountNotFound` (imports `dev.ledger.transfer.InsufficientFundsException`, `dev.ledger.transfer.SameAccountTransferException`).
 11. From `apps/ledger-api`: `./mvnw -q test -Dgroups=lesson-12 -Dsurefire.failIfNoSpecifiedTests=false`. Then press **Check my work**, or run `npm run check -- 12 --repo practice` from the course root.
 :::
 

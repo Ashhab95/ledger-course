@@ -213,6 +213,24 @@ public class AccountNotFoundException extends RuntimeException {   // ← unchec
 The exception travels up and out of the controller to the `DispatcherServlet`, which looks for a handler for its type. Handlers live in a **`@RestControllerAdvice`**: a bean whose `@ExceptionHandler` methods apply to exceptions from every controller, with return values written as the response body. Ledger has one, in `dev.ledger.web`:
 
 ```java
+package dev.ledger.web;
+
+import dev.ledger.account.AccountNotFoundException;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -244,7 +262,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 }
 ```
 
-The imports are in the solution file: `java.net.URI`, `java.util.{List,Map,Objects}`, `org.springframework.http.*` (`HttpHeaders`, `HttpStatus`, `HttpStatusCode`, `ProblemDetail`, `ResponseEntity`), `MethodArgumentNotValidException`, `ExceptionHandler`, `RestControllerAdvice`, `WebRequest`, `ResponseEntityExceptionHandler`. The base class, **`ResponseEntityExceptionHandler`**, is Spring MVC's ready-made advice: one `protected` method per built-in MVC exception (unreadable JSON, unsupported media type, failed validation, …), each producing a `ProblemDetail`. Extending it gives Ledger all of those; overriding `handleMethodArgumentNotValid` customises one. `handleExceptionInternal` is the base class's funnel that wraps the body into a `ResponseEntity`.
+The base class, **`ResponseEntityExceptionHandler`**, is Spring MVC's ready-made advice: one `protected` method per built-in MVC exception (unreadable JSON, unsupported media type, failed validation, …), each producing a `ProblemDetail`. Extending it gives Ledger all of those; overriding `handleMethodArgumentNotValid` customises one. `handleExceptionInternal` is the base class's funnel that wraps the body into a `ResponseEntity`.
 
 ```diagram
 {
@@ -422,7 +440,7 @@ Paths are relative to `apps/ledger-api/ledger-app/`. The start tag added `ApiErr
 3. Create **`src/main/java/dev/ledger/account/AccountNotFoundException.java`** as shown.
 4. **`AccountService.java`**: add `getAccount(Long id)` with the javadoc line `/** Like {@link #findAccount} but fails loudly: use it when "not there" is an error, not a branch. */`.
 5. **`AccountController.java`**: make `get` return `AccountResponse` via `getAccount`, and add `@Valid` before `@RequestBody` in `open` (import `jakarta.validation.Valid`).
-6. Create **`src/main/java/dev/ledger/web/ApiExceptionHandler.java`** as shown, with the imports listed under it.
+6. Create **`src/main/java/dev/ledger/web/ApiExceptionHandler.java`** exactly as listed in "The Service Throws, One Class Answers".
 7. **`src/main/resources/application.yaml`**: add the `mvc.problemdetails.enabled: true` block under the existing `spring:` key.
 8. From `apps/ledger-api`: `./mvnw -q -B test -Dgroups=lesson-06 -Dsurefire.failIfNoSpecifiedTests=false`, then `./mvnw -q -B test` so the updated `AccountControllerTest` and every earlier lesson still pass. Or press **Check**, or run `npm run check -- 06 --repo practice` from the course root.
 9. Optional: `./mvnw -pl ledger-app spring-boot:run` and `curl -i localhost:8080/api/accounts/42`.
