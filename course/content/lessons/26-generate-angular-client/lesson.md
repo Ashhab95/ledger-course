@@ -299,7 +299,7 @@ The generated folder is git-ignored, so a fresh clone has no client, and `nx bui
 }
 ```
 
-Checked: `nx run-many -t test --projects=ledger-web` printed `nx run api-client:generate [local cache]` first, then `Test Files 15 passed (15)`, `Tests 50 passed (50)` and `Successfully ran target test for project ledger-web and 1 task it depends on`.
+Checked: `nx run-many -t test --projects=ledger-web` printed `nx run api-client:generate [local cache]` first, then `Test Files 15 passed (15)`, `Tests 51 passed (51)` and `Successfully ran target test for project ledger-web and 1 task it depends on`.
 
 ## Alice's Deposit, End to End
 

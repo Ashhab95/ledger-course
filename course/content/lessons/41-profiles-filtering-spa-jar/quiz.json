@@ -1,0 +1,57 @@
+[
+  {
+    "id": "41-q1",
+    "question": "`application.yaml` contains `default: '@activated.profile@'` and `url: jdbc:h2:file:${ledger.data-dir:./data}/ledger`. After `./mvnw -Pprod package`, what does the copy in `target/classes` contain?",
+    "options": [
+      { "text": "`default: 'prod'` and the `${ledger.data-dir:./data}` placeholder unchanged", "correct": true, "explanation": "spring-boot-starter-parent filters application* files with the @ delimiter only (useDefaultDelimiters=false), so Maven replaces @activated.profile@ and leaves Spring's ${…} for run time." },
+      { "text": "`default: 'prod'` and `./data` in place of the placeholder", "correct": false, "explanation": "That would happen with Maven's default ${…} delimiters. The starter parent turns them off precisely so that Spring placeholders survive the build." },
+      { "text": "Both lines unchanged: Spring resolves both when the jar starts", "correct": false, "explanation": "Spring does resolve ${…} at run time, but it knows nothing about Maven properties: @activated.profile@ must be replaced by the build, and it is." },
+      { "text": "`default: 'default'`, because the property is declared as default in <properties>", "correct": false, "explanation": "-Pprod activates the profile, whose <properties> override the top-level value; help:evaluate prints prod." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "41-q2",
+    "question": "You run `./mvnw -B -Pprd -DskipTests package` (a typo for prod). What happens?",
+    "options": [
+      { "text": "A warning that profile \"prd\" does not exist, BUILD SUCCESS, and a jar without the Angular app that starts in the default profile", "correct": true, "explanation": "An unknown -P id is only a warning. No profile is active, so activated.profile stays default and copy-spa never runs." },
+      { "text": "The build fails with an unknown-profile error", "correct": false, "explanation": "Maven prints [WARNING] The requested profile \"prd\" could not be activated because it does not exist. and carries on." },
+      { "text": "Maven picks the closest profile name, prod", "correct": false, "explanation": "Maven does no fuzzy matching of profile ids." },
+      { "text": "The jar starts in a Spring profile named prd", "correct": false, "explanation": "Nothing writes prd anywhere: -P only selects Maven profiles, and none matched, so the filtered value is default." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "41-q3",
+    "question": "Why does `SpaForwardController` use `@Controller` and return `\"forward:/index.html\"`?",
+    "options": [
+      { "text": "The String is a view name; the forward: prefix makes the server re-dispatch the request internally to /index.html, so the browser keeps /accounts/1 and Angular renders it", "correct": true, "explanation": "forward: creates an InternalResourceView that calls RequestDispatcher.forward(); the static handler then serves index.html with status 200." },
+      { "text": "It sends a 302 redirect to /index.html, and Angular reads the original URL from the Referer header", "correct": false, "explanation": "That would be redirect:. A forward never reaches the browser; the address bar keeps /accounts/1." },
+      { "text": "@RestController would work the same; @Controller is only a style choice", "correct": false, "explanation": "With @RestController the return value is the response body, so the browser would receive the text forward:/index.html." },
+      { "text": "Spring cannot serve index.html at all without a controller", "correct": false, "explanation": "It can: classpath:/static is served at /, and GET / gets index.html as the welcome page. The controller is needed only for paths that are not files." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "41-q4",
+    "question": "The prod jar is started without `LEDGER_SECURITY_JWT_SECRET`. `application-prod.yaml` says `jwt-secret: ${LEDGER_SECURITY_JWT_SECRET}`. What happens?",
+    "options": [
+      { "text": "Spring keeps the 29 literal characters ${LEDGER_SECURITY_JWT_SECRET}; JwtConfig rejects them as shorter than 32 bytes, and the context fails after the database was migrated", "correct": true, "explanation": "An unresolvable placeholder without a default is left as text. Ledger fails only because of lesson 29's length guard." },
+      { "text": "Spring fails at once with 'Could not resolve placeholder'", "correct": false, "explanation": "Not for application properties: we started the jar with --ledger.currency='${NOPE_NOT_SET}' and it served that literal string." },
+      { "text": "The dev secret from application.yaml is used as a fallback", "correct": false, "explanation": "The profile file overrides the key; the dev value is gone. That is the point of the line." },
+      { "text": "Spring generates a random secret for the run", "correct": false, "explanation": "Nothing in Ledger or Spring Boot generates one; a random secret would also invalidate every token on restart." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "41-q5",
+    "question": "Why does `package-prod` declare `\"dependsOn\": [{ \"projects\": [\"ledger-web\"], \"target\": \"build\" }]` instead of `[\"^build\"]`?",
+    "options": [
+      { "text": "ledger-api does not depend on ledger-web in the project graph, so ^build would never reach it; the object form names the project explicitly", "correct": true, "explanation": "^ follows the project's dependencies. The jar needs another project's output that no import connects, so the dependency is stated by name." },
+      { "text": "^build would run ledger-web:build after Maven instead of before", "correct": false, "explanation": "dependsOn always runs the listed tasks first; the problem is that ^build would not include ledger-web at all." },
+      { "text": "The object form makes the result cacheable", "correct": false, "explanation": "Caching is a separate setting; package-prod is deliberately not cached." },
+      { "text": "Maven cannot run in a task that has ^ dependencies", "correct": false, "explanation": "There is no such restriction; lesson 32's ledger-api:build inherits ^build." }
+    ],
+    "multiple": false
+  }
+]

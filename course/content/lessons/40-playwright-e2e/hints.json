@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Four pieces: an Nx project apps/ledger-web-e2e (project.json with tags and implicitDependencies, no targets), a playwright.config.mts that starts three servers on 13001 / 18080 / 14200, an e2e serve configuration for ledger-web with its own proxy file, and three page objects in src/pages whose API is written in the header of transfer.spec.ts. The e2e target is inferred once nx.json registers @nx/playwright/plugin."
+  },
+  {
+    "level": 2,
+    "text": "Config: ...nxE2EPreset(import.meta.dirname, { testDir: './src', openHtmlReport: 'never' }), workers: 1, use.baseURL http://localhost:14200, trace 'retain-on-failure', one chromium project. webServer array: notifications = node apps/notifications/src/main.ts with env { PORT: '13001' }, url /health; ledger-api = ./mvnw -q -B -ntp -pl ledger-app -am spring-boot:run -Dspring-boot.run.arguments=\"--server.port=18080 --ledger.notifications.base-url=http://localhost:13001\" in apps/ledger-api, url /api/bank; ledger-web = npx nx serve ledger-web --configuration=e2e, url :14200. All reuseExistingServer: false; timeouts 30 s / 180 s / 180 s. The file must be .mts (a .ts config breaks the whole Nx graph with '__dirname is not defined')."
+  },
+  {
+    "level": 3,
+    "text": "ledger-web serve configurations: \"e2e\": { \"buildTarget\": \"ledger-web:build:development\", \"port\": 14200, \"proxyConfig\": \"apps/ledger-web/proxy.e2e.conf.json\" }; the proxy file copies proxy.conf.json with targets :18080 and :13001. nx.json plugins: { \"plugin\": \"@nx/playwright/plugin\", \"options\": { \"targetName\": \"e2e\" } }. Page objects: LoginPage — getByLabel('Username'), getByLabel('Password'), getByRole('button', { name: 'Log in' }), error = getByRole('alert'); TransferPage — getByLabel('From account #'), getByLabel('To account #'), getByLabel('Amount'), getByRole('button', { name: 'Send money' }), receipt = locator('.success'), error = getByRole('alert'); AccountPage — balance = locator('dl.facts dt', { hasText: 'Balance' }).locator('+ dd'), notifications = locator('.notification'), refresh = getByRole('button', { name: 'Refresh' }), statementLink = getByRole('link', { name: /statement/i }); goto(accountId) → page.goto(`/accounts/${accountId}`)."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Three relays, one per tier, plus documentation. Angular: a functional interceptor that adds X-Request-Id (crypto.randomUUID()) unless the request already has one, registered before authInterceptor. Spring: a OncePerRequestFilter that reads or invents the id, puts it in the MDC, echoes it and removes it in finally; a RestClient request interceptor that copies MDC.get(\"requestId\") onto calls to Express; logging.pattern.correlation to print it. Express: a first middleware that reads or invents, echoes, logs on finish, calls next(). Both contracts: a response header under components.headers."
+  },
+  {
+    "level": 2,
+    "text": "Filter: @Component @Order(Ordered.HIGHEST_PRECEDENCE), constants HEADER = \"X-Request-Id\" and MDC_KEY = \"requestId\", accept only [A-Za-z0-9._-]{1,64}, else UUID.randomUUID(). Set the response header BEFORE chain.doFilter. NotificationsClientConfig: builder.requestInterceptor(forwardRequestId()).build() where forwardRequestId returns (request, body, execution) -> { ... request.getHeaders().set(HEADER, id) ... return execution.execute(request, body); }. application.yaml: logging.pattern.correlation: \"[%X{requestId:-}] \". Express: res.locals['requestId'], res.set(...), res.on('finish', () => console.log(`[${requestId}] ${req.method} ${req.originalUrl} -> ${res.statusCode}`)), and app.use(correlation) above app.use(express.json()). Contracts: never `- name: X-Request-Id` under parameters."
+  },
+  {
+    "level": 3,
+    "text": "correlation-interceptor.ts:\n\nexport const REQUEST_ID_HEADER = 'X-Request-Id';\nexport const correlationInterceptor: HttpInterceptorFn = (req, next) => {\n  if (req.headers.has(REQUEST_ID_HEADER)) return next(req);\n  return next(req.clone({ headers: req.headers.set(REQUEST_ID_HEADER, crypto.randomUUID()) }));\n};\n\nindex.ts: export * from './lib/correlation-interceptor';  app.config.ts: provideHttpClient(withInterceptors([correlationInterceptor, authInterceptor])).\n\nContract (both files):\ncomponents:\n  headers:\n    RequestId:\n      description: The correlation id of this request.\n      schema:\n        type: string\nand on the 201 of POST /api/transfers (and on POST /notifications 201, GET /notifications 200):\n          headers:\n            X-Request-Id:\n              $ref: '#/components/headers/RequestId'\n\nTransferNotifier: log.info(\"Transfer {} committed: notifying accounts {} and {}\", event.reference(), event.fromAccountId(), event.toAccountId()); as the first line after computing amount."
+  }
+]

@@ -48,3 +48,28 @@
 ## Docs fetched live (2026-12-13)
 - https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html — "You can automatically expand properties in the Maven project by using resource filtering. If you use the spring-boot-starter-parent, you can then refer to your Maven 'project properties' with @..@ placeholders"; "Only production configuration is filtered that way (in other words, no filtering is applied on src/test/resources)."; "The useDefaultDelimiters property is important if you use standard Spring placeholders (such as ${placeholder}) in your configuration. If that property is not set to false, these may be expanded by the build."
 - NOT fetched: maven.apache.org introduction-to-profiles, guide-building-for-different-environments, resources-plugin filter example (CURRICULUM links); Spring's documentation of `spring.profiles.default` in a config file (it works — the jar run proves it — but no doc sentence was read). Fetch before quoting.
+
+## Lesson writer (2026-12-16) — lesson.md, quiz.json, hints.json
+
+Prof-notes style; 2,578 prose words (validator), 8 figures (timeline, panels, stack ×2, compare, sequence, boxes ×2), 3 key concepts, 2 worked examples, 4 Your turns, 2 traps, 1 Try it. Validator: 0 errors, 0 warnings; links 10/10 ok; render-check ✔ (all target viewports, both themes, IDE open/closed).
+
+**Re-verified by running the lesson-41-solution tag** (scratch worktree, removed afterwards; `dist/` copied from reference/; no `install`):
+- Effective POM of ledger-app: two resource sets (filtered `**/application*.{yml,yaml,properties}` / the rest unfiltered), `<delimiter>@</delimiter>`, `useDefaultDelimiters=false`. Build log: `Copying 3 resources from src/main/resources` + `Copying 0 resource`.
+- `help:evaluate -Dexpression=activated.profile`: `prod` with -Pprod, `default` without. `process-resources -Dactivated.profile=staging` → `default: 'staging'`.
+- `-Pprd` (typo): `[WARNING] The requested profile "prd" could not be activated because it does not exist.` and BUILD SUCCESS.
+- Lifecycle order in ledger-app with -Pprod: copy-openapi-contract → default-resources → copy-spa → `Building jar` → repackage.
+- copy-spa bound to `package` instead: `Building jar` runs BEFORE copy-spa (default-binding executions first); jar has 0 `static/index.html`, but `target/classes/static` has the files (a later build without clean would zip stale ones — reasoning, not run).
+- `dist/` missing: `skip non existing resourceDirectory …/dist/apps/ledger-web/browser`, BUILD SUCCESS, jar without index.html.
+- Jar without `LEDGER_SECURITY_JWT_SECRET`: log `No active profile set, falling back to 1 default profile: "prod"`, creates `./data/ledger.mv.db`, applies 7 migrations, then fails with `IllegalStateException: ledger.security.jwt-secret must be at least 32 bytes (256 bits) for HS256`. Cause: an unresolvable `${…}` is kept literally (29 chars). Proven on another key: `--ledger.currency='${NOPE_NOT_SET}'` → `GET /api/bank` returned `"currency":"${NOPE_NOT_SET}"`.
+- Jar with a secret, port 8141: `/`, `/login`, `/accounts/1`, `/transfer` → 200 text/html; `/main-ZZIYLDGS.js` → 200 text/javascript; `/favicon.ico` → 200 image/x-icon; `/api/bank` → `Ledger Bank`; `/api/accounts` and `/nope` → 401; `/notify/health` → 502 application/problem+json.
+- Persistence: alice (password `password`) deposits 25.00 → 125.00; after restart with the same secret the OLD token still works and balance is 125.00; second start logs `Schema "public" is up to date. No migration necessary.`
+
+**Docs fetched live (2026-12-16) and quoted:** maven.apache.org introduction-to-profiles (definition, `-P`, activeByDefault, elements a profile may modify, malformed POM); resources-plugin filter.html and copy-resources.html (v3.5.0); Spring Boot how-to properties-and-configuration (@..@, default profile); Boot maven-plugin using.html (the page served is 4.2.0's; the @..@ sentence matches the effective POM of 4.1.2); external-config (profile-specific files override; `${name:default}`); web/servlet static content + welcome page; Spring Framework viewresolver `forward:`; nx.dev project-configuration (object-form dependsOn).
+
+**Corrections to the builder notes:** `forward:/index.html` is 19 characters, not 23. `/api/bank` was permitted in lesson 28, not 29.
+
+**Unverified (reasoning, marked as such or phrased conservatively):** with `@RestController` the body would be the text `forward:/index.html` (standard MVC, not run); Your turn "Why the quotes" (c): an `activeByDefault` prod profile would make tests boot in prod (not run); YAML `@` as a reserved indicator (YAML spec, not fetched); `ProdProfileTest.theDevSecretIsNotUsedInProd` would still pass without the jwt-secret line because the test's `@DynamicPropertySource` sets the property (read from the test source, not run).
+
+**Kit:** no limitation hit. Figure 41.6 uses the label `forward` instead of `forward:/index.html` (too wide for a 4-actor column).
+
+**Answer-key observation (not a bug in the checks, worth knowing):** the prod jar migrates the file database BEFORE failing on the missing secret, and the refusal depends on the placeholder text being shorter than 32 bytes. A startup check (e.g. `@NotBlank`/a pattern rejecting `${` on `ledger.security.jwt-secret`) would make the failure intentional; left as is, and taught as a trap.

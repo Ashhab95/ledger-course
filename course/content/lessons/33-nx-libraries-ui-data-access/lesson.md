@@ -364,7 +364,7 @@ $ npx nx affected -t test --uncommitted
   Cache:             1/3 hit (33%)
 ```
 
-`web-data-access` was not even selected: its inputs do not include the ui library, because no arrow points from data-access to ui. 46 of 63 tests ran instead of 63. An edit to `accounts-store.ts` selects all three projects, since everything points at data-access (Figure 33.6).
+The third task, and the one hit, is `api-client:generate`, pulled in by `^generate` and cut from the excerpt. `web-data-access` was not even selected: its inputs do not include the ui library, because no arrow points from data-access to ui. 46 of 63 tests ran instead of 63. An edit to `accounts-store.ts` selects all three projects, since everything points at data-access (Figure 33.6).
 
 ```diagram
 {

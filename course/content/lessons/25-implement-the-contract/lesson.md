@@ -24,7 +24,7 @@ figures: 6
 ---
 
 :::questions
-1. **The tests outlived their classes.** This lesson deletes the eight request and response records that lessons 04 to 14 built the controllers on. Every controller test from those lessons still passes, unchanged: 31 tests in 10 classes. How can a test survive the deletion of the types it was written against?
+1. **The tests outlived their classes.** This lesson deletes the eight request and response records that lessons 04 to 14 built the controllers on. The controller tests from those lessons that the check reruns still pass with their assertions unchanged: 18 tests in 5 classes. How can a test survive the deletion of the types it was written against?
 2. **Valid, compiled, broken.** With the contract exactly as lesson 23 left it, every deposit request failed with `HV000030: No validator could be found for constraint 'jakarta.validation.constraints.Pattern' validating type 'java.math.BigDecimal'`. The YAML validated and the Java compiled. Which step was wrong?
 3. **Same rule, different words.** Alice tries to deposit 0.00. In lesson 22 the `400` said `amount must be at least 0.01`; after this lesson it says `must be greater than or equal to 0.01`. Nobody edited a message. Where did each one come from?
 
@@ -48,7 +48,7 @@ Follow the request through `ledger-app` at the solution tag. What type holds the
 | 2 | Jackson → generated `DepositRequest` | `BigDecimal 25.00` in `getAmount()` |
 | 3 | `@NotNull @Valid @DecimalMin("0.01")` on the getter | checked: passes |
 | 4 | `AccountController.deposit(1L, request)` | passed as `request.getAmount()` |
-| 5 | `AccountService.deposit(1L, 25.00)` (lesson 11) | added to Alice's 100.00 under a row lock |
+| 5 | `AccountService.deposit(1L, 25.00)` (lesson 11) | added to Alice's 100.00; the entity's `@Version` (lesson 13) guards the update |
 | 6 | `ApiMapper.toApi(entity)` → generated `Transaction` | `amount` 25.00, `balanceAfter` 125.00, both `BigDecimal` |
 | 7 | lesson 11's `MoneySerializer` | written as the strings `"25.00"` and `"125.00"` |
 
@@ -265,7 +265,7 @@ When we ran it, all three `DepositControllerTest` tests failed with `UnexpectedT
 ```
 
 :::trap @Pattern compiling is not @Pattern working
-`@Pattern` compiles on any type, but Bean Validation only validates it on character sequences. `javac` is satisfied, the app starts, and the first request with a body fails. Only a test that sends a real request finds it, which is why the check reruns lessons 04, 06, 11, 12 and 14's controller tests. They survived the swap unchanged because they assert JSON only: they never construct a request or response class, so deleting the records could not break them.
+`@Pattern` compiles on any type, but Bean Validation only validates it on character sequences. `javac` is satisfied, the app starts, and the first request with a body fails. Only a test that sends a real request finds it, which is why the check reruns lessons 04, 06, 11, 12 and 14's controller tests. They survived the swap with their assertions unchanged (the start tag only deleted one stale `TransactionResponse` import from `DepositControllerTest`) because they assert JSON only: they never construct a request or response class, so deleting the records could not break them.
 :::
 
 :::yourturn The message nobody wrote
