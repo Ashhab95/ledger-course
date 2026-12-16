@@ -153,6 +153,7 @@ Every learner command of the course app also exists as an npm script. Run them f
 not need to be running.
 
 ```sh
+npm run lesson -- init                       # create practice/ (the course app does this on its first start)
 npm run lesson -- start 17                   # bring lesson 17's check files into practice/, tag lesson-17-start
 npm run check -- 17                          # run lesson 17's checks against YOUR code (practice/)
 npm run check -- 17 --only <checkId>         # one check (ids are in the lesson's checks.json)
@@ -168,6 +169,11 @@ npm run lesson -- reset 17 --yes             # discard everything since lesson-1
 
 `npm run lesson -- --help` lists the commands, and each one explains itself with `--help`
 (`npm run lesson -- reset --help`). `apply` and `reset` change nothing without `--yes`.
+
+`npm run lesson -- init` creates the practice repository exactly as the first `npm start` does (lesson 01's start
+files, a fresh git history tagged `lesson-01-start`, `npm install`); the other commands tell you to run it when the
+repository does not exist yet. All three scripts (`lesson`, `check`, `compare`) work on the same folder: `practice/`,
+or the folder named by the `LEDGER_PRACTICE_DIR` environment variable when you set it.
 
 `npm run check` runs against `practice/`, your code, whenever `practice/` exists; pass `--repo reference` to run the
 same checks against the answer key. It exits 0 when every check passes and does not record progress.

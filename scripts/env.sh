@@ -41,4 +41,10 @@ fi
 export CI=true                      # vitest/ng test: run once, no watch
 export MAVEN_ARGS="${MAVEN_ARGS:---batch-mode --no-transfer-progress}"
 export NX_DAEMON="${NX_DAEMON:-false}"   # deterministic, no stray daemon processes during checks
-export LEDGER_ROOT="${LEDGER_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# The path of THIS file: bash exposes it as BASH_SOURCE[0]; zsh (the macOS default shell) as ${(%):-%x}. The zsh form is
+# hidden behind eval because bash cannot even parse it.
+if [ -n "${BASH_SOURCE:-}" ]; then _ledger_env_file="${BASH_SOURCE[0]}"
+elif [ -n "${ZSH_VERSION:-}" ]; then eval '_ledger_env_file="${(%):-%x}"'
+else _ledger_env_file="$0"; fi
+export LEDGER_ROOT="${LEDGER_ROOT:-$(cd "$(dirname "$_ledger_env_file")/.." && pwd)}"
+unset _ledger_env_file

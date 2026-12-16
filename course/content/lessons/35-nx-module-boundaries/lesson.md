@@ -32,14 +32,14 @@ figures: 6
 ---
 
 :::questions
-1. **Green tests, red lint.** Add `import { authRoutes } from '@ledger/web/feature-auth'` to `AccountCard`. All 11 of web-ui's tests still pass and `nx graph` draws a new edge `web-ui → web-feature-auth`, yet `npx nx lint web-ui` fails. Which file says no, and what does it read to decide?
+1. **It compiles, lint says no.** Add `import { authRoutes } from '@ledger/web/feature-auth'` to `AccountCard`. The compiler accepts it and `nx graph` draws a new edge `web-ui → web-feature-auth`, yet with this lesson's rules `npx nx lint web-ui` fails. Which file says no, and what does it read to decide?
 2. **Same mistake, different message.** Import from `@ledger/web/feature-accounts` instead and the error never mentions a tag: `Circular dependency between "web-ui" and "web-feature-accounts" detected`. Why does this import fail even with lesson 34's "anything goes" configuration?
 3. **Two Accounts, no mapping code.** After the fix, `libs/web/ui` declares its own `Account` interface and `libs/web/data-access` keeps another. `AccountsPage` passes data-access accounts straight into `<ledger-account-list>`. Why does that compile, and where does the build break if the two drift apart?
 
 *Write a guess down. The first answer is a label in every `project.json` plus ten lines of ESLint configuration; the second, an arrow that already points the other way; the third, a type system that compares shapes, not names.*
 :::
 
-Lessons 33 and 34 split Ledger's frontend into a thin shell and four libraries: `web-ui` (the `AccountCard` and `AccountList` you wrote in lesson 15, and the `MoneyPipe` from lesson 16), `web-data-access` (`AccountsStore`, `AccountsApi`, the auth interceptor and guard), and the two feature libraries that own the routes. The folders say "presentation", "state" and "pages", but nothing enforces it: the workspace's ESLint rule allows any project to import any other, and `AccountCard` already imports its `Account` type from data-access (lesson 33 did that on purpose). After this lesson every project carries two labels, the root ESLint configuration turns those labels into ten rules, `nx run-many -t lint` refuses an import that points the wrong way, and `web-ui` depends on nothing at all. The app's behaviour does not change; the workspace's shape becomes a rule that the tools check on every lint.
+Lessons 33 and 34 split Ledger's frontend into a thin shell and four libraries: `web-ui` (the `AccountCard` and `AccountList` you wrote in lesson 15, and the `MoneyPipe` from lesson 16), `web-data-access` (`AccountsStore`, `AccountsApi`, the auth interceptor and guard), and the two feature libraries that own the routes. The folders say "presentation", "state" and "pages", but nothing enforces it: the workspace's ESLint rule allows any project to import any other, and `AccountCard` already imports its `Account` type from data-access (lesson 33 did that on purpose). After this lesson every project carries two labels, the root ESLint configuration turns those labels into ten rules, `nx run-many -t lint` refuses an import that points the wrong way, and `web-ui` depends on nothing at all. The app's behaviour does not change.
 
 ## The layers exist only in the folder names
 
@@ -108,9 +108,9 @@ A **dependency constraint** (`depConstraints` entry) says what projects carrying
 :::tryit Import a page into a card
 Commit first. Add `import { authRoutes } from '@ledger/web/feature-auth';` to `libs/web/ui/src/lib/account-card.ts` and use it once, for example `protected readonly loginPath = authRoutes[0].path;`. Run `npx nx test web-ui`, then `npx nx lint web-ui`.
 
-**Predict first.** Does either command fail at this point in the lesson, before any tags exist?
+**Predict first.** Does either command complain about the new import at this point in the lesson, before any tags exist?
 
-**Where to look.** The test summary (`Tests 11 passed (11)` when we ran it), then the lint output: the only error is `@nx/dependency-checks` complaining that `@ledger/web/feature-auth` is missing from `libs/web/ui/package.json`. That rule audits the library's `package.json` (lesson 33's `--fix`), not the direction of the import. Revert with `git checkout -- libs/web/ui/src/lib/account-card.ts`.
+**Where to look.** The test run fails, but only with the two `TS2307: Cannot find module './account'` errors the course specs have had since the start (recipe step 1); nothing mentions `feature-auth`. Then the lint output: the only error, `✖ 1 problem`, is `@nx/dependency-checks` complaining that `@ledger/web/feature-auth` is missing from `libs/web/ui/package.json`. That rule audits the library's `package.json` (lesson 33's `--fix`), not the direction of the import. Revert with `git checkout -- libs/web/ui/src/lib/account-card.ts`.
 :::
 
 ## A tag is a label; a constraint is a rule about labels
@@ -122,7 +122,7 @@ A **tag** is a free-form string in a project's `project.json`: `"tags": ["type:u
 | `type:` | what kind of code is this? | `app`, `feature`, `ui`, `data-access`, `client`, `contract`, `api` |
 | `scope:` | which side of the system? | `web`, `api`, `shared` |
 
-Each of the eight `project.json` files gets one of each: `ledger-web` is `type:app, scope:web`; both features `type:feature, scope:web`; `web-ui` `type:ui, scope:web`; `web-data-access` `type:data-access, scope:web`; `api-client` `type:client, scope:web`; `api-contract` `type:contract, scope:shared`; `ledger-api` `type:api, scope:api`. Lesson 37's notifications service will need a tag of its own.
+Each of the eight `project.json` files gets one of each: `ledger-web` is `type:app, scope:web`; both features `type:feature, scope:web`; `web-ui` `type:ui, scope:web`; `web-data-access` `type:data-access, scope:web`; `api-client` `type:client, scope:web`; `api-contract` `type:contract, scope:shared`; `ledger-api` `type:api, scope:api`.
 
 Tags alone change nothing. The catch-all is replaced by ten constraints, one for every tag in use:
 
@@ -144,7 +144,7 @@ depConstraints: [
 ],
 ```
 
-(The answer key wraps the long lines; the content is identical.) `sourceTag` selects the importing project; `onlyDependOnLibsWithTags` lists the tags an imported project may carry. A project that carries several tags must satisfy **every** constraint whose `sourceTag` it has, so `web-data-access` is checked once as `type:data-access` and once as `scope:web`. We confirmed that by retagging `api-client` as `scope:api` for a moment: the type rule still allowed the import, and lint failed with `A project tagged with "scope:web" can only depend on libs tagged with "scope:web", "scope:shared"`.
+(The answer key wraps the long lines.) `sourceTag` selects the importing project; `onlyDependOnLibsWithTags` lists the tags an imported project may carry. A project that carries several tags must satisfy **every** constraint whose `sourceTag` it has, so `web-data-access` is checked once as `type:data-access` and once as `scope:web`. Retagging `api-client` as `scope:api` for a moment proved it: lint failed with `A project tagged with "scope:web" can only depend on libs tagged with "scope:web", "scope:shared"`.
 
 ```diagram
 {
@@ -214,13 +214,20 @@ libs/web/ui/package.json
   4:3  error  The "web-ui" project uses the following packages, but they are missing from "peerDependencies":
     - @ledger/web/feature-auth  @nx/dependency-checks
 
+libs/web/ui/src/lib/account-card.spec.ts
+  2:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
+
 libs/web/ui/src/lib/account-card.ts
+  3:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
   4:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
 
-✖ 2 problems (2 errors, 0 warnings)
+libs/web/ui/src/lib/account-list.ts
+  2:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
+
+✖ 5 problems (5 errors, 0 warnings)
 ```
 
-ESLint prints one block per file: the path, then `line:column`, severity, message and, at the right edge, the **rule id**. Line 4, column 1 is the start of the `import` statement. The message names the importer's tag and the allowed list; it never names the imported project, so you read that from the import on line 4. (The Nx docs show the message as "can only depend on projects tagged with"; Nx 24.0.5 prints "libs".) Figure 35.3 shows how the rule reaches its verdict.
+Only `account-card.ts` line 4 is the probe; the three errors at `2:1` and `3:1` were there before it, and the section after next deals with them. ESLint prints one block per file: the path, then `line:column`, severity, message and, at the right edge, the **rule id**. Line 4, column 1 is the start of the `import` statement. The message names the importer's tag and the allowed list; it never names the imported project, so you read that from the import on line 4. (The Nx docs show the message as "can only depend on projects tagged with"; Nx 24.0.5 prints "libs".) Figure 35.3 shows how the rule reaches its verdict.
 
 ```diagram
 {
@@ -253,7 +260,7 @@ ESLint prints one block per file: the path, then `line:column`, severity, messag
 Every forbidden import also produces the `@nx/dependency-checks` error, because the library now uses a package its `package.json` does not list, and it comes first in the output. `npx nx lint web-ui --fix` silences it by adding the forbidden library to `peerDependencies`, which records the mistake instead of fixing it. Read the rule id at the end of each line: only `@nx/enforce-module-boundaries` speaks about direction. Fix that one by removing the import; the other then disappears on its own.
 :::
 
-The tests passed with the import in place (`Test Files 4 passed`, `Tests 11 passed`) and `nx graph` showed `web-ui → web-feature-auth (static)`. The compiler accepts any import that resolves; only lint knows which edges are meant to exist.
+The test build raised nothing new about the import and `nx graph` showed `web-ui → web-feature-auth (static)`. The compiler accepts any import that resolves; only lint knows which edges are meant to exist.
 
 ## Some edges are wrong before any tag is read
 
@@ -273,7 +280,7 @@ Circular file chain:
   ]  @nx/enforce-module-boundaries
 ```
 
-No tag in sight. `web-feature-accounts` already imports `web-ui` (its pages render `<ledger-account-list>`), so the new import closes a loop (Figure 35.4). We swapped lesson 34's catch-all configuration back in and ran the same probe: the identical circular-dependency error. The cycle check runs regardless of tags, and when it fires the rule reports the cycle rather than the tag mismatch.
+No tag in sight. `web-feature-accounts` already imports `web-ui` (its pages render `<ledger-account-list>`), so the new import closes a loop (Figure 35.4). With lesson 34's catch-all configuration swapped back in, the probe gave the identical error. The cycle check runs regardless of tags, and when it fires the rule reports the cycle rather than the tag mismatch.
 
 ```diagram
 {
@@ -320,13 +327,13 @@ Commit first. Empty `web-data-access`'s tags (`"tags": []`) and run `npx nx run-
 
 ## Your own import from lesson 33 is now an error
 
-The forbidden edge in Figure 35.1 is real code. With tags and constraints in place and nothing else changed, `npx nx run-many -t lint --output-style=static` fails in `web-ui` only, with five identical errors:
+The forbidden edge in Figure 35.1 is real code. With tags and constraints in place and nothing else changed, `npx nx lint web-ui --output-style=static` fails with three identical errors:
 
 ```text
 libs/web/ui/src/lib/account-card.ts  3:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
 ```
 
-The other four are `account-list.ts`, your lesson-22 `account-card.spec.ts` and the two course specs, `✖ 5 problems (5 errors, 0 warnings)`. (The course specs already import `./account`, which is why `npx nx test web-ui --output-style=static` fails at the start with `TS2307: Cannot find module './account'`.) The fix is to give `web-ui` the type it renders. New file `libs/web/ui/src/lib/account.ts`:
+The other two are `account-list.ts` and your lesson-22 `account-card.spec.ts`, `✖ 3 problems (3 errors, 0 warnings)`. The two course specs cannot cross the boundary: they already import `./account`, which is why `npx nx test web-ui --output-style=static` fails at the start with `TS2307: Cannot find module './account'`. The fix is to give `web-ui` the type it renders. New file `libs/web/ui/src/lib/account.ts`:
 
 ```ts
 /**
@@ -448,7 +455,7 @@ Generated code needs the opposite treatment. Before this lesson `nx lint api-cli
 },
 ```
 
-Two more options exist for the exceptions every real workspace meets: `notDependOnLibsWithTags` forbids tags anywhere down the dependency tree, and a project-level `allow` list whitelists specific import paths. Ledger needs neither.
+For exceptions, `notDependOnLibsWithTags` forbids tags anywhere down the tree and a project-level `allow` list whitelists import paths; Ledger needs neither.
 
 :::yourturn Which project would lint catch?
 For each change, say whether `npx nx run-many -t lint` fails and in which project. (a) `AccountsStore` in data-access imports `MoneyPipe` from `@ledger/web/ui` to format a total. (b) `ledger-web`'s `app.ts` statically imports `@ledger/web/feature-accounts` to read a route title. (c) A Java class in `ledger-core` reads `libs/web/ui/src/lib/account.ts` as a resource.
@@ -463,11 +470,11 @@ The `lint` target that ran all of these is in none of the eight `project.json` f
 ## Your task
 
 :::recipe
-1. **See the red state:** `npx nx test web-ui --output-style=static` fails with `TS2307: Cannot find module './account'`; `npx nx run-many -t lint` passes, because nothing is forbidden yet.
+1. **See the red state:** `npx nx test web-ui --output-style=static` fails with `TS2307: Cannot find module './account'`; `npx nx run-many -t lint` fails only in `api-client`, with the generated code's `✖ 134 problems (44 errors, 90 warnings)` (step 4 removes them); the other projects pass, because nothing is forbidden yet.
 2. **Tag** all eight projects in their `project.json` (`"tags": [...]` next to `projectType`), using the table under "A tag is a label".
 3. **Constrain:** in the root `eslint.config.mjs`, replace the catch-all `depConstraints` entry with the ten constraints listed above; keep `enforceBuildableLibDependency` and `allow`.
 4. **Ignore generated code:** set the `ignores` entry to `['**/dist', '**/out-tsc', '**/src/generated/**']`.
-5. **Read the violations:** `npx nx run-many -t lint --output-style=static` reports five errors in `web-ui`.
+5. **Read the violations:** `npx nx run-many -t lint --output-style=static` reports three errors, all in `web-ui`.
 6. **Fix them:** create `libs/web/ui/src/lib/account.ts` as listed, export it from `libs/web/ui/src/index.ts`, and import `Account` from `./account` in `account-card.ts`, `account-list.ts` and your `account-card.spec.ts`.
 7. **Clean up the peer dependency:** `npx nx lint web-ui --fix`.
 8. `npx nx run-many -t lint` and `npx nx run-many -t test --exclude=ledger-api` both pass.
@@ -477,7 +484,7 @@ The `lint` target that ran all of these is in none of the eight `project.json` f
 Checked: `npx nx run-many -t lint --output-style=static` → `Successfully ran target lint for 6 projects` (3.0 s, no cache); web tests unchanged at 63.
 
 :::answers
-1. The root `eslint.config.mjs`. `@nx/enforce-module-boundaries` maps the import to `web-feature-auth` through the project graph, reads its `type:feature` tag and finds it missing from `type:ui`'s list, which is only `type:ui`. Tests pass and the graph gains the edge because the compiler accepts any import that resolves.
+1. The root `eslint.config.mjs`. `@nx/enforce-module-boundaries` maps the import to `web-feature-auth` through the project graph, reads its `type:feature` tag and finds it missing from `type:ui`'s list, which is only `type:ui`. The compiler stays quiet and the graph gains the edge because TypeScript accepts any import that resolves.
 2. `web-feature-accounts` already imports `web-ui`, so the new import closes a loop. The rule checks for cycles whatever the constraints say, and reports the cycle instead of the tag mismatch, even with the catch-all configuration.
 3. TypeScript is structurally typed: data-access's `Account` has every field ui's `Account` requires, so the assignment in the template type-checks. If they drift, the error appears in the feature's template (`accounts-page.html:12:3` when we removed `openedAt`), where the two shapes meet.
 

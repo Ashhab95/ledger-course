@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { practiceDir, practiceExists, resolveRepo as resolveRepoDir } from './lib/repos.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'course', 'content');
@@ -33,9 +34,9 @@ export function loadLesson(id) {
   return { id: nn, ...meta, dir, checks };
 }
 
-/** practice/ when the learner repo exists, otherwise the answer key. */
+/** practice (the learner repo, wherever LEDGER_PRACTICE_DIR puts it) when it exists, otherwise the answer key. */
 export function defaultRepo() {
-  return existsSync(path.join(ROOT, 'practice', '.git')) || existsSync(path.join(ROOT, 'practice', 'package.json')) ? 'practice' : 'reference';
+  return practiceExists() ? 'practice' : 'reference';
 }
 
 /**
@@ -68,8 +69,7 @@ export function cleanOutput(out) {
 }
 
 export function resolveRepo(repo = defaultRepo()) {
-  if (repo === 'reference' || repo === 'practice') return path.join(ROOT, repo);
-  return path.resolve(repo);
+  return resolveRepoDir(repo);
 }
 
 function runOne(check, { repoDir, lessonDir, lessonId }) {
@@ -135,6 +135,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
   });
   if (json) console.log(JSON.stringify(summary, null, 2));
-  else console.log(`\nLesson ${lesson.id} — ${summary.passed}/${summary.total} checks passed (${repo === 'practice' ? 'practice/, your code' : repo === 'reference' ? 'reference/, the answer key' : repo})`);
+  else console.log(`\nLesson ${lesson.id} — ${summary.passed}/${summary.total} checks passed (${repo === 'practice' ? `your code in ${practiceDir().startsWith(ROOT + path.sep) ? path.relative(ROOT, practiceDir()) + '/' : practiceDir()}` : repo === 'reference' ? 'reference/, the answer key' : repo})`);
   process.exit(summary.failed === 0 ? 0 : 1);
 }

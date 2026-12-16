@@ -191,6 +191,22 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   transitions with no frame over 32 ms, 7 with one or two (33–63 ms; one 155 ms on the first IDE reveal), exit 0.
 - Not changed here (lesson text / answer key, owned elsewhere): report items 7, 10, 11 and BLOCKER B1.
 
+## By-hand learner pass → tooling fixes (2026-12-16, reports in `.course-state/learner-test/by-hand/`)
+- `scripts/lib/repos.mjs` is the ONE definition of the practice and reference folders (`LEDGER_PRACTICE_DIR`,
+  `LEDGER_REFERENCE_DIR`); `scripts/check.mjs` and `course/server/src/config.ts` both use it, so `check`, `lesson` and
+  `compare` always grade the same repository.
+- `npm run lesson -- init` creates the practice repository through `ensurePractice()`; every other lesson command says to
+  run it when the repository is missing.
+- `scripts/env.sh` finds its own path under bash and zsh (`LEDGER_ROOT` was the parent of the cwd under zsh).
+- `compare --run-checks` reports the run as fresh.
+- Compare leaves out a test/spec file only when the course delivers it with the lesson's START delta and the lesson's
+  `files` does not list it (`courseOwned()` in `compare.ts`, base = `startBaseRef`); tests the learner writes are
+  compared and can be applied one by one. With nothing comparable the summary says the lesson is judged by its checks.
+- Lesson 43's `lab-shape` check names the symptom of each break, not the edit. Other lessons' check messages state
+  requirements their recipes already give; none was changed.
+- Not done: `npm run check` still does not record its result (so `compare` without `--run-checks` may say "no recorded
+  run"); compare does not ignore member order.
+
 ## Known limitations / to watch
 - Highlights live inside one text block each (a selection across blocks becomes several); not inside figures or code
   blocks; a list item that holds both text and a nested list is not a block. Pane switches reflow the lesson column at

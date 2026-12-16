@@ -7,12 +7,14 @@ import { applySolutionFile } from './compare.js';
 import { lessonMeta, startBaseRef } from './curriculum.js';
 import { getHint } from './lessons.js';
 import { markStarted, recordApplied, recordHint, recordReveal, setCurrent } from './progress.js';
-import { RepoError, applySolution, resetLesson, solutionDiff, startLesson } from './repo.js';
+import { lessonFiles } from './lessons.js';
+import { RepoError, applySolution, ensurePractice, practicePresent, referencePresent, resetLesson, setupStatus, solutionDiff, startLesson } from './repo.js';
 
 const HELP: Record<string, string> = {
   '': `usage: npm run lesson -- <command> <NN> [options]
 
 Commands (NN = lesson number, e.g. 17):
+  init                create your practice repository (what the course app does on its first start)
   start NN            bring lesson NN's check files into practice/ and tag lesson-NN-start (your work is kept)
   hint NN [1|2|3]     print a hint; without a level, the next one you have not seen
   diff NN             print the answer key's diff for lesson NN (lesson-NN-start..lesson-NN-solution)
@@ -21,6 +23,11 @@ Commands (NN = lesson number, e.g. 17):
 
 Related: npm run check -- NN (run the checks on your code) · npm run compare -- NN (file-by-file verdicts).
 Add --help after a command for details.`,
+  init: `usage: npm run lesson -- init
+
+Creates the practice repository (practice/, or the folder LEDGER_PRACTICE_DIR names) the way the course app does on its
+first start: the lesson-01-start files from the answer key, a fresh git history with one commit tagged lesson-01-start,
+then npm install. Does nothing when the repository already exists.`,
   start: `usage: npm run lesson -- start <NN>
 
 Copies lesson NN's course-owned check files (tests) into practice/, merges other start files without overwriting your
@@ -53,9 +60,26 @@ function fail(message: string, code = 2): never { console.error(message); proces
 
 if (!cmd || !(cmd in HELP)) { if (cmd) console.error(`Unknown command "${cmd}".\n`); console.log(HELP['']); process.exit(cmd || !wantsHelp ? (cmd ? 2 : wantsHelp ? 0 : 2) : 0); }
 if (wantsHelp) { console.log(HELP[cmd]); process.exit(0); }
+if (cmd === 'init') {
+  if (practicePresent()) { console.log(`Your practice repository already exists at ${PATHS.practice}. Nothing to do.`); process.exit(0); }
+  if (!referencePresent()) fail(`The answer key is not present at ${PATHS.reference}, so the practice repository cannot be created.`, 1);
+  console.log(`Creating your practice repository at ${PATHS.practice} …`);
+  let lastStep = '';
+  const show = () => { const step = setupStatus().step; if (step && step !== lastStep) { lastStep = step; console.log(`  → ${step}`); } };
+  const timer = setInterval(show, 500);
+  await ensurePractice();
+  clearInterval(timer); show();
+  const st = setupStatus();
+  if (st.state !== 'ready') fail(`Could not create the practice repository: ${st.error ?? st.state}`, 1);
+  console.log(`Done. Next: npm run lesson -- start 01`);
+  process.exit(0);
+}
 const meta = /^\d{1,2}$/.test(id) ? lessonMeta(id) : undefined;
 if (!meta) fail(`${HELP[cmd]}\n\n${id ? `"${id}" is not a lesson number.` : 'Give the lesson number.'}`);
 const nn = meta.id;
+if (!practicePresent() && cmd !== 'hint' && cmd !== 'diff') {
+  fail(`Your practice repository does not exist yet (${PATHS.practice}).\nCreate it first:  npm run lesson -- init\n(the course app does the same on its first start: npm start)`, 1);
+}
 
 try {
   switch (cmd) {
@@ -89,7 +113,7 @@ try {
     case 'apply': {
       if (!flags.has('--yes') && !flags.has('-y')) fail(`${HELP['apply']}\n\nNothing was changed (add --yes).`);
       if (extra) {
-        const r = await applySolutionFile(nn, { reference: PATHS.reference, practice: PATHS.practice }, extra);
+        const r = await applySolutionFile(nn, { reference: PATHS.reference, practice: PATHS.practice }, extra, { listed: lessonFiles(nn), startBase: startBaseRef(nn) });
         recordReveal(nn);
         console.log(r.action === 'deleted' ? `${r.path} removed from practice/, as in the solution.` : `${r.path} in practice/ now matches lesson-${nn}-solution (not committed).`);
       } else {

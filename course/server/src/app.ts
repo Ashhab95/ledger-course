@@ -186,7 +186,7 @@ export function createApp(): express.Express {
   const repos = () => ({ reference: PATHS.reference, practice: PATHS.practice });
   const compareOpts = async (id: string) => {
     const lc = lessonProgress(readProgress(), id).lastCheck;
-    return { listed: lessonFiles(id), checks: lc ? { passed: lc.passed, total: lc.total } : undefined, movedOnTo: await movedOnTo(id) };
+    return { listed: lessonFiles(id), checks: lc ? { passed: lc.passed, total: lc.total } : undefined, movedOnTo: await movedOnTo(id), startBase: startBaseRef(id) };
   };
   app.get('/api/lessons/:id/compare', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
@@ -207,7 +207,7 @@ export function createApp(): express.Express {
     const meta = requireLesson(req, res); if (!meta) return;
     if (req.body?.confirm !== true || typeof req.body?.path !== 'string') return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true, "path": "<file>" } to overwrite that file with the solution.' });
     if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key.' });
-    const r = await applySolutionFile(meta.id, repos(), req.body.path as string);
+    const r = await applySolutionFile(meta.id, repos(), req.body.path as string, await compareOpts(meta.id));
     recordReveal(meta.id);
     res.json(r);
   }));

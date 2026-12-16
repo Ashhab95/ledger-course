@@ -30,7 +30,8 @@ else {
   modules.includes('ledger-core') ? ok('<modules> lists ledger-core') : bad(`<modules> should list ledger-core, got [${modules.join(', ')}]`);
   modules.includes('ledger-app')
     ? ok('<modules> lists ledger-app (so `-pl ledger-app` can find it in the reactor)')
-    : bad(`<modules> should list ledger-app, got [${modules.join(', ')}] — "Could not find the selected project in the reactor" means -pl named a module the parent never declared`);
+    // the lab is about DIAGNOSING: name the symptom to look for, not the edit (the hints carry the answer)
+    : bad('break (a) is still there: a build that selects a module with -pl stops with "Could not find the selected project in the reactor" — read that first error line and find which POM decides what is in the reactor');
 }
 
 // --- 3) Break (b): the commons-text version in ledger-core. ---
@@ -40,7 +41,7 @@ else {
   const ctVersion = (corePom.match(/<artifactId>commons-text<\/artifactId>\s*<version>\s*([^<\s]+)\s*<\/version>/) || [])[1] ?? '(none)';
   ctVersion === '1.15.0'
     ? ok('ledger-core declares org.apache.commons:commons-text 1.15.0 (a release that exists)')
-    : bad(`ledger-core should declare commons-text <version>1.15.0</version>, found "${ctVersion}" — "Could not resolve dependencies … commons-text:jar:${ctVersion}" means no such release exists in any repository Maven knows`);
+    : bad('break (b) is still there: the build of ledger-core stops with "Could not resolve dependencies …" — the first [ERROR] line names the artifact Maven could not find; work out why it cannot exist');
 }
 
 // --- 4) The write-up and the .mvn configuration: only when the lab's TROUBLESHOOTING.md exists. ---

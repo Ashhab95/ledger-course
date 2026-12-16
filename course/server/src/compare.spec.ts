@@ -241,3 +241,75 @@ describe('"solution applied" is its own state', () => {
     expect(lesson).toMatchObject({ applied: true, revealed: true });
   });
 });
+
+describe('one definition of the practice and reference folders', () => {
+  it('scripts/check.mjs, the server and the CLIs resolve "practice" and "reference" from the same environment variables', async () => {
+    const check = await import('../../../scripts/check.mjs');
+    const repos = await import('../../../scripts/lib/repos.mjs');
+    const { PATHS } = await import('./config.js');
+    expect(check.resolveRepo('practice')).toBe(practice);
+    expect(check.resolveRepo('reference')).toBe(reference);
+    expect(check.resolveRepo()).toBe(practice); // the default: the learner repo, because it exists
+    expect(check.defaultRepo()).toBe('practice');
+    expect(PATHS.practice).toBe(repos.practiceDir());
+    expect(PATHS.reference).toBe(repos.referenceDir());
+    expect(repos.practiceDir()).toBe(practice);
+  });
+});
+
+describe('which files are comparable', () => {
+  const ref3 = path.join(tmp, 'ref3'), prac3 = path.join(tmp, 'prac3');
+  beforeAll(() => {
+    // base (previous solution) → start (course delivers AppTest + a stub DriftTest) → solution (learner-written spec, test
+    // resource and the finished DriftTest; AppTest untouched)
+    mkdirSync(ref3); g(ref3, 'init', '-q', '-b', 'main');
+    put(ref3, 'README.md', 'r\n'); put(ref3, 'src/test/java/OldTest.java', 'class OldTest {}\n');
+    g(ref3, 'add', '-A'); g(ref3, 'commit', '-q', '-m', 'prev'); g(ref3, 'tag', 'lesson-00-solution');
+    put(ref3, 'src/test/java/AppTest.java', 'class AppTest {}\n'); put(ref3, 'src/test/java/DriftTest.java', 'class DriftTest { /* finish me */ }\n');
+    g(ref3, 'add', '-A'); g(ref3, 'commit', '-q', '-m', 'start'); g(ref3, 'tag', 'lesson-01-start');
+    put(ref3, 'src/app/account.spec.ts', 'it("works", () => {});\n');
+    put(ref3, 'src/test/resources/application.yaml', 'lock: 1\n');
+    put(ref3, 'src/test/java/DriftTest.java', 'class DriftTest { void t() {} }\n');
+    put(ref3, 'src/test/java/OldTest.java', 'class OldTest { int v = 2; }\n');
+    g(ref3, 'add', '-A'); g(ref3, 'commit', '-q', '-m', 'solution'); g(ref3, 'tag', 'lesson-01-solution');
+    mkdirSync(prac3);
+    put(prac3, 'src/app/account.spec.ts', 'it("works", () => {});\n');
+    put(prac3, 'src/test/java/DriftTest.java', 'class DriftTest { /* finish me */ }\n');
+  });
+  it('compares tests the learner writes; leaves out tests the course delivered with the start delta unless the lesson lists them', async () => {
+    const r = await compare.compareLesson('01', { reference: ref3, practice: prac3 }, { startBase: 'lesson-00-solution', listed: ['src/test/java/DriftTest.java'] });
+    const v = Object.fromEntries(r.files.map((f) => [f.path, f.verdict]));
+    expect(v).toEqual({
+      'src/app/account.spec.ts': 'matches',                // written by the learner (not in the start delta)
+      'src/test/resources/application.yaml': 'missing',    // idem
+      'src/test/java/DriftTest.java': 'differs',           // delivered as a stub, but listed in the lesson's files
+      'src/test/java/OldTest.java': 'missing',             // an older test the solution changes: not delivered by THIS start
+    });
+    expect(v['src/test/java/AppTest.java']).toBeUndefined(); // delivered by the start delta, not listed
+  });
+  it('lets one learner-written test be applied, and still refuses a course-owned one', async () => {
+    const opts = { startBase: 'lesson-00-solution', listed: ['src/test/java/DriftTest.java'] };
+    await expect(compare.applySolutionFile('01', { reference: ref3, practice: prac3 }, 'src/test/java/DriftTest.java', opts)).resolves.toMatchObject({ action: 'written' });
+    await expect(compare.applySolutionFile('01', { reference: ref3, practice: prac3 }, 'src/test/java/AppTest.java', opts)).rejects.toThrow(/course-owned check file/);
+  });
+  it('says so when nothing is comparable instead of "every file matches"', async () => {
+    const ref4 = path.join(tmp, 'ref4'), prac4 = path.join(tmp, 'prac4');
+    mkdirSync(ref4); g(ref4, 'init', '-q', '-b', 'main');
+    put(ref4, 'src/test/java/T.java', 'class T {}\n'); g(ref4, 'add', '-A'); g(ref4, 'commit', '-q', '-m', 's'); g(ref4, 'tag', 'lesson-01-start');
+    g(ref4, 'commit', '-q', '--allow-empty', '-m', 'sol'); g(ref4, 'tag', 'lesson-01-solution');
+    mkdirSync(prac4);
+    const none = await compare.compareLesson('01', { reference: ref4, practice: prac4 });
+    expect(none.files).toEqual([]);
+    expect(none.summary).toMatch(/judged by its checks only/);
+    expect(none.summary).not.toMatch(/every file matches/);
+    const pass = await compare.compareLesson('01', { reference: ref4, practice: prac4 }, { checks: { passed: 3, total: 3 } });
+    expect(pass.summary).toMatch(/^Your work passes: all 3 checks pass\. This lesson is judged by its checks only/);
+    expect(compare.formatCompare(pass)).toMatch(/no file of this lesson can be compared/);
+  });
+  it('a fresh check run is reported as fresh', async () => {
+    const r = await compare.compareLesson('01', { reference: ref3, practice: prac3 }, { checks: { passed: 2, total: 2 } });
+    expect(compare.formatCompare(r, '2026-12-16T10:00:00.000Z', true)).toMatch(/Checks: 2\/2 passed — run just now\./);
+    expect(compare.formatCompare(r, '2026-12-16T10:00:00.000Z', true)).not.toMatch(/LAST RECORDED/);
+    expect(compare.formatCompare(r, '2026-12-16T10:00:00.000Z')).toMatch(/LAST RECORDED run \(2026-12-16 10:00 UTC\)/);
+  });
+});

@@ -30,7 +30,7 @@ figures: 7
 
 ## Where Ledger stands: one bank, four projects, everything rebuilt every time
 
-Five phases have built one working, secured bank. Phase 1 made the Maven reactor and the Spring Boot app (lessons 01–08), phase 2 stored Alice's and Bob's accounts, deposits, locked transfers and paged history in H2 (09–14), phase 3 built the Angular app that lists, deposits, transfers and pages through the dev proxy (15–22), phase 4 made one OpenAPI contract generate both tiers (23–27), and phase 5 made the server ask who is calling and whether Bob may touch Alice's money (28–31).
+Five phases have built one working, secured bank: the Spring Boot reactor (lessons 01–08), accounts, transfers and history in H2 (09–14), the Angular app (15–22), one OpenAPI contract generating both tiers (23–27), and authentication and ownership (28–31).
 
 All of it lives in one **Nx workspace**: a repository whose tool, Nx, knows the **projects** inside it (`ledger-web`, `ledger-api`, `api-client`, `api-contract`) and the **targets** each one has (`build`, `test`, `serve`, …), as lesson 17 showed when you edited `project.json`. So far Nx has been a launcher: `nx test ledger-api` runs `./mvnw test` every time, whatever you changed. Only lesson 26's `api-client:generate` is cached. Phase 6 makes Nx earn its place: this lesson teaches it which tasks a change can reach and lets it skip the rest; lessons 33 and 34 split the Angular app into libraries; lesson 35 forbids the wrong arrows between them; lesson 36 lets plugins write configuration for you (Figure 32.1).
 
@@ -459,11 +459,11 @@ One question is left: in what order? A **task** is one target of one project (`l
 The default does nothing yet; lesson 33's buildable libraries are what it is for. One wrinkle from the `nx.json` reference: a default keyed by executor wins over one keyed by target name, and `project.json` overrides both, so `ledger-web:build` keeps lesson 26's `dependsOn`.
 
 :::tryit Watch the cache replay Maven
-In `practice/`, after your task passes, run `npx nx run ledger-api:test --output-style=static` twice, then `ls ~/.nx/*/cache | head`.
+In `practice/`, after your task passes, run `npx nx run ledger-api:test --output-style=static` twice, then `ls -t "$(ls -dt ~/.nx/*/cache | head -1)" | head`. `~/.nx` holds one folder per workspace; this picks the most recently written cache, `practice/`'s right after your runs.
 
 **Predict first.** How long does each run take, and do the timestamps in Maven's log differ between the two runs?
 
-**Where to look.** The `Run duration` and `Cache:` lines at the bottom, and the first log line of each run. When we ran it the timestamps were identical to the millisecond, because the second run printed the stored log. The cache folder holds one numbered directory per hash.
+**Where to look.** The `Run duration` and `Cache:` lines at the bottom, and the first log line of each run. When we ran it the timestamps were identical to the millisecond, because the second run printed the stored log. The cache folder holds one numbered directory per hash, beside a `terminalOutputs` folder and a `run.json`.
 :::
 
 ## Your task

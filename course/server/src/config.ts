@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { practiceDir, referenceDir } from '../../../scripts/lib/repos.mjs';
 
 /** Project root (the folder containing package.json, course/, scripts/). */
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -16,8 +17,9 @@ export const PATHS = {
   sample: path.join(ROOT, 'course', 'content', '_sample'),
   curriculum: path.join(ROOT, 'course', 'content', 'curriculum.json'),
   ledgerMap: path.join(ROOT, 'course', 'content', 'ledger-map.json'),
-  reference: process.env['LEDGER_REFERENCE_DIR'] ? path.resolve(process.env['LEDGER_REFERENCE_DIR']) : path.join(ROOT, 'reference'),
-  practice: process.env['LEDGER_PRACTICE_DIR'] ? path.resolve(process.env['LEDGER_PRACTICE_DIR']) : path.join(ROOT, 'practice'),
+  // one definition for the server, the CLIs and scripts/check.mjs: scripts/lib/repos.mjs
+  reference: referenceDir(),
+  practice: practiceDir(),
   state: STATE,
   progress: path.join(STATE, 'progress.json'),
   logs: path.join(STATE, 'logs'),

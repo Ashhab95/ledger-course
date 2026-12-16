@@ -113,7 +113,27 @@ const isBinary = (s: string | undefined) => !!s && s.includes('\u0000');
 
 interface Internal { result: CompareResult; yours: Map<string, string | undefined>; solution: Map<string, string | undefined> }
 
-export interface CompareOptions { listed?: string[]; checks?: { passed: number; total: number }; /** Later lesson already started in practice/ (course order), if any. */ movedOnTo?: string }
+export interface CompareOptions {
+  listed?: string[];
+  checks?: { passed: number; total: number };
+  /** Later lesson already started in practice/ (course order), if any. */
+  movedOnTo?: string;
+  /** The ref the lesson's START delta is taken from (previous lesson's solution, or the empty tree for lesson 01). */
+  startBase?: string;
+}
+
+/**
+ * Which test/spec files does the COURSE deliver for this lesson (so the learner never writes them)? Those that the start
+ * delta brings in. Without a known base, every check file already present at the start tag counts.
+ */
+async function courseOwned(nn: string, repos: Repos, startBase?: string): Promise<Set<string>> {
+  if (startBase) {
+    const r = await git(['diff', '--name-only', '--no-renames', startBase, tagStart(nn)], repos.reference, { allowFail: true });
+    if (r.code === 0) return new Set(r.stdout.split('\n').map((s) => s.trim()).filter((p) => p && isCheckFile(p)));
+  }
+  const tree = (await git(['ls-tree', '-r', '--name-only', tagStart(nn)], repos.reference, { allowFail: true })).stdout.split('\n').map((s) => s.trim());
+  return new Set(tree.filter((p) => p && isCheckFile(p)));
+}
 
 async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = {}): Promise<Internal> {
   await requireRepos(repos, nn);
@@ -122,10 +142,15 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
   const delta = await changedFiles(repos.reference, tagStart(nn), sol);
   const change = new Map<string, FileVerdict['change']>();
   for (const f of delta) change.set(f.path, f.status);
-  for (const p of resolveListed(opts.listed ?? [], tree)) if (!change.has(p)) change.set(p, 'listed');
+  const listed = new Set(resolveListed(opts.listed ?? [], tree));
+  for (const p of listed) if (!change.has(p)) change.set(p, 'listed');
 
-  // never course-owned check files, never generated or git-ignored files
-  let paths = [...change.keys()].filter((p) => !isCheckFile(p) && !GENERATED.test(p));
+  // Never generated or git-ignored files. A test/spec file is left out only when the COURSE delivers it for this lesson
+  // (it arrives with the start delta) and the lesson does not list it among the files the learner works on: tests the
+  // learner is told to write (lesson 22's specs, a test application.yaml, a check file "you finish yourself") ARE compared.
+  const owned = await courseOwned(nn, repos, opts.startBase);
+  const comparable = (p: string) => !GENERATED.test(p) && (!isCheckFile(p) || listed.has(p) || !owned.has(p));
+  let paths = [...change.keys()].filter(comparable);
   const ignored = await ignoredByGit(repos.practice, paths);
   paths = paths.filter((p) => !ignored.has(p)).sort();
 
@@ -157,7 +182,7 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
       const d = await git(['diff', '--name-only', '--diff-filter=AM', tagStart(nn), 'HEAD'], repos.practice, { allowFail: true });
       for (const f of d.stdout.split('\n').map((s) => s.trim()).filter(Boolean)) mineChanged.add(f);
     }
-    const extras = [...mineChanged].filter((f) => !known.has(f) && !change.has(f) && !isCheckFile(f) && !GENERATED.test(f) && existsSync(path.join(repos.practice, f))).sort();
+    const extras = [...mineChanged].filter((f) => !known.has(f) && !change.has(f) && !owned.has(f) && !GENERATED.test(f) && existsSync(path.join(repos.practice, f))).sort();
     for (const f of extras) {
       files.push({ path: f, verdict: 'extra', change: 'yours' });
       yours.set(f, readFileSync(path.join(repos.practice, f), 'utf8'));
@@ -172,7 +197,13 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
   const off = counts.differs + counts.missing + counts['should-not-exist'];
   let outcome: CompareResult['outcome'];
   let summary: string;
-  if (!checks.known) {
+  const comparableCount = files.length - counts.extra;
+  if (comparableCount === 0) {
+    // nothing to compare: never claim "every file matches"
+    outcome = !checks.known ? 'unknown' : checks.allPass ? 'passes' : 'not-yet';
+    const only = 'This lesson is judged by its checks only: its solution changes no file that can be compared with yours.';
+    summary = !checks.known ? `${only} Run the checks.` : checks.allPass ? `Your work passes: all ${checks.total} checks pass. ${only}` : `Not yet: ${checks.total - checks.passed} of ${checks.total} checks fail. ${only}`;
+  } else if (!checks.known) {
     outcome = 'unknown';
     summary = off === 0 ? 'Every file matches the solution. Run the checks to confirm.' : `${off} of ${files.length - counts.extra} files are not the same as the solution yet. Run the checks: a different file can still be right.`;
   } else if (checks.allPass && off === 0) {
@@ -238,7 +269,7 @@ export async function revealLesson(nn: string, repos: Repos, opts: CompareOption
 }
 
 /** Copy one solution file into the learner's tree (or delete it when the solution deletes it). Nothing is committed. */
-export async function applySolutionFile(nn: string, repos: Repos, file: string): Promise<{ lesson: string; path: string; action: 'written' | 'deleted' }> {
+export async function applySolutionFile(nn: string, repos: Repos, file: string, opts: CompareOptions = {}): Promise<{ lesson: string; path: string; action: 'written' | 'deleted' }> {
   await requireRepos(repos, nn);
   const rel = path.normalize(file).replace(/\\/g, '/');
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new RepoError('bad-request', `"${file}" is not a path inside the practice repository.`);
@@ -251,24 +282,31 @@ export async function applySolutionFile(nn: string, repos: Repos, file: string):
   }
   const r = await git(['show', `${tagSolution(nn)}:${rel}`], repos.reference, { allowFail: true });
   if (r.code !== 0) throw new RepoError('bad-request', `${rel} is not part of the lesson ${nn} solution.`);
-  if (isCheckFile(rel)) throw new RepoError('bad-request', `${rel} is a course-owned check file; it is refreshed when you start the lesson.`);
+  if (isCheckFile(rel)) {
+    // same rule as the comparison: only tests the course delivers for this lesson (and the lesson does not list) are off limits
+    const tree = (await git(['ls-tree', '-r', '--name-only', tagSolution(nn)], repos.reference)).stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+    const listed = new Set(resolveListed(opts.listed ?? [], tree));
+    if (!listed.has(rel) && (await courseOwned(nn, repos, opts.startBase)).has(rel)) throw new RepoError('bad-request', `${rel} is a course-owned check file; it is refreshed when you start the lesson.`);
+  }
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(dest, r.stdout);
   return { lesson: nn, path: rel, action: 'written' };
 }
 
 /** Plain-text report for `npm run compare -- NN`. */
-export function formatCompare(r: CompareResult, checkedAt?: string): string {
+export function formatCompare(r: CompareResult, checkedAt?: string, fresh = false): string {
   const icon: Record<Verdict, string> = { matches: '=', differs: '~', missing: '-', extra: '+', 'should-not-exist': 'x' };
   const lines = [`Lesson ${r.lesson} — your practice/ compared with the answer key at lesson-${r.lesson}-solution`, ''];
-  lines.push(r.checks.known
+  lines.push(r.checks.known && fresh
+    ? `Checks: ${r.checks.passed}/${r.checks.total} passed — run just now.`
+    : r.checks.known
     ? `Checks: ${r.checks.passed}/${r.checks.total} passed — this is the LAST RECORDED run${checkedAt ? ` (${checkedAt.replace('T', ' ').slice(0, 16)} UTC)` : ''}, not a fresh one.\n        Re-run them now with: npm run compare -- ${r.lesson} --run-checks`
     : `Checks: no recorded run yet, so a file that differs cannot be judged. Run: npm run compare -- ${r.lesson} --run-checks`);
   lines.push('');
   const w = Math.max(...r.files.map((f) => f.path.length), 10);
   for (const f of r.files) lines.push(`  ${icon[f.verdict]} ${f.path.padEnd(w)}  ${f.detail ?? r.labels[f.verdict]}`);
   if (r.note) lines.push('', `Note: ${r.note}`);
-  if (!r.files.length) lines.push('  (the solution changes no comparable files in this lesson)');
+  if (!r.files.length) lines.push('  (no file of this lesson can be compared: it is judged by its checks only)');
   lines.push('', r.summary, 'Solution code is not shown here. Reveal it in the course app (Check my work → Reveal solution).');
   return lines.join('\n');
 }

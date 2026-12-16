@@ -69,6 +69,13 @@ Lesson 28 made Ledger ask who is calling, with HTTP Basic: the client sends `ali
 The contract comes first, as it has since lesson 23. It gains an `Auth` tag with one operation, a global security requirement, and a description of the scheme:
 
 ```yaml
+tags:
+  - name: Bank
+    description: Who you are talking to
+  - name: Auth
+    description: Logging in — exchange a password for a bearer token
+  # … Accounts, Transactions, Transfers unchanged
+
 # Every operation requires a bearer token unless it says otherwise (security: [] opts out).
 security:
   - bearerAuth: []
@@ -80,23 +87,84 @@ paths:
       summary: Log in with username and password
       operationId: login
       security: []           # you cannot be logged in before you log in
-      requestBody: …         # LoginRequest { username, password }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
       responses:
-        '200': …             # TokenResponse { accessToken, expiresAt }
+        '200':
+          description: A signed JWT and the moment it stops working
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-# … GET /api/bank gets security: [] too: the login page shows the bank's name before anyone signs in.
+
+  /api/bank:
+    get:
+      tags: [Bank]
+      summary: Bank information
+      operationId: getBankInfo
+      security: []           # public: the login page shows the bank's name before anyone is signed in
+      # … responses unchanged; the other paths are unchanged
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: "Authorization: Bearer <accessToken from /api/auth/login>"
+
+  parameters:
+    # … unchanged
+  responses:
+    # … BadRequest unchanged
+    Unauthorized:
+      description: Missing, expired or invalid credentials
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    # … NotFound, UnprocessableEntity unchanged
+  schemas:
+    # … Money unchanged
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 60
+          example: alice
+        password:
+          type: string
+          minLength: 1
+          format: password
+          example: password
+
+    TokenResponse:
+      type: object
+      required: [accessToken, expiresAt]
+      properties:
+        accessToken:
+          type: string
+          description: Compact JWS (header.payload.signature), HS256-signed
+          example: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.signature
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2026-01-05T10:00:00Z"
+    # … BankInfo and the rest (ProblemDetail last) unchanged
 ```
 
-Excerpt: the full file also defines the `LoginRequest`, `TokenResponse` and `Unauthorized` components. A top-level **`security`** list applies to every operation; **`security: []`** on an operation removes the requirement for that operation only. Neither line changes what Spring enforces (that is `SecurityConfig`'s job); they tell Swagger UI and the generated clients which calls need a token. Lesson 24's plugin now generates an `AuthApi` interface, and the controller implementing it is short:
+Every addition, in file order; `# …` marks unchanged parts. A top-level **`security`** list applies to every operation; **`security: []`** on an operation removes the requirement for that operation only. Neither line changes what Spring enforces (that is `SecurityConfig`'s job); they tell Swagger UI and the generated clients which calls need a token. Lesson 24's plugin now generates an `AuthApi` interface, and the controller implementing it is short:
 
 ```java
 @RestController
@@ -456,7 +524,7 @@ The regenerated Angular client now has an `AuthService` with `login(requestParam
 :::recipe
 The start state fails 8 tests: all six of `AuthFlowTest` (no `/api/auth/login` yet: `404`) and two of `SecurityBaselineTest` (the challenge is still `Basic`).
 
-1. **Contract** (`libs/api-contract/openapi/ledger-api.yaml`): the `Auth` tag; top-level `security: [bearerAuth: []]`; `POST /api/auth/login` (`operationId: login`, `security: []`, 200 `TokenResponse`, 400, 401); `security: []` on `GET /api/bank`; `components.securitySchemes.bearerAuth`; `responses.Unauthorized`; schemas `LoginRequest` (`username` 1–60 chars, `password` min 1, both required) and `TokenResponse` (`accessToken`, `expiresAt` date-time, both required).
+1. **Contract** (`libs/api-contract/openapi/ledger-api.yaml`): every addition in the YAML listing above, at the places it shows.
 2. **Dependency:** `spring-boot-starter-security-oauth2-resource-server` in `ledger-app/pom.xml`.
 3. **Properties:** add `@DefaultValue Security security` and the nested `Security` record to `LedgerProperties`; add `ledger.security.jwt-secret` and `token-ttl: PT1H` to `application.yaml`.
 4. **Beans:** `dev.ledger.security.JwtConfig` and `TokenService` as shown (the full `TokenService` also defines `record IssuedToken(String value, Instant expiresAt)` and injects `JwtEncoder`, `LedgerProperties` and `Clock`).

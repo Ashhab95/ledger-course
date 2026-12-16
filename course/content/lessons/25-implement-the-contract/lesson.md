@@ -394,7 +394,7 @@ Work in `apps/ledger-api`. The start tag added `ledger-app/src/test/java/dev/led
 3. **`libs/api-contract/openapi/ledger-api.yaml`** (from the workspace root):
    - `Money`: delete the `pattern` line.
    - `OpenAccountRequest.ownerName`: add `pattern: '^.*\S.*$'` after `maxLength: 120`.
-   - `OpenAccountRequest.openingBalance`, `DepositRequest.amount`, `TransferRequest.amount`: replace `$ref: '#/components/schemas/Money'` with an inline schema:
+   - `OpenAccountRequest.openingBalance`, `DepositRequest.amount`, `TransferRequest.amount`: replace `$ref: '#/components/schemas/Money'` with an inline schema (shown in block style, indented under the property; if you wrote the property in flow style, `amount: { $ref: … }`, expand it to block style first):
 ```yaml
           type: string
           format: number
@@ -416,10 +416,10 @@ git rm account/AccountResponse.java account/OpenAccountRequest.java account/Depo
        transfer/TransferRequest.java transfer/TransferResponse.java
 cd -
 ```
-7. Run `./mvnw -q -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false`, then press **Check my work** (or `npm run check -- 25 --repo practice`).
+7. Run `./mvnw -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false`, then press **Check my work** (or `npm run check -- 25 --repo practice`).
 :::
 
-Checked: step 7 on the answer key → `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` in `ledger-app` and `BUILD SUCCESS`; `surefire-ran.mjs` → `31 test(s) in 10 class(es) ran`. **Check my work** runs that command, then a script that requires the dependency, `implements` and `@Override` on all four controllers, no class-level `@RequestMapping` and no `@GetMapping`/`@PostMapping`, none of the eight records, `ApiMapper`, and the five YAML fixes from the table.
+Checked: step 7 on the answer key → `Tests run: 3, Failures: 0` in `ledger-core`, `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` in `ledger-app`, `BUILD SUCCESS`; `surefire-ran.mjs` → `31 test(s) in 10 class(es) ran`. **Check my work** runs that command, then a script that requires the dependency, `implements` and `@Override` on all four controllers, no class-level `@RequestMapping` and no `@GetMapping`/`@PostMapping`, none of the eight records, `ApiMapper`, and the five YAML fixes from the table.
 
 :::answers
 1. The controller tests assert JSON only: they send a request body as a string and read fields out of the response. They never name a request or response class, so swapping the records for generated models with the same JSON shape changed nothing they look at.
