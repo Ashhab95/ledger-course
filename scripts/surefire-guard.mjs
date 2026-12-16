@@ -29,7 +29,7 @@ for (const module of problems) {
   console.log(`  ✘ ${module}/pom.xml has no test dependency and does not switch Surefire off. As soon as ${module}/target/test-classes exists
     (your IDE creates it), this check's "./mvnw test -Dgroups=…" fails in ${module} with
     "groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 … on project test classpath".
-    Add this to <build><plugins> in ${module}/pom.xml (lesson 24, "a module without tests says so"):
+    Add this to <build><plugins> in ${module}/pom.xml (lesson 24, Common trap "No test classes is not the same as no tests to run"):
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

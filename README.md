@@ -207,6 +207,27 @@ sb-angular/                 the course repo: course app, lesson content, scripts
 - **`practice/`** is where you work. The course app commits there only when you start a lesson or apply a solution
   (author "Ledger Course"); everything else is your own history.
 
+## Running the finished application
+
+The finished Ledger is the answer key at `lesson-42-solution` (or your `practice/` once lesson 42 passes). Its own
+`README.md` has the full instructions; in short, from the workspace root, with `source scripts/env.sh` done first:
+
+```sh
+npx nx serve notifications     # Express on :3001
+npx nx serve ledger-api        # Spring Boot on :8080, profile "dev", in-memory database
+npx nx serve ledger-web        # Angular on :4200, proxies /api and /notify
+```
+
+Open <http://localhost:4200> and log in with a demo user. Both are seeded by the Flyway migrations
+`V6__create_users.sql` and `V7__accounts_owner_user.sql` in `ledger-core`; the password is `password` for both.
+
+| Username | Password | Owns | Roles |
+|---|---|---|---|
+| `alice` | `password` | account 1 (Alice, opening balance 100.00) | `USER`, `ADMIN` (sees `/api/admin/accounts`) |
+| `bob` | `password` | account 2 (Bob, opening balance 50.00) | `USER` |
+
+The packaged jar (`npx nx run ledger-api:package-prod`, lesson 41) uses the same two users, on a file database.
+
 ## Lesson order
 
 Lesson order comes from `course/content/curriculum.json`, not from the numbers. Two lessons were added later and sit
@@ -378,6 +399,14 @@ whole solution" to) each lesson in order. Applying counts as revealing.
 **The IDE does not load.** The pane says why (still starting, not installed, crashed). The code-server log is
 `.course-state/logs/code-server.log`. "Open practice/ in VS Code" opens the desktop editor instead; `LEDGER_NO_IDE=1
 npm start` disables the embedded IDE.
+
+**"groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 … on project test classpath".** A backend check
+(`./mvnw test -Dgroups=lesson-NN`) stopped in `ledger-contract`. That module has no tests and no JUnit; Surefire
+normally does nothing there, but once an IDE has created `ledger-contract/target/test-classes` it starts, and the tag
+filter fails the build. The fix is lesson 24's Surefire block, the first plugin in `ledger-contract/pom.xml`:
+`maven-surefire-plugin` with `<configuration><skipTests>true</skipTests></configuration>`. The checks that run the
+reactor with `-Dgroups` start with `scripts/surefire-guard.mjs`, which names any module missing the block and prints
+it ready to paste (`node scripts/surefire-guard.mjs practice/apps/ledger-api` runs it by hand).
 
 **Lesson 33 adds npm packages.** The Nx library generator runs `npm install` in `practice/` and adds `ng-packagr` and
 three small tools (network needed once). If you used "Apply whole solution" for lesson 33, run `npm install` in

@@ -521,7 +521,7 @@ Maven does not know that `dist/apps/ledger-web/browser` comes from `nx build led
 Lesson 32's `^build` means "my dependencies' build", and `ledger-api` does not depend on `ledger-web`, so there is no graph edge for `^` to follow. The object form names the project instead: "when using the expanded object syntax, you can specify individual projects" (Nx docs). `ledger-web:build` brings its own `dependsOn` from lessons 26 and 39, so one command runs four tasks:
 
 ```text
-$ npx nx run ledger-api:package-prod
+$ npx nx run ledger-api:package-prod --output-style=static
  NX   Successfully ran target package-prod for project ledger-api and 3 tasks it depends on
 ```
 

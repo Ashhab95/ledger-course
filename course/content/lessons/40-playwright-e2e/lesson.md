@@ -34,7 +34,7 @@ figures: 8
 :::questions
 1. **Four seconds of tests, eighteen of run.** The five tests in `transfer.spec.ts` take 3.85 seconds of browser time between them; the run reports `5 passed (17.7s)`. Where do the other 14 seconds go, and why is Spring 9.0 of them and Express 0.4?
 2. **One name, two elements.** After Alice logs in, `expect(page.getByText('alice')).toBeVisible()` fails with `strict mode violation: getByText('alice') resolved to 2 elements`, though only one element says `alice`. What is the other, and why did the same line sometimes pass?
-3. **A pass in 0.8 seconds.** Run `npx nx e2e ledger-web-e2e` twice: the second prints the same `5 passed (18.6s)` and returns after 0.8 s. With port 13001 taken, `playwright test` stops after 0.6 s. Which of these started a browser?
+3. **A pass in 0.8 seconds.** Run `npx nx e2e ledger-web-e2e --output-style=static` twice: the second prints the same `5 passed (18.6s)` and returns after 0.8 s. With port 13001 taken, `playwright test` stops after 0.6 s. Which of these started a browser?
 
 *Write a guess down. The first answer is a queue; the second, a match that ignores case; the third, a cache that replays a terminal.*
 :::

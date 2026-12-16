@@ -172,15 +172,17 @@ Detected resolved migration not applied to database: 1.5.
 To ignore this migration, set -ignoreMigrationPatterns='*:ignored'. To allow executing this migration, set -outOfOrder=true.
 ```
 
-Version 1.5 is lower than the newest applied version, 3, so applying it would mean some databases ran 1, 2, 3, 1.5 and others (built fresh) 1, 1.5, 2, 3. Flyway refuses by default rather than let databases diverge. The clean way out is to renumber the file as the next version, `V4__index_owner_name.sql`; the other is `outOfOrder=true`, which accepts that histories differ. Delete the file before you continue.
+Version 1.5 is lower than the newest applied version, 3, so applying it would mean some databases ran 1, 2, 3, 1.5 and others (built fresh) 1, 1.5, 2, 3. Flyway refuses by default rather than let databases diverge. The clean way out is to renumber the file as the next version, `V4__index_owner_name.sql`; the other is `outOfOrder=true`, which accepts that histories differ. Delete the file, then run `./mvnw clean` from `apps/ledger-api` before you continue: Maven copied it to `ledger-core/target/classes/db/migration/`, and deleting the source does not delete that copy, so Flyway would keep applying it (lesson 43 meets the same stale `target/`).
 :::
 
 :::tryit A database that remembers
 From `apps/ledger-api`, run the app against a file:
 
 ```bash
-./mvnw -pl ledger-app -am spring-boot:run "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:h2:file:$PWD/target/ledger-demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
+SPRING_DATASOURCE_URL="jdbc:h2:file:$PWD/target/ledger-demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH" ./mvnw -pl ledger-app -am spring-boot:run
 ```
+
+The URL travels as an environment variable (lesson 05's relaxed binding), not as `-Dspring-boot.run.arguments`: the plugin splits `arguments` on spaces, and a checkout path such as `…/Fall 26/…` would cut the URL in two and put the database outside the repository.
 
 Create Carol with lesson 09's `curl -X POST`, stop with Ctrl+C, and start the same command again.
 
@@ -201,7 +203,7 @@ Against the file database at v2, Bob's line in `V2__seed_demo_accounts.sql` is c
 | step | what happens |
 |---|---|
 | validate V1 | stored and computed checksums equal |
-| validate V2 | stored `388217840`, computed `-1826214368` |
+| validate V2 | stored `388217840`, computed `-1826214368` (yours will differ: the checksum covers comments too) |
 | outcome | `FlywayValidateException`; the `flywayInitializer` bean fails, so the `entityManagerFactory` that depends on it fails, so the app stops |
 
 The real message:
@@ -259,7 +261,7 @@ Owners need up to 200 characters. (a) Write the migration. (b) The entity still 
 ALTER TABLE accounts ALTER COLUMN owner_name TYPE VARCHAR(200);
 ```
 
-We ran it against the file database: `Migrating schema "public" to version "3 - widen owner name"`, `now at version v3`, and Alice, Bob and Carol were still there. (b) No, the app started. Hibernate's `validate` checks that each column exists with a compatible type; it did not compare the lengths 120 and 200. (c) Yes: set `length = 200` so the entity stays an honest description of the table, since nothing else will force it. Delete the file before you continue; lesson 11's first new migration is the real `V3`.
+We ran it against the file database: `Migrating schema "public" to version "3 - widen owner name"`, `now at version v3`, and Alice, Bob and Carol were still there. (b) No, the app started. Hibernate's `validate` checks that each column exists with a compatible type; it did not compare the lengths 120 and 200. (c) Yes: set `length = 200` so the entity stays an honest description of the table, since nothing else will force it. Delete the file and run `./mvnw clean` before you continue: the copy in `ledger-core/target/classes/db/migration/` survives the delete and would clash with lesson 11's real `V3`.
 :::
 
 ## Hibernate, demoted to inspector
@@ -424,7 +426,7 @@ Checked: against the answer key, `FlywayMigrationTest` reported `Tests run: 4, F
 
 :::answers
 1. From its own history table. Flyway compared the files on the classpath with the rows in `flyway_schema_history`, found versions 1 and 2 already recorded, and had nothing pending; the file database kept Carol because nothing dropped the table.
-2. Because V2 is part of that database's history. Its row stores the checksum of the text that ran (`388217840`); the edited file computes to `-1826214368`, and Flyway will not guess which version of Bob the database holds. Fix forward with a new migration.
+2. Because V2 is part of that database's history. Its row stores the checksum of the text that ran (`388217840` in our run; yours will differ); the edited file computes to a different number, and Flyway will not guess which version of Bob the database holds. Fix forward with a new migration.
 3. From `V2__seed_demo_accounts.sql`, which Flyway applies to every database it touches, including the slice test's. The test's own Bob made two, and an `Optional` query cannot return two rows.
 
 *A schema with a history can be replayed anywhere, which is also why its past cannot be rewritten.*
