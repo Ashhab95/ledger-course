@@ -2,7 +2,7 @@
 // and the API, and starts in the prod profile by itself. Inspects the jar, then really runs it on a free port with
 // a temp data directory, and always stops it.
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,8 @@ const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const target = path.join(repoDir, 'apps/ledger-api/ledger-app/target');
-const jar = existsSync(target) ? readdirSync(target).filter((f) => /^ledger-app-.*\.jar$/.test(f) && !/(sources|javadoc)\.jar$/.test(f)).map((f) => path.join(target, f))[0] : undefined;
+// The newest ledger-app-*.jar: after lesson 42 changes the version, older jars may still sit in target/.
+const jar = existsSync(target) ? readdirSync(target).filter((f) => /^ledger-app-.*\.jar$/.test(f) && !/(sources|javadoc)\.jar$/.test(f)).map((f) => path.join(target, f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] : undefined;
 if (!jar) { bad('no apps/ledger-api/ledger-app/target/ledger-app-*.jar — run npx nx run ledger-api:package-prod'); process.exit(1); }
 const unzip = (...args) => execFileSync('unzip', args, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).toString();
 const listing = unzip('-Z1', jar).split('\n');

@@ -138,7 +138,7 @@ We ran it: `[ERROR] …/CoreController.java:[3,47] package org.springframework.w
 </project>
 ```
 
-The new module joins the inheritance chain you met in lesson 01 (Figure 1.1) as a second child of the same parent. Everything it does not say, it inherits: the `dev.ledger` groupId, the version, `java.version` 21, the enforcer rule from lesson 02, and Spring Boot's managed versions, which is why the two starters above carry no `<version>`.
+The new module joins the inheritance chain you met in lesson 01 (Figure 1.3) as a second child of the same parent. Everything it does not say, it inherits: the `dev.ledger` groupId, the version, `java.version` 21, the enforcer rule from lesson 02, and Spring Boot's managed versions, which is why the two starters above carry no `<version>`.
 
 ```diagram
 {
@@ -410,7 +410,7 @@ $ ./mvnw -pl ledger-core test -Dtest='AccountServiceTest#listAccountsDelegatesTo
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-(Surefire's docs say the `#method` filter is "supported for junit 4.x and TestNg"; that is out of date, and it worked with Surefire 3.5.6 and JUnit Jupiter, as shown.)
+(Surefire's docs say of the `#method` filter: "This feature is supported only for Junit 4.x and TestNG." That is out of date, and it worked with Surefire 3.5.6 and JUnit Jupiter, as shown.)
 
 :::yourturn A filter across two modules
 Predict the outcome of `./mvnw -pl ledger-app -am test -Dtest=AccountServiceTest`, module by module. Then say what the extra flag in every lesson's check command does.
@@ -601,5 +601,6 @@ Checked: step 7's first command (without `-q`) shows the three-project build ord
 - [Maven — Guide to working with multiple modules](https://maven.apache.org/guides/mini/guide-multiple-modules.html): the reactor's three duties and the full list of sorting rules.
 - [Maven — Introduction to the POM, inheritance vs aggregation](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-inheritance-vs-project-aggregation): the two relationships of Figure 7.3, with examples.
 - [Maven 3.9.15 — Command line options](https://maven.apache.org/ref/3.9.15/maven-embedder/cli.html): `-pl`, `-am`, `-amd`, `-rf`, `-o`.
-- [Surefire — Running a single test](https://maven.apache.org/surefire/maven-surefire-plugin/examples/single-test.html): `-Dtest` patterns and the `failIfNoSpecifiedTests` parameter.
+- [Surefire — Running a single test](https://maven.apache.org/surefire/maven-surefire-plugin/examples/single-test.html): `-Dtest` patterns and the `Class#method` syntax.
+- [Surefire — `surefire:test` parameters](https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html): `failIfNoSpecifiedTests` (user property `surefire.failIfNoSpecifiedTests`, default `true`).
 - [Spring Boot Maven Plugin — spring-boot:run](https://docs.spring.io/spring-boot/maven-plugin/run.html): the `skip` parameter and its user property.

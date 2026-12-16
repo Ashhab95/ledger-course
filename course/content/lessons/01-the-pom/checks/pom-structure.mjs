@@ -1,6 +1,6 @@
 // Lesson 01 check: inspect the REAL Maven model (via help:evaluate on the effective POM), not just the XML text.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const apiDir = process.argv[2];
@@ -28,7 +28,9 @@ const modules = evaluate('project.modules');
 
 gid === 'dev.ledger' ? ok(`groupId is dev.ledger`) : bad(`groupId should be dev.ledger, got "${gid}"`);
 aid === 'ledger-api' ? ok(`artifactId is ledger-api`) : bad(`artifactId should be ledger-api, got "${aid}"`);
-/^0\.1\.0-SNAPSHOT$/.test(ver) ? ok(`version is 0.1.0-SNAPSHOT`) : bad(`version should be 0.1.0-SNAPSHOT, got "${ver}"`);
+// Lesson 42 releases 1.0.0 and moves on to 1.1.0-SNAPSHOT; its marker is the project settings file. Until then the version is 0.1.0-SNAPSHOT.
+const afterRelease = existsSync(path.join(apiDir, '.mvn', 'settings.xml'));
+(afterRelease ? /^\d+\.\d+\.\d+-SNAPSHOT$/ : /^0\.1\.0-SNAPSHOT$/).test(ver) ? ok(`version is ${ver}`) : bad(`version should be 0.1.0-SNAPSHOT, got "${ver}"`);
 pkg === 'pom' ? ok(`packaging is pom (an aggregator/parent builds no jar itself)`) : bad(`parent POM packaging should be "pom", got "${pkg}"`);
 parentAid === 'spring-boot-starter-parent' ? ok(`inherits spring-boot-starter-parent`) : bad(`parent should be spring-boot-starter-parent, got "${parentAid}"`);
 parentVer === '4.1.2' ? ok(`Spring Boot 4.1.2`) : bad(`spring-boot-starter-parent version should be 4.1.2, got "${parentVer}"`);

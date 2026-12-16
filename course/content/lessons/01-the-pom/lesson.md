@@ -578,7 +578,7 @@ All commands run in the IDE terminal, which opens at the practice repo root.
 Checked: `npx nx run ledger-api:validate --output-style=static` → `Successfully ran target validate for project ledger-api`.
 
 :::answers
-1. From four POMs above yours: `spring-boot-starter-parent`, `spring-boot-dependencies` (about 1,900 managed versions) and Maven's Super POM, plus your own. Maven merges the chain into the effective POM, your values winning; `maven.compiler.release` is written in the starter parent as `${java.version}` and picks up your `21` after the merge.
+1. From three POMs above yours: `spring-boot-starter-parent`, `spring-boot-dependencies` (about 1,900 managed versions) and Maven's Super POM. Maven merges the chain into the effective POM, your values winning; `maven.compiler.release` is written in the starter parent as `${java.version}` and picks up your `21` after the merge.
 2. From `distributionUrl` in `.mvn/wrapper/maven-wrapper.properties`. `./mvnw` downloaded Maven 3.9.15 into `~/.m2/wrapper/dists/` on the first run and runs that copy, ignoring the system 3.8.1. Git holds two scripts and a three-line file.
 3. `ledger-app/pom.xml` points up with `<parent>`; the parent points down with `<modules>`. `<parent>` is an address: Maven accepts `../pom.xml` only if all three coordinates match, so at `0.2.0-SNAPSHOT` it refuses the file, finds nothing in the repositories and cannot build the child.
 

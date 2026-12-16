@@ -1,6 +1,6 @@
 // Lesson 36 check: a root aggregator POM + the (experimental) @nx/maven plugin with a target-name prefix; the plugin
 // infers Maven projects and phase targets NEXT TO the hand-written run-commands targets, which stay in charge.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -63,7 +63,12 @@ if (maven && prefix && pom) {
 // 4. Look, do not run: every inferred phase target dependsOn mvn-install of the upstream modules, which writes
 //    dev/ledger/** into the local repository; a stale installed ledger-core then hides source changes from `-pl` builds.
 const installed = path.join(os.homedir(), '.m2', 'repository', 'dev', 'ledger');
-!existsSync(installed) ? ok('~/.m2/repository/dev/ledger does not exist (no Ledger module was installed into the local repository)') : bad(`${installed} exists — an inferred ${prefix ?? 'mvn-'}* phase target (or \`mvn install\`) installed Ledger modules into your local repository. Delete it: rm -rf ~/.m2/repository/dev/ledger`);
+// Lesson 42: `deploy` leaves bookkeeping there (maven-metadata-local.xml, resolver-status.properties) even with the install
+// step skipped. Those are harmless; what must never be there is an ARTIFACT (a .jar or .pom another build could pick up).
+const installedArtifacts = [];
+const walkInstalled = (dir) => { if (!existsSync(dir)) return; for (const e of readdirSync(dir)) { const f = path.join(dir, e); if (statSync(f).isDirectory()) walkInstalled(f); else if (/\.(jar|pom)$/.test(e)) installedArtifacts.push(path.relative(installed, f)); } };
+walkInstalled(installed);
+installedArtifacts.length === 0 ? ok('no Ledger artifact (.jar/.pom) in ~/.m2/repository/dev/ledger (no Ledger module was installed into the local repository)') : bad(`${installed} contains ${installedArtifacts.slice(0, 3).join(', ')}${installedArtifacts.length > 3 ? ', …' : ''} — an inferred ${prefix ?? 'mvn-'}* phase target (or \`mvn install\`) installed Ledger modules into your local repository. Delete it: rm -rf ~/.m2/repository/dev/ledger`);
 
 console.log(failures === 0 ? '\nChecked: plugins infer targets from the files they understand; your explicit targets stay in charge.' : `\n${failures} problem(s) found.`);
 process.exit(failures === 0 ? 0 : 1);

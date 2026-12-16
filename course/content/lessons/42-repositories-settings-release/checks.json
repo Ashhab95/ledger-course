@@ -1,0 +1,8 @@
+{
+  "checks": [
+    { "id": "settings-shape", "title": "apps/ledger-api/.mvn/settings.xml declares a mirror of central; .mvn/maven.config passes it with -s; every POM of the reactor is at 1.1.0-SNAPSHOT; the parent POM switches the install step off; the README documents how to run, package and release", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/settings-shape.mjs\" \"$PWD\"", "timeoutSec": 120 },
+    { "id": "effective-settings", "title": "./mvnw help:effective-settings shows the mirror (the project settings really are in force) and help:evaluate reports version 1.1.0-SNAPSHOT", "cwd": "apps/ledger-api", "cmd": "./mvnw -B help:effective-settings | grep -q '<mirrorOf>central</mirrorOf>' && test \"$(./mvnw -q -B -N help:evaluate -Dexpression=project.version -DforceStdout)\" = '1.1.0-SNAPSHOT'", "timeoutSec": 300 },
+    { "id": "release-rehearsal", "title": "In a throw-away copy of the reactor: deploy of 1.1.0-SNAPSHOT writes a timestamped ledger-app-1.1.0-<timestamp>-<n>.jar (twice → build numbers 1 and 2); after versions:set 1.0.0 the deploy writes ledger-app-1.0.0.jar; nothing is installed into ~/.m2", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/release-rehearsal.mjs\" \"$PWD\"", "timeoutSec": 900 },
+    { "id": "reactor-still-green", "title": "The whole reactor still builds and its tests pass under the new version and settings (./mvnw test)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 80", "timeoutSec": 1200 }
+  ]
+}

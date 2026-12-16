@@ -22,14 +22,14 @@ figures: 5
 ---
 
 :::questions
-1. **Money from nowhere.** This lesson's test gives Race A and Race B 1000.00 each and runs 40 transfers on 8 threads: 20 × A→B 10.00 and 20 × B→A 7.00. Against lesson 12's code, one run committed 10 each way, so A should have ended at 970.00. It ended at 984.00. Over eight runs the total of the two accounts ranged from 1980.00 to 2017.00. Where did the extra money come from?
+1. **Money from nowhere.** This lesson's test gives Race A and Race B 1000.00 each and runs 40 transfers on 8 threads: 20 × A→B 10.00 and 20 × B→A 7.00. Against lesson 12's code, one run committed 10 each way, so A should have ended at 970.00. It ended at 984.00. In eight other runs the two accounts' total ranged from 1980.00 to 2017.00. Where did the extra money come from?
 2. **Opposite orders.** In those runs about half the transfers also failed with `Transaction 8 has been chosen as a deadlock victim`. Locking both rows "from, then to" still killed 21 of 40. What is the cycle, and why does locking the lower id first remove it?
 3. **Detect or prevent.** With only a `@Version` column, every balance came out exactly right, but 33 of the 40 transfers were refused. With pessimistic locks taken in id order, all 40 succeed and A ends at 940.00. If the locks do the work, what is the `@Version` column still for?
 
 *Guess first. The first answer is a write based on a value someone else had already changed. The second is two customers each holding the key the other needs. The third is a smoke detector in a house with a sprinkler.*
 :::
 
-Lesson 12 finished the transfer: two balances, two ledger rows, one transaction, and a 422 when the money is not there. Its trap box warned that it is correct for one request at a time. A bank never gets one request at a time: Spring Boot serves each request on its own thread, and Alice's phone and her rent payment can arrive in the same millisecond. This lesson makes transfers safe when they overlap, changing nothing in `withdraw` or `deposit` and everything about how the two rows are read. The example throughout is the test's Race A and Race B, and one A→B transfer of 10.00 meeting one B→A transfer of 7.00.
+Lesson 12 finished the transfer: two balances, two ledger rows, one transaction, and a 422 when the money is not there. Its trap box warned that it is correct for one request at a time. A bank never gets one request at a time: Boot serves each request on its own thread. This lesson makes transfers safe when they overlap, changing nothing in `withdraw` or `deposit` and everything about how the two rows are read. The example throughout is the test's Race A and Race B, and one A→B transfer of 10.00 meeting one B→A transfer of 7.00.
 
 ## Two correct transfers can lose an update
 
@@ -234,7 +234,7 @@ Reduce each transfer's work on row A to two steps: T1 = R1 (read), W1 (write 990
 
 ## What lesson 12's code actually did
 
-The start tag adds `ConcurrentTransferTest`, which does not compile against lesson 12's code (it calls `Account.getVersion()`). To see the race we ran a copy of its first test that prints both balances and counts failures. It hands the 40 transfers to an 8-thread `ExecutorService`, Java's thread pool, with `invokeAll`, which runs them all and waits up to 60 seconds. Six of our runs:
+The start tag adds `ConcurrentTransferTest`, which does not compile against lesson 12's code (it calls `Account.getVersion()`). To see the race we ran a copy of its first test that prints both balances and counts failures. It hands the 40 transfers to an 8-thread `ExecutorService` (Java's thread pool) with `invokeAll`, which waits up to 60 seconds. Six of our runs:
 
 | Run | Committed A→B / B→A | Failed (all deadlock victims) | A should be | A was | B was | A + B |
 |---|---|---|---|---|---|---|
@@ -750,7 +750,7 @@ The second row is the point: one lock wait already lasts days on the code's own 
 
 ---
 
-(a) 0.207 ms ÷ 1 ns = 207,000, so 207,000 s ÷ 86,400 s per day ≈ 2.4 days. 1 s ÷ 1 ns = 10⁹, so 10⁹ s ÷ (365.25 × 86,400 s per year ≈ 3.16 × 10⁷) ≈ 31.7 years. (b) Behind 39 others: 39 × 207 µs ≈ 8.1 ms really; on the scale 8.1 × 10⁶ s ≈ 94 days. Still under 1 % of the default 1 s timeout. The 8 threads mean at most 8 run at once, so real waits are shorter still.
+(a) 0.207 ms ÷ 1 ns = 207,000, so 207,000 s ÷ 86,400 s per day ≈ 2.4 days. 1 s ÷ 1 ns = 10⁹, so 10⁹ s ÷ (365.25 × 86,400 s per year ≈ 3.16 × 10⁷) ≈ 31.7 years. (b) Behind 39 others: 39 × 207 µs ≈ 8.1 ms really; on the scale 8.07 × 10⁶ s ≈ 93 days. Still under 1 % of the default 1 s timeout. The 8 threads mean at most 8 run at once, so real waits are shorter still.
 :::
 
 ```diagram
@@ -825,7 +825,7 @@ The second row is the point: one lock wait already lasts days on the code's own 
 ```
 
 :::trap A lock outside a transaction is not a lock
-`@Lock` takes the lock for the transaction that runs the query, and the lock is released when that transaction ends. `findByIdForUpdate` called from a controller, with no `@Transactional` around it, runs in the repository's own short transaction: the lock is taken and released before your code even sees the `Account`. Ledger calls it only from inside `TransferService.transfer`, which is `@Transactional`, so the locks last until the transfer commits.
+`@Lock` holds the lock until the transaction that ran the query ends. Inherited `JpaRepository` methods bring a short transaction of their own; a declared `@Query` method gets none ("Declared query methods (including default methods) do not get any transaction configuration applied by default", say the Spring Data docs). So with no `@Transactional` around it, `findByIdForUpdate` refuses to run: from a throwaway test at the solution tag, `findById(1L)` worked and `findByIdForUpdate(1L)` threw `InvalidDataAccessApiUsageException: No active transaction`. Ledger calls it only inside the `@Transactional` `TransferService.transfer`, so the locks last until commit.
 :::
 
 ## Your task

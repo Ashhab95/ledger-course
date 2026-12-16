@@ -30,7 +30,9 @@ const core = readFileSync(path.join(apiDir, 'ledger-core/pom.xml'), 'utf8');
 
 // 3) scopes → what ships in the jar
 mvn('-DskipTests', 'package');
-const jar = path.join(apiDir, 'ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar');
+// The jar is named after the project version (0.1.0-SNAPSHOT until lesson 42 changes it): read it from the parent POM.
+const projectVersion = (parent.match(/<artifactId>ledger-api<\/artifactId>\s*<version>([^<]+)<\/version>/) ?? [])[1] ?? '0.1.0-SNAPSHOT';
+const jar = path.join(apiDir, `ledger-app/target/ledger-app-${projectVersion}.jar`);
 const lib = execFileSync('unzip', ['-Z1', jar], { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('BOOT-INF/lib/'));
 lib.some((l) => /commons-text-/.test(l)) ? ok('BOOT-INF/lib contains commons-text (compile scope ships)') : bad('commons-text jar missing from BOOT-INF/lib');
 const leaked = lib.filter((l) => /junit-jupiter|mockito-core|assertj-core/.test(l));

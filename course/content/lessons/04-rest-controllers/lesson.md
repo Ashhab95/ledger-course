@@ -26,7 +26,7 @@ figures: 5
 
 :::questions
 1. **Seven hands, one request.** `curl -X POST /api/accounts` with Carol's JSON comes back `201 Created` with `Location: http://localhost:8080/api/accounts/3`. `AccountService.openAccount` has never heard of HTTP. Who turned the JSON into a Java call, and the result into a 201?
-2. **Mallory picks her own id.** A client posts `{"id":99,"ownerName":"Mallory","openingBalance":5,"openedAt":"2000-01-01T00:00:00Z"}`. The response says id `5` and today's date. What threw the id and the date away?
+2. **Mallory picks her own id.** A client posts `{"id":99,"ownerName":"Mallory","openingBalance":5,"openedAt":"2000-01-01T00:00:00Z"}`. The response carries the next free id, not 99, and today's date. What threw the id and the date away?
 3. **Four tests, no port.** `AccountControllerTest` checks a 201, a `Location` header and three JSON bodies in 1.16 s without opening a port or touching the real `AccountService`. What did it start instead?
 
 *Write a guess for each before you read on. The first answer is a servlet you never wrote. The second is a record with four fields missing. The third is a slice.*
@@ -320,7 +320,7 @@ Post `{"id":99,"ownerName":"Mallory","openingBalance":5,"openedAt":"2000-01-01T0
 | `id` | no | ignored by Jackson |
 | `openedAt` | no | ignored by Jackson |
 
-The service assigned the next id and stamped the clock's time. When we ran it, the answer was `201`, `Location: …/api/accounts/5`, body `{"id":5,"ownerName":"Mallory","balance":5,"openedAt":"2026-12-12T17:56:24.014971Z"}`. Had `open` accepted an `Account`, the client's fields would have been a request to overwrite them; with the record, they have nowhere to go.
+The service assigned the next free id and stamped the clock's time. Right after Carol that id is 4; our run had opened one more account first, so it said 5: the answer was `201`, `Location: …/api/accounts/5`, body `{"id":5,"ownerName":"Mallory","balance":5,"openedAt":"2026-12-12T17:56:24.014971Z"}`. Had `open` accepted an `Account`, the client's fields would have been a request to overwrite them; with the record, they have nowhere to go.
 :::
 
 :::yourturn An empty body
@@ -435,7 +435,7 @@ Checked: `./mvnw test -Dgroups=lesson-04` → `Tests run: 4, Failures: 0, Errors
 
 :::answers
 1. Spring MVC. Tomcat parsed the request; the `DispatcherServlet` matched `POST /api/accounts` to `AccountController.open`; Jackson read the body into an `OpenAccountRequest`; the controller called `openAccount("Carol", 25.00)` and wrapped the result in `ResponseEntity.created(location)`; Jackson wrote the `AccountResponse` as JSON with status 201.
-2. The request record. `OpenAccountRequest` has only `ownerName` and `openingBalance`, so Jackson had nowhere to put `id` and `openedAt` and ignored them; the service assigned id 5 and stamped the clock's time.
+2. The request record. `OpenAccountRequest` has only `ownerName` and `openingBalance`, so Jackson had nowhere to put `id` and `openedAt` and ignored them; the service assigned the next free id and stamped the clock's time.
 3. A web slice. `@WebMvcTest(AccountController.class)` started the `DispatcherServlet`, Jackson and that controller only; `@MockitoBean` supplied a mock `AccountService`; `MockMvcTester` sent requests into the servlet in memory, so no port opened.
 
 *Translate at the edge, decide in the middle, and test each where it lives.*

@@ -16,5 +16,5 @@ listing.includes('BOOT-INF/classes/dev/ledger/LedgerApplication.class') ? ok('co
 /Main-Class: org\.springframework\.boot\.loader\.launch\.JarLauncher/.test(manifest) ? ok('MANIFEST Main-Class is Spring Boot\'s JarLauncher (so "java -jar" works)') : bad('MANIFEST Main-Class should be org.springframework.boot.loader.launch.JarLauncher — did spring-boot-maven-plugin repackage run?');
 /Start-Class: dev\.ledger\.LedgerApplication/.test(manifest) ? ok('MANIFEST Start-Class is dev.ledger.LedgerApplication') : bad('MANIFEST Start-Class should be dev.ledger.LedgerApplication');
 
-console.log(failures === 0 ? '\nChecked: ledger-app-0.1.0-SNAPSHOT.jar is an executable Spring Boot jar.' : `\n${failures} problem(s) found.`);
+console.log(failures === 0 ? `\nChecked: ${jar.split('/').pop()} is an executable Spring Boot jar.` : `\n${failures} problem(s) found.`);
 process.exit(failures === 0 ? 0 : 1);

@@ -18,7 +18,7 @@
       "id": "executable-jar",
       "title": "./mvnw package builds an executable Spring Boot jar",
       "cwd": "apps/ledger-api",
-      "cmd": "./mvnw -q -B -ntp -DskipTests package && node \"$LESSON_DIR/checks/jar-structure.mjs\" ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar",
+      "cmd": "./mvnw -q -B -ntp -DskipTests package && node \"$LESSON_DIR/checks/jar-structure.mjs\" \"ledger-app/target/ledger-app-$(./mvnw -q -B -ntp -N help:evaluate -Dexpression=project.version -DforceStdout).jar\"",
       "timeoutSec": 900
     },
     {
