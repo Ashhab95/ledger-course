@@ -416,7 +416,7 @@ Add the `GET /api/statements` operation of Figure 27.5(b) to the contract and ru
 | `compile` | no class implements `StatementsApi` | success |
 | `generate-resources` | the edited YAML copied to `static/openapi` | 7 contract paths |
 | test, step 2 | springdoc finds the four controllers | 6 code paths |
-| test, step 4 | `containsAll` | fails |
+| test, step 3 | `containsAll` | fails |
 
 When we ran it, `SwaggerUiTest` passed 3 of 3 and `ContractDriftTest` failed with `[paths the running code exposes] Expecting TreeSet: ["/api/accounts", "/api/accounts/{id}", "/api/accounts/{id}/deposits", "/api/accounts/{id}/transactions", "/api/bank", "/api/transfers"] to contain: [...] but could not find the following element(s): ["/api/statements"]`. The `as(...)` description is the first thing in the message, which is why it is worth writing.
 :::
@@ -482,7 +482,7 @@ This closes phase 4: one YAML file now generates both tiers, documents itself to
 
 ## Suggested reading
 
-- [springdoc-openapi](https://springdoc.org/): "Getting Started" for the starter and the two default URLs, and the properties table for `springdoc.swagger-ui.url` and `springdoc.api-docs.enabled`. The site documents 3.2.1; Ledger pins 3.2.0.
+- [springdoc-openapi](https://springdoc.org/): "Getting Started" for the starter and the two default URLs, and the properties table for `springdoc.swagger-ui.url` and `springdoc.api-docs.enabled`. The site documents the latest release; Ledger pins 3.2.0.
 - [Spring Boot — Servlet web applications](https://docs.spring.io/spring-boot/reference/web/servlet.html): the "Static Content" section, the rule that serves `/openapi/ledger-api.yaml` without a controller.
 - [Maven Resources Plugin — copying resources](https://maven.apache.org/plugins/maven-resources-plugin/examples/copy-resources.html): the `copy-resources` execution shape used above, with `outputDirectory` and `resources`.
 - [Spring Boot — Testing Spring Boot applications](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html): `webEnvironment = RANDOM_PORT` and the `RestTestClient` example that both lesson-27 tests follow.

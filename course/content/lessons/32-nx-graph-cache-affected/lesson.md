@@ -315,7 +315,7 @@ After a full warm run, you add `title="Balance under 10.00"` to the badge in `ac
 | `ledger-web:build` | yes (`production` = every app file but specs) | new | ran |
 | `ledger-web:test` | yes (`default`) | new | ran |
 
-When we ran it Nx printed `Cache: 3/5 hit (60%)`, `Run duration: 3.8s`. Reverting the edit and running again gave `Cache: 5/5 hit (100%)` in 54 ms: the old hashes were still stored. The scheme now answers question 1.
+When we ran it Nx printed `Cache: 3/5 hit (60%)`, `Run duration: 3.8s`. Reverting the edit and running again gave `Cache: 5/5 hit (100%)` in 54 ms (Figure 32.6's warm run: 55 ms): the old hashes were still stored. The scheme now answers question 1.
 :::
 
 :::yourturn A spec is not the app
@@ -385,7 +385,7 @@ Check the middle row: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 s is 21 minutes (Fi
 {
   "figure": "32.6",
   "caption": "A cold run of every build and test task is dominated by the Maven tests; the warm run of the same command fits before the first tick.",
-  "look": "Look at the marker at zero: all five tasks of the second run finished in 55 ms, so the crimson bar, twenty seconds of Maven, simply does not happen.",
+  "look": "Look at the marker at zero: all five tasks of the second run finished in 55 ms, so the crimson bar, 20.4 s of Maven in this session (29.5 s in question 2's), does not happen.",
   "type": "timeline",
   "width": 520,
   "axis": "seconds (each bar measured alone with --skip-nx-cache; overlap as Nx schedules three at a time)",

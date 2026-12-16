@@ -237,7 +237,7 @@ Start lesson 43, then run `./mvnw validate` from `apps/ledger-api`. (a) Copy the
   ],
   "root": { "label": "apps/ledger-api/pom.xml", "role": "backend", "mono": true, "children": [
     { "label": "spring-boot-starter-parent", "sub": "4.1.99 requested", "role": "build", "mono": true, "edge": "<parent>", "children": [
-      { "label": "spring-boot-dependencies", "sub": "the BOM: 652 managed deps", "role": "build", "mono": true, "dashed": true, "edge": "<parent>" }
+      { "label": "spring-boot-dependencies", "sub": "the BOM: ~1,900 versions", "role": "build", "mono": true, "dashed": true, "edge": "<parent>" }
     ] },
     { "label": "~/.m2/repository", "sub": "only a .lastUpdated marker", "role": "infra", "mono": true, "edge": "looked up in", "children": [
       { "label": "Maven Central", "sub": "has no 4.1.99", "role": "infra", "accent": true, "edge": "on a miss" }
@@ -531,7 +531,7 @@ On the repaired reactor, make the `capitalize` change above and run `./mvnw test
 
 **Predict first.** Which modules end as `SUCCESS`, `FAILURE` and `SKIPPED`, and what does the last `[ERROR]` line tell you to run?
 
-**Where to look.** The `Reactor Summary` block and the last line, `mvn <args> -rf :ledger-core`. Restore with `git checkout -- ledger-core/src`, then run `./mvnw test -rf :ledger-core`: it starts at `Ledger Core`.
+**Where to look.** The `Reactor Summary` block and the last line, `mvn <args> -rf :ledger-core`. Restore with `git checkout -- ledger-core/src/main/java/dev/ledger/account/AccountService.java`, then run `./mvnw test -rf :ledger-core`: it starts at `Ledger Core`.
 :::
 
 ## The IDE keeps its own copy
@@ -589,7 +589,7 @@ A teammate pastes `[ERROR] Rule 0: org.apache.maven.enforcer.rules.version.Requi
 ## A project can carry its own defaults
 
 :::jargon .mvn/maven.config, .mvn/jvm.config
-Files in `apps/ledger-api/.mvn/`, committed with the code. `maven.config` holds options added to every run; since Maven 3.9.0 "each single argument must be put on a new line". `jvm.config` holds options for the JVM running Maven itself, such as `-Xmx1g`; `MAVEN_OPTS` wins when both set one.
+Files in `apps/ledger-api/.mvn/`, committed with the code. `maven.config` holds options added to every run; since Maven 3.9.0 "each single argument must be put on a new line". `jvm.config` holds options for the JVM running Maven itself, such as `-Xmx1g`; in Maven 3, `MAVEN_OPTS` wins when both set one.
 :::
 
 Ledger's gets `--batch-mode`, `--no-transfer-progress` and `--fail-at-end` ("allow all non-impacted builds to continue"), so a larger reactor reports every independent failure in one run.

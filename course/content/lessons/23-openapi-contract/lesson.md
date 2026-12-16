@@ -76,7 +76,7 @@ Phases 1 and 2 built the backend: a Maven reactor that opens accounts, takes dep
 }
 ```
 
-## Three Copies of One Deposit, Kept in Step by Hand
+## Three copies of one deposit, kept in step by hand
 
 Follow Alice's 25.00 deposit as the code stands at the end of lesson 22. Lesson 19's `DepositForm` calls `AccountsApi.deposit(1, "25.00")`, which posts `{ amount }` to `/api/accounts/1/deposits`. In `ledger-app`, Jackson turns the body into the record `DepositRequest(BigDecimal amount)` that you wrote in lesson 11, and the controller answers with a `TransactionResponse` record, which `ledger-web` reads as its own `Transaction` interface. Three files hold the shape of each message, and the only thing connecting them is that a person copied one into the other (Figure 23.2a).
 
@@ -139,7 +139,7 @@ Today, before any generator exists, a teammate renames the record component `amo
 (a) Mostly. The controller calls `request.amount()`, so it stops compiling and the teammate fixes it to `request.value()`; after that everything compiles. Lesson 11's `DepositControllerTest` posts `{"amount":"25.00"}`, so it would fail with a 400, but only if it is run. (b) The form still sends `{"amount":"25.00"}`. Jackson finds no `value` in the body, so the component is `null`, and `@NotNull` turns the request into a `400` problem: Alice sees a validation message under the form instead of a new balance. (c) None on the frontend: the lesson-19 spec flushes a fake response and never sees the backend. The only test that looks at both sides is one that sends a real request, which is exactly the gap the contract closes: with generated code on both tiers, the rename happens in the YAML and both compilers see it.
 :::
 
-## One File, Two Generators, and No Arrow Between the Tiers
+## One file, two generators, and no arrow between the tiers
 
 There are two ways to get a single description. **Code-first** writes the server and derives the description from it: FastAPI builds `/openapi.json` from your Pydantic models, and springdoc (lesson 27) does the same for Spring as `/v3/api-docs`. The description is accurate, but it is an *output* of one tier, and the other tier still copies from it. **Contract-first**, which Ledger uses from now on, writes the description first and makes it an *input* to both tiers (Figure 23.3).
 
@@ -149,7 +149,7 @@ There are two ways to get a single description. **Code-first** writes the server
 | The description is | produced by the server | read by two generators |
 | A renamed field | breaks clients at runtime | breaks the build on both tiers |
 
-The description is written in **OpenAPI**, a standard format for HTTP APIs. In its own words: "OpenAPI is the most broadly adopted industry standard for describing new APIs." … "Having your API formally described in a machine-readable format allows automated tools to process it". The tool that processes it here is **openapi-generator**, which has one generator per target language: `spring` writes Java interfaces and model classes, `typescript-angular` writes TypeScript interfaces and Angular services.
+The description is written in **OpenAPI**, a standard format for HTTP APIs. In [its own words](https://learn.openapis.org/): "OpenAPI is the most broadly adopted industry standard for describing new APIs." … "Having your API formally described in a machine-readable format allows automated tools to process it". The tool that processes it here is **openapi-generator**, which has one generator per target language: `spring` writes Java interfaces and model classes, `typescript-angular` writes TypeScript interfaces and Angular services.
 
 ```diagram
 {
@@ -183,7 +183,7 @@ The description is written in **OpenAPI**, a standard format for HTTP APIs. In i
 
 Contract-first has a cost: the YAML must describe what the backend *already does*, byte for byte. Lesson 25 swaps the records for generated ones and reruns every earlier controller test, so a schema saying `pageNumber` where lesson 14 returns `number` fails there. Write the schemas from the existing records, not from memory.
 
-## A Path, an Operation, and Pointers Into Components
+## A path, an operation, and pointers into components
 
 An OpenAPI document is a tree (Figure 23.4). Under **`paths`**, each key is a URL template such as `/api/accounts/{id}`; that entry is a **path item**, and its keys `get`, `post`, … are **operations**, one per HTTP method. Under **`components`** live the reusable pieces: "Holds a set of reusable objects for different aspects of the OAS", in the spec's words. A **schema** describes a JSON value: its type, its properties, and which properties are `required`.
 
@@ -264,7 +264,7 @@ The deposit is the first operation you write, below the comment line `# ---- Eve
           $ref: '#/components/responses/NotFound'
 ```
 
-## The operationId Is a Method Name You Are Choosing Now
+## The operationId is a method name you are choosing now
 
 An **`operationId`** is, in the spec's words, a "Unique string used to identify the operation. The id MUST be unique among all operations described in the API." Both generators turn it into a method name, and with the options lessons 24 and 26 set, the operation's single **tag** becomes the class name.
 
@@ -329,7 +329,7 @@ Figure 23.5 does the same for the start tag's `Account` schema.
 No URL moves and the HTTP traffic is byte-for-byte identical, yet every controller that implements the old name and every caller that uses it stops compiling. Lesson 25 shows the exact error. Treat `operationId` and tags as public API, like the path.
 :::
 
-## Money Is a String Because JSON Cannot Be Trusted With Cents
+## Money is a string because JSON cannot be trusted with cents
 
 The hard schema is money. JavaScript parses every JSON number into a 64-bit binary float, which cannot hold most decimal fractions exactly; lesson 11 therefore made money a string on the wire, and the contract must say so.
 
@@ -394,7 +394,7 @@ Write the `DepositRequest` and `Transaction` schemas from lesson 11's records, b
 Three properties use `$ref`: `type` (the enum) and the two money fields. The answer key writes the same schemas in block style with `example` values; flow style `{ … }` is equivalent YAML. Leave `Money` itself as the start tag ships it, `pattern` included: lesson 25 shows why the Java generator forces you to remove that `pattern`.
 :::
 
-## The Validator Checks Grammar, Not Meaning
+## The validator checks grammar, not meaning
 
 Before any generator reads the file, you want to know it is well-formed OpenAPI. `openapi-generator-cli validate` does that: "The `validate` command allows you to validate an input specification, optionally providing recommendations for error fixes or other improvements (if available)." The npm package `@openapitools/openapi-generator-cli`, already in the root `package.json`, is a "cross-platform wrapper around the .jar artifact": it downloads the Java generator and runs it, using the JDK that `scripts/env.sh` selects.
 

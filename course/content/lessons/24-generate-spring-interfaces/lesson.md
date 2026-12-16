@@ -28,7 +28,7 @@ figures: 5
 
 Lesson 23 wrote `ledger-api.yaml`, and nothing reads it yet. Alice's 25.00 deposit still arrives in `ledger-app` as the hand-written record `DepositRequest(BigDecimal amount)` from lesson 11. This lesson adds a third Maven module, `ledger-contract`, that contains no hand-written code: on every build it turns the YAML into Java, `dev.ledger.api.AccountsApi` with its `deposit(Long id, DepositRequest depositRequest)` method and the model class `dev.ledger.api.model.DepositRequest`, and compiles them. Nothing uses those classes until lesson 25 makes the controllers implement them; today's job is to make them appear, reliably, in the right place and at the right moment.
 
-## A Phase Does Nothing Until a Goal Is Bound to It
+## A phase does nothing until a goal is bound to it
 
 Lesson 02 introduced the **default lifecycle**: an ordered list of **phases** (`validate`, `generate-sources`, `process-resources`, `compile`, `test`, `package`, …). Asking for a phase runs every earlier phase too. A phase is only a name, though. Work happens in **goals**, and a goal belongs to a **plugin**: "A Mojo is really just the Java implementation of a **goal** in Maven, and plug-ins consist of any number of goals / Mojos." You have been running goals all along: `compiler:compile` is bound to `compile` by default, `surefire:test` to `test`.
 
@@ -81,7 +81,7 @@ From `apps/ledger-api`, which of these commands run the `generate` goal in `ledg
 (b) and (c). Asking for a phase runs every phase up to it, and `generate-sources` comes before `compile` and `test`. (a) stops at `validate`, the first phase: when we ran it, the only goal in the log was `enforcer:3.6.3:enforce (enforce-java)`, and no `target/` folder appeared. (d) runs the separate *clean* lifecycle, whose only work here is `clean:3.5.0:clean`, which deletes `target/`.
 :::
 
-## The Module With No Source Folder
+## The module with no source folder
 
 The new module's POM declares two things: the dependencies the *generated* code imports, and the execution. An excerpt of `apps/ledger-api/ledger-contract/pom.xml` at the solution tag, with the right-hand comments added for reading (the file's own comments are left out):
 
@@ -201,7 +201,7 @@ From `apps/ledger-api`, run `./mvnw -X -pl ledger-contract generate-sources | gr
 **Where to look.** The two `(f)` lines. When we ran it: `(f) inputSpec = …/ledger-contract/../../../libs/api-contract/openapi/ledger-api.yaml`, an absolute path, and `(f) addCompileSourceRoot = true`, a default you meet in the next section.
 :::
 
-## What compile Does to the Disk, Step by Step
+## What compile does to the disk, step by step
 
 Now the first opening question. Here is what happens when you type `./mvnw -pl ledger-contract compile`, read from the real log:
 
@@ -296,7 +296,7 @@ In the full reactor the module builds first, which is why lesson 25 can make `le
 }
 ```
 
-## Generated Code Is an Output, Like a .class File
+## Generated code is an output, like a .class file
 
 Everything under `target/` is disposable: `./mvnw clean` deletes it, and the next build recreates it. The generator does not even check whether the YAML changed. Its `skipIfSpecIsUnchanged` parameter defaults to `false`, so every run rewrites all sixteen files, and each one carries `@Generated(…, date = "…")` with the time it was written.
 
@@ -312,7 +312,7 @@ Append the line `// my edit` to `target/generated-sources/openapi/src/main/java/
 (a) `16`: when we ran it, every file was written again, the edited one included. (b) No: the new `DepositRequest.java` ends with the generator's closing brace, and the edit is gone. (c) Nothing, both times. The root `.gitignore` contains `target/` (line 52 at this tag), so git never sees anything in it. This is the behaviour you want: if a generated file could be edited and kept, the Java and the YAML could disagree, and the contract would stop being the single source.
 :::
 
-## DepositRequest.java, Annotation by Annotation
+## DepositRequest.java, annotation by annotation
 
 What did the generator make of the deposit body? The relevant part of `model/DepositRequest.java`, as generated at this tag, is short:
 

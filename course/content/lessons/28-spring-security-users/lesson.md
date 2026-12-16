@@ -395,7 +395,7 @@ Start the backend (`npx nx serve ledger-api`) and run, from any directory:
 
 **Predict first.** The status of each, which one carries `WWW-Authenticate`, and which of the four is slow.
 
-**Where to look.** The first prints `HTTP/1.1 401` and the `Basic realm="Realm"` challenge. Alice's request is `200` and takes about 80 ms. Both wrong ones are `401` with the same challenge. For the reason behind the last two, restart with `--logging.level.org.springframework.security=TRACE` appended to the run arguments (`-Dspring-boot.run.arguments=…`) and read the `DaoAuthenticationProvider` lines.
+**Where to look.** The first prints `HTTP/1.1 401` and the challenge `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`. Alice's request is `200` and takes about 80 ms. Both wrong ones are `401` with the same challenge. For the reason behind the last two, restart with `--logging.level.org.springframework.security=TRACE` appended to the run arguments (`-Dspring-boot.run.arguments=…`) and read the `DaoAuthenticationProvider` lines.
 :::
 
 :::yourturn Two failures that look alike
