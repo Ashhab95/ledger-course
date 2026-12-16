@@ -362,7 +362,7 @@ Delete `ApiExceptionHandler.java`, keep the switch, rebuild, and send the blank 
 | blank owner, `-5` | 400 problem, `errors[]` | 400 problem, `"detail":"Invalid request content."`, no `errors` |
 | `GET /42` | 404 problem, `accountId` | 500, `{"timestamp":…,"error":"Internal Server Error"}` |
 
-Both rows were captured from the rebuilt jar. Framework errors are still problem documents: the switch is a safety net. Domain errors fall through to Boot's generic error page as a 500 because nothing maps `AccountNotFoundException`. Restore the file before continuing (`git checkout -- ledger-app/src`).
+Both rows were captured from the rebuilt jar. Framework errors are still problem documents: the switch is a safety net. Domain errors fall through to Boot's generic error page as a 500 because nothing maps `AccountNotFoundException`. If you try this yourself, commit first, and restore the file afterwards with `git checkout -- ledger-app/src/main/java/dev/ledger/web/ApiExceptionHandler.java` (a bare `git checkout -- ledger-app/src` would also throw away any uncommitted work).
 :::
 
 ```diagram
@@ -428,7 +428,7 @@ Paths are relative to `apps/ledger-api/ledger-app/`. The start tag added `ApiErr
 9. Optional: `./mvnw -pl ledger-app spring-boot:run` and `curl -i localhost:8080/api/accounts/42`.
 :::
 
-Checked: step 8's first command ends with `Checked: 4 test(s) in 1 class(es) ran in this invocation.`
+Checked: step 8's first command is quiet (`-q`) and passes; the **Check** button runs it and then reports `Checked: 4 test(s) in 1 class(es) ran in this invocation.`
 Checked: step 9 returns `HTTP/1.1 404` with `Content-Type: application/problem+json` and the body from worked example 6.2.
 
 **Check** runs `ApiErrorsTest` (blank owner and `-5` give 400 problems naming the field, id 42 gives a 404 problem with `accountId` and `instance`, truncated JSON gives a 400 problem rather than a 500) and a script that reads your files for the starter, the constraints, `@Valid`, the advice and the switch.

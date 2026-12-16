@@ -66,7 +66,7 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
-## ⏸ PAUSED BY USER (2026-12-13 13:07) — RESUME HERE
+## ▶ RESUMED 2026-12-16 04:20 — running: answer-key builder (L42 tag + verify-all), app builder (gate), opus writers L44/L40/L41, fact-check fixer (01–05, 09–24, 27–35), fact-check+fix (06–08, 25, 26, 36, 43). State when last paused (2026-12-13 13:07):
 State at the pause (supersedes the older pause notes below where they differ):
 - **Answer key (builder af16a1ae8ebe52e80, Fable, stopped mid-task):** lessons 44, 40, 41 tagged start+solution; lesson 42: `lesson-42-start` tagged, solution COMMITTED on main (a225c20) but NOT yet tagged/verified. Uncommitted root files are the builder's: DECISIONS.md, checks for L01/L02/L08 (tolerant version handling after the 1.0.0 release), L36 plugins-shape, L41 jar-smoke, untracked `42-repositories-settings-release/`. Next for it: finish L42 checks, tag lesson-42-solution, full `scripts/verify-all.sh`, end-to-end run, report. See BLOCKERS.md B-P2M-01.
 - **Course app (builder a96cc0b36ab5785bf, Fable, stopped mid-task):** highlighting + navigation motion committed (91ff00c), tools committed (ba250c6). Uncommitted: `course/diagrams/src/svg.ts`. Next: finish kit fixes, run the full gate (tests, build, validator, all-lessons render-check, screenshots), report.

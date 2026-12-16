@@ -24,7 +24,7 @@ figures: 7
 ---
 
 :::questions
-1. **Four sources, one name.** `application.yaml` says `Ledger Bank`, `application-dev.yaml` says `Ledger Bank (dev)`, the shell exports `LEDGER_BANK_NAME="Env Bank"`, and the command line says `--ledger.bank-name="CLI Bank"`. What does `GET /api/bank` print, and what does it print as you take the sources away one at a time?
+1. **Four sources, one name.** `application.yaml` says `Ledger Bank`, `application-dev.yaml` says `Ledger Bank (dev)`, the shell exports `LEDGER_BANKNAME="Env Bank"`, and the command line says `--ledger.bank-name="CLI Bank"`. What does `GET /api/bank` print, and what does it print as you take the sources away one at a time?
 2. **True and not true.** Start Ledger with `--ledger.demo-data.enabled=yes`. `GET /api/accounts` returns `[]`, so Alice and Bob were never seeded, yet `LedgerProperties.demoData().enabled()` is `true` in the same JVM. Which of the two readers is wrong?
 3. **148 milliseconds.** `DemoDataConditionTest` builds two Spring containers and checks a bean in each in 0.148 s. The first `@SpringBootTest` in the same run takes 1.9 s. What does the fast test leave out, and why is that enough?
 
@@ -69,7 +69,7 @@ A file alone is not enough, because it is baked into the jar. The real mechanism
   "layers": [
     { "id": "test", "label": "Test properties", "sub": "@SpringBootTest(properties = …)", "role": "infra" },
     { "id": "cli", "label": "Command-line arguments", "sub": "--ledger.bank-name=CLI Bank", "role": "infra" },
-    { "id": "env", "label": "OS environment variables", "sub": "LEDGER_BANK_NAME=Env Bank", "role": "infra", "accent": true },
+    { "id": "env", "label": "OS environment variables", "sub": "LEDGER_BANKNAME=Env Bank", "role": "infra", "accent": true },
     { "id": "dev", "label": "application-dev.yaml", "sub": "only while dev is active", "role": "infra", "mono": true },
     { "id": "base", "label": "application.yaml", "sub": "bank-name: Ledger Bank", "role": "infra", "mono": true },
     { "id": "def", "label": "@DefaultValue", "sub": "only if no source has the key", "role": "backend", "mono": true }
@@ -106,7 +106,7 @@ Start the packaged jar four times, adding one source per run, and ask `GET /api/
 | C | env var, dev file, base file | rank 5 | `Env Bank` |
 | D | CLI, env var, dev file, base file | rank 11 | `CLI Bank` |
 
-Run B used `SPRING_PROFILES_ACTIVE=dev java -jar …`, C added `LEDGER_BANK_NAME="Env Bank"`, D added `--ledger.bank-name="CLI Bank"`. The responses were exactly the last column; `currency` stayed `CAD` throughout, since only the base file has it.
+Run B used `SPRING_PROFILES_ACTIVE=dev java -jar …`, C added `LEDGER_BANKNAME="Env Bank"`, D added `--ledger.bank-name="CLI Bank"`. The responses were exactly the last column; `currency` stayed `CAD`, since only the base file has it.
 :::
 
 ```diagram
@@ -152,24 +152,26 @@ With the dev profile active and `LEDGER_CURRENCY=EUR` exported, what do `bankNam
 
 ## One Key, Four Spellings
 
-A YAML key with a dash cannot be an environment variable name: shells do not allow dots or dashes there. Boot's answer is **relaxed binding**: the binder treats several spellings as the same property, and the documented, canonical one is the lowercase, dash-separated form `ledger.bank-name`.
+Shells allow neither dots nor dashes in variable names. Boot's answer is **relaxed binding**: the binder treats several spellings as one property; the canonical one is `ledger.bank-name`.
 
 | Where | Spelling |
 |---|---|
 | YAML or `.properties` | `ledger.bank-name` |
 | record component | `bankName` |
 | command line | `--ledger.bank-name="CLI Bank"` |
-| environment variable | `LEDGER_BANK_NAME` |
+| environment variable | `LEDGER_BANKNAME` |
 
 :::docs https://docs.spring.io/spring-boot/reference/features/external-config.html
 "To convert a property name in the canonical-form to an environment variable name you can follow these rules: Replace dots (`.`) with underscores (`_`). Remove any dashes (`-`). Convert to uppercase."
 :::
 
+So `ledger.bank-name` becomes `LEDGER_BANKNAME`. `LEDGER_BANK_NAME` also binds (we ran both): Boot also tries a legacy form that writes a dash as `_`. Prefer the documented one.
+
 ```diagram
 {
   "figure": "5.3",
   "caption": "Relaxed binding maps every spelling of the key onto one record component, so each kind of source can use the spelling its own syntax allows.",
-  "look": "Look at the environment variable's arrow: LEDGER_BANK_NAME has neither dots nor a dash, yet it lands on the same bankName as the YAML key. The binder does the translation; no code does.",
+  "look": "Look at the environment variable's arrow: LEDGER_BANKNAME has neither dots nor a dash, yet it lands on the same bankName as the YAML key. The binder does the translation; no code does.",
   "type": "boxes",
   "width": 468,
   "legend": [
@@ -179,7 +181,7 @@ A YAML key with a dash cannot be an environment variable name: shells do not all
   "nodes": [
     { "id": "y", "label": "ledger.bank-name", "sub": "application.yaml", "x": 0, "y": 0, "w": 176, "h": 42, "role": "infra", "mono": true },
     { "id": "c", "label": "--ledger.bank-name", "sub": "command line", "x": 0, "y": 64, "w": 176, "h": 42, "role": "infra", "mono": true },
-    { "id": "e", "label": "LEDGER_BANK_NAME", "sub": "environment", "x": 0, "y": 128, "w": 176, "h": 42, "role": "infra", "mono": true },
+    { "id": "e", "label": "LEDGER_BANKNAME", "sub": "environment", "x": 0, "y": 128, "w": 176, "h": 42, "role": "infra", "mono": true },
     { "id": "r", "label": "bankName", "sub": "LedgerProperties", "x": 330, "y": 64, "w": 130, "h": 42, "role": "backend", "mono": true }
   ],
   "edges": [
@@ -274,7 +276,7 @@ Asking the `Environment` for each key at the point of use is possible, and older
 @Value("${ledger.bank-name}") String bankName;   // one key, one string, repeated wherever it is needed
 ```
 
-Every user repeats the key's spelling, and a typo fails only when that class is created. Ledger instead binds the whole `ledger` subtree once, at startup, into one immutable record. In Python terms, it is one `pydantic-settings` `BaseSettings` class instead of `os.environ["LEDGER_BANK_NAME"]` scattered through the code.
+Every user repeats the key, and a typo fails only when that class is created. Ledger binds the whole `ledger` subtree once, at startup, into one immutable record. In Python terms, it is one `pydantic-settings` `BaseSettings` class instead of `os.environ["LEDGER_BANKNAME"]` scattered through the code.
 
 ```java
 @ConfigurationProperties("ledger")                     // ← prefix: every component binds to ledger.<name>
@@ -475,7 +477,7 @@ Only `DevProfile`. It activates `dev` and asserts that `bankName` contains `dev`
 :::
 
 :::tryit Stack the sources yourself
-From `apps/ledger-api`, start the app with three sources at once: `LEDGER_BANK_NAME="Env Bank" ./mvnw -pl ledger-app spring-boot:run -Dspring-boot.run.arguments="--ledger.bank-name=CLI --debug"` (the plugin splits `arguments` on spaces, so the value is one word).
+From `apps/ledger-api`, start the app with three sources at once: `LEDGER_BANKNAME="Env Bank" ./mvnw -pl ledger-app spring-boot:run -Dspring-boot.run.arguments="--ledger.bank-name=CLI --debug"` (the plugin splits `arguments` on spaces, so the value is one word).
 
 **Predict first.** Which profile is active, which `bankName` does `curl localhost:8080/api/bank` print, and does `DemoDataLoader` appear under "Positive matches" or "Negative matches"?
 

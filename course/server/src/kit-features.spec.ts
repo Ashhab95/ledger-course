@@ -225,3 +225,30 @@ describe('figure-fixer regressions (2026-12-12)', () => {
     expect(validateDiagram({ ...spec, nodes: [...spec.nodes, { id: 'b', label: 'b', role: 'infra', x: 100, y: 0, w: 80, h: 40 }] }).warnings).toEqual([]);
   });
 });
+
+describe('node labels fit the height of their box', () => {
+  it('a bold label that would wrap into two lines taller than the box stays on one line inside it', () => {
+    const spec = { figure: '0.41', caption: 'A caption that is long enough.', look: 'Look at the accent box at the bottom.', type: 'boxes', legend: [{ box: 'accent', label: 'this lesson' }], nodes: [{ id: 'p', label: 'Parent POM + mvnw', role: 'build', accent: true, x: 20, y: 20, w: 136, h: 26 }] };
+    const html = renderDiagram(spec as DiagramSpec);
+    const m = /<g class="dk-node[^>]*><rect x="[-\d.]+" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*\/><text font-size="([\d.]+)"[^>]*>((?:<tspan[^>]*>[^<]*<\/tspan>)+)/.exec(html)!;
+    const lines = m[5].match(/<tspan/g)!.length;
+    expect(lines * +m[4] * 1.3).toBeLessThanOrEqual(+m[3]);
+    expect(measure('Parent POM + mvnw', +m[4], false, true)).toBeLessThanOrEqual(+m[2] - 6);
+  });
+});
+
+describe('timeline segment labels never land on a neighbouring segment', () => {
+  const spec = { figure: '0.42', caption: 'A caption that is long enough.', look: 'Look at the first row and its labels.', type: 'timeline', width: 468, rows: [{ label: 'inside transfer()', segments: [{ from: 0, to: 1, label: 'for update ×2', role: 'backend' }, { from: 1, to: 3, label: 'withdraw, deposit, insert', role: 'backend' }, { from: 3, to: 4, label: 'commit', role: 'backend' }] }] };
+  it('uses the smallest size inside the segment before moving the label outside', () => {
+    const html = renderDiagram(spec as DiagramSpec);
+    const xs = [...html.matchAll(/<text font-size="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*><tspan x="([\d.]+)"[^>]*>(for update ×2|withdraw, deposit, insert)</g)].map((m) => ({ size: +m[1], anchor: m[2], x: +m[3], text: m[4] }));
+    expect(xs).toHaveLength(2);
+    const [a, b] = xs;
+    expect(a.anchor).toBe('middle');
+    expect(a.x + measure(a.text, a.size) / 2).toBeLessThan(b.x - measure(b.text, b.size) / 2);
+  });
+  it('warns when a label fits neither inside nor beside its segment', () => {
+    const tight = { ...spec, rows: [{ label: 'row', segments: [{ from: 0, to: 1, label: 'a very long label that cannot possibly fit into a segment this short' }, { from: 1, to: 2, label: 'b' }] }] };
+    expect(validateDiagram(tight).warnings!.join('\n')).toMatch(/does not fit its \d+px segment/);
+  });
+});

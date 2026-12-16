@@ -31,19 +31,28 @@ export function layoutTimeline(spec: Omit<TimelineSpec, 'figure' | 'caption' | '
       const stroke = s.accent ? 'var(--dk-accent)' : 'var(--dk-ink)';
       parts.push(`<rect class="dk-seg${s.accent ? ' dk-seg--accent' : ''}" x="${fmt(xa)}" y="${fmt(y)}" width="${fmt(w)}" height="${rowH}" rx="2" fill="${fillFor(s.role)}" stroke="${stroke}" stroke-width="${s.accent ? 1.75 : 1}"/>`);
       if (s.label) {
-        const size = FONT.small;
-        const tw = measure(s.label, size, s.mono);
         const cy = y + rowH / 2;
-        const box = (lx: number) => labelBoxes.push({ x1: lx - 3, x2: lx + tw + 3, y1: cy - size * 0.75, y2: cy + size * 0.75 });
-        if (tw + 8 <= w) {
+        const free = (from: number, to: number) => !r.segments.some((o) => o !== s && sx(o.from) < to && sx(o.to) > from);
+        const box = (lx: number, w2: number, sz: number) => labelBoxes.push({ x1: lx - 3, x2: lx + w2 + 3, y1: cy - sz * 0.75, y2: cy + sz * 0.75 });
+        let size: number = FONT.small;
+        let tw = measure(s.label, size, s.mono, !!s.accent);
+        if (tw + 8 > w && measure(s.label, FONT.tiny, s.mono, !!s.accent) + 4 <= w) { size = FONT.tiny; tw = measure(s.label, size, s.mono, !!s.accent); }
+        if (tw + (size === FONT.tiny ? 4 : 8) <= w) {
+          // inside the segment (in the smallest size when that is what it takes)
           parts.push(textLines(xa + w / 2, cy, [s.label], { size, mono: s.mono, fill: 'var(--dk-ink)', weight: s.accent ? 600 : 500 }));
-          box(xa + w / 2 - tw / 2);
-        } else if (xb + 5 + tw <= x1) {
+          box(xa + w / 2 - tw / 2, tw, size);
+        } else if (xb + 5 + tw <= x1 && free(xb + 1, xb + 8 + tw)) {
+          // beside it on the right — only when no other segment of the row is there
           parts.push(textLines(xb + 5, cy, [s.label], { size, mono: s.mono, anchor: 'start', fill: 'var(--dk-slate)' }));
-          box(xb + 5);
-        } else {
+          box(xb + 5, tw, size);
+        } else if (xa - 5 - tw >= x0 && free(xa - 8 - tw, xa - 1)) {
           parts.push(textLines(xa - 5, cy, [s.label], { size, mono: s.mono, anchor: 'end', fill: 'var(--dk-slate)' }));
-          box(xa - 5 - tw);
+          box(xa - 5 - tw, tw, size);
+        } else {
+          // nowhere to put it without covering a neighbour: keep it centred on its own segment and tell the writer
+          _ctx.issues.push(`timeline segment label "${s.label}" (~${Math.ceil(tw)}px) does not fit its ${Math.round(w)}px segment and has no free space beside it — shorten the label or lengthen the segment`);
+          parts.push(textLines(xa + w / 2, cy, [s.label], { size: FONT.tiny, mono: s.mono, fill: 'var(--dk-ink)', weight: 500 }));
+          box(xa + w / 2 - tw / 2, tw, size);
         }
       }
     }

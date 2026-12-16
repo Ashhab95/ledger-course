@@ -150,6 +150,18 @@ export function node(input: NodeOpts): string {
     size = FONT.small; // never below 11px
     lines = wrap(o.label, o.w - 8, size, o.mono);
   }
+  // the label must fit the box's HEIGHT too: two lines that spill past the top and bottom borders are worse than one
+  // line in the smaller size, or one line in a box that is widened (below, with a warning)
+  const fitsHeight = (n: number, sz: number) => n * sz * 1.3 <= o.h - 3 - (o.sub ? FONT.tiny * 1.3 + 2 : 0);
+  if (lines.length > 1 && !fitsHeight(lines.length, size)) {
+    const small = wrap(o.label, o.w - 8, FONT.small, o.mono);
+    if (fitsHeight(small.length, FONT.small) && small.every((l) => measure(l, FONT.small, o.mono, bold) <= o.w - 6)) { size = FONT.small; lines = small; }
+    else {
+      const one = [o.label.replace(/\\n|\n/g, ' ')];
+      if (measure(one[0], FONT.small, o.mono, bold) <= o.w - 6) { size = FONT.small; lines = one; }
+      else lines = one; // too wide even in the small size: the widening step below makes room
+    }
+  }
   const widest = Math.max(...lines.map((l) => measure(l, size, o.mono, bold)));
   if (widest > o.w - 6) {
     // never let a label spill out of its box: widen symmetrically (the render-check reports any resulting overlap)
@@ -161,7 +173,7 @@ export function node(input: NodeOpts): string {
   if (subLines.length) {
     // the sub line(s) must fit INSIDE the box: first widen the box until the sub text needs no more lines than there is
     // room for (and no single word is wider than the box), then, as a last resort, grow the box's height
-    const room = Math.max(1, Math.floor((o.h - 6 - lines.length * size * 1.3 - 2) / (FONT.tiny * 1.3)));
+    const room = Math.max(1, Math.floor((o.h - 3 - lines.length * size * 1.3 - 2) / (FONT.tiny * 1.3)));
     const fits = (w: number) => { const l = wrap(o.sub!, w - 8, FONT.tiny, false); return l.length <= room && l.every((x) => measure(x, FONT.tiny) <= w - 6); };
     if (!fits(o.w)) {
       const max = o.maxW ?? Math.max(o.w, measure(o.sub!, FONT.tiny) + 12);
@@ -175,7 +187,7 @@ export function node(input: NodeOpts): string {
       subLines = wrap(o.sub!, o.w - 8, FONT.tiny, false);
       if (subLines.some((x) => measure(x, FONT.tiny) > o.w - 6)) o.ctx?.issues.push(`node "${o.label}": the sub line "${o.sub}" is wider than the ${Math.round(o.w)}px the box can have here — shorten it or break it into words`);
     }
-    const need = lines.length * size * 1.3 + subLines.length * FONT.tiny * 1.3 + 2 + 6;
+    const need = lines.length * size * 1.3 + subLines.length * FONT.tiny * 1.3 + 2 + 3; // 1.5px clear of each border
     if (need > o.h) {
       o.ctx?.issues.push(`node "${o.label}" was made ${Math.ceil(need)}px tall (spec: ${Math.round(o.h)}px) so its ${subLines.length}-line sub text stays inside it — set h ≥ ${Math.ceil(need)} in the spec`);
       o = { ...o, y: o.y - (need - o.h) / 2, h: need };

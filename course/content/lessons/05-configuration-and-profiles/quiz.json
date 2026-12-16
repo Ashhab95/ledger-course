@@ -1,10 +1,10 @@
 [
   {
     "id": "05-q1",
-    "question": "You run `./mvnw -pl ledger-app spring-boot:run` (the plugin activates the dev profile) in a shell where `LEDGER_BANK_NAME=\"Env Bank\"` is exported. application.yaml says `bank-name: Ledger Bank` and application-dev.yaml says `bank-name: Ledger Bank (dev)`. What does `GET /api/bank` return as `bankName`?",
+    "question": "You run `./mvnw -pl ledger-app spring-boot:run` (the plugin activates the dev profile) in a shell where `LEDGER_BANKNAME=\"Env Bank\"` is exported. application.yaml says `bank-name: Ledger Bank` and application-dev.yaml says `bank-name: Ledger Bank (dev)`. What does `GET /api/bank` return as `bankName`?",
     "options": [
       { "text": "\"Ledger Bank (dev)\"", "correct": false, "explanation": "The dev file does win over application.yaml, but both are config data (rank 3 in Boot's list). The lookup never gets that far because a higher source already has the key." },
-      { "text": "\"Env Bank\"", "correct": true, "explanation": "OS environment variables are rank 5, above config data files (rank 3). Relaxed binding maps LEDGER_BANK_NAME to ledger.bank-name, so the lookup stops there. This was checked against the answer key." },
+      { "text": "\"Env Bank\"", "correct": true, "explanation": "OS environment variables are rank 5, above config data files (rank 3). Relaxed binding maps LEDGER_BANKNAME to ledger.bank-name, so the lookup stops there. This was checked against the answer key." },
       { "text": "\"Ledger Bank\"", "correct": false, "explanation": "application.yaml is the lowest file source here; with the dev profile active, even the dev file outranks it, and the environment variable outranks both." },
       { "text": "Startup fails because the same key has three different values", "correct": false, "explanation": "Duplicate keys across sources are normal and intended: the Environment is designed for overriding, and the highest-ranked source simply wins." }
     ],
