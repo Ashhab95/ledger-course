@@ -21,6 +21,8 @@ export class HighlightsService {
   /** Set by the lesson article after it has located every highlight in the rendered text (orphans have no `at`). */
   readonly resolved = signal<Resolved[]>([]);
   readonly orphans = computed(() => this.resolved().filter((r) => !r.at));
+  /** Located highlights in reading order (block, then offset), not in the order they were made. */
+  readonly inOrder = computed(() => this.resolved().filter((r) => r.at).sort((a, b) => a.at!.block - b.at!.block || a.at!.start - b.at!.start));
   /** Highlighter mode: every selection is highlighted at once with the current colour. */
   readonly mode = signal<boolean>(HighlightsService.readMode());
   private readonly picked = signal<HighlightColor | undefined>(undefined);

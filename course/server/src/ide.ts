@@ -1,6 +1,6 @@
 /** code-server process management: spawn on practice/, write default settings, health-check, restart on crash (max 3). */
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync, type WriteStream } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, type WriteStream } from 'node:fs';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, childEnv, pickJavaHome } from './config.js';
 
@@ -110,6 +110,9 @@ const COURSE_SCOPES = new Set(['[Dark Modern]', '[Default Dark Modern]']);
 
 const DEFAULT_SETTINGS = {
   'workbench.startupEditor': 'none',
+  // never restore unsaved editors: a stale hot-exit backup showed the learner an empty, dirty README.md (⌘S would wipe it)
+  'files.hotExit': 'off',
+  'window.restoreWindows': 'none',
   'workbench.colorTheme': 'Dark Modern',
   'telemetry.telemetryLevel': 'off',
   'security.workspace.trust.enabled': false,
@@ -144,6 +147,14 @@ const DEFAULT_SETTINGS = {
   'workbench.colorCustomizations': OLED_COLOR_CUSTOMIZATIONS,
 };
 
+/** Always enforced, even on an existing install: unsaved-editor restore is a data-loss trap in an embedded IDE. */
+const FORCED_SETTINGS: Record<string, unknown> = { 'files.hotExit': 'off' };
+
+/** Drop code-server's hot-exit backups (unsaved editor contents from an earlier session) before it starts. */
+export function clearIdeBackups(): void {
+  try { rmSync(path.join(IDE.userDataDir, 'User', 'Backups'), { recursive: true, force: true }); } catch { /* best effort */ }
+}
+
 /** Write settings.json on first start; afterwards only ADD keys that are missing (never override the learner's choices). */
 export function ensureSettings(): void {
   mkdirSync(path.dirname(IDE.settingsFile), { recursive: true });
@@ -157,6 +168,8 @@ export function ensureSettings(): void {
     for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
       if (!(k in current)) { current[k] = v; changed = true; }
     }
+    // settings the course must own for safety (see FORCED_SETTINGS)
+    for (const [k, v] of Object.entries(FORCED_SETTINGS)) if (current[k] !== v) { current[k] = v; changed = true; }
     // one-time migrations for installs written by earlier course versions
     const theme = current['workbench.colorTheme'];
     if (theme === 'Default Dark Modern') { current['workbench.colorTheme'] = 'Dark Modern'; changed = true; }
@@ -226,6 +239,7 @@ export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
     return ideStatus();
   }
   ensureSettings();
+  clearIdeBackups();
   mkdirSync(PATHS.logs, { recursive: true });
   logStream ??= createWriteStream(path.join(PATHS.logs, 'code-server.log'), { flags: 'a' });
   stopping = false;

@@ -163,3 +163,18 @@ describe('code wrapping, light contrast, inline markdown', () => {
     expect(renderInline('In `ngOnInit` someone writes **twice**')).toBe('In <code>ngOnInit</code> someone writes <strong>twice</strong>');
   });
 });
+
+describe('inline code wrapping and check output cleaning', () => {
+  it('short inline code is left as <code> (CSS keeps it on one line); long code is marked as wrappable', () => {
+    const html = render('Run `-Dgroups=lesson-13` and `./mvnw -q -pl ledger-app -am test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false`.\n');
+    expect(html).toContain('<code>-Dgroups=lesson-13</code>');
+    expect(html).toMatch(/<code class="wrap">\.\/mvnw -q/);
+  });
+  it('reduces a Node uncaught-exception dump to the lines a learner needs', async () => {
+    const { cleanOutput } = await import('../../../scripts/check.mjs');
+    const dump = ['[ERROR] The project dev.ledger:ledger-api:0.1.0-SNAPSHOT has 1 error', 'node:internal/errors:986', '  const err = new Error(message);', '              ^', '', 'Error: Command failed: ./mvnw -q help:evaluate -Dexpression=project.version', '    at genericNodeError (node:internal/errors:986:15)', '    at checkExecSyncError (node:child_process:916:11)', '    at file:///Users/x/Fall%2026/sb-angular/course/content/lessons/01-the-pom/checks/pom-structure.mjs:12:3 {', '  status: 1,', '  signal: null,', '  output: [ null, <Buffer >, <Buffer 5b> ],', '  pid: 4242,', '  stdout: <Buffer >,', '  stderr: <Buffer 5b 45>', '}', '', 'Node.js v24.22.2'].join('\n');
+    const out = cleanOutput(dump);
+    expect(out).toBe('[ERROR] The project dev.ledger:ledger-api:0.1.0-SNAPSHOT has 1 error\n\nCommand failed: ./mvnw -q help:evaluate -Dexpression=project.version');
+    expect(cleanOutput('expected 21 but found 17\nsee file:///Users/x/Fall%2026/practice/pom.xml')).toBe('expected 21 but found 17\nsee /Users/x/Fall 26/practice/pom.xml');
+  });
+});

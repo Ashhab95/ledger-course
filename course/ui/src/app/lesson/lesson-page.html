@@ -1,6 +1,6 @@
 @if (lesson(); as l) {
   <div class="lp lp--{{ mode() }}" #split [style.--left.%]="splitPct()">
-    <section class="pane pane--lesson scroll" #lessonCol aria-label="Lesson" (scroll)="onScroll()">
+    <section class="pane pane--lesson scroll" #lessonCol tabindex="-1" aria-label="Lesson" (scroll)="onScroll()">
       <article class="lesson">
         <header class="lesson__head card">
           <nav class="crumbs" aria-label="Breadcrumb">
@@ -114,7 +114,7 @@
               <p class="hln__hint">Select text in the lesson to highlight it, add a note or copy it. <kbd class="key">⌥</kbd> <kbd class="key">H</kbd> repeats the last colour.</p>
             } @else {
               <ul class="hln__list">
-                @for (r of hl.resolved(); track r.highlight.id) {
+                @for (r of hl.inOrder(); track r.highlight.id) {
                   @if (r.at) {
                     <li>
                       <button class="hln__item" type="button" (click)="jumpToHighlight(r.highlight.id)" [title]="'Jump to this highlight'">
@@ -144,7 +144,7 @@
           </section>
         </nav>
       }
-      <div class="ide-stack" #ideStack [hidden]="mode() === 'toc'">
+      <div class="ide-stack" #ideStack [hidden]="mode() === 'toc'" (pointerenter)="ideHover(true)" (pointerleave)="ideHover(false)">
         <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="mode() !== 'ide'" />
         <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen() || mode() === 'build'" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() || mode() === 'build' ? null : ''" [attr.aria-hidden]="!(drawerOpen() || mode() === 'build')" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
       </div>

@@ -18,10 +18,12 @@ export class Dashboard implements OnInit {
   protected readonly map = computed(() => this.store.progress()?.map);
   protected readonly builtCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'built').length ?? 0);
   protected readonly activeCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'active').length ?? 0);
+  protected readonly hasUnavailable = computed(() => this.store.lessons().some((l) => !l.available));
   protected readonly continueLabel = computed(() => {
     const p = this.store.progress();
     if (!p) return 'Continue';
-    return p.passed === 0 && p.started === 0 ? 'Start lesson 01' : 'Continue';
+    // the label names the lesson the button opens
+    return `${p.passed === 0 && p.started === 0 ? 'Start' : 'Continue'} lesson ${p.currentLesson}`;
   });
 
   ngOnInit(): void {

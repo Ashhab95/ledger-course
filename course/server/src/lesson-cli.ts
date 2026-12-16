@@ -1,0 +1,110 @@
+/**
+ * `npm run lesson -- <command> <NN>` — the learner commands of the course app from a terminal. Thin wrappers over the
+ * same functions the helper server calls (repo.ts, compare.ts, lessons.ts, progress.ts); the app does not need to run.
+ */
+import { PATHS } from './config.js';
+import { applySolutionFile } from './compare.js';
+import { lessonMeta, startBaseRef } from './curriculum.js';
+import { getHint } from './lessons.js';
+import { markStarted, recordHint, recordReveal, setCurrent } from './progress.js';
+import { RepoError, applySolution, resetLesson, solutionDiff, startLesson } from './repo.js';
+
+const HELP: Record<string, string> = {
+  '': `usage: npm run lesson -- <command> <NN> [options]
+
+Commands (NN = lesson number, e.g. 17):
+  start NN            bring lesson NN's check files into practice/ and tag lesson-NN-start (your work is kept)
+  hint NN [1|2|3]     print a hint; without a level, the next one you have not seen
+  diff NN             print the answer key's diff for lesson NN (lesson-NN-start..lesson-NN-solution)
+  apply NN [file]     copy the solution into practice/ (the whole lesson, or one file)   needs --yes
+  reset NN            discard your changes since lesson-NN-start                         needs --yes
+
+Related: npm run check -- NN (run the checks on your code) · npm run compare -- NN (file-by-file verdicts).
+Add --help after a command for details.`,
+  start: `usage: npm run lesson -- start <NN>
+
+Copies lesson NN's course-owned check files (tests) into practice/, merges other start files without overwriting your
+work (a conflicting file of yours is kept as .orig), commits, and tags lesson-NN-start. Safe to run twice.`,
+  hint: `usage: npm run lesson -- hint <NN> [1|2|3]
+
+Prints one hint. Hints get more specific from 1 to 3. Without a level you get the next one you have not revealed yet.
+The level is recorded in your progress, exactly as in the course app.`,
+  diff: `usage: npm run lesson -- diff <NN>
+
+Prints the unified diff between lesson-NN-start and lesson-NN-solution in the answer key (package-lock.json excluded).
+This shows solution code: it marks the lesson as "solution revealed" in your progress.`,
+  apply: `usage: npm run lesson -- apply <NN> [file] --yes
+
+Without a file: copies every file the solution changes into practice/ (overwriting yours) and commits.
+With a file (path inside practice/): overwrites just that file; nothing is committed.
+Both mark the lesson as "solution revealed". Nothing happens without --yes.`,
+  reset: `usage: npm run lesson -- reset <NN> --yes
+
+Runs git reset --hard lesson-NN-start && git clean -fd in practice/: every change since you started the lesson is
+discarded, untracked files included. Commits before the lesson start are untouched. Nothing happens without --yes.`,
+};
+
+const argv = process.argv.slice(2);
+const flags = new Set(argv.filter((a) => a.startsWith('-')));
+const [cmd = '', id = '', extra] = argv.filter((a) => !a.startsWith('-'));
+const wantsHelp = flags.has('--help') || flags.has('-h');
+
+function fail(message: string, code = 2): never { console.error(message); process.exit(code); }
+
+if (!cmd || !(cmd in HELP)) { if (cmd) console.error(`Unknown command "${cmd}".\n`); console.log(HELP['']); process.exit(cmd || !wantsHelp ? (cmd ? 2 : wantsHelp ? 0 : 2) : 0); }
+if (wantsHelp) { console.log(HELP[cmd]); process.exit(0); }
+const meta = /^\d{1,2}$/.test(id) ? lessonMeta(id) : undefined;
+if (!meta) fail(`${HELP[cmd]}\n\n${id ? `"${id}" is not a lesson number.` : 'Give the lesson number.'}`);
+const nn = meta.id;
+
+try {
+  switch (cmd) {
+    case 'start': {
+      const r = await startLesson(nn, startBaseRef(nn));
+      markStarted(nn); setCurrent(nn);
+      const n = r.added.length + r.patched.length + r.overwritten.length + (r.checkFiles?.length ?? 0);
+      console.log(r.alreadyStarted ? `Lesson ${nn} was already started (tag lesson-${nn}-start exists in practice/).` : `Lesson ${nn} started: ${n} file${n === 1 ? '' : 's'} brought into practice/${r.overwritten.length ? `, ${r.overwritten.length} of yours kept as .orig` : ''}; tagged lesson-${nn}-start.`);
+      for (const f of [...(r.checkFiles ?? []), ...r.added, ...r.patched]) console.log(`  ${f}`);
+      break;
+    }
+    case 'hint': {
+      const { lessonProgress, readProgress } = await import('./progress.js');
+      const used = lessonProgress(readProgress(), nn).hintsUsed ?? 0;
+      const level = extra ? Number(extra) : Math.min(3, used + 1);
+      if (![1, 2, 3].includes(level)) fail(HELP['hint']);
+      const h = getHint(meta, level);
+      if (!h) fail(`Lesson ${nn} has no hint ${level}.`, 1);
+      recordHint(nn, level);
+      console.log(`Hint ${h.level} of ${h.total} — lesson ${nn}\n\n${h.text}\n${h.level < h.total ? `\nNext: npm run lesson -- hint ${nn} ${h.level + 1}` : ''}`);
+      break;
+    }
+    case 'diff': {
+      const raw = await solutionDiff(nn);
+      recordReveal(nn);
+      process.stdout.write(raw.endsWith('\n') ? raw : `${raw}\n`);
+      break;
+    }
+    case 'apply': {
+      if (!flags.has('--yes') && !flags.has('-y')) fail(`${HELP['apply']}\n\nNothing was changed (add --yes).`);
+      if (extra) {
+        const r = await applySolutionFile(nn, { reference: PATHS.reference, practice: PATHS.practice }, extra);
+        recordReveal(nn);
+        console.log(r.action === 'deleted' ? `${r.path} removed from practice/, as in the solution.` : `${r.path} in practice/ now matches lesson-${nn}-solution (not committed).`);
+      } else {
+        const r = await applySolution(nn);
+        recordReveal(nn);
+        console.log(`Solution of lesson ${nn} applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}; commit ${r.commit}.`);
+      }
+      break;
+    }
+    case 'reset': {
+      if (!flags.has('--yes') && !flags.has('-y')) fail(`${HELP['reset']}\n\nNothing was changed (add --yes).`);
+      const r = await resetLesson(nn);
+      console.log(`practice/ reset to lesson-${nn}-start (${r.head}); untracked files removed.`);
+      break;
+    }
+  }
+  process.exit(0);
+} catch (e) {
+  fail(e instanceof RepoError ? `${e.message}${e.detail ? `\n${e.detail}` : ''}` : String(e instanceof Error ? e.message : e), 1);
+}

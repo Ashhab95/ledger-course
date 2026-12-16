@@ -230,10 +230,12 @@ export async function applySolutionFile(nn: string, repos: Repos, file: string):
 }
 
 /** Plain-text report for `npm run compare -- NN`. */
-export function formatCompare(r: CompareResult): string {
+export function formatCompare(r: CompareResult, checkedAt?: string): string {
   const icon: Record<Verdict, string> = { matches: '=', differs: '~', missing: '-', extra: '+', 'should-not-exist': 'x' };
   const lines = [`Lesson ${r.lesson} — your practice/ compared with the answer key at lesson-${r.lesson}-solution`, ''];
-  lines.push(r.checks.known ? `Checks (last run): ${r.checks.passed}/${r.checks.total} passed` : `Checks: not run yet — npm run check -- ${r.lesson} --repo practice`);
+  lines.push(r.checks.known
+    ? `Checks: ${r.checks.passed}/${r.checks.total} passed — this is the LAST RECORDED run${checkedAt ? ` (${checkedAt.replace('T', ' ').slice(0, 16)} UTC)` : ''}, not a fresh one.\n        Re-run them now with: npm run compare -- ${r.lesson} --run-checks`
+    : `Checks: no recorded run yet, so a file that differs cannot be judged. Run: npm run compare -- ${r.lesson} --run-checks`);
   lines.push('');
   const w = Math.max(...r.files.map((f) => f.path.length), 10);
   for (const f of r.files) lines.push(`  ${icon[f.verdict]} ${f.path.padEnd(w)}  ${r.labels[f.verdict]}`);

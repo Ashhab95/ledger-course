@@ -149,33 +149,35 @@ first. The pane shows a reminder when this happens.
 
 ## Working from the command line
 
-Two learner commands exist as npm scripts. Run them from this folder.
+Every learner command of the course app also exists as an npm script. Run them from this folder; the course app does
+not need to be running.
 
 ```sh
-npm run check -- 17 --repo practice          # run lesson 17's checks against YOUR code
-npm run check -- 17 --repo practice --only <checkId>   # one check (ids are in the lesson's checks.json)
-npm run check -- 17 --repo practice --json   # machine-readable result
+npm run lesson -- start 17                   # bring lesson 17's check files into practice/, tag lesson-17-start
+npm run check -- 17                          # run lesson 17's checks against YOUR code (practice/)
+npm run check -- 17 --only <checkId>         # one check (ids are in the lesson's checks.json)
+npm run check -- 17 --json                   # machine-readable result
 npm run compare -- 17                        # file-by-file verdicts against lesson-17-solution, no solution code shown
+npm run compare -- 17 --run-checks           # run the checks first, then compare
+npm run lesson -- hint 17                    # the next hint you have not seen (or: hint 17 2)
+npm run lesson -- diff 17                    # the answer key's diff for the lesson (marks the solution as revealed)
+npm run lesson -- apply 17 --yes             # copy the whole solution into practice/ and commit
+npm run lesson -- apply 17 <file> --yes      # copy one solution file into practice/ (not committed)
+npm run lesson -- reset 17 --yes             # discard everything since lesson-17-start
 ```
 
-`npm run check` defaults to `--repo reference`, the answer key, so always pass `--repo practice` for your own work.
-It exits 0 when every check passes. It does not need the course app to be running and does not record progress.
-`npm run compare` reads the result of the last check run recorded by the course app, so run Check my work (or the
-course's check) first for the "valid alternative" verdict to be accurate.
+`npm run lesson -- --help` lists the commands, and each one explains itself with `--help`
+(`npm run lesson -- reset --help`). `apply` and `reset` change nothing without `--yes`.
 
-Starting a lesson, hints, revealing and applying the solution, and resetting have no npm script; they live in the
-course app. With the app running you can call the same helper API it uses, or do the equivalent with git:
+`npm run check` runs against `practice/`, your code, whenever `practice/` exists; pass `--repo reference` to run the
+same checks against the answer key. It exits 0 when every check passes and does not record progress.
+`npm run compare` uses the last recorded check result (from Check my work in the course app or an earlier
+`--run-checks`) and says so in its output; add `--run-checks` to run the checks on `practice/` first, so the "valid
+alternative" verdict is current.
 
-| Action | Course app API (with `npm start` running) | Plain git equivalent |
-|---|---|---|
-| Start lesson NN | `curl -X POST localhost:4300/api/lessons/NN/start` | (none: the delta logic lives in the helper server) |
-| Hint level L (1 to 3) | `curl localhost:4300/api/lessons/NN/hints/L` (records the hint) | `course/content/lessons/NN-*/hints.json` |
-| Solution diff | `curl localhost:4300/api/lessons/NN/diff` | `git -C reference diff lesson-NN-start lesson-NN-solution` |
-| Apply whole solution | `curl -X POST localhost:4300/api/lessons/NN/solution/apply -H 'Content-Type: application/json' -d '{"confirm":true}'` | |
-| Reset to lesson start | `curl -X POST localhost:4300/api/lessons/NN/reset -H 'Content-Type: application/json' -d '{"confirm":true}'` | `git -C practice reset --hard lesson-NN-start && git -C practice clean -fd` |
-
-`NN` is the lesson number (`7` and `07` both work). Reset discards everything since `lesson-NN-start`, including uncommitted
-and untracked files (ignored files such as `node_modules/` and `target/` stay).
+`NN` is the lesson number (`7` and `07` both work). `hint`, `diff` and `apply` are recorded in your progress exactly as
+in the course app: a lesson whose solution you saw no longer counts as solved unaided. Reset discards everything since
+`lesson-NN-start`, including uncommitted and untracked files (ignored files such as `node_modules/` and `target/` stay).
 
 ## Repository layout
 
@@ -183,7 +185,7 @@ There are three git repositories in this folder.
 
 ```
 sb-angular/                 the course repo: course app, lesson content, scripts, these docs
-  package.json              npm start, npm run check, npm run compare, ...
+  package.json              npm start, npm run lesson, npm run check, npm run compare, ...
   scripts/                  start.mjs, env.sh, check.mjs, verify-all.sh, ref-tag.sh, push.sh, surefire-ran.mjs
   course/ui/                the course UI (Angular 22)
   course/server/            the helper server (Express 5, run with tsx)
@@ -295,9 +297,9 @@ Minutes are each lesson's own estimate (`minutes` in its `lesson.md`).
 |---|---|---|
 | 40 | End-to-end tests with Playwright | 95 |
 | 41 | Profiles and resource filtering: one jar that serves the SPA | 110 |
-| 42 | Repositories, settings.xml, and SNAPSHOT vs release | not set yet |
+| 42 | Repositories, settings.xml, and SNAPSHOT vs release | 100 |
 
-The 43 lessons with an estimate add up to 3,540 minutes, about 59 hours.
+The 44 lessons add up to 3,540 minutes, about 59 hours.
 
 ## Troubleshooting
 

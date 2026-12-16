@@ -36,7 +36,7 @@
     "id": "42-q4",
     "question": "Why does Ledger's parent POM set `<maven.install.skip>true</maven.install.skip>`?",
     "options": [
-      { "text": "deploy runs every earlier phase, including install, and an installed ledger-core in ~/.m2 can later be resolved instead of your current source", "correct": true, "explanation": "That stale copy is the trap of lessons 07 and 43. With the property, install logs \"Skipping artifact installation\"; only resolver index files appear in ~/.m2." },
+      { "text": "deploy runs every earlier phase, including install, and an installed ledger-core in ~/.m2 can later be resolved instead of your current source", "correct": true, "explanation": "That stale copy is the trap lesson 07 warned about (and why lesson 43 says this course never installs). With the property, install logs \"Skipping artifact installation\"; only resolver index files appear in ~/.m2." },
       { "text": "Because deploy fails if the artifact already exists in ~/.m2", "correct": false, "explanation": "deploy does not look at the local repository's copy of your own artifacts." },
       { "text": "To make the build faster by skipping tests", "correct": false, "explanation": "Tests are skipped by -DskipTests; maven.install.skip only affects the install plugin." },
       { "text": "It also stops deploy from writing anything into ~/.m2", "correct": false, "explanation": "deploy still writes maven-metadata-local.xml and resolver-status.properties there, 24 small files and no jar." }

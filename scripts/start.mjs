@@ -220,7 +220,7 @@ ${c.bold('Ready.')}
   Your code      ${c.cyan(path.join(ROOT, 'practice'))}
   Answer key     ${c.cyan(path.join(ROOT, 'reference'))}   ${c.dim('tags lesson-NN-start / lesson-NN-solution')}
 
-  CLI            ${c.dim('npm run check -- NN --repo practice')}   run one lesson's checks
+  CLI            ${c.dim('npm run check -- NN')}   run one lesson's checks on your code · npm run lesson -- --help
   Logs           ${c.dim('.course-state/logs/')}
   Stop           ${c.dim('Ctrl+C')} ${c.dim('(stops the server and code-server)')}
 `);

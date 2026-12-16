@@ -18,6 +18,7 @@
 
 .pane { min-width: 0; min-height: 0; }
 .pane--lesson { height: 100%; background: var(--bg); scroll-behavior: smooth; }
+.pane--lesson:focus { outline: none; }
 /* the text measure is the Settings column width; padding stays modest so the column is never a narrow strip */
 .lesson { max-width: calc(var(--track) + 64px); margin: 0 auto; padding: 28px 32px 72px; }
 .lesson > app-quiz, .lesson > .lesson__footer { display: block; max-width: var(--rc); }

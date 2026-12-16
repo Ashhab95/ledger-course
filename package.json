@@ -15,7 +15,8 @@
     "compare": "tsx course/server/src/compare-cli.ts",
     "validate": "node course/tools/validate-content.mjs",
     "render-check": "node course/tools/render-check.mjs",
-    "motion-check": "node course/tools/motion-check.mjs"
+    "motion-check": "node course/tools/motion-check.mjs",
+    "lesson": "tsx course/server/src/lesson-cli.ts"
   },
   "engines": {
     "node": ">=22.22.0"

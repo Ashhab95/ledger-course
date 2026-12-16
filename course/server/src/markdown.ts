@@ -156,7 +156,15 @@ export function highlightLines(code: string, lang?: string): string[] {
   return parts.slice(0, srcLines.length);
 }
 
+/** Inline code up to this length stays on one line (no break at hyphens, one pill); longer code may wrap. */
+const NOWRAP_CODE = 40;
+const codespanRenderer = {
+  codespan({ text }: Tokens.Codespan): string {
+    return `<code${text.length > NOWRAP_CODE ? ' class="wrap"' : ''}>${escapeHtml(text)}</code>`;
+  },
+};
 const inlineMarked = new Marked({ gfm: true, breaks: false });
+inlineMarked.use({ renderer: codespanRenderer });
 /** Inline Markdown (code spans, bold, emphasis, links) for short strings that are not lesson bodies: quiz questions, options, explanations, hints. */
 export function renderInline(text: string): string {
   return inlineMarked.parseInline(String(text ?? ''), { async: false }) as string;
@@ -316,6 +324,7 @@ export function renderMarkdown(md: string, opts: RenderOptions = {}): RenderedMa
   marked.use({
     extensions: [calloutExt],
     renderer: {
+      ...codespanRenderer,
       code({ text, lang }: Tokens.Code): string {
         const first = (lang ?? '').trim();
         const [name, ...rest] = first.split(/\s+/);

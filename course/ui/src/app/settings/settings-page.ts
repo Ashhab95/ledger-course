@@ -205,6 +205,7 @@ interface SliderDef { key: NumericSetting; label: string; unit: string; help: st
     .preview__label { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
     .preview__frame { padding: 28px 28px 12px; overflow: hidden; }
     .preview__body { margin: 0 auto; }
+    @media (min-width: 2200px) { .row__label, .check { font-size: 18px; } .row__help { font-size: 16px; } legend { font-size: 15px; } .lede { font-size: 20px; } h1 { font-size: 52px; } .slider output { font-size: 17px; } .group { padding: 8px 26px 12px; } .cols { grid-template-columns: minmax(420px, 620px) minmax(0, 1fr); } .muted { font-size: 15px; } }
     @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } .preview { position: static; } .inner { padding: 28px 22px 60px; } }
   `,
 })

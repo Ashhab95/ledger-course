@@ -371,8 +371,10 @@ kbd.key {
   border-radius: var(--radius-xs);
   background: var(--inline-code-bg);
   color: var(--text);
-  overflow-wrap: break-word;
+  /* a short code span is one unbreakable pill (no break at hyphens); the server marks long ones .wrap */
+  white-space: nowrap;
 }
+.lesson-body :not(pre) > code.wrap { white-space: normal; overflow-wrap: break-word; hyphens: none; }
 .lesson-body .table-wrap { overflow-x: auto; margin: 0 0 1.1em; }
 .lesson-body table { border-collapse: collapse; width: 100%; font-size: 0.92em; border-top: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); }
 .lesson-body th, .lesson-body td { padding: 0.45em 0.8em; text-align: left; vertical-align: top; }
@@ -633,3 +635,14 @@ html[data-tool] *, html[data-tool] *::before, html[data-tool] *::after { animati
 .overlay-out { animation: fade-out 170ms ease-in both; }
 .dialog-in { animation: pop-in var(--t-slow) var(--ease-sheet) both; }
 .overlay-out .dialog, .overlay-out > * { animation: pop-out 170ms ease-in both; }
+
+/* Right-pane switch as ONE view transition (lesson-page.ts sets html.pane-vt for its duration): the main column gives up
+   its name so the lesson column and the side pane become groups of their own. The lesson group resizes to its new width
+   while old and new text cross-fade unscaled (object-fit: none), so the column morphs instead of snapping. */
+html.pane-vt .shell__main { view-transition-name: none; }
+html.pane-vt .pane--lesson { view-transition-name: lesson; }
+html.pane-vt .pane--side { view-transition-name: pane; }
+::view-transition-group(lesson) { animation-duration: 300ms; overflow: clip; }
+::view-transition-old(lesson), ::view-transition-new(lesson) { object-fit: none; object-position: top left; width: 100%; height: 100%; }
+::view-transition-old(pane) { animation: pop-out 170ms cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(pane) { animation: pop-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both; }

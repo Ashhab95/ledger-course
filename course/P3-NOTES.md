@@ -147,6 +147,25 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   long frames at the DOM swap; at 2560×1440 the two routes that enter or leave the lesson page have 4 and 10 frames of
   33–83 ms, so the tool exits 1 there. Not measured on a real display with GPU compositing.
 
+## Design review round 5 → fixes (2026-12-16, report in `.course-state/review5/REPORT.md`)
+- **S1** the dashboard button reads "Start lesson NN" / "Continue lesson NN" for the lesson it opens.
+- **S2** `files.hotExit: off` is enforced in the IDE settings on every start (`FORCED_SETTINGS`) and code-server's
+  `User/Backups` folder is deleted before it launches (`clearIdeBackups`): no restored unsaved editors.
+- **S3** the right-pane switch is ONE view transition (`html.pane-vt`, groups `lesson` and `pane`): the lesson column's
+  group resizes over 300 ms while old and new text cross-fade unscaled; the side pane eases out / pops in. The
+  class-based leave/enter choreography remains as the fallback for browsers without the API.
+- **S4** not-started map labels keep full opacity (`.dk-node--muted text`).
+- **S5** `scripts/check.mjs` `cleanOutput()` reduces a Node uncaught-exception dump (internal frames, source excerpt,
+  error-object fields, `file://…%20` paths) to the tool's own lines plus `Command failed: …`; grading is unchanged.
+- **S6** focus that moves into the IDE iframe while the pointer is not over the IDE is handed back to the lesson pane,
+  so shortcuts work on load; the reminder shows only after the learner really enters the editor.
+- NITs: sample lesson listed only with `?dev=1`; "content coming soon" legends only while a lesson is unwritten;
+  highlights list in reading order; inline code ≤ 40 characters never breaks (longer code gets `class="wrap"`);
+  Settings text scales at ≥ 2200px; "Starting the editor…" placeholder until the IDE iframe has loaded.
+- **CLI:** `npm run lesson -- start|hint|diff|apply|reset NN` (`course/server/src/lesson-cli.ts`, each with `--help`;
+  `apply`/`reset` need `--yes`); `npm run check` defaults to `practice/` when it exists (`verify-all.sh` and
+  `ref-tag.sh` pass `--repo reference` explicitly); `npm run compare -- NN --run-checks`.
+
 ## Known limitations / to watch
 - Highlights live inside one text block each (a selection across blocks becomes several); not inside figures or code
   blocks; a list item that holds both text and a nested list is not a block. Pane switches reflow the lesson column at

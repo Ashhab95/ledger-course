@@ -10,7 +10,10 @@ import { ToastService } from '../core/toast.service';
   template: `
     @let st = status();
     @if (st?.ready && src()) {
-      <iframe class="ide" [src]="src()" title="Embedded VS Code (code-server) on your practice repository" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
+      @if (!painted()) {
+        <div class="boot" animate.leave="fade-out-quick" role="status"><span class="spinner spinner--lg"></span><span>Starting the editor…</span></div>
+      }
+      <iframe class="ide" (load)="onLoad()" [src]="src()" title="Embedded VS Code (code-server) on your practice repository" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
     } @else {
       <div class="placeholder">
         <div class="placeholder__card">
@@ -47,7 +50,10 @@ import { ToastService } from '../core/toast.service';
   `,
   styles: `
     :host { display: block; height: 100%; min-height: 0; }
-    .ide { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+    :host { position: relative; }
+    .ide { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+    /* quiet placeholder over the iframe until the workbench has had a moment to paint (no empty black pane) */
+    .boot { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--bg); color: var(--muted); font-size: 14px; }
     .placeholder { height: 100%; display: grid; place-items: center; padding: 24px; background: transparent; }
     .placeholder__card { max-width: 380px; text-align: center; padding: 28px 26px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); box-shadow: var(--shadow-pop); display: grid; gap: 10px; justify-items: center; animation: pop var(--t) var(--ease-sheet); }
     @keyframes pop { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
@@ -70,6 +76,9 @@ export class IdePane {
   private readonly store = inject(CourseStore);
   private readonly toasts = inject(ToastService);
   protected readonly busy = signal(false);
+  /** Set shortly after the iframe's document has loaded; until then a placeholder covers it. */
+  protected readonly painted = signal(false);
+  onLoad(): void { setTimeout(() => this.painted.set(true), 900); }
 
   protected readonly src = computed<SafeResourceUrl | undefined>(() => {
     const u = this.url() ?? this.status()?.embedUrl;

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ApplicationRef, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, type Lesson, errorMessage } from '../core/api.service';
@@ -43,6 +43,9 @@ export class LessonPage implements OnDestroy {
   private readonly router = inject(Router);
   private readonly settings = inject(SettingsService);
   private readonly scrollMemory = inject(ScrollMemory);
+  private readonly appRef = inject(ApplicationRef);
+  /** True while the pointer is over the IDE: only then is a focus move into the iframe the learner's own doing. */
+  private pointerOverIde = false;
   protected readonly hl = inject(HighlightsService);
   private readonly article = viewChild(LessonArticle);
   /** Pane switch choreography: the outgoing pane eases out (170 ms), the layout swaps, the incoming pane pops in. */
@@ -103,7 +106,20 @@ export class LessonPage implements OnDestroy {
       setTimeout(() => this.lessonCol()?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.solution').forEach((d) => { d.open = open; }), 0);
     });
     // keyboard shortcuts cannot reach us while the code-server iframe has focus: surface a hint
-    const onBlur = () => setTimeout(() => this.iframeFocused.set(document.activeElement?.tagName === 'IFRAME'), 0);
+    // code-server grabs keyboard focus when it boots, which silently disables the lesson's shortcuts. Focus that moves
+    // into the iframe while the pointer is NOT over the IDE is not the learner's doing: take it back. The reminder is
+    // shown only when the learner really went into the editor.
+    const onBlur = () => setTimeout(() => {
+      const inIframe = document.activeElement?.tagName === 'IFRAME';
+      if (inIframe && !this.pointerOverIde) {
+        (document.activeElement as HTMLElement).blur();
+        window.focus();
+        this.lessonCol()?.nativeElement.focus({ preventScroll: true });
+        this.iframeFocused.set(false);
+        return;
+      }
+      this.iframeFocused.set(inIframe);
+    }, 0);
     const onFocus = () => this.iframeFocused.set(false);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', onFocus);
@@ -127,6 +143,16 @@ export class LessonPage implements OnDestroy {
     this.modeTouched = true;
     if (m === this.mode()) return;
     if (motionOff()) { this.mode.set(m); this.paneState.set('idle'); return; }
+    // Preferred path: one view transition for the whole swap, so the lesson column MORPHS to its new width (old and new
+    // text cross-fade inside a group that resizes) while the side pane eases out and pops in. See styles.css "pane-vt".
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+    if (doc.startViewTransition) {
+      const root = document.documentElement;
+      root.classList.add('pane-vt');
+      const t = doc.startViewTransition(() => { this.mode.set(m); this.appRef.tick(); });
+      void t.finished.catch(() => {}).finally(() => root.classList.remove('pane-vt'));
+      return;
+    }
     clearTimeout(this.paneTimer);
     this.pendingMode.set(m); // the pill indicator starts sliding at once
     this.paneState.set('leaving');
@@ -143,6 +169,8 @@ export class LessonPage implements OnDestroy {
   protected readonly shownMode = computed(() => this.pendingMode() ?? this.mode());
 
   // ---------------------------------------------------------------- highlights & notes
+  ideHover(over: boolean): void { this.pointerOverIde = over; }
+
   jumpToHighlight(id: string): void { this.article()?.jumpTo(id); }
 
   exportHighlights(): void {

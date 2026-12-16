@@ -56,14 +56,14 @@ const KEY = 'ledger-course.sidebar.phases';
             }
           </section>
         }
-        @if (cur.sample) {
+        @if (cur.sample && dev) {
           <section class="phase phase--dev">
             <ol class="lessons">
               <li><a class="lesson" routerLink="/lesson/sample" (click)="onNavigate()" [class.lesson--current]="activeId() === 'sample'"><span class="lesson__mark"><span class="dot"></span></span><span class="lesson__num">S</span><span class="lesson__title">Sample lesson (dev)</span></a></li>
             </ol>
           </section>
         }
-        <p class="legend"><span class="dot dot--soon"></span> content coming soon</p>
+        @if (hasUnavailable()) { <p class="legend"><span class="dot dot--soon"></span> content coming soon</p> }
       } @else {
         <div class="side__empty"><span class="spinner"></span> Loading curriculum…</div>
       }
@@ -110,6 +110,9 @@ export class Sidebar {
   protected readonly store = inject(CourseStore);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly activeId = computed(() => this.store.activeLesson()?.id);
+  /** The development sample lesson is listed only with ?dev=1 (remembered for the browser session). */
+  protected readonly dev = Sidebar.devFlag();
+  protected readonly hasUnavailable = computed(() => this.store.lessons().some((l) => !l.available));
   protected readonly activePhase = computed(() => this.store.activeLesson()?.phase ?? this.store.phaseOf(this.store.progress()?.currentLesson ?? '')?.id);
   /** Phases the learner explicitly opened/closed (persisted for the session); undefined = automatic. */
   private readonly manual = signal<Record<number, boolean>>(Sidebar.readManual());
@@ -150,6 +153,13 @@ export class Sidebar {
   /** On narrow viewports the sidebar is an overlay: close it after choosing a lesson. */
   onNavigate(): void {
     if (window.innerWidth <= 1180 && this.store.sidebarOpen()) this.store.toggleSidebar();
+  }
+
+  private static devFlag(): boolean {
+    try {
+      if (new URLSearchParams(window.location.search).get('dev') === '1') sessionStorage.setItem('ledger-course.dev', '1');
+      return sessionStorage.getItem('ledger-course.dev') === '1';
+    } catch { return false; }
   }
 
   private static readManual(): Record<number, boolean> {

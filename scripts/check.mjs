@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Run one lesson's checks (course/content/lessons/<slug>/checks.json) against a repo.
 //
-//   node scripts/check.mjs <NN> [--repo reference|practice|/abs/path] [--json] [--only <checkId>]
+//   node scripts/check.mjs <NN> [--repo practice|reference|/abs/path] [--json] [--only <checkId>]
+//
+// --repo defaults to practice/ (YOUR code) when it exists, else to reference/ (the answer key). Internal callers that
+// grade the answer key (scripts/verify-all.sh, scripts/ref-tag.sh) always pass --repo reference explicitly.
 //
 // Also importable:  import { loadLesson, runChecks } from './check.mjs'
 // Each check: { id, title, cwd?, cmd, timeoutSec? }  — cmd runs with bash after `source scripts/env.sh`,
@@ -30,7 +33,40 @@ export function loadLesson(id) {
   return { id: nn, ...meta, dir, checks };
 }
 
-export function resolveRepo(repo = 'reference') {
+/** practice/ when the learner repo exists, otherwise the answer key. */
+export function defaultRepo() {
+  return existsSync(path.join(ROOT, 'practice', '.git')) || existsSync(path.join(ROOT, 'practice', 'package.json')) ? 'practice' : 'reference';
+}
+
+/**
+ * A check script that lets a child-process error escape prints Node's whole uncaught-exception dump (internal frames,
+ * the source excerpt, a Buffer-filled error object, file: URLs with %20). The learner needs the one line that says what
+ * failed and the tool's own messages, so the dump is reduced to that. What the check grades is unchanged.
+ */
+export function cleanOutput(out) {
+  const lines = out.split('\n');
+  const kept = [];
+  let inErrorObject = false;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (inErrorObject) { if (/^\}\s*$/.test(ln)) inErrorObject = false; continue; }
+    if (/^node:internal\/[\w/.-]+:\d+\s*$/.test(ln) || /^file:\/\/\S+:\d+\s*$/.test(ln)) {
+      // "node:internal/errors:986" + source excerpt + caret line + blank line
+      while (i + 1 < lines.length && !/^\S*Error\b|^\w*Error:/.test(lines[i + 1]) && lines[i + 1].trim() !== '' ) i++;
+      continue;
+    }
+    const frame = (x) => /^\s+at (async )?[^()]*\(?(node:|file:|\/)[^\s)]*:\d+(:\d+)?\)?/.test(x);
+    if (/^\s*\^+\s*$/.test(ln)) continue;
+    if (/^Node\.js v\d/.test(ln)) continue;
+    if (/^\s+(status|signal|output|pid|stdout|stderr): /.test(ln)) { continue; }
+    if (/\{\s*$/.test(ln) && /^\s+(status|signal|output|pid|stdout|stderr): /.test(lines[i + 1] ?? '')) { if (!frame(ln)) kept.push(ln.replace(/\s*\{\s*$/, '')); inErrorObject = true; continue; }
+    if (frame(ln)) continue;
+    kept.push(ln.replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ').replace(/file:\/\/(\/[^\s:)]+)/g, (_m, p1) => { try { return decodeURI(p1); } catch { return p1; } }));
+  }
+  return kept.filter((l, i, a) => !(l.trim() === '' && (a[i - 1] ?? '').trim() === '')).join('\n').trim();
+}
+
+export function resolveRepo(repo = defaultRepo()) {
   if (repo === 'reference' || repo === 'practice') return path.join(ROOT, repo);
   return path.resolve(repo);
 }
@@ -54,7 +90,7 @@ function runOne(check, { repoDir, lessonDir, lessonId }) {
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       const status = signal === 'SIGKILL' ? 'timeout' : code === 0 ? 'pass' : 'fail';
-      resolve({ id: check.id, title: check.title, status, exitCode: code, durationMs: Date.now() - started, output: out.trim().split('\n').slice(-80).join('\n') });
+      resolve({ id: check.id, title: check.title, status, exitCode: code, durationMs: Date.now() - started, output: cleanOutput(out).split('\n').slice(-80).join('\n') });
     });
   });
 }
@@ -77,8 +113,10 @@ export async function runChecks({ lesson, repoDir, onEvent = () => {}, only }) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const id = args.find((a) => /^\d{1,2}$/.test(a));
-  if (!id) { console.error('usage: node scripts/check.mjs <NN> [--repo reference|practice|path] [--json] [--only id]'); process.exit(2); }
-  const repo = args.includes('--repo') ? args[args.indexOf('--repo') + 1] : 'reference';
+  const USAGE = `usage: npm run check -- <NN> [--repo practice|reference|<path>] [--only <checkId>] [--json]\n\nRuns lesson NN's checks. By default they run against practice/ (your code); --repo reference runs them against\nthe answer key. Exit code 0 = every check passed. Progress in the course app is not changed.`;
+  if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+  if (!id) { console.error(USAGE); process.exit(2); }
+  const repo = args.includes('--repo') ? args[args.indexOf('--repo') + 1] : defaultRepo();
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
   const json = args.includes('--json');
   const lesson = loadLesson(id);
@@ -96,6 +134,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     },
   });
   if (json) console.log(JSON.stringify(summary, null, 2));
-  else console.log(`\nLesson ${lesson.id} — ${summary.passed}/${summary.total} checks passed (${repo})`);
+  else console.log(`\nLesson ${lesson.id} — ${summary.passed}/${summary.total} checks passed (${repo === 'practice' ? 'practice/, your code' : repo === 'reference' ? 'reference/, the answer key' : repo})`);
   process.exit(summary.failed === 0 ? 0 : 1);
 }

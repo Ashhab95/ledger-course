@@ -49,7 +49,7 @@
       <section class="phases">
         <header class="section__head">
           <h2>Phases</h2>
-          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon</span>
+          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution@if (hasUnavailable()) { · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon }</span>
         </header>
         <ol class="phase-grid">
           @for (ph of p.phases; track ph.id) {

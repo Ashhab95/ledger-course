@@ -39,7 +39,7 @@ After lesson 41, one `ledger-app-0.1.0-SNAPSHOT.jar` serves Alice's Angular app,
 
 ## Every jar comes from a repository, and Maven asks the one on your disk first
 
-Lesson 08 declared `spring-boot-starter-webmvc` without saying where its jar comes from. Maven's answer: "A repository in Maven holds build artifacts of varying types", and there are "exactly two types": **local** and **remote**. The local repository "is a directory on the computer where Maven runs. It caches remote downloads and contains temporary build artifacts that you have not yet released." Its default location is `${user.home}/.m2/repository`. On this machine it holds 727 jars (405 MB), each one downloaded by some earlier lesson.
+Lesson 02 declared `spring-boot-starter-webmvc` and lesson 08 traced what it pulls in, without saying where the jars come from. Maven's answer: "A repository in Maven holds build artifacts of varying types", and there are "exactly two types": **local** and **remote**. The local repository "is a directory on the computer where Maven runs. It caches remote downloads and contains temporary build artifacts that you have not yet released." Its default location is `${user.home}/.m2/repository`. Here it holds 727 jars (405 MB), all downloaded by earlier lessons.
 
 The rule: "Downloading in Maven is triggered by a project declaring a dependency that is not present in the local repository (or for a `SNAPSHOT`, when the remote repository contains one that is newer)." So Maven always looks on disk first, under a path built from the coordinates (`org/springframework/boot/spring-boot/4.1.2/`), and goes to the network only on a miss. The remote repository it goes to, unless told otherwise, is **Central**, a repository whose id `central` is built into Maven itself.
 
@@ -74,7 +74,7 @@ The rule: "Downloading in Maven is triggered by a project declaring a dependency
 Every artifact a build uses is read from `~/.m2/repository`; the network only fills it. Next to each downloaded file Maven keeps `_remote.repositories`, which records the id of the repository it came from, so the cache also remembers *where* each file is valid.
 :::
 
-The cache has a second job: `./mvnw install` copies your own modules into it, and later builds resolve them like downloads. An installed `ledger-core` older than your source is the stale jar lesson 43 had you diagnose; keep that in mind for `deploy`.
+The cache has a second job: `./mvnw install` copies your own modules into it, and later builds resolve them like downloads. An installed `ledger-core` older than your source is the stale jar lesson 07 warned about; keep that in mind for `deploy`.
 
 ## A mirror replaces a repository without touching the POM
 
@@ -140,7 +140,7 @@ Every jar Ledger needs is already in `~/.m2/repository`. You add the mirror and 
 | first build with it | `…jar>central=` | one check per artifact |
 | afterwards | `…jar>central=` and `…jar>ledger-central-mirror=` | none |
 
-The first build printed, once per artifact: `Artifact org.apache.maven.plugins:maven-install-plugin:pom:3.1.4 is present in the local repository, but cached from a remote repository ID that is unavailable in current build context, verifying that is downloadable from [ledger-central-mirror (https://repo.maven.apache.org/maven2, default, releases)]`. The third row is what the file held afterwards. Reasoned, not run: that first build cannot work with `-o` (offline).
+The first build printed, once per artifact: `Artifact …:maven-install-plugin:pom:3.1.4 is present in the local repository, but cached from a remote repository ID that is unavailable in current build context, verifying that is downloadable from [ledger-central-mirror …]`. Replayed on a scratch local repository: before the mirror the file listed only `>central=`; with it, `-o` (offline) failed with `Cannot access ledger-central-mirror … in offline mode and the artifact … has not been downloaded from it before.`; one online build added `>ledger-central-mirror=`, and `-o` then worked.
 :::
 
 :::yourturn Two mirrors, one id
@@ -163,7 +163,7 @@ Neither is in git, so a mirror written there would exist only on your machine. T
 .mvn/settings.xml
 ```
 
-**One argument per line.** Maven 3.9 treats each line as a single argument, so `-s` and its value must be separated (a `Your turn` below shows what one line does). The settings reference notes that Maven 4 reads `.mvn/settings.xml` as project settings by itself; on 3.9 the `-s` line is how a project ships settings.
+**One argument per line.** Maven 3.9 treats each line as a single argument, so `-s` and its value must be separated. The settings reference notes that Maven 4 reads `.mvn/settings.xml` as project settings by itself; on 3.9 the `-s` line is how a project ships settings.
 
 ```diagram
 {
@@ -194,7 +194,7 @@ Neither is in git, so a mirror written there would exist only on your machine. T
 ```
 
 :::trap A path in maven.config is not relative to the project
-The `-s` value is resolved against the directory Maven was **started in**. From `apps/ledger-api` it finds the file. From `apps/ledger-api/ledger-app` (`../mvnw …`) and from the workspace root (`apps/ledger-api/mvnw -f apps/ledger-api/pom.xml …`) the wrapper still finds `maven.config`, then fails: `The specified user settings file does not exist: …/ledger-app/.mvn/settings.xml` and `…/wt42/.mvn/settings.xml`, both of which we saw. Every `ledger-api` Nx target sets `cwd: apps/ledger-api`, so the course never hits it.
+The `-s` value is resolved against the directory Maven was **started in**. From `apps/ledger-api` it finds the file. From `apps/ledger-api/ledger-app` (`../mvnw …`) and from the workspace root (`apps/ledger-api/mvnw -f apps/ledger-api/pom.xml …`) the wrapper still finds `maven.config`, then fails with question 1's error; we saw it from both. Every hand-written `ledger-api` Nx target sets `cwd: apps/ledger-api`, so the course never hits it; lesson 36's inferred `mvn-*` targets start at the workspace root and never read this `.mvn/`.
 :::
 
 That answers question 1: `-s` *is* the user settings file, so the error calls it one. Secrets follow the same rule. Deploying to a protected repository needs a `<server>` whose "`id` … matches the `id` element of the repository/mirror that Maven tries to connect to", with a username and password. They belong in your own `~/.m2/settings.xml`, never in `.mvn/settings.xml` (the check fails on a `<password>` there). With Ledger's `-s` in force your user file is not read at all, so a team that needs credentials would copy the mirror into each developer's user file rather than ship `-s`.
@@ -271,7 +271,7 @@ The skip is one parent-POM property, inherited by all four modules:
 
 The install plugin documents `skip` with "User Property: `maven.install.skip`", default `false`; a POM property with that name sets it.
 
-Our first release check ran `deploy` without the switch and installed `ledger-app-0.1.0-SNAPSHOT.jar` and `ledger-api-1.0.0.pom` into `~/.m2/repository/dev/ledger`; its next run failed on them. With the switch, no `.jar` or `.pom` lands there, but `deploy` still writes resolver bookkeeping: `maven-metadata-local.xml` (+ `.sha1`) and `resolver-status.properties` per module and per version, 24 files. So the `No such file or directory` that lessons 07, 36 and 43 showed for that folder is no longer literally true. Nothing resolves from those files; `rm -rf ~/.m2/repository/dev/ledger` removes them at no cost.
+Our first release check ran `deploy` without the switch and installed `ledger-app-0.1.0-SNAPSHOT.jar` and `ledger-api-1.0.0.pom` into `~/.m2/repository/dev/ledger`; its next run failed on them. With the switch, no `.jar` or `.pom` lands there, but `deploy` still writes resolver bookkeeping: `maven-metadata-local.xml` (+ `.sha1`) and `resolver-status.properties` per module and per version, 24 files. So the `No such file or directory` that lessons 36 and 43 showed for that folder is no longer literally true. Nothing resolves from those files; `rm -rf ~/.m2/repository/dev/ledger` removes them at no cost.
 
 :::worked The release rehearsal
 Starting from `1.0.0` in all POMs, in `apps/ledger-api`, run `./mvnw -B -DskipTests deploy -DaltDeploymentRepository=local::file:target/staging-repo`, then `versions:set -DnewVersion=1.1.0-SNAPSHOT` and the same deploy twice. What is under `target/staging-repo/dev/ledger/ledger-app/` after each step?
@@ -284,7 +284,7 @@ Starting from `1.0.0` in all POMs, in `apps/ledger-api`, run `./mvnw -B -DskipTe
 | first snapshot deploy | unchanged | `…-1.1.0-20261213.180204-1.jar`, `.pom` | adds `1.1.0-SNAPSHOT` |
 | second snapshot deploy | unchanged | adds `…-20261213.180220-2.jar`, `.pom` | unchanged |
 
-Inside `1.1.0-SNAPSHOT/`, its own `maven-metadata.xml` moved from `<timestamp>20261213.180204</timestamp><buildNumber>1</buildNumber>` to build number 2. (Names from our run; the check's own rehearsal later printed `…-20261216.094130-1.jar` and `…-094134-2.jar`.)
+Inside `1.1.0-SNAPSHOT/`, its own `maven-metadata.xml` went from `<buildNumber>1</buildNumber>` to 2.
 :::
 
 ```diagram
@@ -349,7 +349,7 @@ A colleague wants to release only `ledger-core` as 1.0.1: `./mvnw versions:set -
 
 ## The finished app: two processes, one jar, one README
 
-`npx nx run ledger-api:package-prod` now writes `ledger-app-1.1.0-SNAPSHOT.jar`, and the version travels inside it (manifest: `Implementation-Version: 1.1.0-SNAPSHOT`). The new README describes exactly what we ran on a clean clone of the answer key:
+`npx nx run ledger-api:package-prod` now writes `ledger-app-1.1.0-SNAPSHOT.jar`, and the version travels inside it (manifest: `Implementation-Version: 1.1.0-SNAPSHOT`). The new README describes what we ran on a clean clone of the answer key:
 
 ```text
 $ npx nx build notifications && npx nx run ledger-api:package-prod
@@ -387,7 +387,7 @@ In the browser on `http://localhost:8080`, logged in as `alice`, Send Money of 4
 }
 ```
 
-Read the figure as the course in one picture. Lesson 01's parent POM became lesson 07's reactor and lesson 08's managed dependencies. Lessons 09–14 gave Alice and Bob rows, migrations, transactions and a lock, so the 40.00 transfer cannot lose money. Lessons 23–27 made `ledger-api.yaml` the contract both sides are generated from; 28–31 put a JWT on every `/api` call. The Angular side grew from lesson 15's first component to lesson 34's feature libraries, fenced by lesson 35 and cached by lesson 32. Lessons 37–39 and 44 added notifications and the correlation id, lesson 40 the test that clicks through that transfer, lesson 41 the one-origin jar, and this lesson a version that means something.
+Read the figure as the course in one picture. Lesson 01's parent POM grew into lesson 07's reactor with lesson 08's managed dependencies. Lessons 09–14 gave Alice and Bob rows, transactions and a lock, so the 40.00 transfer cannot lose money. Lessons 23–27 generate both sides from `ledger-api.yaml`; 28–31 put a JWT on every `/api` call. The Angular side grew from lesson 15's first component to lesson 34's feature libraries, fenced by lesson 35 and cached by lesson 32. Lessons 37–39 and 44 added notifications and the correlation id, lesson 40 the test that clicks through that transfer, lesson 41 the one-origin jar, and this lesson a version that means something.
 
 ## Your task
 
