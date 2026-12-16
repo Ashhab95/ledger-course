@@ -271,7 +271,7 @@ The answer key's version:
 it('shows the ProblemDetail detail when the server answers 400', async () => {
   const req = await deposit('25');
   req.flush(
-    { type: 'https://ledger.dev/problems/validation-failed', title: 'Bad Request', status: 400, detail: 'Amount must be positive' },
+    { type: 'https://ledger.dev/problems/validation-failed', title: 'Validation failed', status: 400, detail: 'Amount must be positive' },
     { status: 400, statusText: 'Bad Request' },
   );
   await fixture.whenStable();

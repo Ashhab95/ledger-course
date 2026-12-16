@@ -83,7 +83,7 @@ From `apps/ledger-api`, which of these commands run the `generate` goal in `ledg
 
 ## The module with no source folder
 
-The new module's POM declares two things: the dependencies the *generated* code imports, and the execution. An excerpt of `apps/ledger-api/ledger-contract/pom.xml` at the solution tag, with the right-hand comments added for reading (the file's own comments are left out):
+The new module's POM declares three things: the dependencies the *generated* code imports, the execution, and the fact that there is nothing to test. An excerpt of `apps/ledger-api/ledger-contract/pom.xml` at the solution tag, with the right-hand comments added for reading (the file's own comments are left out):
 
 ```xml
   <artifactId>ledger-contract</artifactId>
@@ -114,6 +114,13 @@ The new module's POM declares two things: the dependencies the *generated* code 
 
   <build>
     <plugins>
+      <plugin>                                                     <!-- this module has no tests -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <skipTests>true</skipTests>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.openapitools</groupId>
         <artifactId>openapi-generator-maven-plugin</artifactId>
@@ -162,6 +169,18 @@ The new module's POM declares two things: the dependencies the *generated* code 
 ```
 
 The dependencies carry no `<scope>`, so they are `compile` scope, Maven's default (lesson 08): needed to compile this module and passed on to whoever depends on it. **`${project.basedir}`** is the directory holding this POM, `apps/ledger-api/ledger-contract`; three `..` climb to the workspace root. **`typeMappings`** replaces the Java type the generator would use for an OpenAPI type (without it, `date-time` becomes `OffsetDateTime`), and **`importMappings`** names the import the new type needs. Ledger's entities already store `Instant` (lesson 09), so lesson 25's mapper copies timestamps without converting them.
+
+The Surefire block looks redundant, since every class in this module is generated and there is no `src/test` folder. Normally it is: Surefire sees no test classes and does nothing. But the embedded IDE's Java support creates `target/test-classes` when it imports the project, Surefire then starts, and the tag filters the later checks use fail on a module with no JUnit on its test classpath.
+
+:::trap No test classes is not the same as no tests to run
+Without the block, after the IDE had created the folder, a later check's command, `./mvnw test -Dgroups=lesson-31 -Dsurefire.failIfNoSpecifiedTests=false`, stopped on this module:
+
+```text
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project ledger-contract: groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 (a specific engine required on classpath) on project test classpath
+```
+
+With it, the same command prints `Tests are skipped.` for `ledger-contract` and ends `BUILD SUCCESS`. Lesson 02's `-DskipTests` was typed on the command line and skipped every module's tests for that one run; `<skipTests>` in this POM skips only this module's, always, and says so to the next reader.
+:::
 
 :::trap A relative inputSpec is not relative to the POM
 The plugin resolves a bare relative path against the directory Maven was *started* from. When we put `<inputSpec>../../../libs/…</inputSpec>` in the POM and ran `./mvnw -pl ledger-contract generate-sources` from `apps/ledger-api`, it failed with `[ERROR] failed to read resource listing` and `Code generation failed`: from `apps/ledger-api`, three `..` leave the workspace. An IDE or Nx may start Maven from yet another folder. `${project.basedir}` makes the path the same from everywhere (Figure 24.2).
@@ -441,13 +460,13 @@ Work in `apps/ledger-api`. The start tag adds no files: the step is a new module
 
 1. **Parent `pom.xml`**: in `<properties>`, after `<java.version>`, add `<openapi-generator.version>7.27.0</openapi-generator.version>` (the same version as `openapitools.json`).
 2. **Parent `pom.xml`**: add `<module>ledger-contract</module>` as the **first** entry in `<modules>`.
-3. Create **`ledger-contract/pom.xml`**: the same XML header and `<parent>` block as `ledger-core/pom.xml`, then everything in the excerpt above. There is no `src/` folder.
+3. Create **`ledger-contract/pom.xml`**: the same XML header and `<parent>` block as `ledger-core/pom.xml`, then everything in the excerpt above, including the `maven-surefire-plugin` block with `<skipTests>true</skipTests>` as the first plugin (the check asks for it). There is no `src/` folder.
 4. Generate: `./mvnw -pl ledger-contract generate-sources`, then `ls ledger-contract/target/generated-sources/openapi/src/main/java/dev/ledger/api ledger-contract/target/generated-sources/openapi/src/main/java/dev/ledger/api/model`. Open `model/DepositRequest.java` and find each row of the "Keyword by keyword" table.
 5. Compile: `./mvnw -q -pl ledger-contract -am compile`.
 6. Press **Check my work** (or `npm run check -- 24 --repo practice`).
 :::
 
-Checked on the answer key: step 4 lists `AccountsApi.java BankApi.java TransactionsApi.java TransfersApi.java model` and the twelve models; `help:effective-pom` shows the execution `generate-ledger-api` with `<phase>generate-sources</phase>` and `<goal>generate</goal>`. **Check my work** runs `clean generate-sources` and looks for `AccountsApi.java` and `model/Account.java`; reads the module order (contract, core, app), your POM (pinned version, phase, goal, `${project.basedir}` input, `spring`, the options above, the `Instant` mappings, both packages) and the generated code (`private BigDecimal balance`, `private Instant openedAt`, `ResponseEntity<Account> getAccount(`, no `default ResponseEntity` bodies); then runs `./mvnw -pl ledger-contract -am compile`.
+Checked on the answer key: step 4 lists `AccountsApi.java BankApi.java TransactionsApi.java TransfersApi.java model` and the twelve models; `help:effective-pom` shows the execution `generate-ledger-api` with `<phase>generate-sources</phase>` and `<goal>generate</goal>`. **Check my work** runs `clean generate-sources` and looks for `AccountsApi.java` and `model/Account.java`; reads the module order (contract, core, app), your POM (the Surefire `skipTests` block, pinned version, phase, goal, `${project.basedir}` input, `spring`, the options above, the `Instant` mappings, both packages) and the generated code (`private BigDecimal balance`, `private Instant openedAt`, `ResponseEntity<Account> getAccount(`, no `default ResponseEntity` bodies); then runs `./mvnw -pl ledger-contract -am compile`.
 
 :::answers
 1. From the `generate` goal of openapi-generator's plugin, which the execution `generate-ledger-api` binds to `generate-sources`; it writes them to `target/generated-sources/openapi`. The same plugin registers that folder as a compile source root (`addCompileSourceRoot`, default `true`), so the `compile` phase that follows hands them to `javac`.

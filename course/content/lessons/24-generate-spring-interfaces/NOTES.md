@@ -48,3 +48,23 @@
 - 24.3: per-panel accent — (b) `generate`, (c) `javac` — and the look names them; boxes re-spaced and the "generate" label set in sans so no pill is lifted (2 validator warnings). Panel titles in monospace.
 - 24.2, 24.4, 24.5: backtick code spans in captions/looks.
 - render-check ✔ (5 figures, 0 problems); validator 0 errors, 0 warnings.
+
+## 2026-12-16 — answer-key change after the learner test (B1): `ledger-contract` switches Surefire off (D-P2M-07)
+`lesson-24-solution` (and every later tag) now has this as the FIRST plugin in `ledger-contract/pom.xml`'s `<build><plugins>`, before the openapi-generator plugin:
+```xml
+      <!-- This module has no tests: every class in it is generated. Say so, instead of leaving it to chance.
+           Surefire normally notices "no test classes" and does nothing — but an IDE creates target/test-classes
+           here, Surefire then starts, and a tag filter (-Dgroups=lesson-NN) fails the build because this module
+           has no JUnit on its test classpath. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <skipTests>true</skipTests>
+        </configuration>
+      </plugin>
+```
+- No `<version>`: Boot's parent manages the plugin (3.5.6 here). `skipTests` is the same switch `-DskipTests` sets (lesson 2), written into one module's POM instead of typed for the whole build.
+- Real behaviour, reproduced on the answer key: WITHOUT the block, `mkdir -p ledger-contract/target/test-classes && ./mvnw -q -B test -Dgroups=lesson-31 -Dsurefire.failIfNoSpecifiedTests=false` → `[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project ledger-contract: groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 (a specific engine required on classpath) on project test classpath`. WITH it: `[INFO] --- surefire:3.5.6:test (default-test) @ ledger-contract ---` / `[INFO] Tests are skipped.` / `BUILD SUCCESS`. The folder appears by itself when the embedded IDE's Java extension imports the project.
+- The lesson's `plugin-shape` check now demands the block (message: "ledger-contract has no tests: add maven-surefire-plugin with <configuration><skipTests>true</skipTests></configuration> …"), so the lesson's POM excerpt and recipe step 3 MUST include it. The generated-file counts in the lesson (16 files) are unaffected.
+- The later checks that run the reactor with `-Dgroups` (25, 27, 28, 29, 31, 38, 41, 44) start with `node $LEDGER_ROOT/scripts/surefire-guard.mjs .`, which prints the block to paste if a learner's POM lacks it.

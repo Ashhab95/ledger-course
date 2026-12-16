@@ -20,6 +20,13 @@ const pom = read(pomPath);
 /<goal>generate<\/goal>/.test(pom) ? ok('goal: generate') : bad('the execution needs <goal>generate</goal>');
 /<inputSpec>\$\{project\.basedir\}\/\.\.\/\.\.\/\.\.\/libs\/api-contract\/openapi\/ledger-api\.yaml<\/inputSpec>/.test(pom) ? ok('inputSpec is anchored on ${project.basedir} (the plugin resolves paths against the CWD otherwise)') : bad('inputSpec must be ${project.basedir}/../../../libs/api-contract/openapi/ledger-api.yaml');
 /<generatorName>spring<\/generatorName>/.test(pom) ? ok('generatorName spring') : bad('generatorName should be spring');
+// A module without tests says so (blocker B1 of the learner test): an IDE creates ledger-contract/target/test-classes, Surefire then
+// runs here, and every later check that filters by tag (-Dgroups=lesson-NN) would fail with "groups/excludedGroups require TestNG,
+// JUnit48+ or JUnit 5 … on project test classpath", because this module has no JUnit dependency.
+{
+  const surefire = pom.replace(/<!--[\s\S]*?-->/g, '').match(/<plugin>(?:(?!<\/plugin>)[\s\S])*<artifactId>maven-surefire-plugin<\/artifactId>[\s\S]*?<\/plugin>/)?.[0] ?? '';
+  /<skipTests>\s*true\s*<\/skipTests>/.test(surefire) ? ok('maven-surefire-plugin: <skipTests>true</skipTests> — this module has no tests and says so') : bad('ledger-contract has no tests: add maven-surefire-plugin with <configuration><skipTests>true</skipTests></configuration> to its <build><plugins> (otherwise an IDE-created target/test-classes folder makes every -Dgroups build fail in this module)');
+}
 for (const [opt, val, why] of [['interfaceOnly', 'true', 'interfaces only — our controllers implement them'], ['useSpringBoot4', 'true', 'Spring Boot 4 / jakarta imports'], ['useTags', 'true', 'one *Api interface per tag'], ['skipDefaultInterface', 'true', 'no default 501 bodies: forgetting a method is a compile error'], ['openApiNullable', 'false', 'plain Java types, no JsonNullable wrapper'], ['documentationProvider', 'none', 'no springdoc annotations in generated code (lesson 27 adds springdoc separately)']]) {
   new RegExp(`<${opt}>${val}</${opt}>`).test(pom) ? ok(`configOptions.${opt}=${val} (${why})`) : bad(`set <configOptions><${opt}>${val}</${opt}> — ${why}`);
 }

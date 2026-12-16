@@ -507,11 +507,11 @@ All paths are under `apps/ledger-api/`. The check file `ledger-core/src/test/jav
          ddl-auto: create-drop   # TEMPORARY: lesson 10 replaces this with Flyway
        show-sql: false
    ```
-7. **Run the slice test** from `apps/ledger-api`: `./mvnw -q -pl ledger-core -am test -Dtest=AccountRepositoryTest -Dsurefire.failIfNoSpecifiedTests=false`.
+7. **Run the slice test** from `apps/ledger-api`: `./mvnw -pl ledger-core -am test -Dtest=AccountRepositoryTest -Dsurefire.failIfNoSpecifiedTests=false`.
 8. **Check**: the course UI's **Check** button, or `npm run check -- 09 --repo practice`.
 :::
 
-Checked: step 7 printed Hibernate's `create table accounts (…)` and `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0`; `./mvnw -pl ledger-core dependency:tree` lists `com.h2database:h2:jar:2.4.240:runtime`, `org.hibernate.orm:hibernate-core:jar:7.4.13.Final` and `org.springframework.data:spring-data-jpa:jar:4.1.2`. **Check** runs `AccountRepositoryTest` (ids assigned, `100.00` back with scale 4, the case-insensitive query), a shape check of steps 1 to 6, and the lesson 02 and 03 tests, which prove the whole application still starts and `DemoDataLoader` now seeds Alice and Bob into H2.
+Checked: step 7 printed Hibernate's `create table accounts (…)` and `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`; `./mvnw -pl ledger-core dependency:tree` lists `com.h2database:h2:jar:2.4.240:runtime`, `org.hibernate.orm:hibernate-core:jar:7.4.13.Final` and `org.springframework.data:spring-data-jpa:jar:4.1.2`. **Check** runs `AccountRepositoryTest` (ids assigned, `100.00` back with scale 4, the case-insensitive query), a shape check of steps 1 to 6, and the lesson 02 and 03 tests, which prove the whole application still starts and `DemoDataLoader` now seeds Alice and Bob into H2.
 
 :::answers
 1. A proxy Spring Data generated at startup. It parsed the name once (`find…By` + `OwnerName` + `IgnoreCase`) and, per call, has Hibernate run `where upper(owner_name)=upper(?)`. `AccountService` sees only the interface, so it did not change.

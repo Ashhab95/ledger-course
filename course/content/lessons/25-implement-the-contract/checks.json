@@ -1,6 +1,6 @@
 {
   "checks": [
-    { "id": "junit-lesson-25", "title": "ContractConformanceTest passes (one controller per generated interface) and every earlier controller test still passes", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 5", "timeoutSec": 900 },
+    { "id": "junit-lesson-25", "title": "ContractConformanceTest passes (one controller per generated interface) and every earlier controller test still passes", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 5", "timeoutSec": 900 },
     { "id": "contract-impl", "title": "Controllers implement the generated interfaces, hand-written DTOs are gone, the contract carries the validation rules the DTOs used to", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/contract-impl.mjs\" \"$PWD\"", "timeoutSec": 60 }
   ]
 }
