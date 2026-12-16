@@ -135,7 +135,22 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   actor boxes share a height that fits wrapped labels and subs and never exceed their column; timeline marker lines
   break around segment labels; italic notes wrap 5% narrower; unused legend roles warn. Tests in `kit-features.spec.ts`.
 
+## Verified 2026-12-16
+- `npm test`: 105 tests in 6 files. `tsc` clean (kit, server). `ng build` clean.
+- render-check: all 41 written lessons (01–39, 43, 44) pass at 2560×1440 and 1512×982, IDE closed and open, both themes,
+  and at the 640/1600px column settings. Lessons 15, 23, 28, 32 (map node "Parent POM + mvnw") and 13 (timeline label
+  on a neighbouring segment) failed after the text-metrics change and pass again after two kit fixes; no lesson spec
+  was edited.
+- screenshots: 52 OLED/theme assertions pass; highlight popover, note editor, list and the Settings group are in the set.
+- motion-check (headless Chromium, software compositing): pane switches have no frame over 32 ms apart from single
+  33 ms frames; the IDE iframe is the same element and document after four switches; route changes at 1512×982 have 0–2
+  long frames at the DOM swap; at 2560×1440 the two routes that enter or leave the lesson page have 4 and 10 frames of
+  33–83 ms, so the tool exits 1 there. Not measured on a real display with GPU compositing.
+
 ## Known limitations / to watch
+- Highlights live inside one text block each (a selection across blocks becomes several); not inside figures or code
+  blocks; a list item that holds both text and a nested list is not a block. Pane switches reflow the lesson column at
+  the swap instant (layout, not animated).
 - Cross-panel links are straight or single-arc; there is no orthogonal routing between panels.
 - The "answer key note" on the reveal screen is the solution tag's commit subject (one line per lesson, not per file);
   the reference repo has no per-file reasons.

@@ -371,7 +371,7 @@ Commit first. Move `app.use(notFound);` above the `/notifications` router and PO
 
 ---
 
-(a) `404`. When we ran it: `{"type":"https://ledger.dev/problems/not-found","title":"Not found","status":404,"detail":"No route for POST /notifications","instance":"/notifications"}`. `notFound` matches every request and never calls `next()`, so the router behind it is unreachable. (b) Yes: `/health` is registered before `notFound` and ends the cycle itself. Every check in `app.lesson-37.spec.ts` except the health, 404 and header tests would fail.
+(a) `404`. When we ran it: `{"type":"https://ledger.dev/problems/not-found","title":"Not found","status":404,"detail":"No route for POST /notifications","instance":"/notifications"}`. `notFound` matches every request and never calls `next()`, so the router behind it is unreachable. (b) Yes: `/health` is registered before `notFound` and ends the cycle itself. Yet five of the eight tests in `app.lesson-37.spec.ts` failed when we ran it, the health test among them, because it POSTs a notification and expects the count to rise. The malformed-JSON test still passed: `express.json()` throws before `notFound` is reached, so the error handler answers.
 :::
 
 ## Validation by hand, because the types vanish
@@ -561,7 +561,7 @@ Suppose `createApp()` ended with `app.listen(3001)`. (a) What happens when Vites
 
 ---
 
-(a) The first test would bind 3001 and the second would fail with `EADDRINUSE` (passed to the listen callback in Express 5, rather than thrown), and the open servers would keep Vitest from exiting. If `npx nx serve notifications` were running, even the first would fail. (b) It starts the bundle on a free port and requests that port; a service on 3001 would never answer there and the check fails. (c) The default exit drops in-flight requests. `server.close()` stops accepting new connections and calls back when the open ones finish, which is what a supervisor (or the course's smoke check) expects from a clean shutdown.
+(a) The first test would bind 3001 and the second would fail with `EADDRINUSE`; with no callback passed to `listen`, Express 5 has nowhere to deliver it, so the server emits an unhandled `error` event that Vitest reports. The open servers would keep Vitest from exiting. If `npx nx serve notifications` were running, even the first would fail. (b) It starts the bundle on a free port and requests that port; a service on 3001 would never answer there and the check fails. (c) The default exit drops in-flight requests. `server.close()` stops accepting new connections and calls back when the open ones finish, which is what a supervisor (or the course's smoke check) expects from a clean shutdown.
 :::
 
 ## Three targets written by hand

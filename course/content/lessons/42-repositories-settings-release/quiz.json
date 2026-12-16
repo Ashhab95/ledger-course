@@ -1,0 +1,57 @@
+[
+  {
+    "id": "42-q1",
+    "question": "`apps/ledger-api/.mvn/maven.config` contains the lines `--no-transfer-progress`, `-s`, `.mvn/settings.xml`. You run `../mvnw -B help:effective-settings` from `apps/ledger-api/ledger-app`. What happens?",
+    "options": [
+      { "text": "Maven fails: the specified user settings file `…/ledger-app/.mvn/settings.xml` does not exist", "correct": true, "explanation": "The wrapper still finds maven.config, but the relative path in it is resolved against the directory Maven was started in, which is ledger-app. We saw exactly this error." },
+      { "text": "It works: maven.config paths are relative to the .mvn folder that contains them", "correct": false, "explanation": "That would be convenient, but the value is just a command-line argument; relative paths on a command line resolve against the current directory." },
+      { "text": "It works but without the mirror, because Maven falls back to ~/.m2/settings.xml", "correct": false, "explanation": "There is no fallback: a missing -s file is a fatal error before the build starts." },
+      { "text": "It works: Maven 3.9 reads .mvn/settings.xml by itself", "correct": false, "explanation": "Project settings in .mvn/settings.xml are a Maven 4 feature. On 3.9 the file is read only because -s names it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "42-q2",
+    "question": "Ledger's settings declare a mirror with `<mirrorOf>central</mirrorOf>`. Which statement is true?",
+    "options": [
+      { "text": "Every request Maven would send to the repository with id central goes to the mirror's URL instead; no POM changes", "correct": true, "explanation": "A mirror is matched by repository id and replaces that repository's URL for this build." },
+      { "text": "Maven asks central first and the mirror only when central fails", "correct": false, "explanation": "A mirror is a replacement, not a fallback: central's own URL is no longer contacted." },
+      { "text": "Two mirrors of central are tried in turn, first one first", "correct": false, "explanation": "The mirror guide: Maven \"will not aggregate the mirrors but simply picks the first match\". The second is never used." },
+      { "text": "mirrorOf takes the URL of the repository being mirrored", "correct": false, "explanation": "It takes a repository id (or a pattern such as *, external:*, repo1,repo2)." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "42-q3",
+    "question": "After `versions:set -DnewVersion=1.1.0-SNAPSHOT`, you run `./mvnw -DskipTests deploy -DaltDeploymentRepository=local::file:target/staging-repo` twice. What is in `target/staging-repo/dev/ledger/ledger-app/1.1.0-SNAPSHOT/`?",
+    "options": [
+      { "text": "Two timestamped jars, `ledger-app-1.1.0-<timestamp>-1.jar` and `…-2.jar`, their POMs, and a maven-metadata.xml pointing at build 2", "correct": true, "explanation": "Each SNAPSHOT deploy stores a new uniquely named file; the metadata resolves the name 1.1.0-SNAPSHOT to the newest." },
+      { "text": "One `ledger-app-1.1.0-SNAPSHOT.jar`, overwritten by the second deploy", "correct": false, "explanation": "That is how the local repository names an installed SNAPSHOT, not how deploy stores one in a remote repository." },
+      { "text": "Nothing: SNAPSHOT versions cannot be deployed", "correct": false, "explanation": "They can; the deploy plugin even supports a separate snapshotRepository for them." },
+      { "text": "The second deploy fails because the version already exists", "correct": false, "explanation": "Neither SNAPSHOTs nor (in a file repository) releases are refused; only repository managers enforce release immutability." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "42-q4",
+    "question": "Why does Ledger's parent POM set `<maven.install.skip>true</maven.install.skip>`?",
+    "options": [
+      { "text": "deploy runs every earlier phase, including install, and an installed ledger-core in ~/.m2 can later be resolved instead of your current source", "correct": true, "explanation": "That stale copy is the trap of lessons 07 and 43. With the property, install logs \"Skipping artifact installation\"; only resolver index files appear in ~/.m2." },
+      { "text": "Because deploy fails if the artifact already exists in ~/.m2", "correct": false, "explanation": "deploy does not look at the local repository's copy of your own artifacts." },
+      { "text": "To make the build faster by skipping tests", "correct": false, "explanation": "Tests are skipped by -DskipTests; maven.install.skip only affects the install plugin." },
+      { "text": "It also stops deploy from writing anything into ~/.m2", "correct": false, "explanation": "deploy still writes maven-metadata-local.xml and resolver-status.properties there, 24 small files and no jar." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "42-q5",
+    "question": "Where should the password for a company repository with id `corp-releases` go?",
+    "options": [
+      { "text": "In a `<server>` with id `corp-releases` in your own ~/.m2/settings.xml", "correct": true, "explanation": "The server id matches the repository or mirror id; the user settings file stays on your machine and out of git." },
+      { "text": "In apps/ledger-api/.mvn/settings.xml so the whole team has it", "correct": false, "explanation": "That file is committed; the lesson's check fails on a <password> there. Maven 4 even ignores credentials in project settings." },
+      { "text": "In the parent POM's <distributionManagement>", "correct": false, "explanation": "The POM says where to deploy, never with which credentials." },
+      { "text": "In .mvn/maven.config as -Dpassword=…", "correct": false, "explanation": "Also committed, and the deploy plugin does not read a password property." }
+    ],
+    "multiple": false
+  }
+]

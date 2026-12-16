@@ -66,6 +66,14 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## STATUS 2026-12-16 04:45 (latest)
+- Answer key COMPLETE: all 44 lessons tagged; verify-all for 37–44 start-fails/solution-passes; every lesson passes at lesson-42-solution (`.course-state/final-42.log`); end-to-end run from a clean clone done (dev 3 processes + packaged jar). Tags pushed (remote `main` still needs the user's force push).
+- Course app builder DONE (114dc41): highlighting, motion, kit fixes; gate passes except motion-check (frame drops on lesson<->Settings at 2560 in headless). Design review round 5 RUNNING (opus) → `.course-state/review5/REPORT.md`.
+- Lessons written: 01–41, 43, 44. Lesson 42 writer RUNNING. Fact-check done and fixes applied for 01–36 + 43; 37–44 not yet fact-checked.
+- README + ARCHITECTURE writer RUNNING (opus).
+- `~/.m2/repository/dev/ledger` holds 24 metadata files (no jars) from lesson 42's deploy; the user's permission system declined deleting it — leave it, documented in README/lesson 42.
+- TODO: fix round-5 findings (Fable builder a96cc0b36ab5785bf); fact-check 37–44; P5 learner test (fresh practice/); MORNING_REPORT.md; fresh `npm start` test; reset `.course-state/settings.json`; answer-key nits needing a tag rewrite are listed in the builder's report (L22 title, L44 yaml comment, L40 header comment, L41 secret validation, L37 Content-Disposition, plus the older list) — NOT applied, record in MORNING_REPORT.
+
 ## ▶ RESUMED 2026-12-16 04:20 — running: answer-key builder (L42 tag + verify-all), app builder (gate), opus writers L44/L40/L41, fact-check fixer (01–05, 09–24, 27–35), fact-check+fix (06–08, 25, 26, 36, 43). State when last paused (2026-12-13 13:07):
 State at the pause (supersedes the older pause notes below where they differ):
 - **Answer key (builder af16a1ae8ebe52e80, Fable, stopped mid-task):** lessons 44, 40, 41 tagged start+solution; lesson 42: `lesson-42-start` tagged, solution COMMITTED on main (a225c20) but NOT yet tagged/verified. Uncommitted root files are the builder's: DECISIONS.md, checks for L01/L02/L08 (tolerant version handling after the 1.0.0 release), L36 plugins-shape, L41 jar-smoke, untracked `42-repositories-settings-release/`. Next for it: finish L42 checks, tag lesson-42-solution, full `scripts/verify-all.sh`, end-to-end run, report. See BLOCKERS.md B-P2M-01.
@@ -136,6 +144,7 @@ After they report: builder fixes from the review (resume `a96cc0b36ab5785bf` or 
 - To resume: launch with prompts/RESUME.md; read PROGRESS.md, CLAUDE.md, DECISIONS.md; re-spawn the course-app builder (Fable, owns course/**) and the Angular-phase builder (Fable, worktree reference-angular) with the briefs in the transcript's spirit; continue L12.
 
 ## Log (newest first)
+- 2026-12-16 Answer key COMPLETE: lessons 37, 38, 39, 44, 40, 41, 42 built and tagged (reference main = lesson-42-solution). verify-all --from 37: start fails / solution passes for all seven (+43); all 44 lessons' checks pass at the final state; the finished app was run from a clean checkout following its README (dev: three processes; packaged: jar + Express bundle) — browser login, transfer, notification, statement, one X-Request-Id in all three logs. Notes per lesson in course/content/lessons/NN-*/NOTES.md; decisions D-P2M-01…06, blocker B-P2M-01. Open: `~/.m2/repository/dev/ledger` holds deploy bookkeeping (no artifacts) and should be deleted by the user; four answer-key nits need a tag rewrite (see the builder's report).
 - 2026-12-12 late night — PAUSED by user. L37–39 tagged; L44 in progress (uncommitted in reference/); app builder mid transitions/highlighting/kit fixes (uncommitted WIP); review 5 stopped without verdict.
 - 2026-12-12 night — Figure pass done for lessons 01–16 + 43 (render-check + validator clean; 6.4 and 7.9 now sequence diagrams). Figures for all 37 written lessons now pass render-check at 2560×1440 and 1512×982 in both themes (32–36 checked by their writers). Kit items 6–8 forwarded to the app builder.
 - 2026-12-12 night — Figure pass done for lessons 17–31 (render-check + validator clean; sequence diagrams for 19.4, 20.6, 26.5, 30.1, 31.3). Five kit bugs forwarded to the app builder, which is also building page transitions + manual highlighting (CLAUDE.md "NAVIGATION MOTION AND HIGHLIGHTING").

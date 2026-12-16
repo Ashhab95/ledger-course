@@ -197,7 +197,7 @@ Run plain Maven from the workspace root: `mvn -B -ntp validate`. How many projec
 | 4 | Ledger App `[jar]` | depends on core and contract |
 | 5 | Ledger workspace (aggregator) `[pom]` | no edge places it; Maven put it last |
 
-When we ran it: `Reactor Build Order:` exactly those five, each `SUCCESS`, then `BUILD SUCCESS`. Look at row 5: aggregation adds the root to the run but creates no ordering edge, which is the third opening question in Maven's own words. (This is the system `mvn` 3.9.15; the wrapper lives in `apps/ledger-api`.)
+When we ran it: `Reactor Build Order:` exactly those five, each `SUCCESS`, then `BUILD SUCCESS`. Look at row 5: aggregation adds the root to the run but creates no ordering edge, which is the third opening question in Maven's own words.
 :::
 
 :::yourturn Does the root's dependencyManagement reach ledger-core?
@@ -237,7 +237,7 @@ before: ["web-feature-accounts","web-feature-auth","web-data-access","api-contra
 after:  ["dev.ledger:ledger-contract","dev.ledger:ledger-core","dev.ledger:ledger-app", …the same eight…, "dev.ledger:ledger-workspace"]
 ```
 
-Four POMs became four names, each a `groupId:artifactId` coordinate from lesson 01. `apps/ledger-api/pom.xml` did not become a fifth: its directory already holds `ledger-api`'s `project.json`, so Nx merged both sources into one project, now tagged `maven:dev.ledger`, `maven:pom`, `type:api`, `scope:api`. The plugin tags every Maven project with its group and packaging; lesson 35's check notices that the four inferred projects (three modules and the root) have no `type:`/`scope:` tags and reports them without grading, since they have no `project.json` and no TypeScript for ESLint to read.
+Four POMs became four names, each a `groupId:artifactId` coordinate from lesson 01. `apps/ledger-api/pom.xml` did not become a fifth: its directory already holds `ledger-api`'s `project.json`, so Nx merged both sources into one project, now tagged `maven:dev.ledger`, `maven:pom`, `type:api`, `scope:api`. The plugin tags every Maven project with its group and packaging; lesson 35's check reports the four inferred projects, which have no `type:`/`scope:` tags, without grading them: they have no `project.json` and no TypeScript for ESLint to read.
 
 ## The graph reads `<parent>` and `<dependency>`, not `<modules>`
 
@@ -325,7 +325,7 @@ A Spring Boot upgrade changes the managed `commons-lang3` version (lesson 08, Qu
 
 ## Every phase becomes a task, and the chain ends in install
 
-`npx nx show project dev.ledger:ledger-app --json` lists 105 targets, all run by the executor `@nx/maven:maven`: one per lifecycle phase (`mvn-validate` through `mvn-deploy`, plus the clean and site lifecycles), one per plugin goal in the effective POM (`mvn-surefire:test@default-test`, `mvn-spring-boot:run`, `mvn-enforcer:enforce@enforce-java`, …), `-ci` variants, and 21 targets for individual test classes. `mvn-test` is:
+`npx nx show project dev.ledger:ledger-app --json` lists 105 targets, all run by the executor `@nx/maven:maven`: one per lifecycle phase (`mvn-validate` through `mvn-deploy`, plus the clean and site lifecycles), one per plugin goal in the effective POM (`mvn-surefire:test@default-test`, `mvn-spring-boot:run`, `mvn-enforcer:enforce@enforce-java`, …), `-ci` variants, and 21 per-test-class targets for 23 test classes, seven misnamed after a comment word (`…--dev.ledger.account.runs.runs`, from "this class runs"): the experimental analyzer takes the first `class <word>` in each file. `mvn-test` is:
 
 ```json
 "mvn-test": {
@@ -363,7 +363,7 @@ Why 81? Count the phases each project must pass through.
 | `ledger-app` | validate … test | 15 |
 | total | | 81 |
 
-The builder ran it once, on a throwaway copy: `Successfully ran target mvn-test for project dev.ledger:ledger-app and 80 tasks it depends on`, 28.0 s, `Tests run: 73, Failures: 0`. Your `nx test ledger-api` runs the whole reactor in one task, 14.4 s on a cold cache in lesson 32. Figure 36.5 draws where the three installs go.
+The builder ran it once, on a throwaway copy: `Successfully ran target mvn-test for project dev.ledger:ledger-app and 80 tasks it depends on`, 28.0 s, `Tests run: 73, Failures: 0`. Your `nx test ledger-api` runs the whole reactor in one task, 29.5 s on a cold cache in lesson 32. Figure 36.5 draws where the three installs go.
 :::
 
 ```diagram

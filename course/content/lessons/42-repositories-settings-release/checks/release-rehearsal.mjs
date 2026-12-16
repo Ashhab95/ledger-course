@@ -26,7 +26,12 @@ try {
   cpSync(apiDir, copyApi, { recursive: true, filter: (src) => !/[\\/](target|data)$/.test(src) });
   for (const lib of ['api-contract', 'notifications-contract']) cpSync(path.join(repoDir, 'libs', lib, 'openapi'), path.join(tmp, 'libs', lib, 'openapi'), { recursive: true });
 
-  const mvn = (...args) => spawnSync('./mvnw', ['-B', '-ntp', ...args], { cwd: copyApi, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  // A private local repository for the rehearsal, with the real one chained behind it READ-ONLY (maven.repo.local.tail,
+  // Maven 3.9): dependencies are found without downloading again, and the bookkeeping that `deploy` writes into the
+  // local repository (maven-metadata-local.xml, resolver-status.properties) lands in the temp folder, not in ~/.m2.
+  const localRepo = path.join(tmp, 'local-repo');
+  const realRepo = path.join(os.homedir(), '.m2', 'repository');
+  const mvn = (...args) => spawnSync('./mvnw', ['-B', '-ntp', `-Dmaven.repo.local=${localRepo}`, `-Dmaven.repo.local.tail=${realRepo}`, ...args], { cwd: copyApi, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   const deploy = () => mvn('-DskipTests', 'deploy', `-DaltDeploymentRepository=local::file:${path.relative(copyApi, repo)}`);
   const tail = (r) => (r.stdout + r.stderr).split('\n').filter((l) => /ERROR|BUILD/.test(l)).slice(0, 12).join('\n');
   const files = (dir) => (existsSync(dir) ? readdirSync(dir) : []);
