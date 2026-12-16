@@ -52,7 +52,7 @@ INSERT INTO accounts (owner_name, balance, opened_at) VALUES          -- no id: 
     ('Bob',    50.0000, TIMESTAMP WITH TIME ZONE '2026-01-06 14:30:00+00');
 ```
 
-(Excerpts: the answer key's files open with comment lines explaining their purpose.) V1's column types are exactly the DDL Hibernate printed in lesson 09; copying it is a fine way to write a first migration. The file name is the contract:
+(Annotated copies: the end-of-line comments are ours; the answer key's files carry header comments instead.) V1's column types are exactly the DDL Hibernate printed in lesson 09; copying it is a fine way to write a first migration. The file name is the contract:
 
 | part | `V` | `1` | `__` | `create_accounts` | `.sql` |
 |---|---|---|---|---|---|
@@ -379,7 +379,7 @@ The third question. `V2__seed_demo_accounts.sql` runs wherever Flyway runs, and 
 Lesson 09's test saved "Bob" and then called `findByOwnerNameIgnoreCase("bOB")`, whose `Optional` promises at most one row. With the seeded Bob present there are two, and Spring Data throws `IncorrectResultSizeDataAccessException` (Lesson 09's second Common trap, now real). The lesson-10 start state therefore renamed the test's account to "Carol", a name no migration inserts; course-owned check files may change between lessons for exactly this reason. It also removed `DemoDataConditionTest`, the lesson 05 test of the switch you are about to delete.
 
 :::keyidea A seed migration ships everywhere
-Rows in a versioned migration exist in every database the application touches: development, every test context, production. Demo accounts are fine for Ledger; data only tests should see belongs in test-only migrations, which Boot lets you "place … in `src/test/resources`".
+Rows in a versioned migration exist in every database the application touches: development, every test context, production. Demo accounts are fine for Ledger; data only tests should see belongs in test-only migrations, which Boot tells you to "place … in `src/test/resources/db/migration`".
 :::
 
 :::yourturn Why delete DemoDataLoader?

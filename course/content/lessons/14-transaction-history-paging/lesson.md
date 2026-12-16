@@ -165,7 +165,7 @@ Spring Data parses the name exactly as before (`AccountId` becomes `where accoun
 :::
 
 :::keyidea A page is a window plus a count
-The rows come from one query with an offset and a limit; "of 3" comes from a second query that counts everything the `where` matches. Spring Data skips the second query only when the rows it got already prove the total: a first page that is not full, or a last page with fewer rows than the size.
+The rows come from one query with an offset and a limit; "of 3" comes from a second query that counts everything the `where` matches. Spring Data skips the second query only when the rows it got already prove the total: any page that comes back non-empty and short (fewer rows than the size), since that page must be the last.
 :::
 
 :::worked Three pages, how many statements?

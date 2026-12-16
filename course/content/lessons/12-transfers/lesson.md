@@ -9,7 +9,7 @@ concepts:
   - { name: "Spring Framework — singleton beans with prototype-bean dependencies", url: "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html" }
   - { name: "RFC 9110 — 422 Unprocessable Content", url: "https://www.rfc-editor.org/rfc/rfc9110#status.422" }
   - { name: "Spring Framework — error responses (ProblemDetail)", url: "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html" }
-  - { name: "HttpStatus (Spring Framework 7.0 API)", url: "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/HttpStatus.html" }
+  - { name: "HttpStatus (Spring Framework 7.0 API)", url: "https://docs.spring.io/spring-framework/docs/7.0.x/javadoc-api/org/springframework/http/HttpStatus.html" }
 files:
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java"
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferResult.java"
@@ -1025,4 +1025,4 @@ The tests use their own customers: Gina sends Hugo 30.00 (100.00 → 70.00, 20.0
 - [Spring Framework — Bean scopes](https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html): the section "Singleton Beans with Prototype-bean Dependencies", quoted above.
 - [RFC 9110, §15.5.21](https://www.rfc-editor.org/rfc/rfc9110#status.422): the definition of 422, two paragraphs.
 - [Spring Framework — Error responses](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html): `ProblemDetail` and extension members, from lesson 06.
-- [HttpStatus (Spring Framework 7.0 API)](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/HttpStatus.html): `UNPROCESSABLE_CONTENT` and the deprecation note on `UNPROCESSABLE_ENTITY`.
+- [HttpStatus (Spring Framework 7.0 API)](https://docs.spring.io/spring-framework/docs/7.0.x/javadoc-api/org/springframework/http/HttpStatus.html): `UNPROCESSABLE_CONTENT` and the deprecation note on `UNPROCESSABLE_ENTITY`.

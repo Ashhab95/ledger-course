@@ -167,7 +167,7 @@ What happens when one signal changes? A `set` or `update` marks everything that 
 | first render | everything read once | 1 | 1 | Total $157.50 |
 | click Bob | `selectedId` 2 | 1 | 2 | Selected: #2 Bob ($50.00) |
 | `upsert(Alice 125.00)` | `_accounts` | 2 | 3 | Total $182.50 |
-| two more upserts, then one render | `_accounts` twice | 3 | 4 | Total $187.50 |
+| two more upserts (together +5.00), then one render | `_accounts` twice | 3 | 4 | Total $187.50 |
 
 Look at the third row: the click re-ran `selected` and left `total` alone, because `selectedId` has no arrow to it. Look at the last row: two changes before a render cost one run, because nothing read `total` in between.
 :::
@@ -210,14 +210,14 @@ Look at the third row: the click re-ran `selected` and left `total` alone, becau
 }
 ```
 
-There is a third kind of signal consumer, **`effect(() => …)`**, which runs a side effect (logging, writing to `localStorage`) whenever the signals it read change. Ledger has none, on purpose. The docs: "Avoid using effects for propagation of state changes", and "use computed signals to model state that depends on other state."
+There is a third kind of signal consumer, **`effect(() => …)`**, which runs a side effect (logging, writing to `localStorage`) whenever the signals it read change. Ledger has none, on purpose. The [effects guide](https://angular.dev/guide/signals/effect): "Avoid using effects for propagation of state changes", and "use computed signals to model state that depends on other state."
 
 :::yourturn A third computed
 The page should say "1 account below $10". (a) Write the computed, and say where it belongs. (b) Which steps of the worked example would make it run?
 
 ---
 
-(a) `readonly lowCount = computed(() => this._accounts().filter((a) => Number(a.balance) < 10).length);` in `AccountsStore`, next to `total`, because it is a fact about the accounts that any page may want. (b) The first render (it is read for the first time) and each `upsert` render. The click on Bob does not: the function never reads `selectedId`. This is the computed the quiz contrasts with an `effect` that writes a second signal.
+(a) `readonly lowCount = computed(() => this._accounts().filter((a) => Number(a.balance) < 10).length);` in `AccountsStore`, next to `total`, because it is a fact about the accounts that any page may want. (b) The first render (it is read for the first time) and each `upsert` render. The click on Bob does not: the function never reads `selectedId`.
 :::
 
 ## A signal only notices a new value

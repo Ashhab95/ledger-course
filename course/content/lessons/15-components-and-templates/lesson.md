@@ -405,7 +405,7 @@ export class App {
 
 ## The screen redraws only when Angular is told something changed
 
-A template is a function of state, so something must decide when to apply it again. Older apps loaded **zone.js**, which patched every browser event and timer so Angular could re-check the page after *anything*. Angular 22 is **zoneless**: "Zoneless is the default in Angular v21+ so you do not need to do anything to enable it." It re-renders on notifications it can see: a signal a template read has changed, a listener bound in a template fired, or a test called `setInput`.
+A template is a function of state, so something must decide when to apply it again. Older apps loaded **zone.js**, which patched every browser event and timer so Angular could re-check the page after *anything*. Angular 22 is **zoneless**: "Zoneless is the default in Angular v21+ so you do not need to do anything to enable it." It re-renders on notifications it can see: a signal a template read has changed, a listener bound in a template fired, a test called `setInput`, or something called `markForCheck()` (the `async` pipe does).
 
 ```diagram
 {
@@ -504,7 +504,7 @@ Suppose `App` sorted the array by balance, smallest first, and Carol then receiv
 
 ---
 
-(a) Ids 3, 2, 1 become 2, 1, 3. No key is new and none disappeared, so all three elements are kept; Angular moves Carol's element from first to last and updates her balance text. (b) Positions 0, 1, 2 stay 0, 1, 2, so all three elements are kept *in place* and each gets new text: the first element, which was Carol's, now shows Bob. (c) Only `track account.id`. Under `$index` the focus stays on the first element, which now belongs to Bob.
+(a) Ids 3, 2, 1 become 2, 1, 3: Alice and Bob keep their order, and Carol, now 107.50 and the largest, goes last. No key is new and none disappeared, so all three elements are kept; Angular moves Carol's element from first to last and updates her balance text. (b) Positions 0, 1, 2 stay 0, 1, 2, so all three elements are kept *in place* and each gets new text: the first element, which was Carol's, now shows Bob. (c) Only `track account.id`. Under `$index` the focus stays on the first element, which now belongs to Bob.
 :::
 
 :::yourturn What changes in lesson 17?

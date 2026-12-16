@@ -851,7 +851,7 @@ Checked: `./mvnw -B -ntp -pl ledger-app -am spring-boot:run` builds parent, Ledg
 
 ## Suggested reading
 
-- [Angular — Setting up HttpClient](https://angular.dev/guide/http/setup): fetch as the default backend; the features `provideHttpClient()` takes (lesson 30).
+- [Angular — Setting up HttpClient](https://angular.dev/guide/http/setup): fetch as the default backend (`withXhr()` switches back to XMLHttpRequest, so `withFetch()` adds nothing); the features `provideHttpClient()` takes (lesson 30).
 - [Angular — Making HTTP requests](https://angular.dev/guide/http/making-requests): fetching JSON and handling failure.
 - [Angular — Testing HTTP requests](https://angular.dev/guide/http/testing): `expectOne`, `flush`, `verify`.
 - [Angular — RxJS interop](https://angular.dev/ecosystem/rxjs-interop): `toSignal` and `takeUntilDestroyed` (lesson 18).
