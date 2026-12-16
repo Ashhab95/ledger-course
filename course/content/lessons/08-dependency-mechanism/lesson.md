@@ -22,7 +22,7 @@ figures: 8
 :::questions
 1. **The jar you never asked for.** You add one library, `commons-text`, to `ledger-core`. The packaged app now contains `commons-lang3-3.20.0.jar`, which no POM of yours mentions, and the dependency tree says `(version managed from 3.20.0)`. Who added it, and who chose 3.20.0 when the number did not change?
 2. **Two versions, one jar.** Guava asks for `failureaccess` 1.0.3. Declare `failureaccess` 1.0.2 yourself and the build ships 1.0.2; put 1.0.2 in the parent's `<dependencyManagement>` instead and it also ships 1.0.2, but the tree prints the two cases differently. What rule produces each line?
-3. **53 in, 46 out.** `ledger-app` resolves 53 compile-scope artifacts, yet `BOOT-INF/lib` in its executable jar holds 46 jars, and none of the 33 test-scope artifacts. Which seven compile artifacts stay out, and which one jar appears that you never declared?
+3. **53 in, 46 out.** `ledger-app` resolves 53 compile-scope artifacts, yet `BOOT-INF/lib` in its executable jar holds 46 jars, and none of the 33 test-scope artifacts. Which eight compile artifacts stay out, and which one jar appears that you never declared?
 
 *The first answer is a shopping list inside a shopping list. The second is one rule with an exception that beats it. The third is the scope, plus two decisions Boot's packager makes for you.*
 :::
@@ -73,6 +73,7 @@ The tool that shows the result is `dependency:tree`. With `-Dverbose` (the goal'
 
 ```text
 +- dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT:compile
+|  +- …  (spring-boot-starter and its subtree, 14 lines, left out)
 |  +- org.apache.commons:commons-text:jar:1.15.0:compile
 |  |  \- org.apache.commons:commons-lang3:jar:3.20.0:compile (version managed from 3.20.0)
 |  \- com.google.guava:guava:jar:33.8.0-jre:compile (version managed from 33.8.0-jre)
@@ -342,7 +343,7 @@ Scopes also propagate: a dependency's own `test` dependencies never reach you at
 ```
 
 :::worked 53 in, 46 out
-`./mvnw -pl ledger-app -am dependency:list` resolves 53 compile-scope and 33 test-scope artifacts for `ledger-app`. `unzip -Z1 ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar | grep BOOT-INF/lib` lists 46 jars. Account for the difference.
+`./mvnw -pl ledger-app -am compile dependency:list` resolves 53 compile-scope and 33 test-scope artifacts for `ledger-app`. (The `compile` matters: without a phase, `ledger-core` has no build output in the run, and on a clean `~/.m2` the goal fails with lesson 07's `Could not find artifact dev.ledger:ledger-core`.) `unzip -Z1 ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar | grep BOOT-INF/lib` lists 46 jars. Account for the difference.
 
 **Solution.** Compare the two lists name by name.
 
@@ -354,7 +355,7 @@ Scopes also propagate: a dependency's own `test` dependencies never reach you at
 | the seven `spring-boot-starter-*` jars | 7 of the 53 | no |
 | `spring-boot-jarmode-tools-4.1.2.jar` | not declared | yes, added by the plugin |
 
-53 − 1 − 7 + 1 = 46. The starters are empty jars (a manifest and two licence files; the manifest says `Spring-Boot-Jar-Type: dependencies-starter`): their whole job is the dependency list in their POM, so nothing in them is needed at run time, and the packager leaves them out. Present: `ledger-core-0.1.0-SNAPSHOT.jar`, `commons-text-1.15.0.jar`, `commons-lang3-3.20.0.jar`, `guava-33.8.0-jre.jar`, `failureaccess-1.0.3.jar`. Absent: every `junit-*`, `mockito-*`, `assertj-*` and `j2objc-*`.
+53 − 1 − 7 + 1 = 46. The starters are empty jars (a manifest, `LICENSE.txt` and `NOTICE.txt`; the manifest says `Spring-Boot-Jar-Type: dependencies-starter`): their whole job is the dependency list in their POM, so nothing in them is needed at run time, and the packager leaves them out. Present: `ledger-core-0.1.0-SNAPSHOT.jar`, `commons-text-1.15.0.jar`, `commons-lang3-3.20.0.jar`, `guava-33.8.0-jre.jar`, `failureaccess-1.0.3.jar`. Absent: every `junit-*`, `mockito-*`, `assertj-*` and `j2objc-*`.
 :::
 
 ```diagram

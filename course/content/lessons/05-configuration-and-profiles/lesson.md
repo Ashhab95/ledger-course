@@ -33,7 +33,7 @@ figures: 7
 
 Lesson 04 put Ledger on the network: `GET /api/accounts` lists Alice and Bob, whom `DemoDataLoader` (lesson 03) seeds at startup, and `POST /api/accounts` opens a new account. Everything the app knows about itself is written in Java. The bank has no name, the daily transfer limit is a number nobody can see, and a production server would seed the same two demo customers as your laptop. Changing any of that means recompiling. After this lesson Ledger answers `GET /api/bank` from configuration, behaves differently under a `dev` profile with the same jar, and can be told not to create the demo seeder at all.
 
-## The Code Names a Key; Something Else Answers
+## The code names a key; something else answers
 
 `BankController` needs the bank's name. The obvious attempt is a string constant, and it fails the first time someone wants a different name on a test server. So the name moves into a file that ships next to the code, `application.yaml`, which Boot reads at startup:
 
@@ -150,7 +150,7 @@ With the dev profile active and `LEDGER_CURRENCY=EUR` exported, what do `bankNam
 `bankName` is `Ledger Bank (dev)`: no source above the dev file has `ledger.bank-name`, so the dev file answers. `currency` is `EUR`: the environment variable (rank 5) has `ledger.currency`, so neither YAML file is read for it. The lookup is per key, not per file. Checked with `SPRING_PROFILES_ACTIVE=dev LEDGER_CURRENCY=EUR java -jar …`: dev name, EUR.
 :::
 
-## One Key, Four Spellings
+## One key, four spellings
 
 Shells allow neither dots nor dashes in variable names. Boot's answer is **relaxed binding**: the binder treats several spellings as one property; the canonical one is `ledger.bank-name`.
 
@@ -202,7 +202,7 @@ So `ledger.bank-name` becomes `LEDGER_BANKNAME`. `LEDGER_BANK_NAME` also binds (
 (a) `LEDGER_LIMITS_DAILYTRANSFER`: dots become underscores, the dash disappears, everything is uppercase. (b) `750.00`, with both zeros. An environment variable is always text, so the binder converts the string `"750.00"` straight to a `BigDecimal` of scale 2; no YAML float sits in between. Checked: `{"bankName":"Ledger Bank","currency":"CAD","dailyTransferLimit":750.00}`.
 :::
 
-## A Profile Is an Overlay, Not a Copy
+## A profile is an overlay, not a copy
 
 Environment variables say "this machine is different". A team also needs "this kind of environment is different": the laptop always wants a recognisable bank name and chattier logs. A **profile** is a name for such an environment, and for each active profile Boot loads `application-{profile}.yaml` on top of `application.yaml`. The docs put the rule in one line: "profile-specific files always overriding the non-specific ones". The dev file therefore holds only differences:
 
@@ -268,7 +268,7 @@ You build the jar with `./mvnw -DskipTests package` and start it on a server wit
 (a) `default`. The log line was `No active profile set, falling back to 1 default profile: "default"`. The `<profiles>` list lives in the plugin's configuration and exists only while `spring-boot:run` is launching the app. (b) `Ledger Bank`, from the base file. (c) Set the profile through any source the jar does read: `SPRING_PROFILES_ACTIVE=dev java -jar …` or `java -jar … --spring.profiles.active=dev`. Both were checked and return `Ledger Bank (dev)`.
 :::
 
-## Read Once, Into One Record
+## Read once, into one record
 
 Asking the `Environment` for each key at the point of use is possible, and older code does it with `@Value`:
 
@@ -344,7 +344,7 @@ Remove the empty `@DefaultValue` from the `limits` component, and remove the `li
 
 A `@WebMvcTest` (lesson 04) does not scan for properties classes, so `BankControllerTest` registers the record with `@EnableConfigurationProperties(LedgerProperties.class)`; without it the slice fails with `No qualifying bean of type 'dev.ledger.config.LedgerProperties' available`.
 
-## A Bean That Is Never Built
+## A bean that is never built
 
 The remaining problem is the seeder. On a production server nobody wants Alice and Bob, and an `if (enabled)` inside `run()` would leave a bean that exists only to do nothing. Spring has a better tool: a **condition**, a check the container evaluates *before* it creates a bean, deciding whether the bean exists at all.
 
@@ -439,7 +439,7 @@ We ran it: `GET /api/accounts` returned `[]`, and a throwaway test printed `enab
 }
 ```
 
-## Proving an Absence in Milliseconds
+## Proving an absence in milliseconds
 
 How do you test that a bean does *not* exist? Starting the whole app once per property value costs seconds. Boot's test support offers **`ApplicationContextRunner`**: a helper that builds a small, throwaway container from exactly the pieces you hand it, with no web server and no component scan, and passes it to a lambda for AssertJ checks such as `hasSingleBean` and `doesNotHaveBean`. The start tag gave you this test:
 
@@ -489,7 +489,7 @@ From `apps/ledger-api`, start the app with three sources at once: `LEDGER_BANKNA
 :::recipe
 Paths are relative to `apps/ledger-api/`. The start tag added three tests tagged `lesson-05`: `LedgerPropertiesTest`, `BankControllerTest`, `DemoDataConditionTest`.
 
-1. **`ledger-app/pom.xml`**: add this dependency after `spring-boot-starter-webmvc`, then give `spring-boot-maven-plugin` the `<configuration>` block shown in "A Profile Is an Overlay".
+1. **`ledger-app/pom.xml`**: add this dependency after `spring-boot-starter-webmvc`, then give `spring-boot-maven-plugin` the `<configuration>` block shown in "A profile is an overlay".
 ```xml
 <!-- Generates META-INF/spring-configuration-metadata.json at compile time so the IDE autocompletes ledger.* keys. -->
 <dependency>

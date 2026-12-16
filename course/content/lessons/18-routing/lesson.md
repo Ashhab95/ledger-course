@@ -115,7 +115,7 @@ The lesson's spec navigates to exactly these three URLs and checks the router's 
 :::
 
 :::trap An empty path is not an empty match
-Drop `pathMatch: 'full'` from the redirect and every navigation fails: `NG04014: Invalid configuration of route '{path: "", redirectTo: "accounts"}': please provide 'pathMatch'. The default value of 'pathMatch' is 'prefix', but often the intent is to use 'full'.` All five specs fail with it. The opposite mistake is silent: with `**` moved to the top nothing throws, `/` stays at `/`, and the spec reports `Expected _AccountDetailPage but got _NotFoundPage` for `/accounts/2`.
+Drop `pathMatch: 'full'` from the redirect and every navigation fails: `NG04014: Invalid configuration of route '{path: "", redirectTo: "accounts"}': please provide 'pathMatch'. The default value of 'pathMatch' is 'prefix', but often the intent is to use 'full'.` All five specs fail with it. The opposite mistake is silent: with `**` moved to the top nothing throws, `/` stays at `/`, and the spec reports `Unexpected routed component type. Expected _AccountDetailPage but got _NotFoundPage` for `/accounts/2`.
 :::
 
 :::yourturn Where does /transfer go?

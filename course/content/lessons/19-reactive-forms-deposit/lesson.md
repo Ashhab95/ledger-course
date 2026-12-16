@@ -219,7 +219,7 @@ Change `this.fb.nonNullable.group(` to `this.fb.group(` and run `npx tsc -p apps
 :::
 
 :::docs https://angular.dev/guide/forms/typed-forms
-"This option affects the runtime behavior of your form when `.reset()` is called, and should be flipped with care."
+"… this option affects the runtime behavior of your form when `.reset()` is called, and should be flipped with care."
 :::
 
 ## Invalid is not the same as shown
@@ -560,7 +560,7 @@ export function problemMessage(error: unknown, fallback: string): string {
 `body is ProblemDetail` is a **type predicate**: a `true` result narrows `body` to `ProblemDetail` in the caller, as `isinstance()` does for a typed Python checker. The shape check matters: with the backend stopped, lesson 17's proxy answers `502` with a plain-text body.
 
 :::worked The 400 the form never sends
-The form never sends `0.00`, so we sent it with `curl` to the running backend. What does Spring return, and what does `problemMessage` make of it?
+The form never sends `0.00`, so we sent it with `curl`. What does Spring return, and what does `problemMessage` make of it?
 
 **Solution.** The response, status `400`:
 
@@ -576,7 +576,7 @@ The form never sends `0.00`, so we sent it with `curl` to the running backend. W
 | `fieldErrors` | `amount: amount must be at least 0.01` |
 | joined with ` — ` | `One or more fields are invalid. — amount: amount must be at least 0.01` |
 
-Fed this body in a throwaway spec, `problemMessage` returned the last row; a `502` with a text body returned the fallback, `The deposit could not be completed.`
+The `type` is an identifier, not a page; RFC 9457 does not require it to resolve. Fed this body in a throwaway spec, `problemMessage` returned the last row; a `502` with a text body returned the fallback, `The deposit could not be completed.`
 :::
 
 :::trap err.message is not the server's message

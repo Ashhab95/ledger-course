@@ -3,7 +3,7 @@
     "id": "18-q1",
     "question": "Someone moves `{ path: '**', component: NotFoundPage }` to the top of `appRoutes`. Nothing throws. What does the app do?",
     "options": [
-      { "text": "Every URL, including `/` and `/accounts/2`, renders NotFoundPage, because the router takes the first match and `**` matches everything.", "correct": true, "explanation": "Routes are matched top-down, first match wins. A wildcard first makes every later route unreachable; the lesson-18 spec fails with `Expected _AccountDetailPage but got _NotFoundPage`." },
+      { "text": "Every URL, including `/` and `/accounts/2`, renders NotFoundPage, because the router takes the first match and `**` matches everything.", "correct": true, "explanation": "Routes are matched top-down, first match wins. A wildcard first makes every later route unreachable; the lesson-18 spec fails with `Unexpected routed component type. Expected _AccountDetailPage but got _NotFoundPage`." },
       { "text": "Nothing changes: the router always tries the wildcard last, wherever it is written.", "correct": false, "explanation": "There is no special-casing of `**`; order is the only rule. That is why the docs say wildcard routes are typically placed at the end." },
       { "text": "The build fails with a configuration error.", "correct": false, "explanation": "The configuration is valid, just useless. Only missing `pathMatch` on an empty-path redirect raises an error (NG04014)." },
       { "text": "Only unknown URLs are affected; known paths still win because they are more specific.", "correct": false, "explanation": "Angular's router does not rank by specificity; it takes the first route that matches." }

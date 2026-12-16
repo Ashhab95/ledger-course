@@ -399,7 +399,7 @@ Replace the first assertion of your badge test with `expect(low.el.textContent).
 :::tryit The mutant on the running app
 In your `account-card.ts`, change `< 10` to `> 10`, run `npx nx serve ledger-web` with the backend up, and open the accounts page. Then run `npx nx test ledger-web --include='**/accounts/account-card.spec.ts'`. Change it back.
 
-**Predict first.** Which of Alice's (100.00) and Bob's (50.00) cards show "Low balance" under the mutant, and which of your three tests goes red?
+**Predict first.** Which of Alice's (100.00) and Bob's (50.00 on a fresh start) cards show "Low balance" under the mutant, and which of your three tests goes red?
 
 **Where to look.** The account cards, then the test summary. Under `> 10` both balances are above 10, so both cards wear the badge while the real rule gives neither one; your badge test fails with the `.toMatch()` message from mutant A and the other two pass.
 :::
