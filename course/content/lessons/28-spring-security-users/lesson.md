@@ -31,7 +31,7 @@ figures: 5
 
 ## Where Ledger stands: everything works, for everyone
 
-Four phases have built one working bank. Phase 1 made a Maven reactor and a Spring Boot app whose beans, controllers, configuration and `ProblemDetail` errors you wrote by hand (lessons 01–08). Phase 2 put Alice's and Bob's accounts in H2 behind Flyway migrations, and made deposits, locked transfers and paged history transactional (09–14). Phase 3 built the Angular app that lists accounts, deposits, sends money and pages history through the dev proxy (15–22). Phase 4 moved the API's description into one OpenAPI contract that generates both tiers and is shown in Swagger UI (23–27).
+Four phases have built one working bank: a Spring Boot reactor with hand-written controllers and `ProblemDetail` errors (lessons 01–08), Alice's and Bob's accounts in H2 with transactional deposits, transfers and history (09–14), the Angular app that drives them through the dev proxy (15–22), and one OpenAPI contract that generates both tiers (23–27).
 
 None of it asks who is calling. Against the lesson-27 server, with no credentials of any kind:
 
@@ -42,7 +42,7 @@ HTTP/1.1 201
 {"reference":"LDG-EE71-1","fromAccountId":1,"toAccountId":2,"amount":"40.00",…,"fromBalanceAfter":"60.00","toBalanceAfter":"90.00"}
 ```
 
-Anyone who can reach port 8080 can move 40.00 out of Alice's account. Phase 5 fixes that in four steps: this lesson makes the server ask *who are you?* (users, passwords, the filter chain); lesson 29 replaces the password on every request with a signed token; lesson 30 gives the Angular app a login page; lesson 31 asks *may you?*, so Bob cannot spend Alice's money. Figure 28.1 shows where the new piece sits.
+Anyone who can reach port 8080 can move Alice's money. Phase 5 fixes that in four steps: this lesson makes the server ask *who are you?* (users, passwords, the filter chain); lesson 29 replaces the password on every request with a signed token; lesson 30 gives the Angular app a login page; lesson 31 asks *may you?*, so Bob cannot spend Alice's money. Figure 28.1 shows where the new piece sits.
 
 ```diagram
 {
@@ -128,7 +128,7 @@ public class SecurityConfig {
 }
 ```
 
-Each **`HttpSecurity`** method adds, configures or removes filters, and takes a lambda (a `Customizer`). In Spring Security 7 that is the only form: `javap` on `spring-security-config` 7.1.2 shows `httpBasic(Customizer<…>)` and no `and()`, so tutorials that chain `.httpBasic().and()` no longer compile. **`withDefaults()`** is the customizer that changes nothing. **`STATELESS`** means no HTTP session, so every request must prove itself. **CSRF** protection defends session cookies against forged cross-site requests; with no cookie it has nothing to protect, so it is off and the chain has no `CsrfFilter`.
+Each **`HttpSecurity`** method adds, configures or removes filters, and takes a lambda (a `Customizer`). In Spring Security 7 that is the only form (`javap` on 7.1.2 shows no `and()`), so tutorials that chain `.httpBasic().and()` no longer compile. **`withDefaults()`** is the customizer that changes nothing. **`STATELESS`** means no HTTP session, so every request must prove itself. **CSRF** protection defends session cookies against forged cross-site requests; with no cookie it has nothing to protect, so it is off and the chain has no `CsrfFilter`.
 
 **`authorizeHttpRequests`** is the rule list: "`AuthorizationFilter` processes these pairs in the order listed, applying only the first match to the request". So the public paths come first and `anyRequest().authenticated()` closes the list. With the security logger at `DEBUG`, startup prints the twelve filters this bean built:
 
@@ -166,7 +166,7 @@ Figure 28.2 keeps the six that matter for `GET /api/accounts`.
 ```
 
 :::keyidea Security happens before your code
-A request that fails security never reaches `AccountController`; no controller, service or repository runs for it. The filter chain is a row of checkpoints in the corridor to the vault, and each checkpoint either stamps the visitor's badge or turns them back. The badge is the **`SecurityContext`**, and everything below is about who writes on it and who reads it.
+A request that fails security never reaches `AccountController` or anything below it. The filter chain is a row of checkpoints in the corridor to the vault, and each checkpoint either stamps the visitor's badge or turns them back. The badge is the **`SecurityContext`**, and everything below is about who writes on it and who reads it.
 :::
 
 ## Two questions, two kinds of filter
@@ -228,7 +228,7 @@ Trace `curl -u alice:password localhost:8080/api/accounts` through the `TRACE` l
 | `AuthorizationFilter` | `Checking authorization on GET /api/accounts using … AuthenticatedAuthorizationManager` | alice |
 | `FilterChainProxy` | `Secured GET /api/accounts` | alice |
 
-The response was `200` with Alice's and Bob's accounts. One detail you will see in your own log: after authentication the authorities also contain `FactorGrantedAuthority [authority=FACTOR_PASSWORD, …]`, Spring Security 7's record of *how* the user proved who they are. Ledger's rules ignore it.
+The response was `200` with Alice's and Bob's accounts. Your log will also show `FactorGrantedAuthority [authority=FACTOR_PASSWORD, …]` among the authorities: Spring Security 7's record of *how* the user proved who they are, which Ledger's rules ignore.
 :::
 
 ## 401 and 403 are written by the same filter
@@ -268,7 +268,7 @@ WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
 ```
 
 :::trap 403 is not "you are not logged in"
-A 403 for a request that carried no credentials almost always means the chain has no entry point, not that the user lacks a permission. A client that treats 403 as "go to the login page" will loop forever, because logging in cannot fix a missing filter. Ledger's rule from here on: 401 means authenticate, 403 means authenticated and not allowed (lesson 31).
+A 403 for a request that carried no credentials almost always means the chain has no entry point, not that the user lacks a permission. A client that treats 403 as "go to the login page" loops forever. Ledger's rule from here on: 401 means authenticate, 403 means authenticated and not allowed (lesson 31).
 :::
 
 :::yourturn Order the rules
@@ -361,10 +361,10 @@ public class JpaUserDetailsService implements UserDetailsService {
 
 Two names collide here: Ledger's entity is `dev.ledger.user.User`, and Spring's `UserDetails` implementation is also called `User`, hence the fully qualified builder. **`roles("USER", "ADMIN")`** prefixes each name, giving the authorities `ROLE_USER` and `ROLE_ADMIN` seen in the trace.
 
-The stored value `{bcrypt}$2a$10$gbqB…` has two parts. The docs' storage format is `{id}encodedPassword`: the **`{id}`** names the algorithm, and **`DelegatingPasswordEncoder`**, which `createDelegatingPasswordEncoder()` returns, reads it to pick the right checker, so a future move to another algorithm needs no data migration. After it comes a **BCrypt** hash: `$2a$` is the BCrypt version, `10` is the **cost** (2¹⁰ rounds of key expansion), and the rest is a random salt and the hash. A hash cannot be reversed; to check a password the encoder hashes the typed one with the same salt and compares.
+The stored value `{bcrypt}$2a$10$gbqB…` has two parts. The docs' storage format is `{id}encodedPassword`: the **`{id}`** names the algorithm, and **`DelegatingPasswordEncoder`**, which `createDelegatingPasswordEncoder()` returns, reads it to pick the right checker, so a future move to another algorithm needs no data migration. After it comes a **BCrypt** hash: `$2a$` is the BCrypt version, `10` is the **cost** (2¹⁰ rounds of key expansion), and the rest is a random salt and the hash. To check a password, the encoder hashes the typed one with the same salt and compares.
 
 :::worked Where the 80 ms go
-Time three kinds of request against the running lesson-28 server, six times each, with `curl -w "%{time_total}"`.
+Time five kinds of request against the running lesson-28 server, six times each, with `curl -w "%{time_total}"`.
 
 **Solution.**
 
@@ -372,9 +372,11 @@ Time three kinds of request against the running lesson-28 server, six times each
 |---|---|---|
 | `GET /api/bank`, public | no | 2.0–3.1 ms |
 | `GET /api/accounts`, anonymous → 401 | no | 2.5–3.0 ms |
-| `GET /api/accounts`, `-u alice:password` → 200 | yes, once | 80–91 ms |
+| `GET /api/accounts`, `-u alice:password` → 200 | yes, once | 83–90 ms |
+| `GET /api/accounts`, `-u alice:nope` → 401 | yes, once | 81–88 ms |
+| `GET /api/accounts`, `-u mallory:password` → 401 | yes, against a dummy hash | 79–83 ms |
 
-Refusing is cheap; every request with credentials pays one BCrypt check, about 80 ms at cost 10 here. The docs want it slower still: "We recommend that the 'work factor' be tuned to take about one second to verify a password on your system." Ledger keeps the default strength 10 for a fast dev loop.
+Look at the last two rows: a wrong answer costs as much as a right one; only a request *without* credentials is cheap. For a user who does not exist, `DaoAuthenticationProvider` checks the password against a dummy hash anyway (its private `mitigateAgainstTimingAttack`), so a stopwatch cannot tell "no such user" from "wrong password". The docs want it slower still: "We recommend that the 'work factor' be tuned to take about one second to verify a password on your system." Ledger keeps strength 10 for a fast dev loop.
 :::
 
 :::keyidea Slow on purpose
@@ -393,9 +395,9 @@ Someone copies the `users` table. (a) At 80 ms per check, how many guesses per s
 Start the backend (`npx nx serve ledger-api`) and run, from any directory:
 `curl -si localhost:8080/api/accounts | head -3`, then `curl -s -o /dev/null -w "%{http_code} %{time_total}\n" -u alice:password localhost:8080/api/accounts`, then the same with `-u alice:nope` and with `-u mallory:password`.
 
-**Predict first.** The status of each, which one carries `WWW-Authenticate`, and which of the four is slow.
+**Predict first.** The status of each, which one carries `WWW-Authenticate`, and which of the four are slow.
 
-**Where to look.** The first prints `HTTP/1.1 401` and the challenge `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`. Alice's request is `200` and takes about 80 ms. Both wrong ones are `401` with the same challenge. For the reason behind the last two, restart with `--logging.level.org.springframework.security=TRACE` appended to the run arguments (`-Dspring-boot.run.arguments=…`) and read the `DaoAuthenticationProvider` lines.
+**Where to look.** The first prints `HTTP/1.1 401` and the challenge `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`, in a few milliseconds. The other three all take about 80 ms: Alice's `200` and both wrong ones, `401` with the same challenge, mallory included. For the reason behind the last two, restart with `--logging.level.org.springframework.security=TRACE` appended to the run arguments (`-Dspring-boot.run.arguments=…`) and read the `DaoAuthenticationProvider` lines.
 :::
 
 :::yourturn Two failures that look alike
@@ -421,7 +423,7 @@ class AccountControllerTest {
 
 **`@Import(SecurityConfig.class)`** puts Ledger's chain into the slice; without it Boot's default chain applies, CSRF included, and every `POST` gets 403. **`@WithMockUser`** fills the `SecurityContext` before each test with a user that "does not have to exist", named `user`, authority `ROLE_USER`. `BankControllerTest` imports the chain without `@WithMockUser`: its anonymous `200` proves `/api/bank` is public.
 
-`@WithMockUser` lives in `spring-security-test`, but in Boot 4 that library alone fails the slices with `No qualifying bean of type '…HttpSecurity'`. **`spring-boot-starter-security-test`** adds the auto-configuration that gives slices an `HttpSecurity`. Until `SecurityConfig` and this starter exist, the edited tests do not compile, which is why the lesson starts red.
+`@WithMockUser` lives in `spring-security-test`, but in Boot 4 that library alone fails the slices with `No qualifying bean of type '…HttpSecurity'`; **`spring-boot-starter-security-test`** adds the auto-configuration that provides one. Until `SecurityConfig` and this starter exist, the edited tests do not compile.
 
 :::yourturn Forget the mock user
 Delete the `@WithMockUser` line from `AccountControllerTest` and run `./mvnw -q -B test -Dgroups=lesson-04`. Predict how many of its four tests fail and with which status. Then restore the file with `git checkout -- ledger-app/src/test/java/dev/ledger/account/AccountControllerTest.java`.
@@ -438,21 +440,21 @@ Work in `apps/ledger-api`. The start state does not compile: five controller tes
 
 1. **Dependencies** in `ledger-app/pom.xml`: `org.springframework.boot:spring-boot-starter-security`, and `spring-boot-starter-security-test` with `<scope>test</scope>`. No versions: Boot's BOM manages both.
 2. **Migration:** `ledger-core/src/main/resources/db/migration/V6__create_users.sql` as listed, with the two BCrypt hashes exactly as shown.
-3. **Entity and repository** in `ledger-core`, package `dev.ledger.user`: `User` (`@Entity @Table(name = "users")`, fields `id`, `username`, `passwordHash` mapped to `password_hash`, `displayName` to `display_name`, `roles`; a protected no-arg constructor; `getRoles()` returning the trimmed, non-empty parts of the CSV) and `UserRepository` with `findByUsername`.
+3. **Entity and repository** in `ledger-core`, package `dev.ledger.user`: `User` (`@Entity @Table(name = "users")`, fields `id`, `username`, `passwordHash` mapped to `password_hash`, `displayName` to `display_name`, `roles`; a protected no-arg constructor for JPA and a public `User(String username, String passwordHash, String displayName, String roles)`, which lesson 31's tests call; `getRoles()` returning the trimmed, non-empty parts of the CSV) and `UserRepository` with `findByUsername`.
 4. **Adapter:** `ledger-app/src/main/java/dev/ledger/security/JpaUserDetailsService.java` as listed.
 5. **Chain:** `ledger-app/src/main/java/dev/ledger/security/SecurityConfig.java` as listed (imports: `HttpSecurity`, `SessionCreationPolicy`, `SecurityFilterChain`, `PasswordEncoderFactories`, `PasswordEncoder`, and `static org.springframework.security.config.Customizer.withDefaults`).
 6. **Run:** `./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-12,lesson-14`, then the Try-it above.
 7. Press **Check my work**, or run `npm run check -- 28 --repo practice` from the course root.
 :::
 
-Checked: the step-6 command at the solution runs 25 tests with 0 failures; the structural check prints 30 ✔. Against the running solution: anonymous `/api/accounts` → `401`, Alice → `200`, `/api/bank`, `/swagger-ui/index.html`, `/openapi/ledger-api.yaml`, `/v3/api-docs` → `200`, `/api/accounts/1` and `/api/transfers` anonymous → `401`.
+Checked: the step-6 command at the solution, with `-q` dropped, prints `Tests run: 3` for `ledger-core` and `Tests run: 40` for `ledger-app`, 0 failures (with `-q` a passing run prints no test summary); the structural check prints 30 ✔. Against the running solution: `/api/bank`, `/swagger-ui/index.html`, `/openapi/ledger-api.yaml`, `/v3/api-docs` → `200` anonymously; `/api/accounts`, `/api/accounts/1`, `/api/transfers` → `401`.
 
-What the automated checks verify: `SecurityBaselineTest` and `JpaUserDetailsServiceTest` pass, the earlier slices pass as a mock user, and the files have the shape above (both starters, V6 with two BCrypt hashes, entity and repository in `ledger-core`, adapter and chain in `ledger-app`).
+The automated checks run `SecurityBaselineTest`, `JpaUserDetailsServiceTest` and the earlier slices, and check the files' shape.
 
 :::answers
 1. `ExceptionTranslationFilter` chooses. When `AuthorizationFilter` refuses an unauthenticated request, it calls the chain's entry point; `httpBasic` registers one that answers 401 with the Basic challenge. Delete the line and two things go: the entry point, so the fallback answers 403, and `BasicAuthenticationFilter` itself, so Alice's header is never read and she arrives as `anonymousUser`, refused like everyone else.
-2. In BCrypt. Every request with credentials makes `DaoAuthenticationProvider` call `PasswordEncoder.matches`, which recomputes a cost-10 BCrypt hash, about 80 ms here. It is slow so that an attacker with the stored hashes can test only about 12 guesses per second per core.
-3. Because a different answer would tell an attacker which usernames exist. `JpaUserDetailsService` throws `UsernameNotFoundException`, and `DaoAuthenticationProvider` reports it as `Bad credentials`, the same as a wrong password; only the server log keeps the difference.
+2. In BCrypt. Every request with credentials, right or wrong, makes `DaoAuthenticationProvider` call `PasswordEncoder.matches`, which recomputes a cost-10 BCrypt hash, about 80 ms here; for an unknown user it hashes against a dummy. It is slow so that an attacker with the stored hashes can test only about 12 guesses per second per core.
+3. Because a different answer would tell an attacker which usernames exist. `JpaUserDetailsService` throws `UsernameNotFoundException`, and `DaoAuthenticationProvider` reports it as `Bad credentials`, the same as a wrong password, after a dummy BCrypt check that makes it take the same time; only the server log keeps the difference.
 
 *Spring Security decides before your code runs; tell clients how to log in, never which half they got wrong.*
 :::

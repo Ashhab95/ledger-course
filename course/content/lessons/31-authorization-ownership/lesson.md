@@ -462,7 +462,7 @@ Run both servers, log in to the Angular app as `bob` / `password`, and look at t
 3. **Migration and entity:** add `V7__accounts_owner_user.sql` as listed; give `Account` the `ownerUserId` column, the four-argument constructor, `isOwnedBy` and a getter; add `findAllByOwnerUserIdOrderByIdAsc` and `findByIdAndOwnerUserId` to `AccountRepository`; create `AccountAccessDeniedException(Long accountId, String username)` with `getAccountId()`.
 4. **Services:** inject `UserRepository` into the three services; keep `listAccounts()`, add `listAccounts(username)`, and give `getAccount`, `openAccount`, `deposit`, `transfer` and `history` a trailing `String username`.
 5. **Web layer:** add `CurrentUser` (a `@Bean` in `SecurityConfig`) and pass `currentUser.username()` from the three controllers; add `AdminAccountsController`; add 403 handlers for `AccountAccessDeniedException` and `AccessDeniedException` (detail "You are not allowed to do that.").
-6. **Security:** in `SecurityConfig` add `@EnableMethodSecurity(proxyTargetClass = true)`, the two converter beans and `jwt.jwtAuthenticationConverter(...)`.
+6. **Security:** in `SecurityConfig` add `@EnableMethodSecurity(proxyTargetClass = true)`, the two converter beans and `jwt.jwtAuthenticationConverter(...)`, which replaces `withDefaults()`; delete its now-unused static import.
 7. Run step 1 again.
 8. Press **Check my work**, or run `npm run check -- 31 --repo practice`.
 :::

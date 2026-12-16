@@ -229,22 +229,56 @@ For the form, the network is the part to replace, and Angular replaces it at the
 }
 ```
 
-The deposit spec reuses lesson 19's moves. Its helper types like a user, submits, and returns the captured request:
+Those providers go to **`TestBed.configureTestingModule({ providers: [...] })`**, which sets up the test's injector as `app.config.ts` sets up the app's, before the first `inject` or `createComponent`. The answer key's `deposit-form.spec.ts` up to its two tests; the helper types like a user, submits and returns the request:
 
 ```ts
-async function deposit(amount: string): Promise<TestRequest> {
-  const input = el.querySelector('#deposit-amount') as HTMLInputElement;
-  input.value = amount;
-  input.dispatchEvent(new Event('input')); // what the formControlName directive listens to
-  await fixture.whenStable();
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Account } from './account';
+import { AccountsStore } from './accounts-store';
+import { DepositForm } from './deposit-form';
 
-  (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-  await fixture.whenStable();
-  return http.expectOne({ method: 'POST', url: '/api/accounts/1/deposits' });
-}
+// Lesson 22: the learner's own spec for DepositForm (2 cases). The backend is replaced by HttpTestingController.
+const alice: Account = { id: 1, ownerName: 'Alice', balance: '100.00', openedAt: '2026-01-15T10:00:00Z' };
+
+describe('DepositForm', () => {
+  let fixture: ComponentFixture<DepositForm>;
+  let el: HTMLElement;
+  let http: HttpTestingController;
+  let store: AccountsStore;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    store = TestBed.inject(AccountsStore);
+    store.setAccounts([alice]);
+
+    fixture = TestBed.createComponent(DepositForm);
+    fixture.componentRef.setInput('account', alice);
+    await fixture.whenStable();
+    el = fixture.nativeElement as HTMLElement;
+  });
+
+  afterEach(() => http.verify());
+
+  /** Type an amount, submit, and hand back the request the form made. */
+  async function deposit(amount: string): Promise<TestRequest> {
+    const input = el.querySelector('#deposit-amount') as HTMLInputElement;
+    input.value = amount;
+    input.dispatchEvent(new Event('input')); // what the formControlName directive listens to
+    await fixture.whenStable();
+
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    return http.expectOne({ method: 'POST', url: '/api/accounts/1/deposits' });
+  }
+
+  // … the two it(…) tests
+});
 ```
 
-Replacing a whole service is possible, `providers: [{ provide: AccountsApi, useValue: fakeApi }]`, but the testing guide prefers HTTP-level mocks: a fake `AccountsApi` would not notice the real one posting the wrong URL. A **component harness** is a third option: a class that drives a component through a user-level API (`await button.getText()`) instead of CSS selectors. Ledger has no library components, so its specs query the DOM directly.
+Replacing a whole service is possible, `providers: [{ provide: AccountsApi, useValue: fakeApi }]`, but the testing guide prefers HTTP-level mocks: a fake `AccountsApi` would not notice the real one posting the wrong URL. A **component harness**, a class that drives a component through a user-level API (`await button.getText()`), is a third option; Ledger's specs query the DOM directly.
 
 `whenStable()` is not the only wait you have met. Which one a spec needs depends on what sits between the action and the screen:
 
@@ -257,7 +291,7 @@ Replacing a whole service is possible, `providers: [{ provide: AccountsApi, useV
 `whenStable()` tracks Angular's pending work, not your promises.
 
 :::trap A protected method is not the component's interface
-Calling `submit()` from the spec, or reading the private `pending` signal, tests how the class works today. The form's interface is what a user and a parent can observe: what is rendered, which outputs fire, which requests leave, what the store holds. Every course spec types into inputs and dispatches `submit` for that reason, and it is why lesson 19's spec kept passing through every refactor of `DepositForm`.
+Calling `submit()` from the spec, or reading the private `pending` signal, tests how the class works today. The form's interface is what a user and a parent can observe: what is rendered, which outputs fire, which requests leave, what the store holds. Every course spec types into inputs and dispatches `submit` for that reason, which is why lesson 19's spec survived every refactor of `DepositForm`.
 :::
 
 :::yourturn Write the 400 test
@@ -387,7 +421,7 @@ Every mutant died, each in a different assertion. Look at B: the 5.00 case canno
 :::
 
 :::yourturn The weak badge test
-Replace the first assertion of your badge test with `expect(low.el.textContent).toContain('$5.00')` and run `node "$LESSON_DIR/checks/sabotage.mjs" "$PWD"` (or press Check). (a) What does the check print? (b) Does `npx nx test ledger-web` notice anything? Restore your assertion.
+Replace the first assertion of your badge test with `expect(low.el.textContent).toContain('$5.00')` and run only the sabotage check, `npm run check -- 22 --only sabotage` from the course root (or press Check). (a) What does the check print? (b) Does `npx nx test ledger-web` notice anything? Restore your assertion.
 
 ---
 
@@ -407,7 +441,7 @@ In your `account-card.ts`, change `< 10` to `> 10`, run `npx nx serve ledger-web
 ## Your task
 
 :::recipe
-Lesson 22's start adds no files: you write three spec files in `apps/ledger-web/src/app/accounts/`, next to the code they test (your `deposit-form.spec.ts` sits beside the course's `deposit-form.lesson-19.spec.ts`). Each must `import { TestBed } from '@angular/core/testing'`, contain these `it(…)` titles **character for character**, have at least one `expect(…)` per test, and skip nothing (`it.skip` and `xit` are rejected).
+Lesson 22's start adds no files: you write three spec files in `apps/ledger-web/src/app/accounts/`, next to the code they test. Each must `import { TestBed } from '@angular/core/testing'`, contain these `it(…)` titles **character for character**, have at least one `expect(…)` per test, and skip nothing (`it.skip` and `xit` are rejected).
 
 1. **`account-card.spec.ts`** (`describe('AccountCard', …)`), modelled on the listing above:
    - `it('renders the owner name and the formatted balance', …)`: Alice (`'100.00'`) → `.owner` contains `Alice`, `.balance` contains `$100.00`.
@@ -416,14 +450,14 @@ Lesson 22's start adds no files: you write three spec files in `apps/ledger-web/
 2. **`accounts-store.spec.ts`** (`describe('AccountsStore', …)`), `store = TestBed.inject(AccountsStore)` in `beforeEach`:
    - `it('computes the total of all balances', …)`: empty → `0`; Alice + Bob → `150`; `'0.10'` + `'0.20'` → exactly `0.3`.
    - `it('upsert replaces an existing account and appends a new one', …)`: after `setAccounts([alice, bob])`, upserting Bob at `'75.00'` keeps 2 accounts with Bob at `'75.00'`; upserting Carol (id 3, `'7.50'`) gives ids `[1, 2, 3]` and `total()` `182.5`.
-3. **`deposit-form.spec.ts`** (`describe('DepositForm', …)`): providers `provideHttpClient(), provideHttpClientTesting()`; in `beforeEach` set the store to `[alice]`, create the form, `setInput('account', alice)`, `await fixture.whenStable()`; `afterEach(() => http.verify())`; the `deposit()` helper (import `TestRequest` from `@angular/common/http/testing`).
+3. **`deposit-form.spec.ts`**: start from the setup listed in "The bank can be replaced by a notepad", then add:
    - `it('posts the amount as a money string and updates the store', …)`: `deposit('25')` → body `{ amount: '25.00' }`; flush `201` with a transaction whose `balanceAfter` is `'125.00'` → store balance `'125.00'`, `.success` contains `$125.00`.
    - `it('shows the ProblemDetail detail when the server answers 400', …)`: as in Your turn 22.2.
 4. **Run your three files:**
    ```bash
    npx nx test ledger-web --include='**/accounts/account-card.spec.ts' --include='**/accounts/accounts-store.spec.ts' --include='**/accounts/deposit-form.spec.ts' --output-style=static
    ```
-5. **Sabotage it yourself** as in the Try-it box, and change the line back.
+5. **Sabotage it yourself** as in the Try-it box.
 6. Press **Check my work**, or run `npm run check -- 22 --repo practice`.
 :::
 

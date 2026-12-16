@@ -468,13 +468,15 @@ With it, the lesson-21 spec reports `Tests 7 passed (7)`, and the throwaway trac
 ```
 
 :::yourturn The reset as an effect
-Someone fixes the bug differently: keep `page = signal(0)` and add `effect(() => { this.id(); untracked(() => this.page.set(0)); })`. (a) Predict the spec result. (b) Why does the answer key still use `linkedSignal`?
+Another fix: keep `page = signal(0)` and declare, right after `page`, `private readonly resetPage = effect(() => { this.id(); untracked(() => this.page.set(0)); });`. (a) Predict the spec result. (b) Move the same `effect(...)` call into a `constructor() { }` and predict again. (c) Why does the answer key use `linkedSignal`? Revert with `git checkout -- apps/ledger-web/src/app/transactions/transactions-page.ts`.
 
 ---
 
 (a) It passes: when we ran it, `Tests 7 passed (7)`.
 
-(b) The effect works because of when it runs, not because of what it says: the relation "page starts over when id changes" lives in a separate statement, reached through `untracked` so that the effect does not also depend on `page`. The Angular docs are direct about it: "Avoid using effects for propagation of state changes", and "Always prefer computed() for derived values and linkedSignal() for values that can be both derived and manually set." The `linkedSignal` declaration has no ordering to reason about, and the relation is visible where `page` is declared.
+(b) It fails: `Tests 2 failed | 5 passed (7)`, with "goes back to the first page when the account id changes" reporting `Expected no open requests, found 1: GET /api/accounts/2/transactions?page=1&size=10`, and "shows an error state when the API fails" tripping over the same stray request. Field initializers run before the constructor body, so the `transactions` resource now creates its own effect before the reset effect exists. The two effects ran in creation order: when `id` becomes `'2'`, the resource's effect runs first, still sees page 1 and sends that request; only then does the reset set page 0.
+
+(c) The effect version works only because of when it runs, as (b) showed: the relation "page starts over when id changes" lives in a separate statement whose position in the class decides the outcome, reached through `untracked` so that the effect does not also depend on `page`. The Angular docs are direct about it: "Avoid using effects for propagation of state changes", and "Always prefer computed() for derived values and linkedSignal() for values that can be both derived and manually set." The `linkedSignal` declaration has no ordering to reason about, and the relation is visible where `page` is declared.
 :::
 
 :::yourturn The shorthand

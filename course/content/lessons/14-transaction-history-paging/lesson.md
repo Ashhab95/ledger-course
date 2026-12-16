@@ -845,6 +845,7 @@ All paths are under `apps/ledger-api/`. The start tag added `TransactionReposito
 3. Create `ledger-core/…/transaction/TransactionQueryService.java` (listing above).
 4. Move `TransactionResponse` into the `transaction` package, because `TransactionController` needs `TransactionResponse::from`:
    ```bash
+   mkdir -p ledger-app/src/main/java/dev/ledger/transaction   # git mv does not create the target folder
    git mv ledger-app/src/main/java/dev/ledger/account/TransactionResponse.java ledger-app/src/main/java/dev/ledger/transaction/TransactionResponse.java
    ```
    In the moved file write `package dev.ledger.transaction;`, delete the imports of `dev.ledger.transaction.Transaction` and `…TransactionType` (same package now), and make the factory `public static TransactionResponse from(Transaction tx)`.

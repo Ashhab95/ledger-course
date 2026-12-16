@@ -453,7 +453,7 @@ Commit your work, then delete `(selected)="selected.emit($event)"` from `account
 
 ---
 
-(a) Yes. The card still declares its output and the page still binds `(selected)` on the list; nobody is obliged to listen to an output. (b) The card emits, nothing listens, and the event ends at the list. `selectedId` stays `null`, the hint "Click an account to select it." stays, and no card is highlighted. (c) `accounts-page.lesson-16.spec.ts`, "marks the clicked card as selected": `.selected` never appears. When we tried it the build passed and exactly that test failed, `Tests 1 failed | 3 passed (4)`. Custom events stop at the first parent; each level must pass them on.
+(a) Yes. The card still declares its output and the page still binds `(selected)` on the list; nobody is obliged to listen to an output. (b) The card emits, nothing listens, and the event ends at the list. `selectedId` stays `null`, the hint "Click an account to select it." stays, and no card is highlighted. (c) `accounts-page.lesson-16.spec.ts`, "marks the clicked card as selected": `.selected` never appears. When we tried it the build passed and exactly that test failed: the step-1 command printed `Tests 1 failed | 9 passed (10)`. Custom events stop at the first parent; each level must pass them on.
 :::
 
 :::tryit Click, Tab, Enter
@@ -519,7 +519,7 @@ From here on `AccountsStore` is the app's single source of account state: lesson
 1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-16.spec.ts' --output-style=static` cannot resolve `./accounts-store`, `./accounts-page` and `../shared/money-pipe`.
 2. **Store:** create `accounts/accounts-store.ts` as listed.
 3. **Pipe:** create `apps/ledger-web/src/app/shared/money-pipe.ts` as listed.
-4. **Card:** replace `account-card.ts` as listed; in `account-card.html` change the balance line to `<p class="balance">{{ account().balance | money }}</p>`; add the three `:host` rules to the top of `account-card.css` and `background: #fff;` inside `.card`.
+4. **Card:** replace `account-card.ts` as listed; in `account-card.html` change the balance line to `<p class="balance">{{ account().balance | money }}</p>`; in `account-card.css` put the first two `:host` rules at the top, add `background: #fff;` to `.card` after `padding`, and put the `:host(.highlighted) .card` rule right after `.card` (one declaration per line, as in the rest of the file).
 5. **List:** add `output` to the import in `account-list.ts`, the two members shown, and replace `account-list.html`.
 6. **Page:** create `accounts/accounts-page.ts` and `.html` as listed.
 7. **Root:** `app.ts` imports `AccountsPage` from `./accounts/accounts-page`, `imports: [AccountsPage]`, `export class App {}`; `app.html` is `<main class="shell">` containing `<ledger-accounts-page />`.
