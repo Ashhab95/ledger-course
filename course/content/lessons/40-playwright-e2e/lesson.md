@@ -94,7 +94,7 @@ A grep at the solution counts 97 JUnit `@Test` methods and 94 Vitest `it`/`test`
   "layers": [
     { "id": "e2e", "label": "end-to-end: transfer.spec.ts", "sub": "5 tests, nothing faked", "role": "build", "accent": true },
     { "id": "junit", "label": "JUnit: slices and @SpringBootTest", "sub": "97 tests, Express mocked or absent", "role": "backend" },
-    { "id": "vitest", "label": "Vitest specs", "sub": "94 tests, HTTP faked", "role": "frontend" }
+    { "id": "vitest", "label": "Vitest specs", "sub": "94 tests, the other tier faked", "role": "frontend" }
   ],
   "side": [
     { "layer": "e2e", "text": "seconds each" },
@@ -191,7 +191,7 @@ With `DEBUG=pw:webserver` and the list reporter, trace the run that reported `5 
 | 13.23 | `WebServer available` | ledger-web |
 | 13.2–17.7 | `✓ 1 … ✓ 5` | Chromium |
 
-Look at the first column: each server starts when the previous one is available. Maven checks the reactor before Spring starts a JVM, which is 9.0 s; Express is one Node process reading TypeScript directly (lesson 37).
+Look at the first column: each server starts when the previous one is available. Spring's 9.0 s is three things in a row: Maven walking the `-am` reactor (resources and compiler up-to-date checks) before it forks the JVM, Spring's own start, and the wait for the next one-second poll. A re-run with Spring's log visible split a 7.0 s start into 3.2 s of Maven, `Started LedgerApplication in 2.722 seconds` and 0.9 s of polling. Express is one Node process reading TypeScript directly (lesson 37).
 :::
 
 ```diagram
@@ -226,7 +226,7 @@ The docs say several web servers "can be launched simultaneously by providing an
 
 ---
 
-(a) Nothing measurable: the start-up is a sum, 0.4 + 9.0 + 3.9 seconds in any order. (b) No. Spring calls Express only after a transfer commits, and the dev server forwards `/api` and `/notify` only when the browser asks; by then all three are ready. Order would matter only if a process contacted another while starting. (c) Spring's 9.0 s, most of it Maven deciding whether the reactor is up to date before `spring-boot:run` starts the JVM. Running a prebuilt jar (lesson 41 builds one) removes that, at the price of testing a jar this run did not build.
+(a) Nothing measurable: the start-up is a sum, 0.4 + 9.0 + 3.9 seconds in any order. (b) No. Spring calls Express only after a transfer commits, and the dev server forwards `/api` and `/notify` only when the browser asks; by then all three are ready. Order would matter only if a process contacted another while starting. We checked the extreme case, the array fully reversed (dev server, Spring, Express): `5 passed (14.9s)`. (c) Spring's 9.0 s, of which about half is Maven checking the reactor before `spring-boot:run` forks the JVM. Running a prebuilt jar (lesson 41 builds one) removes that, at the price of testing a jar this run did not build.
 :::
 
 ## Dedicated ports keep your dev session out of the test
@@ -370,16 +370,14 @@ Asserted straight after the click, before the cards render, it passes; that is w
 }
 ```
 
-:::trap getByText is not an exact match
-`getByText('alice')` means "contains alice, any case". Scope by role to the place the text belongs, or pass `{ exact: true }`.
-:::
+`getByText('alice')` means "contains alice, in any case". Scope it by role to the place the text belongs, as the spec does, or pass `{ exact: true }`, which makes the match case-sensitive and whole-string.
 
 :::yourturn Why is the balance a CSS locator?
 `AccountPage.balance` is `page.locator('dl.facts dt', { hasText: 'Balance' }).locator('+ dd')`. (a) Why can `getByRole` not pick the balance out? (b) What does `locator('+ dd')` select? (c) Which markup change would allow `getByLabel`?
 
 ---
 
-(a) The account page lists facts as a `<dl>`: each `<dt>` (Owner, Balance, Opened) is followed by a `<dd>` value. A `<dd>` has no accessible name of its own, so no role-and-name query can say "the one next to Balance". (b) `+` is CSS's adjacent-sibling combinator: the `<dd>` directly after the `<dt>` whose text contains "Balance". The locator is still anchored on visible text, not on a styling class. (c) Name the value: `<dt id="balance-term">` and `<dd aria-labelledby="balance-term">`. The page object could then use `getByLabel('Balance')`. That is a change to `account-detail-page.html`; page objects follow the markup.
+(a) The account page lists facts as a `<dl>`: each `<dt>` (Owner, Balance, Opened) is followed by a `<dd>` value. A `<dd>` has no accessible name of its own, so no role-and-name query can say "the one next to Balance". (b) `+` is CSS's adjacent-sibling combinator: the `<dd>` directly after the `<dt>` whose text contains "Balance". The locator is still anchored on visible text, not on a styling class. (c) Name the value: `<dt id="balance-term">` and `<dd aria-labelledby="balance-term">`. The page object could then use `getByLabel('Balance')`, which also follows `aria-labelledby`; on a page with that markup it found exactly one element, the `<dd>` with `$60.00`. That is a change to `account-detail-page.html`; page objects follow the markup.
 :::
 
 ## Register the wait before the click
@@ -593,7 +591,7 @@ The start tag added the course-owned `apps/ledger-web-e2e/src/transfer.spec.ts`;
 Checked on the answer key: `5 passed (17.7s)`, a cached second run in 0.8 s, and `lsof -ti tcp:13001,18080,14200` empty after every run.
 
 :::answers
-1. Start-up, one server after another. Express is ready in 0.4 s; Spring needs 9.0 s because Maven checks the reactor before `spring-boot:run` starts a JVM; the dev server adds 3.9 s. Each `webServer` entry starts when the previous `url` answers.
+1. Start-up, one server after another. Express is ready in 0.4 s; Spring needs 9.0 s because Maven first checks the reactor, then forks a JVM that boots Spring, then Playwright's next poll notices; the dev server adds 3.9 s. Each `webServer` entry starts when the previous `url` answers.
 2. The account card's `<h3 class="owner">Alice</h3>`: `getByText` matches contained text in any case. Before the cards rendered only the top bar matched, so the line sometimes passed. The spec checks `getByRole('banner')`.
 3. Only the first. The second was Nx replaying cached output, and the taken port stopped Playwright before it started anything.
 

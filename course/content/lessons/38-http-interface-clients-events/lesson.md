@@ -193,7 +193,7 @@ ledger:
 :::
 
 :::trap new ApiClient() is not the same client with fewer lines
-It compiles and sends a `BigDecimal` the way the generated default mapper writes it, a JSON number, which lesson 37's route rejects with `400` and `amount must be a money string like "40.00"`. It also ignores `spring.http.clients.*` and is invisible to `MockRestServiceServer`. (Read from the generated `createDefaultMapper`, not run; the course check refuses the no-argument constructor.)
+It compiles and sends a `BigDecimal` the way the generated default mapper writes it, a JSON number, which lesson 37's route rejects with `400` and `amount must be a money string like "40.00"`. It also ignores `spring.http.clients.*` and is invisible to `MockRestServiceServer`. Through `new ApiClient().getJsonMapper()`, Alice's notification came out as `"amount":40.0000`. The course check refuses the no-argument constructor.
 :::
 
 :::yourturn Why does "prototype" matter here?
@@ -201,7 +201,7 @@ The docs add: "RestClient.Builder instances are stateful: Any change on the buil
 
 ---
 
-(a) Every client built from that builder after the change would inherit the audit service's base URL and whatever else was customised; the notifications client might be built before or after depending on bean creation order, so the bug would appear and disappear with unrelated refactoring. (Our `ApiClient` sets its own base path, but converters, interceptors and default headers would still leak.) (b) Prototype scope, the same scope as `ReferenceGenerator` in lesson 12: every injection point gets a fresh, pre-configured builder, so `NotificationsClientConfig` customises its own copy and nobody else's.
+(a) Every client built from that builder after the change would inherit the audit service's base URL and whatever else was customised; the notifications client might be built before or after depending on bean creation order, so the bug would appear and disappear with unrelated refactoring. (Our `ApiClient` sets its own base path, but converters, interceptors and default headers would still leak.) (b) Prototype scope, the scope of lesson 03's `ReferenceGenerator`: every injection point gets a fresh, pre-configured builder, so `NotificationsClientConfig` customises its own copy and nobody else's.
 :::
 
 ## Telling anyone from inside the transaction is too early
@@ -326,7 +326,7 @@ Commit first. In `TransferService.transfer`, move the `events.publishEvent(…)`
 
 ---
 
-(a) Zero. The event is now published, but the withdrawal throws, the transaction rolls back, and an `AFTER_COMMIT` listener for a rolled-back transaction is never invoked (Figure 38.4c). (b) Two: a plain `@EventListener` runs inside `publishEvent`, before the withdrawal has even been attempted, so Alice and the recipient would both be told about a transfer that is about to fail. (c) No. The committed transfers still produce two notifications and the 422 still produces none, so all four pass on both versions; only the source check tells the listener types apart. Part (b) follows from the docs: "by default, event listeners receive events synchronously. This means that the publishEvent() method blocks until all listeners have finished processing the event." All three parts are reasoned from the docs, not run.
+(a) Zero. The event is now published, but the withdrawal throws, the transaction rolls back, and an `AFTER_COMMIT` listener for a rolled-back transaction is never invoked (Figure 38.4c). (b) Two: a plain `@EventListener` runs inside `publishEvent`, before the withdrawal has even been attempted, so Alice and the recipient would both be told about a transfer that is about to fail. (c) No. The committed transfers still produce two notifications and the 422 still produces none, so all four pass on both versions; only the source check tells the listener types apart. Part (b) follows from the docs: "by default, event listeners receive events synchronously. This means that the publishEvent() method blocks until all listeners have finished processing the event." When we ran both variants: with `AFTER_COMMIT` all seven lesson-38 tests passed; with a plain `@EventListener`, `aRolledBackTransferNotifiesNobody` failed with `No more calls expected.`
 :::
 
 ## A broken neighbour must not break the bank
@@ -433,9 +433,9 @@ When it ran, the failure read `Further request(s) expected leaving 1 unsatisfied
 :::
 
 :::tryit Stop the service and send money
-Run `npx nx serve notifications` and `npx nx serve ledger-api`, log in as Alice in the Angular app (or use Swagger UI with her token), and send 40.00 from account 1 to account 2. Then stop the notifications process and send 10.00.
+Run `npx nx serve notifications`, `npx nx serve ledger-api` and `npx nx serve ledger-web`, log in as Alice (or use Swagger UI with her token), and send 40.00 from account 1 to account 2. Then stop the notifications process and send 10.00.
 
-**Predict first.** What does each `GET http://localhost:3001/notifications?accountId=2` return, what status does the second transfer get, and how many WARN lines appear?
+**Predict first.** What does `GET http://localhost:3001/notifications?accountId=2` return before you stop the service, what status does the second transfer get, and how many WARN lines appear?
 
 **Where to look.** The Express answer (one `TRANSFER_RECEIVED`, `"amount":"40.00"`), the Network tab (`201` twice), Spring's console. When we ran it: two lines like `WARN … d.ledger.notifications.TransferNotifier : Transfer LDG-74FB-1 is committed, but account 7 could not be notified: I/O error on POST request for "http://localhost:13001/notifications": null` (the JDK client's `ConnectException` has no message, hence `null`), and the transfer answered in 0.008 s.
 :::
@@ -518,7 +518,7 @@ Ledger made the contract its single source of truth in lesson 23, so it generate
 
 1. A second plugin execution (`java`, `library restclient`) turns `notifications-api.yaml` into `NotificationsApi`, models and an `ApiClient`; built from Boot's `RestClient.Builder`, the client inherits Ledger's JSON rules, timeouts and test hooks.
 2. `publishEvent` inside the transaction plus `@TransactionalEventListener(AFTER_COMMIT)` means the outside world hears only about money that moved, and the domain module never learns who is listening.
-3. An after-commit call is still synchronous: the user waits for it, so it needs timeouts, and each call needs its own `catch` so one failing notification neither hides the others nor reaches the user.
+3. An after-commit call is still synchronous: the user waits for it, so it needs timeouts, and each call needs its own `catch` so one failing notification does not stop the next and leaves one WARN line instead of a stack trace.
 
 ## Suggested reading
 

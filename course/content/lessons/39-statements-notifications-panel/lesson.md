@@ -222,7 +222,7 @@ The contract's three tags became `NotificationsService`, `StatementsService` and
 
 ---
 
-(a) "Nx read the output from the cache instead of running the command for 1 out of 1 tasks." The inputs (contract, `openapitools.json`, the ignore file) have the same hash, so Nx restores `src/generated` without starting Java. (b) A miss: the input is every byte of the YAML, not its meaning, so a description edit changes the hash and the generator runs again (and puts the new description into the generated comments). (c) `notifications-contract:generate-ts` from lesson 37, which generates the Express server's models from the same file. Lesson 38's Java client follows it too, through `ledger-api`'s implicit dependency on `notifications-contract`.
+(a) "Nx read the output from the cache instead of running the command for 1 out of 1 tasks." The inputs (contract, `openapitools.json`, the ignore file) have the same hash, so Nx restores `src/generated` without starting Java. (b) A miss: the input is every byte of the YAML, not its meaning, so a description edit changes the hash and the generator runs again. When we tried it, the regenerated files were identical to the old ones: the multi-line `info.description` never reaches them. Nx hashes inputs, not outputs. (c) `notifications-contract:generate-ts` from lesson 37, which generates the Express server's models from the same file. Lesson 38's Java client follows it too, through `ledger-api`'s implicit dependency on `notifications-contract`.
 :::
 
 ## Two tokens called basePath are two tokens
@@ -292,11 +292,11 @@ Two `new InjectionToken('basePath')` calls are two keys. It cuts both ways: prov
 :::
 
 :::yourturn Forget the second provider
-Commit first. Comment out `provideNotificationsApi('/notify')` in `app.config.ts`, serve the app with both backends running and open Alice's account. (a) Which URL does the Network tab show for the notifications request? (b) What does the panel show? (c) Which course spec outside lesson 39 fails, and why? Restore with `git checkout -- apps/ledger-web/src/app/app.config.ts`.
+Commit first. Comment out `provideNotificationsApi('/notify')` in `app.config.ts`, serve the app with both backends running and open Alice's account. (a) Which URL does the Network tab show for the notifications request? (b) What does the panel show? (c) Does any course spec fail? Why or why not? Restore with `git checkout -- apps/ledger-web/src/app/app.config.ts`.
 
 ---
 
-(a) `http://localhost:3001/notifications?accountId=1`. With no value for its `BASE_PATH`, the generated `BaseService` falls back to `protected basePath = 'http://localhost:3001'`, the contract's `servers` URL. (b) The error paragraph: the request leaves the page's origin, Express sends no `Access-Control-Allow-Origin`, and the browser withholds the response. This is lesson 26's Your turn, repeated on the second client. (c) `app.routes.lesson-18.spec.ts`: since the lesson-39 start tag it expects `req.url === '/notify/notifications'` once the account page has loaded. That is why the start tag added the provider to that spec too.
+(a) `http://localhost:3001/notifications?accountId=1`. With no value for its `BASE_PATH`, the generated `BaseService` falls back to `protected basePath = 'http://localhost:3001'`, the contract's `servers` URL. (b) The error paragraph: the request leaves the page's origin, Express sends no `Access-Control-Allow-Origin`, and the browser withholds the response. This is lesson 26's Your turn, repeated on the second client. (c) None: when we ran `npx nx run-many -t test` with the line commented out, all seven projects passed. No spec loads `app.config.ts`; each builds its own `TestBed` providers. `app.routes.lesson-18.spec.ts` does expect `/notify/notifications` once the account page has loaded, but since the lesson-39 start tag it calls `provideNotificationsApi('/notify')` itself. Only the running app shows the mistake, which is why this exercise asks you to open the page.
 :::
 
 ## The panel asks the generated service, never a URL
@@ -448,7 +448,7 @@ With the page open, stop the `notifications` process and press Refresh. (a) What
 
 ---
 
-(a) `502 Bad Gateway`, `Content-Type: text/plain`, from the dev server: its proxy could not connect to port 3001 (measured). (b) The error paragraph replaces the list; the balance, the deposit form and the history link are untouched, because only this resource failed. Lesson 38 made the same promise on the server side: a missing notifications service never fails a transfer. (c) "shows an error state when the notifications service is down", which flushes `'Bad Gateway'` with status 502.
+(a) `502 Bad Gateway`, `Content-Type: text/plain`, from the dev server: its proxy could not connect to port 3001 (measured). (b) The error paragraph replaces the list; the balance, the deposit form and the history link are untouched, because only this resource failed. Lesson 38 made the same promise on the server side: a missing notifications service never fails a transfer. (c) "shows an error state when the notifications service is down — without breaking the page", which flushes `'Bad Gateway'` with status 502.
 :::
 
 ## A statement is a file because one header says so
@@ -477,7 +477,7 @@ router.get('/:accountId', (req, res) => {
 });
 ```
 
-(Excerpt of `routes/statements.ts`; `app.ts` mounts it with `app.use('/statements', statementsRouter(store))` before the 404 middleware.) `findByAccount` returns newest first; `.reverse()` makes the statement oldest first. Express 5's docs: `res.attachment` "Sets the HTTP response `Content-Disposition` header field to 'attachment'. If a `filename` is given, then it sets the `Content-Type` based on the extension name via `res.type()`, and sets the `Content-Disposition` 'filename=' parameter." The real response:
+(Excerpt of `routes/statements.ts`; `app.ts` mounts it with `app.use('/statements', statementsRouter(store))` before the 404 middleware.) `findByAccount` returns newest first; `.reverse()` makes the statement oldest first. Express 5's docs: `res.attachment` "Sets the HTTP response `Content-Disposition` header field to 'attachment'. If a `filename` is given, then it sets the `Content-Type` based on the extension name via `res.type()`, and sets the `Content-Disposition` 'filename=' parameter." The real response, after we POSTed three notifications for account 1 to Express with `curl` (hence references that share one prefix, which real transfers never do):
 
 ```text
 $ curl -si "/notify/statements/1?month=2026-12"     # through the dev server (spare ports on our machine)

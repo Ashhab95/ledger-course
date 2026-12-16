@@ -245,7 +245,7 @@ Using Figure 44.4, say which process's log you would read first for each complai
 
 ---
 
-(a) Neither server log: the browser's Network tab. Spring's security chain answered 401 without writing a line, and lesson 30's interceptor logged Alice out. Nothing reached the controller. (b) Spring's first: a `WARN … could not be notified` line for that reference; if there is none, Express's, for a `POST /notifications -> 400`. (c) The browser's Network tab, then the dev server: lesson 39's panel shows that message for a 502 from the proxy when Express is not running; Spring is not involved at all.
+(a) Neither server log: the browser's Network tab. Spring's security chain answered 401 without writing a line, and lesson 30's interceptor logged Alice out. Nothing reached the controller. (b) Spring's first: a `WARN … could not be notified` line for that reference. It appears both when Express was down and when Express rejected the POST; in the second case Express's log shows `POST /notifications -> 400` under the same id. If Spring has no such line, Express stored both notifications, and Bob has not pressed Refresh: lesson 39's panel only pulls. (c) The browser's Network tab, then the dev server: lesson 39's panel shows that message for a 502 from the proxy when Express is not running; Spring is not involved at all.
 :::
 
 ## Three logs cannot be joined by time
@@ -340,7 +340,7 @@ Suppose `app.config.ts` said `[authInterceptor, correlationInterceptor]`. Reason
 
 ---
 
-(a) No. Each interceptor clones the request and adds its own header; the order changes only which clone is made first. (b) Yes: `authInterceptor`'s `catchError` sees the 401 on the way back whatever its position. (c) No: the spec builds its own chain in `TestBed` with `withInterceptors([correlationInterceptor, authInterceptor])`; only `trace-shape` reads `app.config.ts`, and it checks that both are registered, not their order. (d) The outermost interceptor sees everything the others do. If a later interceptor retried a request with `next(req)`, the retry would carry the same id, which is what you want when reading the logs.
+(a) No. Each interceptor clones the request and adds its own header; the order changes only which clone is made first. (b) Yes: `authInterceptor`'s `catchError` sees the 401 on the way back whatever its position. (c) No: the spec builds its own chain in `TestBed` with `withInterceptors([correlationInterceptor, authInterceptor])`; only `trace-shape` reads `app.config.ts`, and it checks that both are registered, not their order. When we swapped them, `trace-shape` and all 22 `web-data-access` tests still passed. (d) The outermost interceptor sees everything the others do. If a later interceptor retried a request with `next(req)`, the retry would carry the same id, which is what you want when reading the logs.
 :::
 
 ## Spring keeps the id in a per-thread notebook
@@ -511,7 +511,7 @@ Commit first. Move `app.use(correlation)` below `app.use(express.json())` and ru
 
 ---
 
-(a) Yes: the spec's 400 sends `{}`, which `express.json()` parses fine, so the request still reaches `correlation`. (b) A body that is not valid JSON. `express.json()` calls `next(err)`, Express skips every ordinary middleware and jumps to the error handler, and the 400 problem goes out with no `X-Request-Id` and no log line. (c) `trace-shape`: it requires `app.use(correlation)` before `express.json()`, because the order of `app.use` calls is the pipeline.
+(a) Yes, all 19 passed when we ran it: the spec's 400 sends `{}`, which `express.json()` parses fine, so the request still reaches `correlation`. (b) A body that is not valid JSON. `express.json()` calls `next(err)`, Express skips every ordinary middleware and jumps to the error handler, and the 400 problem goes out with no `X-Request-Id` and no log line. We sent `{"accountId": 1,` with `X-Request-Id: bad-json-1`: a `400 application/problem+json` without the header, and nothing in the log, while `{}` with `empty-1` was logged as `[empty-1] POST /notifications -> 400`. (c) `trace-shape`: it requires `app.use(correlation)` before `express.json()`, because the order of `app.use` calls is the pipeline.
 :::
 
 ## A header in the contract is documentation, not a parameter

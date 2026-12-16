@@ -268,7 +268,7 @@ The source file says `default: '@activated.profile@'`, in quotes. After filterin
 
 ---
 
-(a) `@` is a reserved indicator in YAML and cannot start a plain scalar, so `default: @activated.profile@` is not valid YAML. The file in `src/main/resources` must be valid for every tool that reads it before Maven does: the IDE's YAML support and its Spring configuration assistance, for a start. (b) Spring's how-to warns that with the Boot plugin's `addResources` flag, "the `spring-boot:run` goal can add `src/main/resources` directly to the classpath … Doing so circumvents the resource filtering". Then Spring would read the profile name `@activated.profile@` literally; quoted, the file at least parses. (c) Every plain `./mvnw package` and every test run would get `activated.profile = prod` and the SPA copy, so tests would boot in the prod profile with a file database and no secret. Explicit `-Pprod` keeps production a deliberate choice.
+(a) `@` is a reserved indicator in YAML and cannot start a plain scalar, so `default: @activated.profile@` is not valid YAML (checked: SnakeYAML 2.6, the parser Spring Boot uses, stops "while scanning for the next token" at column 10). The file in `src/main/resources` must be valid for every tool that reads it before Maven does: the IDE's YAML support and its Spring configuration assistance, for a start. (b) Spring's how-to warns that with the Boot plugin's `addResources` flag, "the `spring-boot:run` goal can add `src/main/resources` directly to the classpath … Doing so circumvents the resource filtering". Then Spring would read the profile name `@activated.profile@` literally; quoted, the file at least parses. (c) Every plain `./mvnw package` and every test run would get `activated.profile = prod` and the SPA copy, so tests would boot in the prod profile with a file database and no secret. We tried it: `BeanWiringTest` logged `falling back to 1 default profile: "prod"` and failed on the 32-byte check. Explicit `-Pprod` keeps production a deliberate choice.
 :::
 
 ## The prod profile moves the data into a file and the secret out of git
@@ -352,7 +352,7 @@ With the line and no variable, Spring cannot resolve `${LEDGER_SECURITY_JWT_SECR
 
 ## The jar must carry the browser app, so Maven copies it in before packaging
 
-"By default, Spring Boot serves static content from a directory called `/static` (or `/public` or `/resources` or `/META-INF/resources`) in the classpath." Lesson 27 published the contract that way. The Angular build writes to `dist/apps/ledger-web/browser`, outside the Maven module, so `copy-spa` copies it into `target/classes/static` with lesson 27's goal, `copy-resources`, made to "copy resources which are not in the default maven layout … and attach it to a phase". For `/`, Boot "first looks for an `index.html` file in the configured static content locations" and serves it as the welcome page.
+"By default, Spring Boot serves static content from a directory called `/static` (or `/public` or `/resources` or `/META-INF/resources`) in the classpath or from the root of the `ServletContext`." Lesson 27 published the contract that way. The Angular build writes to `dist/apps/ledger-web/browser`, outside the Maven module, so `copy-spa` copies it into `target/classes/static` with lesson 27's goal, `copy-resources`, made to "copy resources which are not in the default maven layout … and attach it to a phase". For `/`, Boot "first looks for an `index.html` file in the configured static content locations" and serves it as the welcome page.
 
 ```text
 $ ./mvnw -B -Pprod -DskipTests package          # in apps/ledger-api, after ledger-web was built
@@ -375,7 +375,7 @@ $ unzip -l ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar | grep static/
   "figure": "41.5",
   "type": "stack",
   "width": 520,
-  "caption": "In ledger-app the -Pprod build passes five phases that do work, and copy-spa is booked into prepare-package, the last phase before the jar is zipped.",
+  "caption": "Five of the phases the -Pprod build runs in ledger-app (the test phases are left out): copy-spa is booked into prepare-package, the last phase before the jar is zipped.",
   "look": "Look at the order of the last two layers: the copy must finish before jar:jar reads target/classes. One phase later and the jar is built without the app.",
   "legend": [
     { "role": "build", "label": "lifecycle phase and its executions" }
@@ -399,7 +399,7 @@ Commit first. (a) Change `copy-spa`'s phase from `prepare-package` to `package` 
 
 ---
 
-(a) The log shows `Building jar` *before* `copy-resources (copy-spa)`: within one phase, the executions that come from the packaging's default bindings (`jar:jar`) run before the ones the POM adds. `unzip -l … | grep -c static/index.html` printed `0`, while `target/classes/static` did contain the seven files. A second build without `clean` would zip those leftovers, so the jar would look right and contain the *previous* build's app: the worst kind of bug, one that depends on what was on disk. (b) It succeeds. The plugin logs `skip non existing resourceDirectory …/dist/apps/ledger-web/browser`, prints `BUILD SUCCESS`, and the jar has no `index.html` (checked: `0`). Maven cannot know that `dist/` should exist; making sure it does is the next section's job.
+(a) The log shows `Building jar` *before* `copy-resources (copy-spa)`: within one phase, the executions that come from the packaging's default bindings (`jar:jar`) run before the ones the POM adds. `unzip -l … | grep -c static/index.html` printed `0`, while `target/classes/static` did contain the seven files. A second build without `clean` zips those leftovers (checked: the count became `1`), so the jar looks right and contains the *previous* build's app: the worst kind of bug, one that depends on what was on disk. (b) It succeeds. The plugin logs `skip non existing resourceDirectory …/dist/apps/ledger-web/browser`, prints `BUILD SUCCESS`, and the jar has no `index.html` (checked: `0`). Maven cannot know that `dist/` should exist; making sure it does is the next section's job.
 :::
 
 ## A deep link is a route, not a file
@@ -420,7 +420,7 @@ public class SpaForwardController {
 }
 ```
 
-(Excerpt, class comment left out.) A plain **`@Controller`**, unlike lesson 04's `@RestController`, returns a **view name**, not a body. The `forward:` prefix "creates an `InternalResourceView`, which does a `RequestDispatcher.forward()`" (Spring Framework docs): the server re-dispatches the request internally as `GET /index.html`. The address bar keeps `/accounts/1`, and Angular renders the account page. A `@RestController` would send the 19 characters `forward:/index.html` as the body.
+(Excerpt, class comment left out.) A plain **`@Controller`**, unlike lesson 04's `@RestController`, returns a **view name**, not a body. The `forward:` prefix "creates an `InternalResourceView`, which does a `RequestDispatcher.forward()`" (Spring Framework docs): the server re-dispatches the request internally as `GET /index.html`. The address bar keeps `/accounts/1`, and Angular renders the account page. A `@RestController` would send the 19 characters `forward:/index.html` as the body; with that one annotation swapped, `SpaForwardTest` failed and printed `Body = forward:/index.html`.
 
 Lesson 28's rules end with `anyRequest().authenticated()`, so the app needs permits before that line:
 
