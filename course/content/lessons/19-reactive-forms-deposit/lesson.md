@@ -319,7 +319,7 @@ One case is left. Alice presses Enter without ever visiting the box: invalid and
 :::
 
 :::yourturn Who makes the message appear?
-Delete the line `this.form.markAllAsTouched();` and run `npx nx test ledger-web --include='**/*.lesson-19.spec.ts'`. Predict first: which of the four tests fails, and does any request get sent? Restore the line afterwards.
+Delete the line `this.form.markAllAsTouched();` and run `npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --output-style=static`. Predict first: which of the four tests fails, and does any request get sent? Restore the line afterwards.
 
 ---
 
@@ -609,13 +609,13 @@ Work in `apps/ledger-web/src/app/`. Starting the lesson adds the course spec `ac
 3. **Form.** Create `accounts/deposit-form.ts` and `accounts/deposit-form.html` as listed.
 4. **Styles (optional).** `accounts/deposit-form.css`, e.g. `.field-error { color: #c8102e; margin: 0; }`.
 5. **Host it.** Add `DepositForm` to the detail page's `imports` and render `<ledger-deposit-form [account]="account" />` after `</dl>`.
-6. **Run the spec** (`--include` is a glob): `npx nx test ledger-web --include='**/*.lesson-19.spec.ts'`.
+6. **Run the spec** (`--include` is a glob): `npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --output-style=static`.
 7. **Try it live** as in the Try-it box.
-8. Press **Check my work**, or run `npm run check -- 19 --repo practice` from the course root.
+8. Press **Check my work** (or `npm run check -- 19 --repo practice`).
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --skip-nx-cache` → `Test Files 1 passed (1) · Tests 4 passed (4)`.
-Checked: `npx nx run-many -t test` → `Successfully ran target test for 2 projects` (ledger-web: 9 spec files, 30 tests; ledger-api: `BUILD SUCCESS`).
+Checked: `npx nx test ledger-web --include='**/*.lesson-19.spec.ts' --skip-nx-cache --output-style=static` → `Test Files 1 passed (1) · Tests 4 passed (4)`.
+Checked: `npx nx run-many -t test --output-style=static` → `Successfully ran target test for 2 projects` (ledger-web: 9 spec files, 30 tests; ledger-api: `BUILD SUCCESS`).
 
 The checks run the lesson-19 spec, every project's tests, and a shape check for what the spec cannot see: `nonNullable.group(` with both validators, no `HttpClient` or `ngModel` in the form, the `deposit(id: number, amount: string)` signature, the two types, and `<ledger-deposit-form` on the detail page.
 

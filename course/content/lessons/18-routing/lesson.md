@@ -459,7 +459,7 @@ With the backend running (lesson 17, step 10) and `npx nx serve ledger-web`, ope
 The spec drives a real router with **`RouterTestingHarness`**: `RouterTestingHarness.create()` builds a root component with an outlet, `await harness.navigateByUrl('/accounts/2', AccountDetailPage)` navigates and returns the routed component (failing if it has a different type), and `harness.routeNativeElement` is that page's DOM.
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-18.spec.ts'` cannot resolve `./accounts/account-detail-page` and `./not-found-page`.
+1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-18.spec.ts' --output-style=static` cannot resolve `./accounts/account-detail-page` and `./not-found-page`.
 2. **Routes:** replace `app.routes.ts` with the listing (`Routes`, not `Route[]`).
 3. **Config:** in `app.config.ts`, import `withComponentInputBinding` and pass it to `provideRouter`.
 4. **Pages:** create `not-found-page.ts`, `accounts/account-detail-page.ts` and `.html` as listed.
@@ -473,12 +473,12 @@ The spec drives a real router with **`RouterTestingHarness`**: `RouterTestingHar
    ```
    and in `src/styles.css`: `.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; } .facts dt { color: #5a6472; } .facts dd { margin: 0; }`
 6. **Link from the list:** import `RouterLink` in `accounts-page.ts`, add it to `imports`, and add the "Open" link to `accounts-page.html`.
-7. Run the step-1 command, then `npx nx build ledger-web` and find the `account-detail-page` lazy chunk.
+7. Run the step-1 command, then `npx nx build ledger-web --output-style=static` and find the `account-detail-page` lazy chunk.
 8. Do the Try-it above.
 9. **Check:** **Check my work**, or `npm run check -- 18 --repo practice`.
 :::
 
-Checked: the lesson-18 spec → `Test Files 1 passed (1)` · `Tests 5 passed (5)`; `npx nx build ledger-web` → lazy `account-detail-page` 1.96 kB, initial total 278.04 kB. The checks also run every web project's tests and a shape check: `appRoutes: Routes`, the redirect with `pathMatch: 'full'`, the detail page through `loadComponent` with no static import, `**` last, `withComponentInputBinding()`, `id = input.required<string>()` and no `ActivatedRoute`, and `router-outlet`, `routerLink`, `routerLinkActive` in the shell.
+Checked: the lesson-18 spec → `Test Files 1 passed (1)` · `Tests 5 passed (5)`; `npx nx build ledger-web --output-style=static` → lazy `account-detail-page` 1.96 kB, initial total 278.04 kB. The checks also run every web project's tests and a shape check: `appRoutes: Routes`, the redirect with `pathMatch: 'full'`, the detail page through `loadComponent` with no static import, `**` last, `withComponentInputBinding()`, `id = input.required<string>()` and no `ActivatedRoute`, and `router-outlet`, `routerLink`, `routerLinkActive` in the shell.
 
 Every later screen is a line in this table: lessons 20 and 21 add lazy routes, lesson 21's `httpResource` replaces the `toObservable` and `switchMap` pipeline with a request that is itself a signal, and lesson 30 puts a guard in front of every route except `/login`.
 

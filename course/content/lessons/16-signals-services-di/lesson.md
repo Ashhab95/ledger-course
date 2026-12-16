@@ -516,7 +516,7 @@ From here on `AccountsStore` is the app's single source of account state: lesson
 ## Your task
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` cannot resolve `./accounts-store`, `./accounts-page` and `../shared/money-pipe`.
+1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-16.spec.ts' --output-style=static` cannot resolve `./accounts-store`, `./accounts-page` and `../shared/money-pipe`.
 2. **Store:** create `accounts/accounts-store.ts` as listed.
 3. **Pipe:** create `apps/ledger-web/src/app/shared/money-pipe.ts` as listed.
 4. **Card:** replace `account-card.ts` as listed; in `account-card.html` change the balance line to `<p class="balance">{{ account().balance | money }}</p>`; add the three `:host` rules to the top of `account-card.css` and `background: #fff;` inside `.card`.
@@ -527,7 +527,7 @@ From here on `AccountsStore` is the app's single source of account state: lesson
 9. **Check:** **Check my work** in the course app, or `npm run check -- 16 --repo practice`.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-16.spec.ts'` → `Test Files 3 passed (3)` · `Tests 10 passed (10)`; `npx nx build ledger-web` → `221.31 kB` raw (201.36 kB in lesson 15). The checks also run every web project's tests and a shape check: a `providedIn: 'root'` store with `signal`/`computed`/`setAccounts`/`upsert` and no RxJS `Subject`; `inject(AccountsStore)` and no constructor injection; `output<number>()` and no `@Output`/`EventEmitter`; `| money` on the card and the page; `MoneyPipe implements PipeTransform`.
+Checked: `npx nx test ledger-web --include='**/*.lesson-16.spec.ts' --output-style=static` → `Test Files 3 passed (3)` · `Tests 10 passed (10)`; `npx nx build ledger-web --output-style=static` → `221.31 kB` raw (201.36 kB in lesson 15). The checks also run every web project's tests and a shape check: a `providedIn: 'root'` store with `signal`/`computed`/`setAccounts`/`upsert` and no RxJS `Subject`; `inject(AccountsStore)` and no constructor injection; `output<number>()` and no `@Output`/`EventEmitter`; `| money` on the card and the page; `MoneyPipe implements PipeTransform`.
 
 :::answers
 1. The signal graph. A `set` marks only the computeds that read the changed signal as stale, and each stale computed re-runs once, when the next render reads it. Clicking Bob changed `selectedId`, which `total` never reads; Alice's new balance replaced the `_accounts` array, which both read.

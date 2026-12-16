@@ -571,7 +571,7 @@ All commands run in the IDE terminal, which opens at the practice repo root.
 5. `mkdir ledger-app` and write `ledger-app/pom.xml`: the listing in *A POM declares; it does not instruct*. No `<groupId>`, `<version>` or `<packaging>`.
 6. `./mvnw validate` shows the two-project build order and `BUILD SUCCESS`; `./mvnw -q validate` prints nothing.
 7. Run the two commands of Worked example *Where 21 comes from* and confirm `maven.compiler.release` is `21`.
-8. Optional: from the repo root, `npx nx run ledger-api:validate`.
+8. Optional: from the repo root, `npx nx run ledger-api:validate --output-style=static`. Without **`--output-style=static`**, Nx shows the task's log only while the task runs and then leaves a summary (`1 task: 1 succeeded`); with it, Maven's log stays in the terminal and the run ends `Successfully ran target validate for project ledger-api`. Every `npx nx` command in this course whose output the text quotes carries the flag.
 9. Press **Check my work**, or run `npm run check -- 01 --repo practice` from the course folder.
 :::
 

@@ -815,7 +815,7 @@ No byte left the process. `verify()` would fail on a second request (an extra `s
 ## Your task
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-17.spec.ts'` cannot resolve `./accounts-api`.
+1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-17.spec.ts' --output-style=static` cannot resolve `./accounts-api`.
 2. **Type:** append `OpenAccountRequest` to `accounts/account.ts`.
 3. **Adapter:** create `accounts/accounts-api.ts` as listed.
 4. **Provider:** add `provideHttpClient()` to `app.config.ts`, without `withFetch()` (the check rejects it).
@@ -832,7 +832,7 @@ No byte left the process. `verify()` would fail on a second request (an extra `s
 11. Press **Check my work**.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-17.spec.ts'` → `Test Files 2 passed (2)` · `Tests 6 passed (6)`.
+Checked: `npx nx test ledger-web --include='**/*.lesson-17.spec.ts' --output-style=static` → `Test Files 2 passed (2)` · `Tests 6 passed (6)`.
 Checked: `./mvnw -B -ntp -pl ledger-app -am spring-boot:run` builds parent, Ledger Core, Ledger App (`[1/3]`…`[3/3]`), runs only the app, and prints `Started LedgerApplication in 1.928 seconds`.
 
 :::answers

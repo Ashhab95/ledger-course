@@ -529,7 +529,7 @@ Run commands from the practice repo root.
 
 1. **See the failure.** Read `apps/ledger-web/src/app/accounts/account-card.lesson-15.spec.ts` and `account-list.lesson-15.spec.ts`, then run
    ```bash
-   npx nx test ledger-web --include='**/*.lesson-15.spec.ts'
+   npx nx test ledger-web --include='**/*.lesson-15.spec.ts' --output-style=static
    ```
    It fails with `Could not resolve "./account-card"` (`--include` limits the run to matching specs).
 2. **Create `apps/ledger-web/src/app/accounts/account.ts`** with the `Account` interface shown above.
@@ -549,12 +549,12 @@ Run commands from the practice repo root.
    .shell { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem; display: grid; gap: 1rem; }
    .account-list { display: grid; gap: 0.75rem; }
    ```
-7. **Run the specs again** (same command as step 1), then `npx nx build ledger-web`.
+7. **Run the specs again** (same command as step 1), then `npx nx build ledger-web --output-style=static`.
 8. **Look at it:** `npx nx serve ledger-web`, http://localhost:4200: three cards, one badge.
 9. **Check:** **Check my work** in the course app, or `npm run check -- 15 --repo practice` from the course root.
 :::
 
-Checked: the lesson-15 specs → `Tests 5 passed (5)`; `npx nx build ledger-web` → `201.36 kB` raw. The checks also run every web project's tests and a shape check (`balance: string`, `input.required`, the literal `< 10`, `@for … track`, no `*ngIf`/`*ngFor`/`@Input()`/`.component.ts`).
+Checked: the lesson-15 specs → `Tests 5 passed (5)`; `npx nx build ledger-web --output-style=static` → `201.36 kB` raw. The checks also run every web project's tests and a shape check (`balance: string`, `input.required`, the literal `< 10`, `@for … track`, no `*ngIf`/`*ngFor`/`@Input()`/`.component.ts`).
 
 :::answers
 1. In each card's `lowBalance`, a `computed` that reads the `account` input and evaluates `Number(balance) < 10`; only Carol's is true. It re-runs when the input it read changes.
