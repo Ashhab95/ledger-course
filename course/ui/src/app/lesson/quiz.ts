@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { ApiService, type QuizQuestion, type QuizResult, errorMessage } from '../core/api.service';
 import { ToastService } from '../core/toast.service';
+import { type OptionOrder, shuffleOptions } from './shuffle';
 
 /** Quiz: every question written out in full with its options; after submitting, every option shows its explanation. */
 @Component({
@@ -18,7 +19,8 @@ import { ToastService } from '../core/toast.service';
           <li class="q" [class.q--right]="res?.correct" [class.q--wrong]="res && !res.correct">
             <p class="q__text"><span class="q__num">{{ qi + 1 }}.</span> <span [innerHTML]="q.questionHtml ?? q.question"></span></p>
             <div class="opts" role="radiogroup" [attr.aria-label]="'Question ' + (qi + 1)">
-              @for (o of q.options; track $index; let oi = $index) {
+              @for (oi of orderOf(q); track oi; let di = $index) {
+                @let o = q.options[oi];
                 @let picked = answers()[q.id] === oi;
                 @let ro = res?.options?.[oi];
                 <label class="opt" [class.opt--picked]="picked && !res" [class.opt--correct]="ro?.correct" [class.opt--incorrect]="res && picked && !ro?.correct" [class.opt--muted]="res && !picked && !ro?.correct">
@@ -29,7 +31,7 @@ import { ToastService } from '../core/toast.service';
                     } @else if (res && picked) {
                       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
                     } @else {
-                      <span class="opt__letter">{{ letters[oi] }}</span>
+                      <span class="opt__letter">{{ letters[di] }}</span>
                     }
                   </span>
                   <span class="opt__body">
@@ -107,10 +109,16 @@ export class Quiz {
   protected readonly result = signal<QuizResult | undefined>(undefined);
   protected readonly submitting = signal(false);
   protected readonly answered = computed(() => Object.keys(this.answers()).length);
+  /** Display order of each question's options (original indexes): fixed for one attempt, drawn again on retry. */
+  protected readonly order = signal<OptionOrder>({});
+  /** Original option indexes of a question in the order they are shown; `oi` in the template is always an ORIGINAL index. */
+  orderOf(q: QuizQuestion): number[] { return this.order()[q.id] ?? q.options.map((_, i) => i); }
 
   constructor() {
     // reset when the lesson changes
-    effect(() => { this.lessonId(); untracked(() => { this.answers.set({}); this.result.set(undefined); }); });
+    // Only a change of LESSON resets the attempt: grading refreshes the lesson object (a new `questions` array with the same
+    // content), and that must not wipe the result or reshuffle under the reader.
+    effect(() => { this.lessonId(); untracked(() => { this.answers.set({}); this.result.set(undefined); this.order.set(shuffleOptions(this.questions())); }); });
   }
 
   resultFor(id: string) { return this.result()?.results.find((r) => r.id === id); }
@@ -136,5 +144,6 @@ export class Quiz {
   retry(): void {
     this.answers.set({});
     this.result.set(undefined);
+    this.order.set(shuffleOptions(this.questions()));
   }
 }

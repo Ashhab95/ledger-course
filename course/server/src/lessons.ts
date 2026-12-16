@@ -39,6 +39,8 @@ export interface LessonPayload {
   lastCheck?: { at: string; passed: number; total: number };
   /** The learner has revealed or applied the solution for this lesson. */
   revealed: boolean;
+  /** The whole solution was applied and the checks have not passed since. */
+  applied: boolean;
   prev?: { id: string; title: string };
   next?: { id: string; title: string };
 }
@@ -122,6 +124,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     quizRecord: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined,
     lastCheck: lp.lastCheck,
     revealed: !!lp.revealedAt,
+    applied: !!lp.appliedAt && lp.status !== 'passed',
     prev: nb.prev ? { id: nb.prev.id, title: nb.prev.title } : undefined,
     next: nb.next ? { id: nb.next.id, title: nb.next.title } : undefined,
   };

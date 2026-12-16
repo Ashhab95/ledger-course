@@ -132,7 +132,7 @@ describe('endpoints', () => {
     expect(app.solution).toContain('8080');
     expect(app.diff).toMatchObject({ additions: 1, deletions: 1 });
     expect(files.find((f) => f.path === 'pom.xml')!.diff).toBeDefined(); // formatting differs: the diff still shows it
-    expect(r.body['note']).toBe('Lesson 01 solution: parent POM');
+    expect(r.body['keyNote']).toBe('Lesson 01 solution: parent POM');
     const progress = JSON.parse(readFileSync(path.join(state, 'progress.json'), 'utf8'));
     expect(progress.lessons['01'].revealedAt).toBeTruthy();
     // remembered: no confirmation needed the second time
@@ -164,5 +164,80 @@ describe('endpoints', () => {
     expect(JSON.parse(readFileSync(path.join(state, 'settings.json'), 'utf8')).theme).toBe('light');
     expect(((await json('GET', '/api/settings')).body['settings'] as Record<string, unknown>)['theme']).toBe('light');
     expect(((await json('POST', '/api/settings/reset')).body['settings'] as Record<string, unknown>)).toMatchObject({ theme: 'dark', readingSize: 18 });
+  });
+});
+
+describe('comment-only differences, deleted files, moved-on note', () => {
+  it('stripComments removes comments but keeps string literals', () => {
+    expect(compare.stripComments('/** doc */\nclass A { String u = "http://x//y"; // tail\n int n; /* mid */ }', 'A.java')).toBe('\nclass A { String u = "http://x//y"; \n int n;  }');
+    expect(compare.stripComments('<a><!-- note --><b>x</b></a>', 'pom.xml')).toBe('<a><b>x</b></a>');
+    expect(compare.stripComments('port: 8080 # the port\nname: "a # b"\n# whole line\n', 'application.yaml')).toBe('port: 8080 \nname: "a # b"\n\n');
+    expect(compare.stripComments('a -- b', 'notes.txt')).toBe('a -- b');
+  });
+  it('a file that differs from the solution only in comments matches, and says so', async () => {
+    const ref2 = path.join(tmp, 'ref2'), prac2 = path.join(tmp, 'prac2');
+    mkdirSync(ref2); g(ref2, 'init', '-q', '-b', 'main');
+    put(ref2, 'gone.txt', 'x\n'); put(ref2, 'keep.txt', 'k\n');
+    g(ref2, 'add', '-A'); g(ref2, 'commit', '-q', '-m', 's'); g(ref2, 'tag', 'lesson-01-start');
+    put(ref2, 'src/main/java/Account.java', '/**\n * A bank account.\n */\npublic class Account {\n    private long id;   // primary key\n}\n');
+    put(ref2, 'src/main/java/Other.java', 'class Other { int a = 1; }\n');
+    g(ref2, 'rm', '-q', 'gone.txt');
+    g(ref2, 'add', '-A'); g(ref2, 'commit', '-q', '-m', 'sol'); g(ref2, 'tag', 'lesson-01-solution');
+    mkdirSync(prac2);
+    put(prac2, 'src/main/java/Account.java', 'public class Account {\n  private long id;\n}\n');
+    put(prac2, 'src/main/java/Other.java', 'class Other { int a = 2; } // changed\n');
+    const r = await compare.compareLesson('01', { reference: ref2, practice: prac2 }, { movedOnTo: '42' });
+    const by = Object.fromEntries(r.files.map((f) => [f.path, f]));
+    expect(by['src/main/java/Account.java']).toMatchObject({ verdict: 'matches', detail: 'matches the solution apart from comments' });
+    expect(by['src/main/java/Other.java']).toMatchObject({ verdict: 'differs' });
+    expect(by['gone.txt']).toMatchObject({ verdict: 'matches', detail: 'deleted, as in the solution' });
+    expect(r.note).toMatch(/moved on to lesson 42/);
+    const text = compare.formatCompare(r);
+    expect(text).toMatch(/Account\.java\s+matches the solution apart from comments/);
+    expect(text).toMatch(/gone\.txt\s+deleted, as in the solution/);
+    expect(text).toMatch(/Note: practice\/ has moved on/);
+  });
+});
+
+describe('quiz option order', () => {
+  it('shuffles per question, keeps every option exactly once, and maps display position to the original index', async () => {
+    const { shuffleOptions, originalIndex, permutation } = await import('../../ui/src/app/lesson/shuffle.js');
+    const qs = Array.from({ length: 5 }, (_, i) => ({ id: `q${i}`, options: [0, 1, 2, 3] }));
+    let seed = 42; const rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const order = shuffleOptions(qs, rng);
+    for (const q of qs) expect([...order[q.id]].sort()).toEqual([0, 1, 2, 3]);
+    expect(qs.some((q) => order[q.id][0] !== 0)).toBe(true);
+    expect(originalIndex(order, 'q0', 2)).toBe(order['q0'][2]);
+    expect(originalIndex(order, 'unknown', 3)).toBe(3);
+    expect(permutation(4, () => 0.999)).toEqual([0, 1, 2, 3]);
+    expect(permutation(1)).toEqual([0]);
+  });
+  it('over many draws the correct (first-listed) option lands in every position, and a retry gives a new order', async () => {
+    const { shuffleOptions } = await import('../../ui/src/app/lesson/shuffle.js');
+    const qs = Array.from({ length: 5 }, (_, i) => ({ id: `q${i}`, options: [0, 1, 2, 3] }));
+    const positions = [0, 0, 0, 0]; const seen = new Set<string>();
+    for (let n = 0; n < 400; n++) { const o = shuffleOptions(qs); seen.add(JSON.stringify(o)); for (const q of qs) positions[o[q.id].indexOf(0)]++; }
+    for (const p of positions) { expect(p).toBeGreaterThan(350); expect(p).toBeLessThan(650); } // 2000 draws, 500 expected each
+    expect(seen.size).toBeGreaterThan(300);
+  });
+  it('never leaves the first option first in every question of a multi-question quiz', async () => {
+    const { shuffleOptions } = await import('../../ui/src/app/lesson/shuffle.js');
+    const qs = [{ id: 'a', options: [0, 1] }, { id: 'b', options: [0, 1] }];
+    let calls = 0; const rng = () => (calls++ < 2 ? 0.999 : 0); // first draw = identity for both, then swaps
+    const o = shuffleOptions(qs, rng);
+    expect(o['a'][0] !== 0 || o['b'][0] !== 0).toBe(true);
+  });
+});
+
+describe('"solution applied" is its own state', () => {
+  it('applying the whole solution marks the lesson applied (not passed) and moves Continue to the next lesson', async () => {
+    const post = await fetch(`${base}/api/lessons/01/solution/apply`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: true }) });
+    expect(post.status).toBe(200);
+    const p = (await (await fetch(`${base}/api/progress`)).json()) as { passed: number; applied: number; started: number; unaided: number; currentLesson: string; phases: Array<{ lessons: Array<{ id: string; status: string; applied: boolean }> }> };
+    expect(p).toMatchObject({ passed: 0, applied: 1, started: 0, unaided: 0 });
+    expect(p.currentLesson).toBe('02');
+    expect(p.phases[0].lessons.find((l) => l.id === '01')).toMatchObject({ status: 'started', applied: true });
+    const lesson = (await (await fetch(`${base}/api/lessons/01?track=0`)).json()) as { applied: boolean; revealed: boolean };
+    expect(lesson).toMatchObject({ applied: true, revealed: true });
   });
 });

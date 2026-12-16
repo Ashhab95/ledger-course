@@ -23,7 +23,7 @@ export class Dashboard implements OnInit {
     const p = this.store.progress();
     if (!p) return 'Continue';
     // the label names the lesson the button opens
-    return `${p.passed === 0 && p.started === 0 ? 'Start' : 'Continue'} lesson ${p.currentLesson}`;
+    return `${p.passed === 0 && p.started === 0 && p.applied === 0 ? 'Start' : 'Continue'} lesson ${p.currentLesson}`;
   });
 
   ngOnInit(): void {

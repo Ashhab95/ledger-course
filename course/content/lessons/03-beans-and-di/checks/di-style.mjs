@@ -27,8 +27,17 @@ for (const n of ['Account', 'AccountRepository', 'AccountService', 'LedgerConfig
 // are required only while they exist: this script also runs against every later lesson's solution.
 const laterLessonFiles = ['InMemoryAccountRepository', 'DemoDataLoader'];
 const stillInMemory = !!byName('InMemoryAccountRepository');
-if (stillInMemory) ok('InMemoryAccountRepository.java exists (lesson 03–08 state)'); else ok('InMemoryAccountRepository already replaced by a Spring Data repository (lesson 09+ state)');
-if (byName('DemoDataLoader')) ok('DemoDataLoader.java exists'); else ok('DemoDataLoader already replaced by Flyway seed migrations (lesson 10+ state)');
+// Say "replaced" only when the later lesson's replacement is really there; at lesson 03 a missing file is simply not written yet
+// (this script does not fail on it: the lesson's Spring test does).
+const note = (m) => console.log(`  – ${m}`);
+const hasSpringData = files.some((f) => /extends\s+(Jpa|Crud|List)\w*Repository/.test(read(f)));
+const hasFlyway = !!statSync(path.join(apiDir, 'ledger-core', 'src', 'main', 'resources', 'db', 'migration'), { throwIfNoEntry: false }) || !!statSync(path.join(apiDir, 'ledger-app', 'src', 'main', 'resources', 'db', 'migration'), { throwIfNoEntry: false });
+if (stillInMemory) ok('InMemoryAccountRepository.java exists (lesson 03–08 state)');
+else if (hasSpringData) ok('InMemoryAccountRepository already replaced by a Spring Data repository (lesson 09+ state)');
+else note('InMemoryAccountRepository.java is not written yet (the test for this lesson needs it)');
+if (byName('DemoDataLoader')) ok('DemoDataLoader.java exists');
+else if (hasFlyway) ok('DemoDataLoader already replaced by Flyway seed migrations (lesson 10+ state)');
+else note('DemoDataLoader.java is not written yet (the test for this lesson needs it)');
 const svc = byName('AccountService');
 if (svc) {
   const s = read(svc);

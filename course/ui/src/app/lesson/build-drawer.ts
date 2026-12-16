@@ -163,12 +163,13 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
                   <div class="note note--warn">{{ err }}</div>
                 } @else if (comparison(); as c) {
                   <p class="cmp__summary cmp__summary--{{ c.outcome }}" role="status">{{ c.summary }}</p>
+                  @if (c.note) { <p class="muted small reason">{{ c.note }}</p> }
                   <ul class="verdicts">
                     @for (f of c.files; track f.path) {
                       <li class="verdict verdict--{{ tone(f.verdict, c) }}">
                         <span class="verdict__icon" aria-hidden="true">{{ icon(f.verdict) }}</span>
                         <button class="verdict__path" type="button" (click)="openFile.emit(f.path)" [title]="'Open ' + f.path + ' in the IDE'"><code>{{ f.path }}</code></button>
-                        <span class="verdict__label">{{ c.labels[f.verdict] }}</span>
+                        <span class="verdict__label">{{ f.detail ?? c.labels[f.verdict] }}</span>
                       </li>
                     } @empty { <li class="muted">The solution changes no comparable files in this lesson.</li> }
                   </ul>
@@ -213,7 +214,8 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
                 <button class="btn btn--sm" type="button" (click)="confirm.set('apply')" [disabled]="!canMutate()" title="Copy every file the answer key changes in this lesson into practice/">Apply whole solution</button>
               </div>
               <p class="cmp__summary cmp__summary--{{ r.outcome }}">{{ r.summary }}</p>
-              @if (r.note) { <p class="muted small reason">Answer key note: {{ r.note }}</p> }
+              @if (r.note) { <p class="muted small reason">{{ r.note }}</p> }
+              @if (r.keyNote) { <p class="muted small reason">Answer key note: {{ r.keyNote }}</p> }
               <p class="muted small reason">Each diff reads <strong>yours → solution</strong>: red lines are in your file only, green lines are in the solution only.</p>
               @for (f of r.reveal; track f.path) {
                 <section class="rfile">
@@ -433,7 +435,10 @@ export class BuildDrawer {
     try {
       const r = await this.api.startLesson(this.lessonId());
       const n = r.added.length + r.patched.length + r.overwritten.length + (r.checkFiles?.length ?? 0);
-      this.toasts.success(r.alreadyStarted ? `Lesson ${r.lesson} was already started.` : `Lesson ${r.lesson} started — ${n} file${n === 1 ? '' : 's'} brought in${r.overwritten.length ? `, ${r.overwritten.length} kept as .orig` : ''}.`);
+      // say everything the start did to the learner's files, not only what it added
+      const removed = r.deleted.length ? `, ${r.deleted.length} removed (${r.deleted.map((f) => f.split('/').pop()).join(', ')})` : '';
+      const replaced = r.overwritten.length ? `, ${r.overwritten.length} replaced (yours kept as .orig: ${r.overwritten.map((f) => f.split('/').pop()).join(', ')})` : '';
+      this.toasts.success(r.alreadyStarted ? `Lesson ${r.lesson} was already started.` : `Lesson ${r.lesson} started — ${n} file${n === 1 ? '' : 's'} brought in${replaced}${removed}.`);
       this.changed.emit();
     } catch (e) {
       this.toasts.error(errorMessage(e));
@@ -607,7 +612,7 @@ export class BuildDrawer {
     this.confirm.set(undefined);
     try {
       const r = await this.api.applySolution(this.lessonId());
-      this.toasts.success(`Solution applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}.`);
+      this.toasts.success(`Solution applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}. The lesson now counts as "solution applied"; press Check my work to see the checks pass on it.`);
       if (this.reveal()) await this.doReveal();
       this.changed.emit();
     } catch (e) {

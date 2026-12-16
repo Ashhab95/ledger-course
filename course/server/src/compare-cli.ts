@@ -4,7 +4,7 @@ import { compareLesson, formatCompare } from './compare.js';
 import { lessonMeta } from './curriculum.js';
 import { lessonFiles, lessonForChecks } from './lessons.js';
 import { lessonProgress, markPassed, readProgress, recordCheck } from './progress.js';
-import { RepoError } from './repo.js';
+import { RepoError, movedOnTo } from './repo.js';
 import { runChecks } from '../../../scripts/check.mjs';
 
 const USAGE = `usage: npm run compare -- <NN> [--run-checks]
@@ -27,7 +27,7 @@ try {
     console.log('');
   }
   const lc = lessonProgress(readProgress(), meta.id).lastCheck;
-  const r = await compareLesson(meta.id, { reference: PATHS.reference, practice: PATHS.practice }, { listed: lessonFiles(meta.id), checks: lc ? { passed: lc.passed, total: lc.total } : undefined });
+  const r = await compareLesson(meta.id, { reference: PATHS.reference, practice: PATHS.practice }, { listed: lessonFiles(meta.id), checks: lc ? { passed: lc.passed, total: lc.total } : undefined, movedOnTo: await movedOnTo(meta.id) });
   console.log(formatCompare(r, lc?.at));
   process.exit(r.outcome === 'passes' || r.outcome === 'alternative' ? 0 : 1);
 } catch (e) {

@@ -72,3 +72,6 @@
 
 /* CSS fallback when the View Transitions API is missing */
 :host-context(html:not(.vt)) .dash__inner { animation: pop-in var(--t-slow) var(--ease-sheet) both; }
+
+/* solution applied (done, but not by passing the checks): amber dashed, number kept */
+.ld[data-status='applied'] { background: var(--warning-soft); border-style: dashed; border-color: var(--warning); color: var(--warning); }

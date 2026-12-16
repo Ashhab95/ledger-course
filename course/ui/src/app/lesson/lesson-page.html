@@ -24,11 +24,11 @@
             } @else {
               @switch (l.status) {
                 @case ('passed') { <span class="chip chip--success">{{ l.revealed ? 'Passed · solution revealed' : 'Passed unaided' }}</span> }
-                @case ('started') { <span class="chip chip--accent">In progress</span> }
+                @case ('started') { @if (l.applied) { <span class="chip chip--warning">Solution applied</span> } @else { <span class="chip chip--accent">In progress</span> } }
                 @default { <span class="chip">Not started</span> }
               }
             }
-            @if (l.status !== 'passed' && l.revealed) { <span class="chip chip--warning">Solution revealed</span> }
+            @if (l.status !== 'passed' && l.revealed && !l.applied) { <span class="chip chip--warning">Solution revealed</span> }
             @if (l.quizRecord; as q) { <span class="chip" [class.chip--success]="q.score === q.total">Quiz {{ q.score }}/{{ q.total }}</span> }
             <span class="grow"></span>
             <button class="btn btn--sm" type="button" (click)="hl.toggleMode()" [attr.aria-pressed]="hl.mode()" [class.btn--on]="hl.mode()" title="Highlighter mode: every selection is highlighted at once (⌥H highlights one selection)">

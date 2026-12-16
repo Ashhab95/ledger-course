@@ -215,6 +215,18 @@ export async function resetLesson(nn: string): Promise<{ lesson: string; head: s
   });
 }
 
+/** The LAST lesson after `nn` (course order) that practice/ has already started, if any: its tree no longer is lesson nn's. */
+export async function movedOnTo(nn: string): Promise<string | undefined> {
+  if (!practicePresent()) return undefined;
+  const { orderedLessons } = await import('./curriculum.js');
+  const ids = orderedLessons().map((l) => l.id);
+  const at = ids.indexOf(nn);
+  if (at < 0) return undefined;
+  const started = new Set((await listTags(PATHS.practice)).map((t) => /^lesson-(\d+)-start$/.exec(t)?.[1]).filter(Boolean));
+  for (let i = ids.length - 1; i > at; i--) if (started.has(ids[i])) return ids[i];
+  return undefined;
+}
+
 /** Raw unified diff between the lesson's start and solution tags in reference (package-lock.json excluded). */
 export async function solutionDiff(nn: string): Promise<string> {
   requireReference();

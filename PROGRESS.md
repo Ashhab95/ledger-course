@@ -66,6 +66,11 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## STATUS 2026-12-16 10:00 (latest)
+- All 44 lessons written, fact-checked, validator 44/44, render-check all pass. Design review round 5: PASS; its six SHOULD-FIX fixed (ed7756e). README + ARCHITECTURE written. CLI `npm run lesson -- start|hint|diff|apply|reset`.
+- P5 learner test: NOT YET — `.course-state/learner-test/REPORT.md`. BLOCKER B1 (IDE creates ledger-contract/target/test-classes → reactor `-Dgroups` checks fail in 25,27,28,29,31,38,41,44) → answer-key builder af16a1ae8ebe52e80 RUNNING (fix + queued nits + full verify-all; will list lesson text updates). MAJOR M1 (quiz options never shuffled) + app minors → app builder a96cc0b36ab5785bf RUNNING.
+- AFTER THEM: opus pass applying lesson-text updates (builder's list + learner-test minors: L09 step 7 `-q` hides "Tests run: 3"; L17 step 1 and L01 step 8 need `--output-style=static`; L03 di-style check messages are the app builder's); re-run learner test on B1 lessons with the IDE open; recreate practice/ fresh; MORNING_REPORT.md; push (answer-key remote needs the user's force push).
+
 ## STATUS 2026-12-16 04:45 (latest)
 - Answer key COMPLETE: all 44 lessons tagged; verify-all for 37–44 start-fails/solution-passes; every lesson passes at lesson-42-solution (`.course-state/final-42.log`); end-to-end run from a clean clone done (dev 3 processes + packaged jar). Tags pushed (remote `main` still needs the user's force push).
 - Course app builder DONE (114dc41): highlighting, motion, kit fixes; gate passes except motion-check (frame drops on lesson<->Settings at 2560 in headless). Design review round 5 RUNNING (opus) → `.course-state/review5/REPORT.md`.

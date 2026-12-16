@@ -6,7 +6,7 @@ import { PATHS } from './config.js';
 import { applySolutionFile } from './compare.js';
 import { lessonMeta, startBaseRef } from './curriculum.js';
 import { getHint } from './lessons.js';
-import { markStarted, recordHint, recordReveal, setCurrent } from './progress.js';
+import { markStarted, recordApplied, recordHint, recordReveal, setCurrent } from './progress.js';
 import { RepoError, applySolution, resetLesson, solutionDiff, startLesson } from './repo.js';
 
 const HELP: Record<string, string> = {
@@ -63,8 +63,10 @@ try {
       const r = await startLesson(nn, startBaseRef(nn));
       markStarted(nn); setCurrent(nn);
       const n = r.added.length + r.patched.length + r.overwritten.length + (r.checkFiles?.length ?? 0);
-      console.log(r.alreadyStarted ? `Lesson ${nn} was already started (tag lesson-${nn}-start exists in practice/).` : `Lesson ${nn} started: ${n} file${n === 1 ? '' : 's'} brought into practice/${r.overwritten.length ? `, ${r.overwritten.length} of yours kept as .orig` : ''}; tagged lesson-${nn}-start.`);
-      for (const f of [...(r.checkFiles ?? []), ...r.added, ...r.patched]) console.log(`  ${f}`);
+      console.log(r.alreadyStarted ? `Lesson ${nn} was already started (tag lesson-${nn}-start exists in practice/).` : `Lesson ${nn} started: ${n} file${n === 1 ? '' : 's'} brought into practice/${r.overwritten.length ? `, ${r.overwritten.length} of yours replaced (your version kept as .orig)` : ''}${r.deleted.length ? `, ${r.deleted.length} removed` : ''}; tagged lesson-${nn}-start.`);
+      for (const f of [...(r.checkFiles ?? []), ...r.added, ...r.patched]) console.log(`  + ${f}`);
+      for (const f of r.overwritten) console.log(`  ~ ${f}  (replaced; yours is ${f}.orig)`);
+      for (const f of r.deleted) console.log(`  - ${f}  (removed: this lesson's starting point no longer has it; it is still in git history)`);
       break;
     }
     case 'hint': {
@@ -92,8 +94,8 @@ try {
         console.log(r.action === 'deleted' ? `${r.path} removed from practice/, as in the solution.` : `${r.path} in practice/ now matches lesson-${nn}-solution (not committed).`);
       } else {
         const r = await applySolution(nn);
-        recordReveal(nn);
-        console.log(`Solution of lesson ${nn} applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}; commit ${r.commit}.`);
+        recordApplied(nn);
+        console.log(`Solution of lesson ${nn} applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}; commit ${r.commit}.\nThe lesson is recorded as "solution applied" (done, not passed). Run: npm run check -- ${nn}  to see the checks pass on it.`);
       }
       break;
     }

@@ -371,10 +371,16 @@ kbd.key {
   border-radius: var(--radius-xs);
   background: var(--inline-code-bg);
   color: var(--text);
-  /* a short code span is one unbreakable pill (no break at hyphens); the server marks long ones .wrap */
-  white-space: nowrap;
+  /* A short code span is an atomic pill: it moves to the next line whole instead of breaking at a hyphen, and wraps
+     inside itself only when it is wider than a full line of its container (so it can never push the page sideways).
+     The server marks long spans .wrap; those flow as ordinary inline text. */
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
-.lesson-body :not(pre) > code.wrap { white-space: normal; overflow-wrap: break-word; hyphens: none; }
+.lesson-body :not(pre) > code.wrap { display: inline; line-height: inherit; overflow-wrap: break-word; hyphens: none; }
 .lesson-body .table-wrap { overflow-x: auto; margin: 0 0 1.1em; }
 .lesson-body table { border-collapse: collapse; width: 100%; font-size: 0.92em; border-top: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); }
 .lesson-body th, .lesson-body td { padding: 0.45em 0.8em; text-align: left; vertical-align: top; }

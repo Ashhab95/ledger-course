@@ -38,6 +38,8 @@ const KEY = 'ledger-course.sidebar.phases';
                       <span class="lesson__mark" aria-hidden="true">
                         @if (l.status === 'passed') {
                           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
+                        } @else if (l.applied) {
+                          <span class="dot dot--applied" title="Solution applied"></span>
                         } @else if (l.status === 'started') {
                           <span class="dot dot--started"></span>
                         } @else if (!l.available) {
@@ -48,7 +50,7 @@ const KEY = 'ledger-course.sidebar.phases';
                       </span>
                       <span class="lesson__num">{{ l.id }}</span>
                       <span class="lesson__title">{{ l.title }}</span>
-                      <span class="visually-hidden">{{ l.status === 'passed' ? ' (passed)' : l.status === 'started' ? ' (in progress)' : !l.available ? ' (coming soon)' : '' }}</span>
+                      <span class="visually-hidden">{{ l.status === 'passed' ? ' (passed)' : l.applied ? ' (solution applied)' : l.status === 'started' ? ' (in progress)' : !l.available ? ' (coming soon)' : '' }}</span>
                     </a>
                   </li>
                 }
@@ -96,6 +98,7 @@ const KEY = 'ledger-course.sidebar.phases';
     .lesson__mark svg { width: 14px; height: 14px; }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
     .dot--started { background: var(--accent); }
+    .dot--applied { background: transparent; border: 1.5px dashed var(--warning); width: 9px; height: 9px; }
     .dot--soon { background: transparent; border: 1.5px solid var(--faint); width: 7px; height: 7px; }
     .lesson__num { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
     .lesson--current .lesson__num { color: var(--accent); }

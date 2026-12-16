@@ -17,6 +17,8 @@ export type Verdict = 'matches' | 'differs' | 'missing' | 'extra' | 'should-not-
 export interface FileVerdict {
   path: string;
   verdict: Verdict;
+  /** A more exact wording for this file than the verdict's general label (comment-only difference, deleted as in the solution). */
+  detail?: string;
   /** How the answer key treats the file in this lesson: added / modified / deleted, or only listed in the lesson's `files`. */
   change: 'A' | 'M' | 'D' | 'listed' | 'yours';
 }
@@ -31,15 +33,35 @@ export interface CompareResult {
   summary: string;
   /** Human text for one verdict, given the check state (used by UI and CLI alike). */
   labels: Record<string, string>;
+  /** Context a reader needs to interpret the verdicts (e.g. practice/ has moved on past this lesson). */
+  note?: string;
 }
 export interface RevealFile extends FileVerdict { label: string; binary: boolean; yours?: string; solution?: string; diff?: DiffFile }
-export interface RevealResult extends CompareResult { reveal: RevealFile[]; note?: string }
+export interface RevealResult extends CompareResult { reveal: RevealFile[]; /** Subject of the answer key's solution commit. */ keyNote?: string }
 
 const GENERATED = /(^|\/)(node_modules|target|dist|\.nx|\.angular|build|out-tsc|coverage)\/|(^|\/)package-lock\.json$|\.(class|jar|log)$|(^|\/)\.DS_Store$/;
 
 /** Whitespace- and formatting-insensitive form: all whitespace removed (indentation, line breaks, alignment, blank lines). */
 export function normalise(text: string): string {
   return text.replace(/\s+/g, '');
+}
+
+const C_LIKE = new Set(['.java', '.ts', '.mts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.css', '.scss', '.kt', '.groovy', '.gradle', '.jsonc']);
+const XML_LIKE = new Set(['.xml', '.html', '.htm', '.svg', '.md']);
+const HASH_LIKE = new Set(['.yaml', '.yml', '.properties', '.sh', '.bash', '.zsh', '.toml', '.ini', '.conf', '.env', '.gitignore']);
+
+/**
+ * Remove comments so that a file typed from a listing "with the Javadoc omitted" can still match the solution.
+ * String literals are kept intact (a URL's `//` or a `#` inside quotes is not a comment). Not a parser: good enough to
+ * decide "these two files differ only in comments".
+ */
+export function stripComments(text: string, file: string): string {
+  const ext = path.extname(file).toLowerCase() || path.basename(file).toLowerCase();
+  if (C_LIKE.has(ext)) return text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str: string | undefined) => str ?? '');
+  if (XML_LIKE.has(ext)) return text.replace(/<!--[\s\S]*?-->/g, '');
+  if (ext === '.sql') return text.replace(/('(?:''|[^'])*')|\/\*[\s\S]*?\*\/|--[^\n]*/g, (m, str: string | undefined) => str ?? '');
+  if (HASH_LIKE.has(ext)) return text.replace(/("(?:\\.|[^"\\\n])*"|'(?:[^'\n])*')|(^|[ \t])#[^\n]*/gm, (m, str: string | undefined, lead: string | undefined) => str ?? lead ?? '');
+  return text;
 }
 
 /** "[ledger-app] pom.xml (new)" → "pom.xml" (same rule as course/tools/validate-content.mjs). */
@@ -91,7 +113,9 @@ const isBinary = (s: string | undefined) => !!s && s.includes('\u0000');
 
 interface Internal { result: CompareResult; yours: Map<string, string | undefined>; solution: Map<string, string | undefined> }
 
-async function compareInternal(nn: string, repos: Repos, opts: { listed?: string[]; checks?: { passed: number; total: number } } = {}): Promise<Internal> {
+export interface CompareOptions { listed?: string[]; checks?: { passed: number; total: number }; /** Later lesson already started in practice/ (course order), if any. */ movedOnTo?: string }
+
+async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = {}): Promise<Internal> {
   await requireRepos(repos, nn);
   const sol = tagSolution(nn);
   const tree = (await git(['ls-tree', '-r', '--name-only', sol], repos.reference)).stdout.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -114,10 +138,13 @@ async function compareInternal(nn: string, repos: Repos, opts: { listed?: string
     const theirs = change.get(p) === 'D' ? undefined : await showText(repos.reference, sol, p);
     yours.set(p, mine); solution.set(p, theirs);
     let verdict: Verdict;
-    if (theirs === undefined) verdict = mine === undefined ? 'matches' : 'should-not-exist';
+    let detail: string | undefined;
+    if (theirs === undefined) { verdict = mine === undefined ? 'matches' : 'should-not-exist'; if (mine === undefined) detail = 'deleted, as in the solution'; }
     else if (mine === undefined) verdict = 'missing';
-    else verdict = normalise(mine) === normalise(theirs) ? 'matches' : 'differs';
-    files.push({ path: p, verdict, change: change.get(p)! });
+    else if (normalise(mine) === normalise(theirs)) verdict = 'matches';
+    else if (normalise(stripComments(mine, p)) === normalise(stripComments(theirs, p))) { verdict = 'matches'; detail = 'matches the solution apart from comments'; }
+    else verdict = 'differs';
+    files.push({ path: p, verdict, change: change.get(p)!, ...(detail ? { detail } : {}) });
   }
 
   // files the learner added or changed that the solution does not touch
@@ -169,10 +196,11 @@ async function compareInternal(nn: string, repos: Repos, opts: { listed?: string
     extra: 'extra file (yours; the solution does not have it)',
     'should-not-exist': 'still exists (the solution deletes it)',
   };
-  return { result: { lesson: nn, files, counts, checks, outcome, summary, labels }, yours, solution };
+  const note = opts.movedOnTo ? `practice/ has moved on to lesson ${opts.movedOnTo}, so this compares TODAY'S files with lesson ${nn}'s solution: differences may simply be later lessons' work.` : undefined;
+  return { result: { lesson: nn, files, counts, checks, outcome, summary, labels, ...(note ? { note } : {}) }, yours, solution };
 }
 
-export async function compareLesson(nn: string, repos: Repos, opts: { listed?: string[]; checks?: { passed: number; total: number } } = {}): Promise<CompareResult> {
+export async function compareLesson(nn: string, repos: Repos, opts: CompareOptions = {}): Promise<CompareResult> {
   return (await compareInternal(nn, repos, opts)).result;
 }
 
@@ -197,16 +225,16 @@ async function diffOne(file: string, mine: string | undefined, theirs: string | 
   }
 }
 
-export async function revealLesson(nn: string, repos: Repos, opts: { listed?: string[]; checks?: { passed: number; total: number } } = {}): Promise<RevealResult> {
+export async function revealLesson(nn: string, repos: Repos, opts: CompareOptions = {}): Promise<RevealResult> {
   const { result, yours, solution } = await compareInternal(nn, repos, opts);
   const reveal: RevealFile[] = [];
   for (const f of result.files) {
     const mine = yours.get(f.path), theirs = solution.get(f.path);
     const binary = isBinary(mine) || isBinary(theirs);
-    reveal.push({ ...f, label: result.labels[f.verdict], binary, yours: binary ? undefined : mine, solution: binary ? undefined : theirs, diff: binary || f.verdict === 'extra' ? undefined : await diffOne(f.path, mine, theirs) });
+    reveal.push({ ...f, label: f.detail ?? result.labels[f.verdict], binary, yours: binary ? undefined : mine, solution: binary ? undefined : theirs, diff: binary || f.verdict === 'extra' ? undefined : await diffOne(f.path, mine, theirs) });
   }
-  const note = (await git(['log', '-1', '--format=%s', tagSolution(nn)], repos.reference, { allowFail: true })).stdout.trim() || undefined;
-  return { ...result, reveal, note };
+  const keyNote = (await git(['log', '-1', '--format=%s', tagSolution(nn)], repos.reference, { allowFail: true })).stdout.trim() || undefined;
+  return { ...result, reveal, keyNote };
 }
 
 /** Copy one solution file into the learner's tree (or delete it when the solution deletes it). Nothing is committed. */
@@ -238,7 +266,8 @@ export function formatCompare(r: CompareResult, checkedAt?: string): string {
     : `Checks: no recorded run yet, so a file that differs cannot be judged. Run: npm run compare -- ${r.lesson} --run-checks`);
   lines.push('');
   const w = Math.max(...r.files.map((f) => f.path.length), 10);
-  for (const f of r.files) lines.push(`  ${icon[f.verdict]} ${f.path.padEnd(w)}  ${r.labels[f.verdict]}`);
+  for (const f of r.files) lines.push(`  ${icon[f.verdict]} ${f.path.padEnd(w)}  ${f.detail ?? r.labels[f.verdict]}`);
+  if (r.note) lines.push('', `Note: ${r.note}`);
   if (!r.files.length) lines.push('  (the solution changes no comparable files in this lesson)');
   lines.push('', r.summary, 'Solution code is not shown here. Reveal it in the course app (Check my work → Reveal solution).');
   return lines.join('\n');

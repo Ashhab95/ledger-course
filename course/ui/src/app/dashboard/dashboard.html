@@ -25,6 +25,7 @@
           <dl class="stats">
             <div><dt>Passed</dt><dd>{{ p.passed }}<span class="of">/{{ p.total }}</span></dd></div>
             <div><dt>Solved unaided</dt><dd>{{ p.unaided }}<span class="of">/{{ p.passed }}</span></dd></div>
+            <div><dt>Solution applied</dt><dd>{{ p.applied }}</dd></div>
             <div><dt>In progress</dt><dd>{{ p.started }}</dd></div>
             <div><dt>Parts built</dt><dd>{{ builtCount() }}<span class="of">/{{ map()?.nodes?.length ?? 0 }}</span></dd></div>
           </dl>
@@ -49,7 +50,7 @@
       <section class="phases">
         <header class="section__head">
           <h2>Phases</h2>
-          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution@if (hasUnavailable()) { · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon }</span>
+          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution · <span class="ld ld--legend" data-status="applied">NN</span> solution applied@if (hasUnavailable()) { · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon }</span>
         </header>
         <ol class="phase-grid">
           @for (ph of p.phases; track ph.id) {
@@ -63,7 +64,7 @@
               <ul class="lesson-dots" aria-label="Lessons">
                 @for (l of ph.lessons; track l.id) {
                   <li>
-                    <a class="ld" [routerLink]="['/lesson', l.id]" [attr.data-status]="l.status" [attr.data-revealed]="l.revealed ? 'true' : null" [class.ld--unavailable]="!l.available" [title]="l.id + ' · ' + l.title + (l.status === 'passed' ? (l.revealed ? ' — passed, solution revealed' : ' — passed unaided') : l.status === 'started' ? (l.revealed ? ' — in progress, solution revealed' : ' — in progress') : '')">
+                    <a class="ld" [routerLink]="['/lesson', l.id]" [attr.data-status]="l.applied ? 'applied' : l.status" [attr.data-revealed]="l.revealed ? 'true' : null" [class.ld--unavailable]="!l.available" [title]="l.id + ' · ' + l.title + (l.status === 'passed' ? (l.revealed ? ' — passed, solution revealed' : ' — passed unaided') : l.applied ? ' — solution applied (not checked)' : l.status === 'started' ? (l.revealed ? ' — in progress, solution revealed' : ' — in progress') : '')">
                       @if (l.status === 'passed') {
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
                       } @else {

@@ -19,6 +19,8 @@ export interface LessonProgress {
   lastCheck?: { at: string; passed: number; total: number };
   /** Set the first time the learner reveals (or applies) the solution: the lesson no longer counts as solved unaided. */
   revealedAt?: string;
+  /** Set when the WHOLE solution was copied in (Apply solution / `npm run lesson -- apply NN`): the lesson is done, but not by the learner. */
+  appliedAt?: string;
 }
 
 export interface Progress {
@@ -90,6 +92,16 @@ export function recordHint(id: string, level: number): Progress {
 
 export function recordQuiz(id: string, rec: QuizRecord): Progress {
   return updateLesson(id, (cur) => ({ ...cur, quiz: rec }));
+}
+
+export function recordApplied(id: string): Progress {
+  const now = new Date().toISOString();
+  return updateLesson(id, (cur) => ({ ...cur, status: cur.status === 'not-started' ? 'started' : cur.status, startedAt: cur.startedAt ?? now, revealedAt: cur.revealedAt ?? now, appliedAt: now }));
+}
+
+/** A lesson the learner can move on from: its checks passed, or its solution was applied. */
+export function lessonDone(lp: LessonProgress): boolean {
+  return lp.status === 'passed' || !!lp.appliedAt;
 }
 
 export function recordReveal(id: string): Progress {

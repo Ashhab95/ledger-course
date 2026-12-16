@@ -215,7 +215,7 @@ try { progress = JSON.parse(readFileSync(PROGRESS, 'utf8')); } catch { /* first 
 const passed = Object.values(progress.lessons ?? {}).filter((l) => l.status === 'passed').length;
 console.log(`
 ${c.bold('Ready.')}
-  Course UI      ${c.cyan(`http://localhost:${PORT}`)}   ${c.dim(firstRun ? '→ opening lesson 01' : `→ continue at lesson ${progress.currentLesson ?? '01'} (${passed} passed)`)}
+  Course UI      ${c.cyan(`http://localhost:${PORT}`)}   ${c.dim(NO_OPEN ? (firstRun ? '→ open it in your browser; lesson 01 is first' : `→ open it in your browser; continue at lesson ${progress.currentLesson ?? '01'} (${passed} passed)`) : firstRun ? '→ opening lesson 01' : `→ continue at lesson ${progress.currentLesson ?? '01'} (${passed} passed)`)}
   Embedded IDE   ${c.cyan(`http://127.0.0.1:${IDE_PORT}`)}   ${c.dim('code-server on practice/')}
   Your code      ${c.cyan(path.join(ROOT, 'practice'))}
   Answer key     ${c.cyan(path.join(ROOT, 'reference'))}   ${c.dim('tags lesson-NN-start / lesson-NN-solution')}

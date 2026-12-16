@@ -176,7 +176,8 @@ same checks against the answer key. It exits 0 when every check passes and does 
 alternative" verdict is current.
 
 `NN` is the lesson number (`7` and `07` both work). `hint`, `diff` and `apply` are recorded in your progress exactly as
-in the course app: a lesson whose solution you saw no longer counts as solved unaided. Reset discards everything since
+in the course app: a lesson whose solution you saw no longer counts as solved unaided. Applying a whole solution marks the
+lesson "solution applied": it counts as done (Continue moves past it) but not as passed until its checks pass. Reset discards everything since
 `lesson-NN-start`, including uncommitted and untracked files (ignored files such as `node_modules/` and `target/` stay).
 
 ## Repository layout

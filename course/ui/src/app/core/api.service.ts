@@ -7,13 +7,13 @@ import type { Highlight } from '../highlights/anchoring';
 
 export type LessonStatus = 'not-started' | 'started' | 'passed';
 
-export interface CurriculumLesson { id: string; title: string; slug: string; status: LessonStatus; revealed?: boolean; available: boolean; hasChecks?: boolean; quiz?: { score: number; total: number } }
+export interface CurriculumLesson { id: string; title: string; slug: string; status: LessonStatus; revealed?: boolean; applied?: boolean; available: boolean; hasChecks?: boolean; quiz?: { score: number; total: number } }
 export interface CurriculumPhase { id: number; slug: string; title: string; lessons: CurriculumLesson[] }
 export interface Curriculum { title: string; phases: CurriculumPhase[]; currentLesson: string; firstRunDone: boolean; sample: boolean }
 
 export interface PhaseProgress extends CurriculumPhase { passed: number; total: number; percent: number }
 export interface ProgressSummary {
-  title: string; total: number; passed: number; started: number; unaided: number; revealed: number; percent: number;
+  title: string; total: number; passed: number; applied: number; started: number; unaided: number; revealed: number; percent: number;
   currentLesson: string; currentTitle: string; firstRunDone: boolean; phases: PhaseProgress[]; map: BoxesSpec; updatedAt?: string;
 }
 
@@ -26,7 +26,7 @@ export interface Lesson {
   html: string; taskHtml?: string; toc: TocEntry[]; diagrams: number; diagramErrors: string[];
   quiz: QuizQuestion[]; hintsCount: number; checks: Array<{ id: string; title: string }>;
   status: LessonStatus; hintsUsed: number; quizRecord?: { score: number; total: number };
-  lastCheck?: { at: string; passed: number; total: number }; revealed: boolean;
+  lastCheck?: { at: string; passed: number; total: number }; revealed: boolean; applied: boolean;
   prev?: { id: string; title: string }; next?: { id: string; title: string };
   practicePresent: boolean; referencePresent: boolean;
 }
@@ -41,14 +41,14 @@ export interface DiffFile { oldPath: string; newPath: string; status: 'added' | 
 export interface DiffResponse { lesson: string; raw: string; files: DiffFile[]; from?: string; to?: string; sample?: boolean }
 
 export type Verdict = 'matches' | 'differs' | 'missing' | 'extra' | 'should-not-exist';
-export interface FileVerdict { path: string; verdict: Verdict; change: 'A' | 'M' | 'D' | 'listed' | 'yours' }
+export interface FileVerdict { path: string; verdict: Verdict; detail?: string; change: 'A' | 'M' | 'D' | 'listed' | 'yours' }
 export interface CompareResult {
   lesson: string; files: FileVerdict[]; counts: Record<Verdict, number>;
   checks: { known: boolean; passed: number; total: number; allPass: boolean };
-  outcome: 'passes' | 'alternative' | 'not-yet' | 'unknown'; summary: string; labels: Record<string, string>; revealed: boolean;
+  outcome: 'passes' | 'alternative' | 'not-yet' | 'unknown'; summary: string; labels: Record<string, string>; note?: string; revealed: boolean;
 }
 export interface RevealFile extends FileVerdict { label: string; binary: boolean; yours?: string; solution?: string; diff?: DiffFile }
-export interface RevealResult extends CompareResult { reveal: RevealFile[]; note?: string }
+export interface RevealResult extends CompareResult { reveal: RevealFile[]; keyNote?: string }
 export interface SettingsResponse { settings: Settings; defaults: Settings; ranges: Record<NumericSetting, Range> }
 
 export interface StartResult { lesson: string; added: string[]; patched: string[]; overwritten: string[]; checkFiles?: string[]; deleted: string[]; alreadyStarted: boolean; commit?: string; sample?: boolean }

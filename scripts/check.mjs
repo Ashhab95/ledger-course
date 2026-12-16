@@ -58,10 +58,11 @@ export function cleanOutput(out) {
     const frame = (x) => /^\s+at (async )?[^()]*\(?(node:|file:|\/)[^\s)]*:\d+(:\d+)?\)?/.test(x);
     if (/^\s*\^+\s*$/.test(ln)) continue;
     if (/^Node\.js v\d/.test(ln)) continue;
-    if (/^\s+(status|signal|output|pid|stdout|stderr): /.test(ln)) { continue; }
-    if (/\{\s*$/.test(ln) && /^\s+(status|signal|output|pid|stdout|stderr): /.test(lines[i + 1] ?? '')) { if (!frame(ln)) kept.push(ln.replace(/\s*\{\s*$/, '')); inErrorObject = true; continue; }
+    const FIELD = /^\s+(status|signal|output|pid|stdout|stderr|errno|code|syscall|path|spawnargs|error|cmd): /;
+    if (FIELD.test(ln)) { continue; }
+    if (/\{\s*$/.test(ln) && FIELD.test(lines[i + 1] ?? '')) { if (!frame(ln)) kept.push(ln.replace(/\s*\{\s*$/, '').replace(/^(?:Uncaught )?Error: spawn(?:Sync)? (\S+) ENOENT$/, '$1 was not found: it does not exist yet (or is not executable) in the folder this check runs in').replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ')); inErrorObject = true; continue; }
     if (frame(ln)) continue;
-    kept.push(ln.replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ').replace(/file:\/\/(\/[^\s:)]+)/g, (_m, p1) => { try { return decodeURI(p1); } catch { return p1; } }));
+    kept.push(ln.replace(/^(?:Uncaught )?Error: spawn(?:Sync)? (\S+) ENOENT\s*\{?\s*$/, '$1 was not found: it does not exist yet (or is not executable) in the folder this check runs in').replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ').replace(/file:\/\/(\/[^\s:)]+)/g, (_m, p1) => { try { return decodeURI(p1); } catch { return p1; } }));
   }
   return kept.filter((l, i, a) => !(l.trim() === '' && (a[i - 1] ?? '').trim() === '')).join('\n').trim();
 }

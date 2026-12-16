@@ -166,6 +166,31 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   `apply`/`reset` need `--yes`); `npm run check` defaults to `practice/` when it exists (`verify-all.sh` and
   `ref-tag.sh` pass `--repo reference` explicitly); `npm run compare -- NN --run-checks`.
 
+## Learner test → fixes (2026-12-16, report in `.course-state/learner-test/REPORT.md`)
+- **Quiz options are shuffled** (`lesson/shuffle.ts`): one permutation per question, fixed for an attempt, redrawn on
+  retry; answers travel by original index, so explanations stay attached. A draw that leaves the first option first
+  in every question is redrawn.
+- **"Solution applied"** is a state of its own (`progress.appliedAt`, set by Apply whole solution in the UI and by
+  `npm run lesson -- apply NN --yes`): counted separately from passed and from in progress, shown as an amber dashed
+  chip/dot, and Continue goes to the first lesson that is neither passed nor applied. Passing the checks later turns
+  it into "passed · solution revealed".
+- **Compare:** a file that differs only in comments (Java/TS/JS/CSS, XML/HTML, YAML/properties/shell, SQL) is "matches
+  the solution apart from comments"; a file the solution deletes and the learner no longer has is "deleted, as in the
+  solution"; when practice/ has already started a later lesson the result carries a note saying the comparison is
+  against today's files. Course-owned test files are still not listed (by design).
+- **Start lesson** (UI toast and CLI) lists files it replaced (`.orig` kept) and files it removed.
+- **Check output:** `spawnSync … ENOENT` dumps become "… was not found: it does not exist yet …"; lesson 03's
+  `di-style` check no longer says "replaced by Spring Data / Flyway" when the files are simply not written yet
+  (wording only; what it grades is unchanged).
+- **`npm start -- --no-open`** no longer claims to be opening a lesson.
+- **motion-check** states what it gates: headless runs gate the IDE iframe and completion only and print frame times
+  as information (software compositing); `--headed` gates frame times on the real display. Headed results, 2026-12-16:
+  design review 5: pane switches 0 long frames or one of 28–42 ms, routes one frame of 28–89 ms at the DOM swap;
+  learner test (before the pane view transition): median 4.2 ms, one frame of 21–38 ms per switch;
+  `motion-check --headed` after the pane switch became a view transition: avg 4.2–5.7 ms, p95 ≤ 5.1 ms, 9 of 16
+  transitions with no frame over 32 ms, 7 with one or two (33–63 ms; one 155 ms on the first IDE reveal), exit 0.
+- Not changed here (lesson text / answer key, owned elsewhere): report items 7, 10, 11 and BLOCKER B1.
+
 ## Known limitations / to watch
 - Highlights live inside one text block each (a selection across blocks becomes several); not inside figures or code
   blocks; a list item that holds both text and a nested list is not a block. Pane switches reflow the lesson column at
