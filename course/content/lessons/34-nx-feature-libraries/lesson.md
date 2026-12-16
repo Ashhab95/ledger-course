@@ -326,11 +326,11 @@ List the files in `apps/ledger-web/src/app` after the move, and count the non-te
 Build the app and compare the chunk lists (Figure 34.5).
 
 ```text
-$ npx nx build ledger-web            (lesson 33)
+$ npx nx build ledger-web --output-style=static   (lesson 33)
 Initial total     404.51 kB | 108.46 kB transfer
 Lazy chunk files  transfer-form 6.44 kB · account-detail-page 5.15 kB · transactions-page 3.69 kB
 
-$ npx nx build ledger-web            (lesson 34)
+$ npx nx build ledger-web --output-style=static   (lesson 34)
 main-RJLQLFHJ.js    | main          | 302.59 kB |  83.73 kB
 styles-OKSQ5VK5.css | styles        | 511 bytes | 511 bytes
                     | Initial total | 303.10 kB |  84.24 kB
@@ -425,7 +425,7 @@ Run the backend (`npx nx serve ledger-api`) and the app (`npx nx serve ledger-we
 4. **Routes:** write both `lib.routes.ts` files as listed; each `index.ts` exports only `./lib/lib.routes`.
 5. **Shell:** replace `apps/ledger-web/src/app/app.routes.ts` with the table above (delete the generated `web-feature-*` entries).
 6. **Lint:** `npx nx run-many -t lint -p web-feature-accounts web-feature-auth --fix` (fills `peerDependencies`).
-7. **Run:** `npx nx run-many -t test --exclude=ledger-api` (63 tests in five projects), then `npx nx build ledger-web` and look for the two `index` chunks.
+7. **Run:** `npx nx run-many -t test --exclude=ledger-api` (63 tests in five projects), then `npx nx build ledger-web --output-style=static` and look for the two `index` chunks.
 8. Press **Check my work**.
 :::
 

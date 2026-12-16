@@ -209,7 +209,7 @@ The Nx guide adds a fourth kind, `type:util`, for plain helper functions that ev
 With the tags and constraints in place, repeat the Try-it import of `authRoutes` into `AccountCard` and lint again. When we ran it:
 
 ```text
-$ npx nx lint web-ui
+$ npx nx lint web-ui --output-style=static
 libs/web/ui/package.json
   4:3  error  The "web-ui" project uses the following packages, but they are missing from "peerDependencies":
     - @ledger/web/feature-auth  @nx/dependency-checks
@@ -311,7 +311,7 @@ Tags express the direction your team chose, and you can change them. Cycles are 
 :::
 
 :::yourturn A project nobody tagged
-Commit first. Empty `web-data-access`'s tags (`"tags": []`) and run `npx nx run-many -t lint -p web-data-access web-feature-auth`. (a) Which project fails, (b) with which message, and (c) why does a project that did nothing wrong fail too? Revert with `git checkout -- libs/web/data-access/project.json`.
+Commit first. Empty `web-data-access`'s tags (`"tags": []`) and run `npx nx run-many -t lint -p web-data-access web-feature-auth --output-style=static`. (a) Which project fails, (b) with which message, and (c) why does a project that did nothing wrong fail too? Revert with `git checkout -- libs/web/data-access/project.json`.
 
 ---
 
@@ -320,13 +320,13 @@ Commit first. Empty `web-data-access`'s tags (`"tags": []`) and run `npx nx run-
 
 ## Your own import from lesson 33 is now an error
 
-The forbidden edge in Figure 35.1 is real code. With tags and constraints in place and nothing else changed, `npx nx run-many -t lint` fails in `web-ui` only, with five identical errors:
+The forbidden edge in Figure 35.1 is real code. With tags and constraints in place and nothing else changed, `npx nx run-many -t lint --output-style=static` fails in `web-ui` only, with five identical errors:
 
 ```text
 libs/web/ui/src/lib/account-card.ts  3:1  error  A project tagged with "type:ui" can only depend on libs tagged with "type:ui"  @nx/enforce-module-boundaries
 ```
 
-The other four are `account-list.ts`, your lesson-22 `account-card.spec.ts` and the two course specs, `✖ 5 problems (5 errors, 0 warnings)`. (The course specs already import `./account`, which is why `npx nx test web-ui` fails at the start with `TS2307: Cannot find module './account'`.) The fix is to give `web-ui` the type it renders. New file `libs/web/ui/src/lib/account.ts`:
+The other four are `account-list.ts`, your lesson-22 `account-card.spec.ts` and the two course specs, `✖ 5 problems (5 errors, 0 warnings)`. (The course specs already import `./account`, which is why `npx nx test web-ui --output-style=static` fails at the start with `TS2307: Cannot find module './account'`.) The fix is to give `web-ui` the type it renders. New file `libs/web/ui/src/lib/account.ts`:
 
 ```ts
 /**
@@ -391,7 +391,7 @@ Why does `[accounts]="store.accounts()"` in `accounts-page.html` still compile, 
 In Java, two classes named `Account` in different packages are unrelated types; in TypeScript, two interfaces with the same four fields are interchangeable, much as Python's `typing.Protocol` accepts any object with the right members.
 
 :::worked Removing a field from the API's Account
-Delete `openedAt` from `libs/web/data-access/src/lib/account.ts` and run `npx nx test web-feature-accounts`. Where does compilation fail, and which library's code is reported?
+Delete `openedAt` from `libs/web/data-access/src/lib/account.ts` and run `npx nx test web-feature-accounts --output-style=static`. Where does compilation fail, and which library's code is reported?
 
 **Solution.** Follow the assignment the template makes.
 
@@ -463,18 +463,18 @@ The `lint` target that ran all of these is in none of the eight `project.json` f
 ## Your task
 
 :::recipe
-1. **See the red state:** `npx nx test web-ui` fails with `TS2307: Cannot find module './account'`; `npx nx run-many -t lint` passes, because nothing is forbidden yet.
+1. **See the red state:** `npx nx test web-ui --output-style=static` fails with `TS2307: Cannot find module './account'`; `npx nx run-many -t lint` passes, because nothing is forbidden yet.
 2. **Tag** all eight projects in their `project.json` (`"tags": [...]` next to `projectType`), using the table under "A tag is a label".
 3. **Constrain:** in the root `eslint.config.mjs`, replace the catch-all `depConstraints` entry with the ten constraints listed above; keep `enforceBuildableLibDependency` and `allow`.
 4. **Ignore generated code:** set the `ignores` entry to `['**/dist', '**/out-tsc', '**/src/generated/**']`.
-5. **Read the violations:** `npx nx run-many -t lint` reports five errors in `web-ui`.
+5. **Read the violations:** `npx nx run-many -t lint --output-style=static` reports five errors in `web-ui`.
 6. **Fix them:** create `libs/web/ui/src/lib/account.ts` as listed, export it from `libs/web/ui/src/index.ts`, and import `Account` from `./account` in `account-card.ts`, `account-list.ts` and your `account-card.spec.ts`.
 7. **Clean up the peer dependency:** `npx nx lint web-ui --fix`.
 8. `npx nx run-many -t lint` and `npx nx run-many -t test --exclude=ledger-api` both pass.
 9. Press **Check my work** (or `npm run check -- 35 --repo practice`). The probe check writes two forbidden imports into temporary files, expects lint to refuse both, and deletes them.
 :::
 
-Checked: `npx nx run-many -t lint` → `Successfully ran target lint for 6 projects` (3.0 s, no cache); web tests unchanged at 63.
+Checked: `npx nx run-many -t lint --output-style=static` → `Successfully ran target lint for 6 projects` (3.0 s, no cache); web tests unchanged at 63.
 
 :::answers
 1. The root `eslint.config.mjs`. `@nx/enforce-module-boundaries` maps the import to `web-feature-auth` through the project graph, reads its `type:feature` tag and finds it missing from `type:ui`'s list, which is only `type:ui`. Tests pass and the graph gains the edge because the compiler accepts any import that resolves.

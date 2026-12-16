@@ -252,7 +252,7 @@ After the move, `account-card.ts` in `web-ui` still needs the `Account` type, wh
 With the files moved and the specs updated, all web tests pass. The builder then tried the new `build` target:
 
 ```text
-$ npx nx build web-data-access
+$ npx nx build web-data-access --output-style=static
 error TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under 'rootDir'
 '…/libs/web/data-access/src'. 'rootDir' is expected to contain all source files.
 ```
@@ -279,7 +279,7 @@ error TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under '
 `"dependsOn": ["generate"]` without `^` means "this project's own `generate` first": the generated sources must exist before they can be packaged. Now lesson 32's `^build` has something to do (Figure 33.4).
 
 ```text
-$ rm -rf dist && npx nx build web-ui
+$ rm -rf dist && npx nx build web-ui --output-style=static
  NX   Running target build for project web-ui and 3 tasks it depends on:
 > nx run api-client:generate  [local cache]
 > nx run api-client:build:production
@@ -358,7 +358,7 @@ Now repeat lesson 32's experiment: the same `title` on the badge, now in `libs/w
 ```text
 $ npx nx show projects --affected -t test --files=libs/web/ui/src/lib/account-card.html --json
 ["ledger-web","web-ui"]
-$ npx nx affected -t test --uncommitted
+$ npx nx affected -t test --uncommitted --output-style=static
 > nx run web-ui:test            Tests  11 passed (11)
 > nx run ledger-web:test        Tests  35 passed (35)
   Cache:             1/3 hit (33%)
@@ -408,7 +408,7 @@ At the lesson-33 solution, predict `npx nx show projects --affected -t test --fi
 :::worked Where the 63 tests went
 Before and after the move, add up the web test runs. Did any test get lost?
 
-**Solution.** `npx nx run-many -t test --exclude=ledger-api` at the solution:
+**Solution.** `npx nx run-many -t test --exclude=ledger-api --output-style=static` at the solution:
 
 | Project | Test files | Tests |
 |---|---|---|
@@ -431,7 +431,7 @@ After your task passes, run `npx nx graph` (it opens the graph in a browser) or 
 ## Your task
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web` cannot resolve `@ledger/web/data-access`; the moved course specs in `libs/web/*/src/lib` belong to no project yet.
+1. **See the failure:** `npx nx test ledger-web --output-style=static` cannot resolve `@ledger/web/data-access`; the moved course specs in `libs/web/*/src/lib` belong to no project yet.
 2. **Generate** (commit first; `--dry-run` once to read the list):
    `npx nx g @nx/angular:library libs/web/ui --name=web-ui --importPath=@ledger/web/ui --buildable --unitTestRunner=vitest-angular --prefix=ledger`
    `npx nx g @nx/angular:library libs/web/data-access --name=web-data-access --importPath=@ledger/web/data-access --buildable --unitTestRunner=vitest-angular --prefix=ledger`
@@ -446,7 +446,7 @@ After your task passes, run `npx nx graph` (it opens the graph in a browser) or 
 10. Press **Check my work**, or `npm run check -- 33 --repo practice`.
 :::
 
-Checked at `lesson-33-solution`: the three test projects pass (11 + 17 + 35 = 63 tests); `rm -rf dist && npx nx build web-ui` builds the chain of Figure 33.4 into `dist/libs/{api-client,web/data-access,web/ui}`.
+Checked at `lesson-33-solution`: the three test projects pass (11 + 17 + 35 = 63 tests); `rm -rf dist && npx nx build web-ui --output-style=static` builds the chain of Figure 33.4 into `dist/libs/{api-client,web/data-access,web/ui}`.
 
 :::answers
 1. Nx selects tasks per project. The card now lives in `web-ui`, and only projects with an arrow to `web-ui` (the app) have it among their inputs; `web-data-access` has no such arrow, so its 17 tests are not selected.

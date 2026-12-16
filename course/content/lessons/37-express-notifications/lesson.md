@@ -577,7 +577,7 @@ Nx's `@nx/express:application` hard-codes webpack, which the workspace lacks, an
 `lint` is inferred (Figure 36.1 in lesson 36); `"type": "module"` in `package.json` makes the files ES modules.
 
 :::trap A tagged project is not an allowed one
-Until `eslint.config.mjs` has a constraint for `type:service` and `scope:notifications`, `npx nx lint notifications` fails on every generated-type import: `A project without tags matching at least one constraint cannot depend on any libraries`. A new tag needs its own rule (lesson 35).
+Until `eslint.config.mjs` has a constraint for `type:service` and `scope:notifications`, `npx nx lint notifications --output-style=static` fails on every generated-type import: `A project without tags matching at least one constraint cannot depend on any libraries`. A new tag needs its own rule (lesson 35).
 :::
 
 One honest limit: the service has no authentication; anyone reaching port 3001 can read any account's notifications, to the end of the course. In production it would verify Spring's JWT (lesson 29) or sit behind a gateway.
@@ -595,7 +595,7 @@ One honest limit: the service has no authentication; anyone reaching port 3001 c
 8. Press **Check my work** (or `npm run check -- 37 --repo practice`).
 :::
 
-Checked at lesson-37-solution: `npx nx test notifications` → `Tests 8 passed (8)`, `Duration 214ms`; `npx nx build notifications` → `dist/apps/notifications/main.mjs  5.1kb`; the second `generate-ts` → `[local cache]`.
+Checked at lesson-37-solution: `npx nx test notifications --output-style=static` → `Tests 8 passed (8)`, `Duration 214ms`; `npx nx build notifications --output-style=static` → `dist/apps/notifications/main.mjs  5.1kb`; the second `generate-ts` → `[local cache]`.
 
 :::answers
 1. The handler is under 1% of a request (0.7 µs of ~150 µs). The event loop runs one callback at a time and leaves every wait to the operating system, so one thread serves many clients; concurrent POSTs took as long as sequential ones because the work still runs one piece at a time.

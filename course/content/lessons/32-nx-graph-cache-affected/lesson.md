@@ -22,7 +22,7 @@ figures: 7
 
 :::questions
 1. **One template, five tasks.** You add a `title` to the "Low balance" badge in `account-card.html` and run `npx nx run-many -t build test`. Nx lists five tasks, runs two of them in 3.8 s and takes three from its cache. Which two ran, and how did Nx decide without being told?
-2. **Twenty-nine seconds or twenty-three milliseconds.** `npx nx run ledger-api:test` took 29.5 s. The same command again took 23 ms, Maven never started, and yet the terminal showed Maven's `BUILD SUCCESS` with timestamps from the first run. Where did that log come from?
+2. **Twenty-nine seconds or twenty-three milliseconds.** `npx nx run ledger-api:test --output-style=static` took 29.5 s. The same command again took 23 ms, Maven never started, and yet the terminal showed Maven's `BUILD SUCCESS` with timestamps from the first run. Where did that log come from?
 3. **The backend that did not notice.** At the start of this lesson, `npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` prints `["api-contract","api-client","ledger-web"]`. The Java build generates its interfaces from that very file, yet `ledger-api` is missing. Why can Nx not see it, and what does it take to fix?
 
 *Write a guess for each. The first answer is a list of files Nx hashed; the second, a folder in your home directory; the third, an arrow Nx cannot draw by itself.*
@@ -459,7 +459,7 @@ One question is left: in what order? A **task** is one target of one project (`l
 The default does nothing yet; lesson 33's buildable libraries are what it is for. One wrinkle from the `nx.json` reference: a default keyed by executor wins over one keyed by target name, and `project.json` overrides both, so `ledger-web:build` keeps lesson 26's `dependsOn`.
 
 :::tryit Watch the cache replay Maven
-In `practice/`, after your task passes, run `npx nx run ledger-api:test` twice, then `ls ~/.nx/*/cache | head`.
+In `practice/`, after your task passes, run `npx nx run ledger-api:test --output-style=static` twice, then `ls ~/.nx/*/cache | head`.
 
 **Predict first.** How long does each run take, and do the timestamps in Maven's log differ between the two runs?
 
@@ -473,8 +473,8 @@ In `practice/`, after your task passes, run `npx nx run ledger-api:test` twice, 
 2. **`nx.json`:** add the two spec exclusions to `namedInputs.production`, add `namedInputs.maven` as listed, and add `"build": { "dependsOn": ["^build"] }` as the first entry of `targetDefaults`.
 3. **`apps/ledger-api/project.json`:** add `"implicitDependencies": ["api-contract"]`; give `validate`, `build` and `test` `"cache": true`, `"inputs": ["maven", "^production"]` and `outputs` (`[]`, `["{projectRoot}/*/target"]`, `["{projectRoot}/*/target/surefire-reports"]`). Leave `serve` and `clean` alone, and do not set `dependsOn` on `build`.
 4. **Confirm:** `npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` lists all four projects; with `-t test` it lists `ledger-api` and `ledger-web`; `npx nx graph --file=graph.json` contains `ledger-api → api-contract`.
-5. **Cache:** run `npx nx run ledger-api:validate` twice; the second says `Nx read the output from the cache`.
-6. Press **Check my work**. The third check edits the contract, expects a miss, restores it and expects a hit; it always restores the file.
+5. **Cache:** run `npx nx run ledger-api:validate --output-style=static` twice; the second says `Nx read the output from the cache`.
+6. Press **Check my work**. The third check edits the contract, expects a miss, then restores it and expects a hit.
 :::
 
 Checked: at `lesson-32-solution`, the contract query prints `["api-contract","api-client","ledger-web","ledger-api"]`, `-t test` prints `["ledger-api","ledger-web"]`, and `--files=apps/ledger-web/src/main.ts -t test` prints `["ledger-web"]`.

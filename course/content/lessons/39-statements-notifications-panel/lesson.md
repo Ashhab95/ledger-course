@@ -218,7 +218,7 @@ The panel needs `GET /notifications?accountId=` and the contract's `Notification
 The contract's three tags became `NotificationsService`, `StatementsService` and `HealthService`; the models sit under `model/`, and `Notification.amount` is a `string`, as money is everywhere in Ledger.
 
 :::yourturn Cached or not?
-(a) Run `npx nx run notifications-client:generate` twice in a row. What does the second run print? (b) Now edit only the `description` text under `info:` in `notifications-api.yaml` and run it again. Cache hit or miss? (c) Which other generate target in the workspace reacts to the same edit, and why? Revert with `git checkout -- libs/notifications-contract/openapi/notifications-api.yaml`.
+(a) Run `npx nx run notifications-client:generate --output-style=static` twice in a row. What does the second run print? (b) Now edit only the `description` text under `info:` in `notifications-api.yaml` and run it again. Cache hit or miss? (c) Which other generate target in the workspace reacts to the same edit, and why? Revert with `git checkout -- libs/notifications-contract/openapi/notifications-api.yaml`.
 
 ---
 
