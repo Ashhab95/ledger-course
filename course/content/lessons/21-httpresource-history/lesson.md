@@ -496,7 +496,7 @@ Work in `apps/ledger-web/src/app/`. Starting the lesson adds `transactions/trans
 
 1. **Type.** Append the `Page<T>` interface to `transactions/transaction.ts`.
 2. **First version.** Create `transactions/transactions-page.ts` from the full listing but with `page = signal(0)` (import `signal` instead of `linkedSignal`), and `transactions/transactions-page.html` from its listing. Keep `class="prev"`, `class="next"`, the `.error` paragraph, the `@empty` row and both pipes.
-3. **Run the spec:** `npx nx test ledger-web --include='**/*.lesson-21.spec.ts'`. Expect `Tests 2 failed | 5 passed (7)`; read the first failure.
+3. **Run the spec:** `npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --output-style=static`. Expect `Tests 2 failed | 5 passed (7)`; read the first failure.
 4. **Fix.** Replace the declaration with `linkedSignal({ source: this.id, computation: () => 0 })` and run the spec again: `Tests 7 passed (7)`.
 5. **Styles (optional).** `transactions/transactions-page.css`, e.g. `.num { text-align: right; font-variant-numeric: tabular-nums; }`.
 6. **Route.** In `app.routes.ts`, after the `accounts/:id` route:
@@ -512,7 +512,7 @@ Work in `apps/ledger-web/src/app/`. Starting the lesson adds `transactions/trans
 9. Press **Check my work**, or run `npm run check -- 21 --repo practice`.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --skip-nx-cache` → `Test Files 1 passed (1) · Tests 7 passed (7)`; with `page = signal(0)` → `Tests 2 failed | 5 passed (7)`.
+Checked: `npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --skip-nx-cache --output-style=static` → `Test Files 1 passed (1) · Tests 7 passed (7)`; with `page = signal(0)` → `Tests 2 failed | 5 passed (7)`.
 
 The checks run the lesson-21 spec, every project's tests, and a shape check: a request object with `params`, `page = linkedSignal({ source: this.id, … })`, no `subscribe(`, the three state signals in the template, `Page<T>`, and the lazy route.
 

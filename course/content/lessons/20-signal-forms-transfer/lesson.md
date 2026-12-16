@@ -611,13 +611,13 @@ Work in `apps/ledger-web/src/app/`. Starting the lesson adds the course spec `tr
    },
    ```
 6. **Nav.** In `app.html`, after the Accounts link: `<a routerLink="/transfer" routerLinkActive="active">Transfer</a>`.
-7. **Run the spec:** `npx nx test ledger-web --include='**/*.lesson-20.spec.ts'`. Its `settle()` helper waits one macrotask before `whenStable()`, because the action is a promise chain Angular's stability tracking cannot see; lesson 22 returns to this.
+7. **Run the spec:** `npx nx test ledger-web --include='**/*.lesson-20.spec.ts' --output-style=static`. Its `settle()` helper waits one macrotask before `whenStable()`, because the action is a promise chain Angular's stability tracking cannot see; lesson 22 returns to this.
 8. **Try it live** as in the Try-it box.
 9. Press **Check my work**, or run `npm run check -- 20 --repo practice`.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-20.spec.ts' --skip-nx-cache` → `Test Files 1 passed (1) · Tests 4 passed (4)`.
-Checked: `min="0.01"` added to `#transfer-amount`, then `npx nx build ledger-web` → `✘ [ERROR] NG8022: Setting the 'min' attribute is not allowed on nodes using the '[formField]' directive`.
+Checked: `npx nx test ledger-web --include='**/*.lesson-20.spec.ts' --skip-nx-cache --output-style=static` → `Test Files 1 passed (1) · Tests 4 passed (4)`.
+Checked: `min="0.01"` added to `#transfer-amount`, then `npx nx build ledger-web --output-style=static` → `✘ [ERROR] NG8022: Setting the 'min' attribute is not allowed on nodes using the '[formField]' directive`.
 
 The checks run the lesson-20 spec (same account and amount `0` send nothing; a valid form posts `{ fromAccountId: 1, toAccountId: 2, amount: '25.00' }` and reloads the accounts; a `422` fills `.error` and leaves the store alone), every project's tests, and a shape check: `@angular/forms/signals` without `FormBuilder`, `required`, `min(…, 0.01`, `validate` with `valueOf`, `[formRoot]`, three `[formField]` inputs gated on `touched()`, `submitting()`, `TransfersApi`, the route and the nav link.
 

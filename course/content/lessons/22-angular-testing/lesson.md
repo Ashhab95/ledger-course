@@ -179,7 +179,7 @@ describe('AccountCard', () => {
 `?.` (optional chaining) turns a missing element into `undefined`, so the assertion fails with a message instead of a crash. The click test needs no wait: the output emits synchronously.
 
 :::yourturn Forget one await
-In the `render` helper, delete the `await` before `fixture.whenStable()` (keep the call). Predict which of the three tests fail and what they print, then run `npx nx test ledger-web --include='**/accounts/account-card.spec.ts'`. Restore the `await`.
+In the `render` helper, delete the `await` before `fixture.whenStable()` (keep the call). Predict which of the three tests fail and what they print, then run `npx nx test ledger-web --include='**/accounts/account-card.spec.ts' --output-style=static`. Restore the `await`.
 
 ---
 
@@ -397,7 +397,7 @@ Replace the first assertion of your badge test with `expect(low.el.textContent).
 :::
 
 :::tryit The mutant on the running app
-In your `account-card.ts`, change `< 10` to `> 10`, run `npx nx serve ledger-web` with the backend up, and open the accounts page. Then run `npx nx test ledger-web --include='**/accounts/account-card.spec.ts'`. Change it back.
+In your `account-card.ts`, change `< 10` to `> 10`, run `npx nx serve ledger-web` with the backend up, and open the accounts page. Then run `npx nx test ledger-web --include='**/accounts/account-card.spec.ts' --output-style=static`. Change it back.
 
 **Predict first.** Which of Alice's (100.00) and Bob's (50.00 on a fresh start) cards show "Low balance" under the mutant, and which of your three tests goes red?
 
@@ -421,14 +421,14 @@ Lesson 22's start adds no files: you write three spec files in `apps/ledger-web/
    - `it('shows the ProblemDetail detail when the server answers 400', …)`: as in Your turn 22.2.
 4. **Run your three files:**
    ```bash
-   npx nx test ledger-web --include='**/accounts/account-card.spec.ts' --include='**/accounts/accounts-store.spec.ts' --include='**/accounts/deposit-form.spec.ts'
+   npx nx test ledger-web --include='**/accounts/account-card.spec.ts' --include='**/accounts/accounts-store.spec.ts' --include='**/accounts/deposit-form.spec.ts' --output-style=static
    ```
 5. **Sabotage it yourself** as in the Try-it box, and change the line back.
 6. Press **Check my work**, or run `npm run check -- 22 --repo practice`.
 :::
 
 Checked: the answer key's three files → `Test Files 3 passed (3) · Tests 7 passed (7)`.
-Checked: `npx nx run-many -t test` → ledger-web `Test Files 14 passed (14) · Tests 47 passed (47)`, ledger-api `BUILD SUCCESS`.
+Checked: `npx nx run-many -t test --output-style=static` → ledger-web `Test Files 14 passed (14) · Tests 47 passed (47)`, ledger-api `BUILD SUCCESS`.
 Checked: `node checks/sabotage.mjs` on the answer key → `✔ your account-card.spec.ts FAILED against the sabotaged component — it really checks the badge rule` · `✔ account-card.ts restored`.
 
 The checks verify the titles and `expect(` counts, run every project's tests, and run the sabotage. Keep the rule in `account-card.ts` written literally as `< 10`: the check refuses to run if it cannot find it.

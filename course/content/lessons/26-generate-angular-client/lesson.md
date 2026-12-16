@@ -24,7 +24,7 @@ figures: 6
 ---
 
 :::questions
-1. **The second run never started.** After `nx reset`, `npx nx run api-client:generate` took 1.2 s. The same command again took 7 ms, printed `[local cache]`, and `libs/api-client/src/generated` was complete even though the generator, a Java program, never started. Where did the files come from?
+1. **The second run never started.** After `nx reset`, `npx nx run api-client:generate --output-style=static` took 1.2 s. The same command again took 7 ms, printed `[local cache]`, and `libs/api-client/src/generated` was complete even though the generator, a Java program, never started. Where did the files come from?
 2. **One rename, two red builds, four lines.** Rename `Account.balance` to `currentBalance` in the contract. `./mvnw compile` fails at `ApiMapper.java:[26,9]`; `nx build ledger-web` fails at `accounts-api.ts` lines 18, 23 and 27. The account card's template prints `account().balance` too. Why is it not on the list?
 3. **Fine in Java, an error in TypeScript.** Add a required `memo` to `DepositRequest`. `ledger-app` compiles; `ledger-web` does not: `Property 'memo' is missing in type '{ amount: string; }'`. Why does the same contract change compile on one tier and not on the other?
 
@@ -451,7 +451,7 @@ Each tier only fails where it *constructs* a value of the changed type. The brow
 :::
 
 :::tryit Watch the cache notice the contract
-Run `npx nx run api-client:generate` twice, then add a comment line `# cache test` at the end of `ledger-api.yaml` and run it again, then delete the line and run it a fourth time.
+Run `npx nx run api-client:generate --output-style=static` twice, then add a comment line `# cache test` at the end of `ledger-api.yaml` and run it again, then delete the line and run it a fourth time.
 
 **Predict first.** Hit or miss for each of the four runs, and does the generated code differ between runs three and four?
 
@@ -466,7 +466,7 @@ All paths from the workspace root. The start tag added `libs/api-client/.openapi
 1. Create **`libs/api-client/project.json`** exactly as shown above.
 2. Create **`libs/api-client/src/index.ts`** containing `export * from './generated';`.
 3. **`.gitignore`**: append `libs/api-client/src/generated/` before you generate anything (see the trap above if you already committed the folder).
-4. Run `npx nx run api-client:generate` twice; the second run must say `[local cache]`.
+4. Run `npx nx run api-client:generate --output-style=static` twice; the second run must say `[local cache]`.
 5. **`tsconfig.base.json`**: set `"paths": { "@ledger/api-client": ["./libs/api-client/src/index.ts"] }`.
 6. **`apps/ledger-web/project.json`**: add the `dependsOn` block above to the `build`, `serve` and `test` targets.
 7. **`app.config.ts`**: `import { provideApi } from '@ledger/api-client';` and add `provideApi('')` after `provideHttpClient()`.

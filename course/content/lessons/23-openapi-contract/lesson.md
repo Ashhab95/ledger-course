@@ -467,7 +467,7 @@ The first is `libs/api-contract/project.json`, which makes the folder the Nx pro
 Checked, with a typo in one `$ref`: `Errors: - attribute paths.'/api/transfers'(post).requestBody.content.'application/json'.schema.#/components/schemas/TransferRequst is missing` · `Warnings: - Unused model: TransferRequest` · `[error] Spec has 1 errors.` On the answer key: `Validating spec (libs/api-contract/openapi/ledger-api.yaml)` · `No validation issues detected.` · `Successfully ran target validate for project api-contract`.
 
 :::tryit Break one pointer
-After the recipe below passes, change one `$ref: '#/components/schemas/Transaction'` in your deposit operation to `'#/components/schemas/Transactio'` and run `npx nx run api-contract:validate`.
+After the recipe below passes, change one `$ref: '#/components/schemas/Transaction'` in your deposit operation to `'#/components/schemas/Transactio'` and run `npx nx run api-contract:validate --output-style=static`.
 
 **Predict first.** Does the command fail? Does it name the deposit operation, and does it say anything about the `Transaction` schema itself?
 

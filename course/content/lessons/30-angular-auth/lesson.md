@@ -563,7 +563,7 @@ Alice is logged in in tab A, opens tab B, logs in there too, and clicks Log out 
 ## Your task
 
 :::recipe
-1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-30.spec.ts'` cannot resolve `./auth-store`, `./auth-interceptor`, `./auth-guard` and `./login-page`. The course-owned `app.routes.lesson-18.spec.ts` now logs in first, since every route will be guarded.
+1. **See the failure:** `npx nx test ledger-web --include='**/*.lesson-30.spec.ts' --output-style=static` cannot resolve `./auth-store`, `./auth-interceptor`, `./auth-guard` and `./login-page`. The course-owned `app.routes.lesson-18.spec.ts` now logs in first, since every route will be guarded.
 2. **Store:** create `apps/ledger-web/src/app/auth/auth-store.ts` with `readStoredToken`, `decodePayload` and `AuthStore` as listed.
 3. **Login page:** create `auth/login-page.ts` as listed and `login-page.html`: a `[formRoot]` form, inputs `#login-username` and `#login-password` (`type="password"`) with `[formField]`, a submit button disabled while submitting, and each `loginForm().errors()` entry in a `<p class="error">`.
 4. **Interceptor:** create `auth/auth-interceptor.ts`; in `app.config.ts` use `provideHttpClient(withInterceptors([authInterceptor]))`, without `withFetch()`.
@@ -574,7 +574,7 @@ Alice is logged in in tab A, opens tab B, logs in there too, and clicks Log out 
 9. Press **Check my work**, or run `npm run check -- 30 --repo practice`.
 :::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-30.spec.ts'` → `Test Files 3 passed (3)` · `Tests 12 passed (12)`. The checks also run every web project's tests and a shape check of the four files and their wiring.
+Checked: `npx nx test ledger-web --include='**/*.lesson-30.spec.ts' --output-style=static` → `Test Files 3 passed (3)` · `Tests 12 passed (12)`. The checks also run every web project's tests and a shape check of the four files and their wiring.
 
 :::answers
 1. The router, through `authGuard`. The guard read one signal, `isAuthenticated()`, found no token, and returned a `UrlTree` for `/login` with `state.url` as `returnUrl`; the router cancelled the navigation and started another. Nothing needed the server, so nothing was sent.
