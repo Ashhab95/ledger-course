@@ -10,7 +10,7 @@
 // Each check: { id, title, cwd?, cmd, timeoutSec? }  — cmd runs with bash after `source scripts/env.sh`,
 // with env LEDGER_ROOT, REPO_DIR, LESSON_DIR, LESSON_ID available (so checks can call node $LESSON_DIR/checks/x.mjs).
 import { spawn } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { accessSync, constants as fsConstants, existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { practiceDir, practiceExists, resolveRepo as resolveRepoDir } from './lib/repos.mjs';
@@ -44,6 +44,10 @@ export function defaultRepo() {
  * the source excerpt, a Buffer-filled error object, file: URLs with %20). The learner needs the one line that says what
  * failed and the tool's own messages, so the dump is reduced to that. What the check grades is unchanged.
  */
+const ENOENT_RE = /^(?:<ref \*\d+> )?(?:Uncaught )?Error: spawn(?:Sync)? (\S+) ENOENT\s*\{?\s*$/;
+const ENOENT_TEXT = '$1 was not found: it does not exist yet (or is not executable) in the folder this check runs in';
+const SHELL_ENOENT_RE = /^(?:bash|sh|zsh): (?:line \d+: )?(\S+): (?:No such file or directory|command not found)$/;
+
 export function cleanOutput(out) {
   const lines = out.split('\n');
   const kept = [];
@@ -59,17 +63,48 @@ export function cleanOutput(out) {
     const frame = (x) => /^\s+at (async )?[^()]*\(?(node:|file:|\/)[^\s)]*:\d+(:\d+)?\)?/.test(x);
     if (/^\s*\^+\s*$/.test(ln)) continue;
     if (/^Node\.js v\d/.test(ln)) continue;
+    if (SHELL_ENOENT_RE.test(ln)) { kept.push(ln.replace(SHELL_ENOENT_RE, ENOENT_TEXT)); continue; }
     const FIELD = /^\s+(status|signal|output|pid|stdout|stderr|errno|code|syscall|path|spawnargs|error|cmd): /;
     if (FIELD.test(ln)) { continue; }
-    if (/\{\s*$/.test(ln) && FIELD.test(lines[i + 1] ?? '')) { if (!frame(ln)) kept.push(ln.replace(/\s*\{\s*$/, '').replace(/^(?:Uncaught )?Error: spawn(?:Sync)? (\S+) ENOENT$/, '$1 was not found: it does not exist yet (or is not executable) in the folder this check runs in').replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ')); inErrorObject = true; continue; }
+    if (/\{\s*$/.test(ln) && FIELD.test(lines[i + 1] ?? '')) { if (!frame(ln)) kept.push(ln.replace(ENOENT_RE, ENOENT_TEXT).replace(/\s*\{\s*$/, '').replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ')); inErrorObject = true; continue; }
     if (frame(ln)) continue;
-    kept.push(ln.replace(/^(?:Uncaught )?Error: spawn(?:Sync)? (\S+) ENOENT\s*\{?\s*$/, '$1 was not found: it does not exist yet (or is not executable) in the folder this check runs in').replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ').replace(/file:\/\/(\/[^\s:)]+)/g, (_m, p1) => { try { return decodeURI(p1); } catch { return p1; } }));
+    kept.push(ln.replace(ENOENT_RE, ENOENT_TEXT).replace(/^(?:Uncaught )?Error: Command failed: /, 'Command failed: ').replace(/file:\/\/(\/[^\s:)]+)/g, (_m, p1) => { try { return decodeURI(p1); } catch { return p1; } }));
   }
   return kept.filter((l, i, a) => !(l.trim() === '' && (a[i - 1] ?? '').trim() === '')).join('\n').trim();
 }
 
 export function resolveRepo(repo = defaultRepo()) {
   return resolveRepoDir(repo);
+}
+
+/**
+ * A check built from silent shell tests (`test -f pom.xml && grep -q … file`) fails without printing anything. Say which
+ * condition was not met: the first `test -e|-f|-d|-x PATH` or `grep -q 'TEXT' FILE` clause of the &&-chain that does not
+ * hold in `cwd`. Anything more complicated gets a plain "no output" line that names the command.
+ */
+export function explainSilentFailure(cmd, cwd, exitCode) {
+  const where = path.relative(practiceExists() ? practiceDir() : ROOT, cwd) || '.';
+  for (const raw of cmd.split('&&')) {
+    const clause = raw.trim();
+    let m = /^test (-[efdx]) (\S+)$/.exec(clause);
+    if (m) {
+      const p = path.resolve(cwd, m[2].replace(/^["']|["']$/g, ''));
+      const st = statSync(p, { throwIfNoEntry: false });
+      if (!st) return `${m[2]} does not exist yet in ${where}`;
+      if (m[1] === '-d' && !st.isDirectory()) return `${m[2]} in ${where} should be a folder`;
+      if (m[1] === '-x') { try { accessSync(p, fsConstants.X_OK); } catch { return `${m[2]} in ${where} is not executable`; } }
+      continue;
+    }
+    m = /^grep -q (?:-F )?(?:'([^']*)'|"([^"]*)"|(\S+)) (\S+)$/.exec(clause);
+    if (m) {
+      const needle = m[1] ?? m[2] ?? m[3];
+      const p = path.resolve(cwd, m[4]);
+      if (!existsSync(p)) return `${m[4]} does not exist yet in ${where}`;
+      if (/^[\w .:/@=-]+$/.test(needle)) { if (!readFileSync(p, 'utf8').includes(needle)) return `${m[4]} in ${where} does not contain "${needle}"`; continue; }
+    }
+    return `this condition is not met yet (it printed nothing):  ${clause.length > 140 ? `${clause.slice(0, 137)}…` : clause}`;
+  }
+  return `the check command exited with code ${exitCode} and printed nothing:  ${cmd.length > 140 ? `${cmd.slice(0, 137)}…` : cmd}`;
 }
 
 function runOne(check, { repoDir, lessonDir, lessonId }) {
@@ -91,7 +126,10 @@ function runOne(check, { repoDir, lessonDir, lessonId }) {
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       const status = signal === 'SIGKILL' ? 'timeout' : code === 0 ? 'pass' : 'fail';
-      resolve({ id: check.id, title: check.title, status, exitCode: code, durationMs: Date.now() - started, output: cleanOutput(out).split('\n').slice(-80).join('\n') });
+      let output = cleanOutput(out).split('\n').slice(-80).join('\n');
+      // a failing check always says something
+      if (status === 'fail' && !output.trim()) { try { output = explainSilentFailure(check.cmd, cwd, code); } catch { output = `the check command exited with code ${code} and printed nothing`; } }
+      resolve({ id: check.id, title: check.title, status, exitCode: code, durationMs: Date.now() - started, output });
     });
   });
 }

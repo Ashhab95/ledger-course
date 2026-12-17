@@ -36,7 +36,8 @@ export function ledgerMapWithState(): BoxesSpec {
     const lessons = n.lessons ?? [];
     const statuses = lessons.map((id) => lessonProgress(progress, id).status);
     let state: NodeState = 'muted';
-    if (lessons.length && statuses.every((s) => s === 'passed')) state = 'built';
+    // a part is built once every lesson that builds it is done: passed, or brought in with Apply solution
+    if (lessons.length && lessons.every((id) => lessonDone(lessonProgress(progress, id)))) state = 'built';
     else if (statuses.some((s) => s !== 'not-started')) state = 'active';
     if (!currentAssigned && !currentPassed && state !== 'built' && lessons.includes(current)) {
       state = 'current';
@@ -59,7 +60,8 @@ export function progressSummary() {
       return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, revealed: !!lp.revealedAt, applied: !!lp.appliedAt && lp.status !== 'passed', available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
     });
     const passed = lessons.filter((l) => l.status === 'passed').length;
-    return { id: p.id, slug: p.slug, title: p.title, lessons, passed, total: lessons.length, percent: lessons.length ? Math.round((passed / lessons.length) * 100) : 0 };
+    const appliedHere = lessons.filter((l) => l.applied).length;
+    return { id: p.id, slug: p.slug, title: p.title, lessons, passed, applied: appliedHere, total: lessons.length, percent: lessons.length ? Math.round((passed / lessons.length) * 100) : 0, percentDone: lessons.length ? Math.round(((passed + appliedHere) / lessons.length) * 100) : 0 };
   });
   const total = all.length;
   const passed = all.filter((l) => byId(l.id).status === 'passed').length;
@@ -80,6 +82,8 @@ export function progressSummary() {
     unaided,
     revealed: all.filter((l) => !!byId(l.id).revealedAt).length,
     percent: total ? Math.round((passed / total) * 100) : 0,
+    /** Passed or solution applied: how far the app has been built, whoever wrote the code. */
+    percentDone: total ? Math.round(((passed + applied) / total) * 100) : 0,
     currentLesson: current,
     currentTitle: currentMeta?.title ?? '',
     firstRunDone: !!progress.firstRunDone,

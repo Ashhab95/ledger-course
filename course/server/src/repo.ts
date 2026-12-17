@@ -141,6 +141,8 @@ export interface StartResult {
   deleted: string[];
   alreadyStarted: boolean;
   commit?: string;
+  /** package.json / package-lock.json changed: `npm install` must run in practice/ before the workspace matches. */
+  needsInstall?: boolean;
 }
 
 /**
@@ -199,6 +201,7 @@ export async function startLesson(nn: string, baseRef: string): Promise<StartRes
     await git(['tag', '-f', start], PATHS.practice);
     const head = await git(['rev-parse', '--short', 'HEAD'], PATHS.practice);
     result.commit = head.stdout.trim();
+    result.needsInstall = touchesNpmManifest([...result.added, ...result.patched, ...result.overwritten, ...result.deleted]);
     return result;
   });
 }
@@ -236,7 +239,12 @@ export async function solutionDiff(nn: string): Promise<string> {
   return r.stdout;
 }
 
-export async function applySolution(nn: string): Promise<{ lesson: string; files: string[]; deleted: string[]; commit: string }> {
+/** True when a set of changed paths includes an npm manifest: node_modules no longer matches until `npm install` runs. */
+export function touchesNpmManifest(paths: string[]): boolean {
+  return paths.some((p) => /(^|\/)package(-lock)?\.json$/.test(p) && !p.includes('node_modules/'));
+}
+
+export async function applySolution(nn: string): Promise<{ lesson: string; files: string[]; deleted: string[]; commit: string; needsInstall: boolean }> {
   requireReference();
   requirePractice();
   await requireTag(PATHS.reference, tagStart(nn));
@@ -260,7 +268,7 @@ export async function applySolution(nn: string): Promise<{ lesson: string; files
       await git(['-c', 'user.name=Ledger Course', '-c', 'user.email=course@ledger.local', 'commit', '-q', '-m', `Lesson ${nn} solution applied`], PATHS.practice);
     }
     const head = await git(['rev-parse', '--short', 'HEAD'], PATHS.practice);
-    return { lesson: nn, files: copied, deleted, commit: head.stdout.trim() };
+    return { lesson: nn, files: copied, deleted, commit: head.stdout.trim(), needsInstall: touchesNpmManifest([...copied, ...deleted]) };
   });
 }
 

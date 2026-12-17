@@ -15,12 +15,14 @@
           </div>
         </div>
         <div class="hero__stats card">
-          <div class="ring" role="img" [attr.aria-label]="p.percent + '% complete'" [style.--pct]="p.percent">
+          <div class="ring" role="img" [attr.aria-label]="p.percentDone + '% of the lessons done: ' + p.passed + ' passed, ' + p.applied + ' with the solution applied'" [style.--pct]="p.percentDone">
             <svg viewBox="0 0 120 120">
               <circle class="ring__track" cx="60" cy="60" r="52"/>
+              <!-- applied lessons continue the arc in amber; passed lessons are the accent part drawn on top -->
+              @if (p.percentDone > p.percent) { <circle class="ring__bar ring__bar--applied" cx="60" cy="60" r="52" [attr.stroke-dasharray]="(p.percentDone * 3.267) + ' 999'"/> }
               @if (p.percent > 0) { <circle class="ring__bar" cx="60" cy="60" r="52" [attr.stroke-dasharray]="(p.percent * 3.267) + ' 999'"/> }
             </svg>
-            <div class="ring__label"><strong>{{ p.percent }}%</strong><span>complete</span></div>
+            <div class="ring__label"><strong>{{ p.percentDone }}%</strong><span>{{ p.applied ? 'done' : 'complete' }}</span>@if (p.applied) { <span class="ring__split">{{ p.percent }}% passed</span> }</div>
           </div>
           <dl class="stats">
             <div><dt>Passed</dt><dd>{{ p.passed }}<span class="of">/{{ p.total }}</span></dd></div>
@@ -58,9 +60,9 @@
               <div class="phase__top">
                 <span class="phase__num">{{ ph.id }}</span>
                 <h3 class="phase__title">{{ ph.title }}</h3>
-                <span class="phase__pct">{{ ph.percent }}%</span>
+                <span class="phase__pct" [title]="ph.passed + ' passed, ' + ph.applied + ' with the solution applied'">{{ ph.percentDone }}%</span>
               </div>
-              <div class="progress"><span [style.--p]="ph.percent / 100"></span></div>
+              <div class="progress progress--split"><span class="progress__applied" [style.--p]="ph.percentDone / 100"></span><span [style.--p]="ph.percent / 100"></span></div>
               <ul class="lesson-dots" aria-label="Lessons">
                 @for (l of ph.lessons; track l.id) {
                   <li>

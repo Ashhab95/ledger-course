@@ -172,8 +172,10 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
     files.push({ path: p, verdict, change: change.get(p)!, ...(detail ? { detail } : {}) });
   }
 
-  // files the learner added or changed that the solution does not touch
-  if (existsSync(path.join(repos.practice, '.git'))) {
+  // Files the learner added that the solution does not have ("extra"). Only meaningful while practice/ is still AT this
+  // lesson: once a later lesson has started, the tree holds later lessons' files, so the comparison is restricted to the
+  // lesson's own files (its `files` + its solution delta).
+  if (!opts.movedOnTo && existsSync(path.join(repos.practice, '.git'))) {
     const known = new Set(paths);
     const mineChanged = new Set<string>();
     const st = await git(['status', '--porcelain', '--untracked-files=all', '--no-renames'], repos.practice, { allowFail: true });
@@ -182,11 +184,12 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
       const d = await git(['diff', '--name-only', '--diff-filter=AM', tagStart(nn), 'HEAD'], repos.practice, { allowFail: true });
       for (const f of d.stdout.split('\n').map((s) => s.trim()).filter(Boolean)) mineChanged.add(f);
     }
-    const extras = [...mineChanged].filter((f) => !known.has(f) && !change.has(f) && !owned.has(f) && !GENERATED.test(f) && existsSync(path.join(repos.practice, f))).sort();
+    const inSolution = new Set(tree);
+    const extras = [...mineChanged].filter((f) => !known.has(f) && !change.has(f) && !inSolution.has(f) && !owned.has(f) && !isCheckFile(f) && !GENERATED.test(f) && existsSync(path.join(repos.practice, f))).sort();
     for (const f of extras) {
       files.push({ path: f, verdict: 'extra', change: 'yours' });
       yours.set(f, readFileSync(path.join(repos.practice, f), 'utf8'));
-      solution.set(f, tree.includes(f) ? await showText(repos.reference, sol, f) : undefined);
+      solution.set(f, undefined);
     }
   }
 
@@ -227,7 +230,7 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
     extra: 'extra file (yours; the solution does not have it)',
     'should-not-exist': 'still exists (the solution deletes it)',
   };
-  const note = opts.movedOnTo ? `practice/ has moved on to lesson ${opts.movedOnTo}, so this compares TODAY'S files with lesson ${nn}'s solution: differences may simply be later lessons' work.` : undefined;
+  const note = opts.movedOnTo ? `practice/ has moved on to lesson ${opts.movedOnTo}. Only lesson ${nn}'s own files are compared (the ones its solution adds or changes), and they are compared as they are TODAY: a difference may simply be a later lesson's change to the same file.` : undefined;
   return { result: { lesson: nn, files, counts, checks, outcome, summary, labels, ...(note ? { note } : {}) }, yours, solution };
 }
 
@@ -269,7 +272,7 @@ export async function revealLesson(nn: string, repos: Repos, opts: CompareOption
 }
 
 /** Copy one solution file into the learner's tree (or delete it when the solution deletes it). Nothing is committed. */
-export async function applySolutionFile(nn: string, repos: Repos, file: string, opts: CompareOptions = {}): Promise<{ lesson: string; path: string; action: 'written' | 'deleted' }> {
+export async function applySolutionFile(nn: string, repos: Repos, file: string, opts: CompareOptions = {}): Promise<{ lesson: string; path: string; action: 'written' | 'deleted'; needsInstall?: boolean }> {
   await requireRepos(repos, nn);
   const rel = path.normalize(file).replace(/\\/g, '/');
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new RepoError('bad-request', `"${file}" is not a path inside the practice repository.`);
@@ -290,7 +293,7 @@ export async function applySolutionFile(nn: string, repos: Repos, file: string, 
   }
   mkdirSync(path.dirname(dest), { recursive: true });
   writeFileSync(dest, r.stdout);
-  return { lesson: nn, path: rel, action: 'written' };
+  return { lesson: nn, path: rel, action: 'written', needsInstall: /(^|\/)package(-lock)?\.json$/.test(rel) };
 }
 
 /** Plain-text report for `npm run compare -- NN`. */

@@ -289,10 +289,11 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     .file code { min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .checklist { margin: 0; padding-left: 20px; color: var(--text-2); }
     .checklist li { margin: 3px 0; }
-    .hints { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+    .hints { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .hint { padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--bx-recipe); border-radius: var(--radius-sm); animation: reveal var(--t) var(--ease) both; }
     .hint__lvl { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bx-recipe); margin-bottom: 4px; }
-    .hint__text { line-height: 1.55; }
+    .hint { min-width: 0; }
+    .hint__text { line-height: 1.55; overflow-wrap: anywhere; }
     .hint__text code { font-size: 12.5px; background: var(--inline-code-bg); padding: 1px 5px; border-radius: var(--radius-xs); }
     .empty { display: grid; gap: 10px; justify-items: start; color: var(--text-2); }
     .empty p { margin: 0; }
@@ -438,6 +439,7 @@ export class BuildDrawer {
       // say everything the start did to the learner's files, not only what it added
       const removed = r.deleted.length ? `, ${r.deleted.length} removed (${r.deleted.map((f) => f.split('/').pop()).join(', ')})` : '';
       const replaced = r.overwritten.length ? `, ${r.overwritten.length} replaced (yours kept as .orig: ${r.overwritten.map((f) => f.split('/').pop()).join(', ')})` : '';
+      if (r.needsInstall) this.toasts.show('package.json changed: run  npm install  in the IDE terminal (practice/) before building or checking.', 'info', 12000);
       this.toasts.success(r.alreadyStarted ? `Lesson ${r.lesson} was already started.` : `Lesson ${r.lesson} started — ${n} file${n === 1 ? '' : 's'} brought in${replaced}${removed}.`);
       this.changed.emit();
     } catch (e) {
@@ -514,6 +516,7 @@ export class BuildDrawer {
     try {
       const r = await this.api.applySolutionFile(this.lessonId(), f.path);
       this.toasts.success(r.action === 'deleted' ? `${r.path} removed, as in the solution.` : `${r.path} now matches the solution.`);
+      if (r.needsInstall) this.toasts.show('package.json changed: run  npm install  in the IDE terminal (practice/) before building or checking.', 'info', 12000);
       await this.doReveal();
     } catch (e) {
       this.toasts.error(errorMessage(e));
@@ -613,6 +616,7 @@ export class BuildDrawer {
     try {
       const r = await this.api.applySolution(this.lessonId());
       this.toasts.success(`Solution applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}. The lesson now counts as "solution applied"; press Check my work to see the checks pass on it.`);
+      if (r.needsInstall) this.toasts.show('package.json changed: run  npm install  in the IDE terminal (practice/) before building or checking.', 'info', 12000);
       if (this.reveal()) await this.doReveal();
       this.changed.emit();
     } catch (e) {

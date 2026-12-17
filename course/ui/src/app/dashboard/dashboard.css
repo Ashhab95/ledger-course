@@ -75,3 +75,10 @@
 
 /* solution applied (done, but not by passing the checks): amber dashed, number kept */
 .ld[data-status='applied'] { background: var(--warning-soft); border-style: dashed; border-color: var(--warning); color: var(--warning); }
+
+/* applied lessons count as done, shown in amber next to the accent "passed" share */
+.ring__bar--applied { stroke: var(--warning); }
+.ring__label .ring__split { margin-top: 2px; font-size: 10px; text-transform: none; letter-spacing: 0; }
+.progress--split { position: relative; }
+.progress--split > span { position: absolute; inset: 0; }
+.progress--split > .progress__applied { background: var(--warning); }

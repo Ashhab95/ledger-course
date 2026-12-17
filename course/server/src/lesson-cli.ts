@@ -31,7 +31,8 @@ then npm install. Does nothing when the repository already exists.`,
   start: `usage: npm run lesson -- start <NN>
 
 Copies lesson NN's course-owned check files (tests) into practice/, merges other start files without overwriting your
-work (a conflicting file of yours is kept as .orig), commits, and tags lesson-NN-start. Safe to run twice.`,
+work (a conflicting file of yours is kept as .orig), commits, and tags lesson-NN-start. Safe to run twice.
+When the step changes package.json you are told to run npm install in practice/; add --install to have it run.`,
   hint: `usage: npm run lesson -- hint <NN> [1|2|3]
 
 Prints one hint. Hints get more specific from 1 to 3. Without a level you get the next one you have not revealed yet.
@@ -44,7 +45,8 @@ This shows solution code: it marks the lesson as "solution revealed" in your pro
 
 Without a file: copies every file the solution changes into practice/ (overwriting yours) and commits.
 With a file (path inside practice/): overwrites just that file; nothing is committed.
-Both mark the lesson as "solution revealed". Nothing happens without --yes.`,
+Both mark the lesson as "solution revealed". Nothing happens without --yes.
+When the step changes package.json you are told to run npm install in practice/; add --install to have it run.`,
   reset: `usage: npm run lesson -- reset <NN> --yes
 
 Runs git reset --hard lesson-NN-start && git clean -fd in practice/: every change since you started the lesson is
@@ -57,6 +59,22 @@ const [cmd = '', id = '', extra] = argv.filter((a) => !a.startsWith('-'));
 const wantsHelp = flags.has('--help') || flags.has('-h');
 
 function fail(message: string, code = 2): never { console.error(message); process.exit(code); }
+
+/**
+ * A lesson step that changes package.json / package-lock.json leaves node_modules behind. The safe default is to SAY so
+ * (an install needs the network and a minute); `--install` runs it right away.
+ */
+async function npmInstallIfNeeded(needed: boolean | undefined): Promise<void> {
+  if (!needed) return;
+  if (flags.has('--install')) {
+    console.log(`package.json changed — running npm install in ${PATHS.practice} …`);
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: PATHS.practice, stdio: 'inherit' });
+    console.log(r.status === 0 ? 'npm install finished.' : `npm install exited with ${r.status}: run it yourself in ${PATHS.practice}`);
+  } else {
+    console.log(`\npackage.json changed: the installed packages no longer match it.\nRun this before building, testing or checking:   (cd "${PATHS.practice}" && npm install)\n(or repeat the command with --install to have it run for you)`);
+  }
+}
 
 if (!cmd || !(cmd in HELP)) { if (cmd) console.error(`Unknown command "${cmd}".\n`); console.log(HELP['']); process.exit(cmd || !wantsHelp ? (cmd ? 2 : wantsHelp ? 0 : 2) : 0); }
 if (wantsHelp) { console.log(HELP[cmd]); process.exit(0); }
@@ -91,6 +109,7 @@ try {
       for (const f of [...(r.checkFiles ?? []), ...r.added, ...r.patched]) console.log(`  + ${f}`);
       for (const f of r.overwritten) console.log(`  ~ ${f}  (replaced; yours is ${f}.orig)`);
       for (const f of r.deleted) console.log(`  - ${f}  (removed: this lesson's starting point no longer has it; it is still in git history)`);
+      await npmInstallIfNeeded(r.needsInstall);
       break;
     }
     case 'hint': {
@@ -116,10 +135,12 @@ try {
         const r = await applySolutionFile(nn, { reference: PATHS.reference, practice: PATHS.practice }, extra, { listed: lessonFiles(nn), startBase: startBaseRef(nn) });
         recordReveal(nn);
         console.log(r.action === 'deleted' ? `${r.path} removed from practice/, as in the solution.` : `${r.path} in practice/ now matches lesson-${nn}-solution (not committed).`);
+        await npmInstallIfNeeded(r.needsInstall);
       } else {
         const r = await applySolution(nn);
         recordApplied(nn);
         console.log(`Solution of lesson ${nn} applied: ${r.files.length} file${r.files.length === 1 ? '' : 's'} written${r.deleted.length ? `, ${r.deleted.length} removed` : ''}; commit ${r.commit}.\nThe lesson is recorded as "solution applied" (done, not passed). Run: npm run check -- ${nn}  to see the checks pass on it.`);
+        await npmInstallIfNeeded(r.needsInstall);
       }
       break;
     }

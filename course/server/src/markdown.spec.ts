@@ -178,3 +178,63 @@ describe('inline code wrapping and check output cleaning', () => {
     expect(cleanOutput('expected 21 but found 17\nsee file:///Users/x/Fall%2026/practice/pom.xml')).toBe('expected 21 but found 17\nsee /Users/x/Fall 26/practice/pom.xml');
   });
 });
+
+describe('tag-like words in quiz, hint and lesson text are shown, not swallowed (N5)', () => {
+  const strip = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  it('lesson 01 question 1: both tags survive as inline code', async () => {
+    const { renderInline } = await import('./markdown.js');
+    const src = 'In apps/ledger-api/pom.xml you delete the empty <relativePath/> from the <parent> block that points at spring-boot-starter-parent.';
+    const html = renderInline(src);
+    expect(html).toContain('<code>&lt;relativePath/&gt;</code>');
+    expect(html).toContain('<code>&lt;parent&gt;</code>');
+    expect(strip(html)).toBe(src);
+    expect(html.replace(/<\/?code[^>]*>/g, '')).not.toMatch(/<[a-zA-Z/]/); // no element other than <code> reaches the page
+  });
+  it('lesson 01 option and lesson 24 explanation', async () => {
+    const { renderInline } = await import('./markdown.js');
+    expect(strip(renderInline('The <parent> block in ledger-app/pom.xml: a child that names a parent is automatically built with it.'))).toBe('The <parent> block in ledger-app/pom.xml: a child that names a parent is automatically built with it.');
+    expect(renderInline('Declaring the <plugin> with coordinates and version is what makes Maven resolve it.')).toContain('the <code>&lt;plugin&gt;</code> with');
+  });
+  it('lesson 01 hint 2: existing backticks keep working, a whole simple element is one code span, stray < and & are escaped', async () => {
+    const { renderInline, quoteTags } = await import('./markdown.js');
+    const src = '1) `cd apps/ledger-api && mvn wrapper:wrapper -Dmaven=3.9.15`, then `./mvnw -v` must say 3.9.15. 2) Create `pom.xml`: <parent> org.springframework.boot with an empty <relativePath/>; <packaging>pom</packaging>; if a < b && c > d.';
+    const html = renderInline(src);
+    expect(html).toContain('<code class="wrap">cd apps/ledger-api &amp;&amp; mvn wrapper:wrapper -Dmaven=3.9.15</code>');
+    expect(html).toContain('<code>&lt;packaging&gt;pom&lt;/packaging&gt;</code>');
+    expect(html).toContain('if a &lt; b &amp;&amp; c &gt; d.');
+    expect(strip(html)).toBe(src.replace(/`/g, ''));
+    expect(quoteTags('<properties><java.version>21</java.version></properties>; <modules><module>ledger-app</module></modules>.')).toBe('`<properties><java.version>21</java.version></properties>`; `<modules><module>ledger-app</module></modules>`.');
+    expect(renderInline('x <properties><java.version>21</java.version></properties> y')).not.toContain('`');
+    expect(quoteTags('keep `<a>` and quote <b> and </c> and <d e="f"/>')).toBe('keep `<a>` and quote `<b>` and `</c>` and `<d e="f"/>`');
+  });
+  it('every quiz.json and hints.json in the course renders with no text lost', async () => {
+    const { renderInline } = await import('./markdown.js');
+    const { readdirSync, readFileSync, existsSync } = await import('node:fs');
+    const root = new URL('../../content/lessons/', import.meta.url);
+    let strings = 0, tagged = 0;
+    for (const d of readdirSync(root)) {
+      for (const name of ['quiz.json', 'hints.json']) {
+        const f = new URL(`${d}/${name}`, root);
+        if (!existsSync(f)) continue;
+        const collect = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(collect) : v && typeof v === 'object' ? Object.entries(v).filter(([k]) => ['question', 'text', 'explanation', 'options', 'hints'].includes(k) || /^\d+$/.test(k)).flatMap(([, x]) => collect(x)) : []);
+        for (const s of collect(JSON.parse(readFileSync(f, 'utf8')))) {
+          strings++;
+          const html = renderInline(s);
+          if (/<[A-Za-z/][^<>`]*>/.test(s.replace(/`[^`]*`/g, ''))) tagged++;
+          // nothing but <code>, <strong>, <em>, <a>, <del> may be an element; everything else must have been escaped
+          if (!s.includes('``')) expect(html.replace(/<code[^>]*>[\s\S]*?<\/code>/g, ''), `${d}/${name}: stray backtick in ${s.slice(0, 60)}`).not.toContain('`');
+          expect(html.replace(/<\/?(code|strong|em|a|del|br)(\s[^>]*)?>/g, ''), `${d}/${name}: ${s.slice(0, 60)}`).not.toMatch(/<[A-Za-z/!]/);
+        }
+      }
+    }
+    expect(strings).toBeGreaterThan(500);
+    expect(tagged).toBeGreaterThan(100);
+  });
+  it('lesson bodies: a tag written outside backticks (prose, heading, box title) is shown as code, never emitted as an element', () => {
+    const html = render('## The <parent> block is not optional\n\nMaven reads <relativePath/> first and the <modules> list second.\n\n:::trap <packaging>pom</packaging> is not a default\nA <dependency> without a version.\n:::\n');
+    expect(html).toContain('<code>&lt;parent&gt;</code>');
+    expect(html).toContain('<code>&lt;relativePath/&gt;</code>');
+    expect(html).toContain('<code>&lt;dependency&gt;</code>');
+    expect(html).not.toMatch(/<(parent|relativePath|modules|packaging|dependency)\b/);
+  });
+});

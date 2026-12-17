@@ -148,7 +148,14 @@ const DEFAULT_SETTINGS = {
 };
 
 /** Always enforced, even on an existing install: unsaved-editor restore is a data-loss trap in an embedded IDE. */
-const FORCED_SETTINGS: Record<string, unknown> = { 'files.hotExit': 'off' };
+const FORCED_SETTINGS: Record<string, unknown> = {
+  'files.hotExit': 'off',
+  // the course pins its IDE extensions (CLAUDE.md): no silent upgrades. An earlier install held the invalid value "off"
+  // for extensions.autoUpdate, which VS Code ignores, and redhat.java updated itself.
+  'extensions.autoUpdate': false,
+  'extensions.autoCheckUpdates': false,
+  'update.mode': 'none',
+};
 
 /** Drop code-server's hot-exit backups (unsaved editor contents from an earlier session) before it starts. */
 export function clearIdeBackups(): void {

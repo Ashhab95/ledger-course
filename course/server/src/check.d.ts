@@ -7,5 +7,6 @@ declare module '*/scripts/check.mjs' {
   export function resolveRepo(repo?: string): string;
   export function defaultRepo(): 'practice' | 'reference';
   export function cleanOutput(out: string): string;
+  export function explainSilentFailure(cmd: string, cwd: string, exitCode: number | null): string;
   export function runChecks(opts: { lesson: { id: string; slug: string; title: string; dir: string; checks: CheckDef[] }; repoDir: string; onEvent?: (e: any) => void; only?: string }): Promise<CheckSummary>;
 }

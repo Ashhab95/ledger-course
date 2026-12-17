@@ -313,3 +313,48 @@ describe('which files are comparable', () => {
     expect(compare.formatCompare(r, '2026-12-16T10:00:00.000Z')).toMatch(/LAST RECORDED run \(2026-12-16 10:00 UTC\)/);
   });
 });
+
+describe('a failing check always prints one clear line', () => {
+  it('turns ENOENT dumps and shell "No such file" lines into a plain sentence', async () => {
+    const { cleanOutput } = await import('../../../scripts/check.mjs');
+    const dump = ['<ref *1> Error: spawnSync ./mvnw ENOENT', '    at Object.spawnSync (node:internal/child_process:1120:20)', '    at file:///x/checks/pom-structure.mjs:9:3 {', '  errno: -2,', "  code: 'ENOENT',", "  syscall: 'spawnSync ./mvnw',", "  path: './mvnw',", "  spawnargs: [ '-q' ],", '  error: [Circular *1],', '  status: null', '}', '', 'Node.js v24.22.2'].join('\n');
+    expect(cleanOutput(dump)).toBe('./mvnw was not found: it does not exist yet (or is not executable) in the folder this check runs in');
+    expect(cleanOutput('bash: line 1: ./mvnw: No such file or directory')).toBe('./mvnw was not found: it does not exist yet (or is not executable) in the folder this check runs in');
+  });
+  it('explains which silent shell condition failed', async () => {
+    const { explainSilentFailure } = await import('../../../scripts/check.mjs');
+    const dir = path.join(tmp, 'silent'); mkdirSync(dir);
+    const cmd = "test -x mvnw && test -f mvnw.cmd && grep -q 'apache-maven-3.9.15' .mvn/wrapper/maven-wrapper.properties && ./mvnw -v 2>/dev/null | grep -q 'Apache Maven 3.9.15'";
+    expect(explainSilentFailure(cmd, dir, 1)).toMatch(/^mvnw does not exist yet in /);
+    put(dir, 'mvnw', '#!/bin/sh\n');
+    expect(explainSilentFailure(cmd, dir, 1)).toMatch(/^mvnw in .* is not executable$/);
+    execFileSync('chmod', ['+x', path.join(dir, 'mvnw')]);
+    expect(explainSilentFailure(cmd, dir, 1)).toMatch(/^mvnw\.cmd does not exist yet/);
+    put(dir, 'mvnw.cmd', ''); put(dir, '.mvn/wrapper/maven-wrapper.properties', 'distributionUrl=apache-maven-3.9.9\n');
+    expect(explainSilentFailure(cmd, dir, 1)).toMatch(/maven-wrapper\.properties in .* does not contain "apache-maven-3\.9\.15"/);
+    put(dir, '.mvn/wrapper/maven-wrapper.properties', 'distributionUrl=apache-maven-3.9.15\n');
+    expect(explainSilentFailure(cmd, dir, 1)).toMatch(/^this condition is not met yet \(it printed nothing\): {2}\.\/mvnw -v/);
+    expect(explainSilentFailure('test -f pom.xml && test -f ledger-app/pom.xml', dir, 1)).toMatch(/^pom\.xml does not exist yet/);
+  });
+});
+
+describe('compare scope and npm manifests', () => {
+  it('lists "extra" files only while practice/ is at this lesson, and never a file the solution tree has', async () => {
+    const here = await compare.compareLesson('01', repos, {});
+    expect(here.files.filter((f) => f.verdict === 'extra').map((f) => f.path)).toEqual(['notes.md']);
+    put(practice, 'package-lock.json', '{ "mine": true }\n'); // exists in the solution tree (generated): never "extra"
+    const again = await compare.compareLesson('01', repos, {});
+    expect(again.files.some((f) => f.path === 'package-lock.json')).toBe(false);
+    const later = await compare.compareLesson('01', repos, { movedOnTo: '41' });
+    expect(later.files.filter((f) => f.verdict === 'extra')).toEqual([]);
+    expect(later.note).toMatch(/Only lesson 01's own files are compared/);
+    expect(later.files.length).toBeGreaterThan(0);
+  });
+  it('flags steps that change package.json or package-lock.json', async () => {
+    const { touchesNpmManifest } = await import('./repo.js');
+    expect(touchesNpmManifest(['apps/x/src/a.ts', 'package.json'])).toBe(true);
+    expect(touchesNpmManifest(['package-lock.json'])).toBe(true);
+    expect(touchesNpmManifest(['libs/ui/package.json'])).toBe(true);
+    expect(touchesNpmManifest(['apps/x/project.json', 'node_modules/a/package.json', 'tsconfig.base.json'])).toBe(false);
+  });
+});

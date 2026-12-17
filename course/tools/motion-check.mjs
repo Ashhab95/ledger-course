@@ -68,11 +68,11 @@ for (const [w, h] of [[2560, 1440], [1512, 982]]) {
   await page.waitForTimeout(2500);
   const tab = (name) => page.locator('.side-bar').getByRole('tab', { name });
   const iframeId = () => page.evaluate(() => { const f = document.querySelector('iframe.ide'); if (!f) return null; f.__id ??= Math.random().toString(36).slice(2); return f.__id; });
-  const ideFrame = () => page.frames().find((f) => f.url().includes(':4310'));
+  const ideFrame = () => page.frames().find((f) => f.url().includes(`:${process.env.LEDGER_IDE_PORT ?? '4310'}`));
   const mark = async () => { try { await ideFrame()?.evaluate(() => { window.__alive = (window.__alive ?? 0) + 1; }); } catch { /* cross-origin evaluate may fail: fall back to element identity */ } };
   const alive = async () => { try { return await ideFrame()?.evaluate(() => window.__alive ?? 0); } catch { return undefined; } };
   const id0 = await iframeId(); await mark();
-  let navs = 0; page.on('framenavigated', (f) => { if (f.url().includes(':4310')) navs++; });
+  let navs = 0; page.on('framenavigated', (f) => { if (f.url().includes(`:${process.env.LEDGER_IDE_PORT ?? '4310'}`)) navs++; });
 
   const results = [];
   const run = async (label, action, shot) => {

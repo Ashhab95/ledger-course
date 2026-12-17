@@ -66,6 +66,11 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ✅ DONE — 2026-12-16 23:00 (all gates passed; MORNING_REPORT.md written)
+- P2 answer key verified (verify-all; final-state run; end-to-end from a clean clone). P3 app gate: 127 unit tests, build, design review 5 PASS. P4: validator 44/44, render-check 44/44. P5: fact-check of all 44 lessons applied; learner test round 1 → fixes → round 2 PASS (IDE open); by-hand pass A–D completed all remaining lessons from the text alone, findings fixed. P6: README, ARCHITECTURE, 110 screenshots, MORNING_REPORT.md; clean first run of `npm start` confirmed; no practice/, no progress.json, settings at defaults.
+- Needs the user: force push of the answer key (`git -C reference push --force origin main maven-lab 'refs/tags/lesson-*'`); optional `rm -rf ~/.m2/repository/dev/ledger`.
+- Known open items are listed in MORNING_REPORT.md ("Open items").
+
 ## STATUS 2026-12-16 18:30 (latest)
 - B1 FIXED in the answer key (ledger-contract skips Surefire from L24; history rewritten, 83 tags moved, backups `backup/pre-b1-*`; D-P2M-07); full verify-all passed (L18 and L40 each needed a solo re-run after a load timeout). App: quiz shuffle, "solution applied" state, compare ignores comments (cf61713). Lesson text updated (L24 block, L22 title, L09 -q, `--output-style=static` in 20 lessons), README demo logins.
 - RUNNING (all opus): learner re-test round 2 with the IDE open (a5390add2f9dfa88b → `.course-state/learner-test/REPORT-round2.md`; it ends by leaving a fresh first-run state); four by-hand learners A–D closing the gate "the learner completes every lesson" in isolated practice copies (`.course-state/learner-test/by-hand/{A,B,C,D}/REPORT.md`, brief in `by-hand/BRIEF.md`): A 04–08,43,10–12 · B 13–16,18–22 · C 23,25–32 · D 33–37,39,44,40,41. (01,02,03,09,17,24,38,42 were done by hand in round 1.)

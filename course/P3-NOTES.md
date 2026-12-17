@@ -218,3 +218,14 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 - Keyboard shortcuts cannot be intercepted inside the code-server iframe (cross-origin); the side bar shows a hint.
 - Lesson HTML is trusted (`bypassSecurityTrustHtml`) because it comes from our own server.
 - `@fontsource-variable/*` are still listed in `course/ui/package.json` but no longer imported (system fonts only).
+
+## Final fix round (learner re-test, round 2)
+
+- **N5, tags swallowed.** `renderInline` now runs `quoteTags` first: outside existing code spans, a tag, a whole simple element or a run of adjacent tags (`<modules><module>ledger-app</module></modules>`) becomes one code span. Both marked instances also render any remaining HTML token as escaped inline code, so no element other than the renderer's own reaches the page from quiz, hint, title or body text. A scan of all 44 lesson bodies found no raw HTML tokens outside code, so lesson pages do not change. The kit already escaped its labels and captions. A unit test renders every `quiz.json` and `hints.json` string in the course and fails on any surviving element or stray backtick; the screenshot pass asserts lesson 01's question 1 and hint 2 in the browser.
+- **Hints overflowed the Build pane** once long tags became unbreakable code (seen in the first screenshot of this round): the hint list is now a `minmax(0, 1fr)` grid and hint text wraps anywhere.
+- **Silent checks.** A failing check with no output is explained from its command (`explainSilentFailure`): the first `test -e|-f|-d|-x` or `grep -q` clause that does not hold. Shell "No such file or directory" lines and the `<ref *1> Error: spawnSync … ENOENT` form are reworded the same way as the plain ENOENT form.
+- **Compare scope.** "Extra file" verdicts are produced only while practice/ is at the lesson being compared, and never for a file the solution tree contains. After moving on, only the lesson's own files are compared and the note says so.
+- **npm install.** Start, apply and apply-file return `needsInstall` when `package.json` or `package-lock.json` changed. Chosen behaviour: say so (CLI message with the exact command, a 12 s toast in the app) rather than run a network install unasked; `--install` on the CLI runs it.
+- **IDE.** `extensions.autoUpdate: false`, `extensions.autoCheckUpdates: false`, `update.mode: none` are now forced on every start (an older install held the invalid value `"off"`).
+- **Dashboard.** The ring and phase bars show done = passed + applied, with the applied share in amber and "N% passed" under the figure. A map part counts as built when each of its lessons is passed or applied.
+- **Tools.** `screenshots.mjs` and `motion-check.mjs` honour `LEDGER_PRACTICE_DIR`, `LEDGER_STATE_DIR` and `LEDGER_IDE_PORT`, so the P6 pass ran against a scratch instance on ports 4320/4330.

@@ -19,8 +19,11 @@ const BASE = arg('base', 'http://localhost:4300');
 const REAL = arg('real', '17');
 const COMPARE = arg('compare', '01');
 const OUT = path.resolve(ROOT, arg('out', 'screenshots'));
-const PRACTICE = path.resolve(ROOT, arg('practice', 'practice'));
-const PROGRESS = path.join(ROOT, '.course-state', 'progress.json');
+// the same folders the server under test uses (LEDGER_PRACTICE_DIR / LEDGER_STATE_DIR / LEDGER_IDE_PORT), so a pass can run
+// against a scratch practice repo and state folder without touching the learner's
+const PRACTICE = path.resolve(ROOT, arg('practice', process.env.LEDGER_PRACTICE_DIR ?? 'practice'));
+const PROGRESS = path.join(process.env.LEDGER_STATE_DIR ? path.resolve(process.env.LEDGER_STATE_DIR) : path.join(ROOT, '.course-state'), 'progress.json');
+const IDE_PORT = process.env.LEDGER_IDE_PORT ?? '4310';
 const SIZES = [[2560, 1440], [1512, 982]];
 const THEMES = ['dark', 'light'];
 mkdirSync(OUT, { recursive: true });
@@ -50,9 +53,9 @@ async function newPage(theme, [w, h]) {
   await ctx.addInitScript(() => { localStorage.setItem('ledger-course.drawer', 'true'); localStorage.setItem('ledger-course.split', '50'); localStorage.removeItem('ledger-course.sheet-full'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${theme}/${w}: pageerror ${e.message}`));
-  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes(':4310/')) problems.push(`${theme}/${w}: HTTP ${r.status()} ${r.url()}`); });
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes(`:${IDE_PORT}/`)) problems.push(`${theme}/${w}: HTTP ${r.status()} ${r.url()}`); });
   // the embedded code-server logs its own cancellations when a page navigates away: only the course app's errors count
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(m.location()?.url ?? '').includes(':4310/') && !m.text().includes(':4310/')) problems.push(`${theme}/${w}: console ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(m.location()?.url ?? '').includes(`:${IDE_PORT}/`) && !m.text().includes(`:${IDE_PORT}/`)) problems.push(`${theme}/${w}: console ${m.text()}`); });
   return { ctx, page };
 }
 
@@ -87,7 +90,7 @@ async function assertBlack(page, tag, targets) {
 }
 
 async function ideColours(page, tag, theme) {
-  const frame = page.frames().find((f) => f.url().includes(':4310'));
+  const frame = page.frames().find((f) => f.url().includes(`:${IDE_PORT}`));
   if (!frame) { problems.push(`${tag}: IDE iframe not found`); return; }
   try {
     const c = await frame.evaluate(() => {
@@ -246,6 +249,23 @@ try {
       await scrollTo(page, 'app-quiz', 16);
       await dismissToasts(page);
       await shot(page, 'quiz');
+
+      // ---- text that talks about markup must show its tags (lesson 01: quiz question 1 and hint 2 name <parent> and <relativePath/>)
+      await openLesson(page, '01', theme, 'build');
+      const q1 = (await page.locator('app-quiz .q').first().locator('.q__text').innerText()).replace(/\s+/g, ' ');
+      const tagOk = q1.includes('<relativePath/>') && q1.includes('<parent>');
+      assertions.push(`${tagOk ? 'ok  ' : 'FAIL'} ${tag}: lesson 01 quiz question 1 shows <relativePath/> and <parent>`);
+      if (!tagOk) problems.push(`${tag}: lesson 01 quiz question 1 lost its tags: "${q1.slice(0, 140)}"`);
+      const quizTags = await page.locator('app-quiz code').count();
+      await page.locator('app-build-drawer').getByRole('tab', { name: /Hints/ }).click();
+      for (let i = 0; i < 2; i++) { await page.locator('app-build-drawer').getByRole('button', { name: /Reveal hint/ }).click(); await settle(page, 400); }
+      const hint = (await page.locator('app-build-drawer .hint').nth(1).innerText()).replace(/\s+/g, ' ');
+      const hintOk = hint.includes('<parent>') && hint.includes('<relativePath/>');
+      assertions.push(`${hintOk ? 'ok  ' : 'FAIL'} ${tag}: lesson 01 hint 2 shows <parent> and <relativePath/> (${quizTags} code spans in the quiz)`);
+      if (!hintOk) problems.push(`${tag}: lesson 01 hint 2 lost its tags: "${hint.slice(0, 160)}"`);
+      await scrollTo(page, 'app-quiz', 16);
+      await shot(page, 'quiz-tags-and-hints');
+      seed(); // forget the revealed hints
 
       // ---- check against the solution: verdict list (no solution code), then the deliberate reveal
       await openLesson(page, COMPARE, theme, 'build');

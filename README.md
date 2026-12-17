@@ -164,6 +164,7 @@ npm run lesson -- hint 17                    # the next hint you have not seen (
 npm run lesson -- diff 17                    # the answer key's diff for the lesson (marks the solution as revealed)
 npm run lesson -- apply 17 --yes             # copy the whole solution into practice/ and commit
 npm run lesson -- apply 17 <file> --yes      # copy one solution file into practice/ (not committed)
+npm run lesson -- apply 33 --yes --install   # ... and run npm install when the step changed package.json
 npm run lesson -- reset 17 --yes             # discard everything since lesson-17-start
 ```
 

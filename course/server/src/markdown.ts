@@ -163,11 +163,36 @@ const codespanRenderer = {
     return `<code${text.length > NOWRAP_CODE ? ' class="wrap"' : ''}>${escapeHtml(text)}</code>`;
   },
 };
+/**
+ * Course text talks ABOUT markup (`<parent>`, `<relativePath/>`, `<router-outlet>`); it never needs to BE markup. Any HTML
+ * token marked finds is therefore shown literally, as inline code, instead of being passed to the page, where an unknown
+ * element renders as nothing (lesson bodies) or is removed by the sanitizer (quiz and hint text).
+ */
+const literalHtmlRenderer = {
+  html({ text }: Tokens.HTML | Tokens.Tag): string {
+    const t = text.trim();
+    return t ? `<code${t.length > NOWRAP_CODE ? ' class="wrap"' : ''}>${escapeHtml(t)}</code>` : '';
+  },
+};
+
+/**
+ * Before parsing a short string: outside existing `code spans`, put tag-like words in backticks so they render as ONE
+ * code span each — a whole simple element (`<version>1.15.0</version>`) or a single tag (`<parent>`, `</build>`, `<a/>`).
+ */
+export function quoteTags(text: string): string {
+  return text.split(/(`+[^`]*`+)/).map((part, i) => {
+    if (i % 2) return part; // an existing code span
+    return part
+      // a run of adjacent tags is ONE span: `<modules><module>ledger-app</module></modules>`
+      .replace(/(?:<([A-Za-z][\w.:-]*)(?:\s[^<>`\n]*)?>[^<>`\n]{0,80}<\/\1>|<\/?[A-Za-z][\w.:-]*(?:\s[^<>`\n]*)?\/?>|<!--[^`\n]*?-->)+/g, (m) => `\`${m}\``);
+  }).join('');
+}
+
 const inlineMarked = new Marked({ gfm: true, breaks: false });
-inlineMarked.use({ renderer: codespanRenderer });
+inlineMarked.use({ renderer: { ...codespanRenderer, ...literalHtmlRenderer } });
 /** Inline Markdown (code spans, bold, emphasis, links) for short strings that are not lesson bodies: quiz questions, options, explanations, hints. */
 export function renderInline(text: string): string {
-  return inlineMarked.parseInline(String(text ?? ''), { async: false }) as string;
+  return inlineMarked.parseInline(quoteTags(String(text ?? '')), { async: false }) as string;
 }
 
 export function slugify(text: string): string {
@@ -325,6 +350,7 @@ export function renderMarkdown(md: string, opts: RenderOptions = {}): RenderedMa
     extensions: [calloutExt],
     renderer: {
       ...codespanRenderer,
+      ...literalHtmlRenderer,
       code({ text, lang }: Tokens.Code): string {
         const first = (lang ?? '').trim();
         const [name, ...rest] = first.split(/\s+/);

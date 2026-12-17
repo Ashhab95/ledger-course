@@ -88,6 +88,7 @@ The new module's POM declares three things: the dependencies the *generated* cod
 ```xml
   <artifactId>ledger-contract</artifactId>
   <name>Ledger Contract</name>
+  <description>Java interfaces and models GENERATED from libs/api-contract/openapi/ledger-api.yaml. Nothing in here is hand-written.</description>
 
   <properties>
     <spring-boot.run.skip>true</spring-boot.run.skip>             <!-- no main class here (lesson 07) -->

@@ -11,9 +11,9 @@ export interface CurriculumLesson { id: string; title: string; slug: string; sta
 export interface CurriculumPhase { id: number; slug: string; title: string; lessons: CurriculumLesson[] }
 export interface Curriculum { title: string; phases: CurriculumPhase[]; currentLesson: string; firstRunDone: boolean; sample: boolean }
 
-export interface PhaseProgress extends CurriculumPhase { passed: number; total: number; percent: number }
+export interface PhaseProgress extends CurriculumPhase { passed: number; applied: number; total: number; percent: number; percentDone: number }
 export interface ProgressSummary {
-  title: string; total: number; passed: number; applied: number; started: number; unaided: number; revealed: number; percent: number;
+  title: string; total: number; passed: number; applied: number; started: number; unaided: number; revealed: number; percent: number; percentDone: number;
   currentLesson: string; currentTitle: string; firstRunDone: boolean; phases: PhaseProgress[]; map: BoxesSpec; updatedAt?: string;
 }
 
@@ -51,7 +51,7 @@ export interface RevealFile extends FileVerdict { label: string; binary: boolean
 export interface RevealResult extends CompareResult { reveal: RevealFile[]; keyNote?: string }
 export interface SettingsResponse { settings: Settings; defaults: Settings; ranges: Record<NumericSetting, Range> }
 
-export interface StartResult { lesson: string; added: string[]; patched: string[]; overwritten: string[]; checkFiles?: string[]; deleted: string[]; alreadyStarted: boolean; commit?: string; sample?: boolean }
+export interface StartResult { lesson: string; added: string[]; patched: string[]; overwritten: string[]; checkFiles?: string[]; deleted: string[]; alreadyStarted: boolean; commit?: string; sample?: boolean; needsInstall?: boolean }
 export interface IdeStatus { enabled: boolean; installed: boolean; running: boolean; ready: boolean; url: string; folder: string; pid?: number; restarts: number; lastError?: string; openMethod: 'cli' | 'url' | 'none'; embedUrl: string }
 export interface SetupStatus { state: 'idle' | 'preparing' | 'ready' | 'missing-reference' | 'error'; step: string; log: string[]; error?: string; referencePresent: boolean; practicePresent: boolean }
 export interface ApiError { error: string; message: string; detail?: string }
@@ -75,12 +75,12 @@ export class ApiService {
   startLesson(id: string) { return firstValueFrom(this.http.post<StartResult>(`/api/lessons/${id}/start`, {})); }
   hint(id: string, level: number) { return firstValueFrom(this.http.get<Hint>(`/api/lessons/${id}/hints/${level}`)); }
   diff(id: string) { return firstValueFrom(this.http.get<DiffResponse>(`/api/lessons/${id}/diff`)); }
-  applySolution(id: string) { return firstValueFrom(this.http.post<{ lesson: string; files: string[]; deleted: string[]; commit?: string }>(`/api/lessons/${id}/solution/apply`, { confirm: true })); }
+  applySolution(id: string) { return firstValueFrom(this.http.post<{ lesson: string; files: string[]; deleted: string[]; commit?: string; needsInstall?: boolean }>(`/api/lessons/${id}/solution/apply`, { confirm: true })); }
   reset(id: string) { return firstValueFrom(this.http.post<{ lesson: string; head: string }>(`/api/lessons/${id}/reset`, { confirm: true })); }
   quiz(id: string, answers: Record<string, number>) { return firstValueFrom(this.http.post<QuizResult>(`/api/quiz/${id}`, { answers })); }
   compare(id: string) { return firstValueFrom(this.http.get<CompareResult>(`/api/lessons/${id}/compare`)); }
   reveal(id: string, confirm: boolean) { return firstValueFrom(this.http.post<RevealResult>(`/api/lessons/${id}/reveal`, { confirm })); }
-  applySolutionFile(id: string, path: string) { return firstValueFrom(this.http.post<{ lesson: string; path: string; action: 'written' | 'deleted' }>(`/api/lessons/${id}/solution/apply-file`, { confirm: true, path })); }
+  applySolutionFile(id: string, path: string) { return firstValueFrom(this.http.post<{ lesson: string; path: string; action: 'written' | 'deleted'; needsInstall?: boolean }>(`/api/lessons/${id}/solution/apply-file`, { confirm: true, path })); }
   highlights(id: string) { return firstValueFrom(this.http.get<{ lesson: string; highlights: Highlight[] }>(`/api/lessons/${id}/highlights`)); }
   saveHighlights(id: string, highlights: Highlight[]) { return firstValueFrom(this.http.put<{ lesson: string; highlights: Highlight[] }>(`/api/lessons/${id}/highlights`, { highlights })); }
   clearHighlights(id: string) { return firstValueFrom(this.http.delete<{ lesson: string }>(`/api/lessons/${id}/highlights?confirm=true`)); }
