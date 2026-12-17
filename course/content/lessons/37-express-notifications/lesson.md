@@ -91,7 +91,7 @@ Six phases built one bank: the Maven reactor and Spring Boot (01–08), accounts
 
 ## A second process, with its own contract and its own memory
 
-Microservices.io describes an application built from "loosely coupled, deployable/executable components organized around business capabilities". For `apps/notifications` that means three facts. It is a **separate process**, started and crashed independently of Spring. It has **its own data**, an in-memory array that Spring cannot query and a restart empties. And it has **its own contract**, `notifications-api.yaml`, the only thing other tiers know about it. If either side could read the other's data, they would be one program with a cable through the middle. The boundary also buys **failure isolation**: with the service down, a transfer must still succeed, which lesson 38 tests.
+Microservices.io describes an application built from "loosely coupled, deployable/executable components organized around business capabilities". For `apps/notifications` that means three facts. It is a **separate process**, started and crashed independently of Spring. It has **its own data**, an in-memory array that Spring cannot query and a restart empties. And it has **its own contract**, `notifications-api.yaml`, the only thing other tiers know about it. Shared data would make them one program with a cable through the middle. It also buys **failure isolation**: with the service down, a transfer must still succeed (lesson 38 tests it).
 
 :::keyidea A service is a process, a contract and data nobody else touches
 A branch office keeps its own filing cabinet and answers only the forms in its own booklet. Head office may send a form; it may not open the cabinet.
@@ -113,7 +113,7 @@ NewNotification:
     occurredAt: { type: string, format: date-time }                 # the ledger's clock, not ours
 ```
 
-(Folded here; the file uses block style.) The contract also declares `GET /notifications?accountId=`, `GET /health` and `GET /statements/{accountId}?month=` (implemented in lesson 39). `Money` is lesson 11's two-decimal string. `ProblemDetail` is **copied** from Ledger's contract, not `$ref`-ed: a shared file would tie two services' versions together.
+The contract also declares `GET /health`, `GET /notifications?accountId=` (required `int64`; the account's list, newest first, or `400`) and `GET /statements/{accountId}?month=YYYY-MM`, whose `200` is `text/plain` with a `Content-Disposition: attachment; filename=statement-<accountId>-<month>.txt` header (implemented in lesson 39). `Money` is lesson 11's two-decimal string. `ProblemDetail` is **copied** from Ledger's contract, not `$ref`-ed: a shared file would tie two services' versions together.
 
 :::yourturn What the service adds
 The contract's `Notification` schema has every property of `NewNotification` plus two more. (a) Which two, and why does the caller not send them? (b) Both `occurredAt` and the extra timestamp are date-times. Why keep both?
@@ -125,7 +125,7 @@ The contract's `Notification` schema has every property of `NewNotification` plu
 
 ## Types for the server, and the options that make them compile
 
-Lesson 26 generated a client. Here the server wants types: routes that accept a `NewNotification` and return a `Notification` as the YAML defines them. The `typescript-fetch` generator writes a client plus models; `--global-property models` keeps only the models. The `generate-ts` target in `libs/notifications-contract/project.json`:
+Lesson 26 generated a client; here the server wants the YAML's types. The `typescript-fetch` generator writes a client plus models; `--global-property models` keeps only the models. The `generate-ts` target in `libs/notifications-contract/project.json`:
 
 ```json
 "generate-ts": {
@@ -156,7 +156,7 @@ Which options give models that compile with no client around them?
 | `+ withoutRuntimeChecks=true` | plain interfaces, dates as `string`, all in `models/index.ts`, which is a supporting file, so absent | nothing to compile |
 | `+ supportingFiles=index.ts`, then `rm` the root `index.ts` | `models/index.ts` (159 lines); the root `index.ts` re-exported the missing runtime | yes |
 
-The generator documents the key option as "remove any runtime checks on the request and response payloads". Look at row 2: the option that makes the models usable also hides them.
+The generator documents the key option as "remove any runtime checks on the request and response payloads". Row 2: the option that makes the models usable also hides them.
 :::
 
 The generated file holds interfaces and one constant (excerpt, comments removed):
@@ -223,7 +223,24 @@ $ npx tsc -p apps/notifications/tsconfig.app.json
 apps/notifications/src/store.ts(1,10): error TS1484: 'NewNotification' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
 ```
 
-The second error is the safety net: `verbatimModuleSyntax` makes `tsc` demand `import type`, so `nx build` fails before Node does (Figure 37.3). `erasableSyntaxOnly` forbids syntax that needs code generation (`enum`, parameter properties), and `allowImportingTsExtensions` permits what Node requires, relative imports with their real extension: `'./app.ts'`.
+The second error is the safety net: `verbatimModuleSyntax` demands `import type`, so `nx build` fails first (Figure 37.3). `erasableSyntaxOnly` forbids syntax that needs code generation (`enum`, parameter properties), and `allowImportingTsExtensions` permits what Node requires, relative imports with their real extension: `'./app.ts'`. The service's `tsconfig.json` (excerpt; `tsconfig.app.json` and `tsconfig.spec.json` extend it):
+
+```json
+"compilerOptions": {
+  "target": "es2023",
+  "lib": ["es2023"],
+  "module": "esnext",
+  "moduleResolution": "bundler",
+  "types": ["node"],
+  "strict": true,
+  "noEmit": true,
+  "allowImportingTsExtensions": true,
+  "verbatimModuleSyntax": true,
+  "erasableSyntaxOnly": true
+}
+```
+
+With `noEmit`, nobody runs `tsc`'s output: Node strips the files and esbuild bundles them, so `esnext` with `bundler` makes `tsc` resolve imports as esbuild does, aliases included. Node's recommended `"module": "nodenext"` fails here: it picks ES module or CommonJS per file from the nearest `package.json`, the generated models fall under the root one (no `"type": "module"`), so they count as CommonJS and `nx build notifications` stops with `TS1287: A top-level 'export' modifier cannot be used on value declarations in a CommonJS module when 'verbatimModuleSyntax' is enabled` at `export const NotificationType`.
 
 ```diagram
 {
@@ -281,7 +298,7 @@ Measured on localhost: `parseNewNotification` plus `store.add` called directly 2
 | a round trip inside a data centre (round assumption) | ~0.5 ms | ~12 min |
 | a database query that touches disk (round assumption) | ~5 ms | ~2 h |
 
-Look at row 2: the handler is under 1% of the request; the rest is HTTP handling on both sides. The concurrent 1,000 took 131–242 ms, about the same as sequential: concurrency does not make work faster, it stops waiting from holding a thread. (`ps -M` showed 7 threads: the event loop plus libuv's pool and V8's helpers.)
+Look at row 2: the handler is under 1% of the request; the rest is HTTP handling on both sides. The concurrent 1,000 took 131–242 ms, about the same as sequential: concurrency does not make work faster, it stops waiting from holding a thread.
 :::
 
 Figure 37.4 draws three requests whose handlers wait for I/O, as Spring's will for this service in lesson 38.
@@ -408,7 +425,19 @@ router.post('/', (req, res) => {
   const created = store.add(parseNewNotification(req.body));
   res.status(201).json(created);
 });
+
+// GET /notifications?accountId=1 — query values arrive as strings (or arrays, or nothing): parse, then trust.
+router.get('/', (req, res) => {
+  const raw = req.query['accountId'];
+  const accountId = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(accountId) || accountId < 1) {
+    throw new ValidationError([{ field: 'accountId', message: 'accountId query parameter must be a positive integer' }]);
+  }
+  res.json(store.findByAccount(accountId));
+});
 ```
+
+No `accountId`, `abc` and `0` each get a `400` with `errors[0].field` = `accountId` (the spec asserts it).
 
 :::keyidea A generated type is a promise; validation keeps it
 `NewNotification` tells the compiler what `parseNewNotification` returns; only the checks inside make it true for a body from the network. Pydantic does both in one class; here the contract feeds only the first.
@@ -580,7 +609,7 @@ Nx's `@nx/express:application` hard-codes webpack, which the workspace lacks, an
 Until `eslint.config.mjs` has a constraint for `type:service` and `scope:notifications`, `npx nx lint notifications --output-style=static` fails on every generated-type import: `A project without tags matching at least one constraint cannot depend on any libraries`. A new tag needs its own rule (lesson 35).
 :::
 
-One honest limit: the service has no authentication; anyone reaching port 3001 can read any account's notifications, to the end of the course. In production it would verify Spring's JWT (lesson 29) or sit behind a gateway.
+One honest limit: the service has no authentication; anyone reaching port 3001 can read any account's notifications. Production would verify Spring's JWT (lesson 29) or sit behind a gateway.
 
 ## Your task
 
@@ -588,7 +617,7 @@ One honest limit: the service has no authentication; anyone reaching port 3001 c
 1. **Start:** `npx nx test notifications` fails with `Cannot find project 'notifications'`.
 2. **Contract:** `libs/notifications-contract/openapi/notifications-api.yaml` (OpenAPI 3.0.3): `getHealth`, `createNotification`, `listNotifications`, `getStatement`; schemas `Money`, `NotificationType`, `NewNotification`, `Notification`, `Health`, `FieldError`, `ProblemDetail`.
 3. **Contract project:** `project.json` (tags `type:contract`, `scope:shared`; `validate`, cached `generate-ts`); `.gitignore` += `libs/notifications-contract/generated/`; the alias in `tsconfig.base.json`.
-4. **Service project:** `apps/notifications/` `package.json`, `tsconfig*.json`, `eslint.config.mjs`, `project.json` (tags `type:service`, `scope:notifications`; `build`, `serve`, `test`).
+4. **Service project:** `apps/notifications/` `package.json`, `tsconfig*.json` (`esnext`/`bundler`, as listed), `eslint.config.mjs`, `project.json` (tags `type:service`, `scope:notifications`; `build`, `serve`, `test`).
 5. **Code:** `store.ts`, `middleware/errors.ts`, `routes/notifications.ts`, `app.ts` (`createApp()`, no listen), `main.ts` (`PORT`, SIGTERM); `import type` from the alias; `.ts` on relative imports.
 6. **Lint rules:** root `eslint.config.mjs` ignores `**/generated/**` and gains the two constraints.
 7. `npx nx serve notifications`; `curl -s localhost:3001/health` → `{"status":"UP","notifications":0}`.
@@ -598,7 +627,7 @@ One honest limit: the service has no authentication; anyone reaching port 3001 c
 Checked at lesson-37-solution: `npx nx test notifications --output-style=static` → `Tests 8 passed (8)`, `Duration 214ms`; `npx nx build notifications --output-style=static` → `dist/apps/notifications/main.mjs  5.1kb`; the second `generate-ts` → `[local cache]`.
 
 :::answers
-1. The handler is under 1% of a request (0.7 µs of ~150 µs). The event loop runs one callback at a time and leaves every wait to the operating system, so one thread serves many clients; concurrent POSTs took as long as sequential ones because the work still runs one piece at a time.
+1. The handler is under 1% of a request (0.7 µs of ~150 µs). The event loop runs one callback at a time and leaves every wait to the operating system, so one thread serves many clients.
 2. `type`. Stripping erases `import type`, so Node never resolves an alias that only tsconfig defines. Without it, Node looks for a package that does not exist; `verbatimModuleSyntax` makes `tsc` reject the line first.
 3. The four-parameter middleware at the end of the list. Ours turns both errors into problem documents; Express's built-in handler uses the error's own `status` (400 from `body-parser`, none on `ValidationError`, so 500) and renders HTML.
 
@@ -607,18 +636,18 @@ Checked at lesson-37-solution: `npx nx test notifications --output-style=static`
 
 ## Takeaways
 
-1. A microservice is a separate process with its own contract and its own data; the notifications service shares nothing with Spring but `notifications-api.yaml`, and a contract can generate types for its server as well as clients for its callers.
+1. A microservice is a separate process with its own contract and its own data; the notifications service shares nothing with Spring but `notifications-api.yaml`.
 2. Node runs TypeScript by stripping types: only erasable syntax, real `.ts` extensions, no tsconfig `paths`; generated models may be imported only as types, so a hand-written check must keep their promise at run time.
 3. In Express the registration order is the pipeline: parser, routes, `notFound`, then the four-parameter error handler that makes every failure a problem document.
 
 ## Suggested reading
 
-- [microservices.io — Microservice architecture](https://microservices.io/patterns/microservices.html): the definition quoted above, and the trade-offs of splitting a service out.
-- [Node.js — Don't block the event loop](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop): the event loop and the worker pool, and why one slow callback blocks every client.
-- [Node.js 24 — TypeScript](https://nodejs.org/docs/latest-v24.x/api/typescript.html): type stripping, unsupported syntax, the recommended tsconfig, and why `paths` fails.
+- [microservices.io — Microservice architecture](https://microservices.io/patterns/microservices.html): the definition quoted above.
+- [Node.js — Don't block the event loop](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop): why one slow callback blocks every client.
+- [Node.js 24 — TypeScript](https://nodejs.org/docs/latest-v24.x/api/typescript.html): type stripping, unsupported syntax, the recommended tsconfig (whose `nodenext` gives the TS1287 above), and why `paths` fails.
 - [OpenAPI Generator — typescript-fetch](https://openapi-generator.tech/docs/generators/typescript-fetch): `withoutRuntimeChecks` and the other options in the worked example.
 - [Express — Using middleware](https://expressjs.com/en/guide/using-middleware.html) and [Routing](https://expressjs.com/en/guide/routing.html): `next()`, routers as mini-apps.
+- [Nx — Express](https://nx.dev/docs/technologies/node/express/introduction): the generator not used here.
 - [Express — Error handling](https://expressjs.com/en/guide/error-handling.html): the four-parameter signature and `res.headersSent`.
-- [Express — Migrating to Express 5](https://expressjs.com/en/guide/migrating-5.html): rejected promises, `req.body` undefined, listen errors, path syntax.
+- [Express — Migrating to Express 5](https://expressjs.com/en/guide/migrating-5.html): rejected promises, `req.body` undefined, listen errors.
 - [Express 5 API — express()](https://expressjs.com/en/5x/api/express/): `express.json()` and `express.Router()`.
-- [Nx — Express](https://nx.dev/docs/technologies/node/express/introduction): the generator this lesson did not use, and what it would have added.

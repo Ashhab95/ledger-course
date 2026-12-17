@@ -257,7 +257,35 @@ error TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under '
 '…/libs/web/data-access/src'. 'rootDir' is expected to contain all source files.
 ```
 
-(one line per generated file). The tests compile everything from source through the aliases, so `api-client`'s TypeScript is simply part of their program. **ng-packagr** builds one library into a package from that library's own folder; anything outside it must arrive as an already built package, and `api-client` had no `build` target to produce one. ESLint says the same in its own words: `Buildable libraries cannot import or export from non-buildable libraries  @nx/enforce-module-boundaries`. That answers question 3. The fix is to make the client buildable too: five small files modelled on the generated library (`ng-package.json` with `"dest": "../../dist/libs/api-client"`, `package.json` named `@ledger/api-client`, `tsconfig.json`, `tsconfig.lib.json`, `tsconfig.lib.prod.json`) and one target in `libs/api-client/project.json`:
+(one line per generated file). The tests compile everything from source through the aliases, so `api-client`'s TypeScript is simply part of their program. **ng-packagr** builds one library into a package from that library's own folder; anything outside it must arrive as an already built package, and `api-client` had no `build` target to produce one. ESLint says the same in its own words: `Buildable libraries cannot import or export from non-buildable libraries  @nx/enforce-module-boundaries`. That answers question 3. The fix is to make the client buildable too: five small files copied from `libs/web/data-access` with one `../` fewer in every relative path (`api-client` sits one folder higher). `ng-package.json` gets `"dest": "../../dist/libs/api-client"`; `package.json` is named `@ledger/api-client` and keeps only the `@angular/common`, `@angular/core` and `rxjs` peer dependencies; `tsconfig.lib.json` and `tsconfig.lib.prod.json` are otherwise identical. `tsconfig.json` is the one to edit by hand:
+
+```json
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "isolatedModules": true,
+    "target": "es2022",
+    "strict": true,
+    "emitDecoratorMetadata": false,
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.lib.json"
+    }
+  ]
+}
+```
+
+Compared with data-access's copy it lacks the `./tsconfig.spec.json` reference (the client has no specs and no such file; a copied reference to it is the mistake to avoid) and the four extra strictness flags (`noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`). With those four added, `nx build api-client` still succeeded when we tried, so they are optional. Then one target in `libs/api-client/project.json`:
 
 ```json
 "build": {

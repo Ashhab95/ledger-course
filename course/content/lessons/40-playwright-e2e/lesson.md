@@ -380,6 +380,8 @@ Asserted straight after the click, before the cards render, it passes; that is w
 (a) The account page lists facts as a `<dl>`: each `<dt>` (Owner, Balance, Opened) is followed by a `<dd>` value. A `<dd>` has no accessible name of its own, so no role-and-name query can say "the one next to Balance". (b) `+` is CSS's adjacent-sibling combinator: the `<dd>` directly after the `<dt>` whose text contains "Balance". The locator is still anchored on visible text, not on a styling class. (c) Name the value: `<dt id="balance-term">` and `<dd aria-labelledby="balance-term">`. The page object could then use `getByLabel('Balance')`, which also follows `aria-labelledby`; on a page with that markup it found exactly one element, the `<dd>` with `$60.00`. That is a change to `account-detail-page.html`; page objects follow the markup.
 :::
 
+The balance is not the only exception. `TransferPage.receipt` is `page.locator('.success')`: the receipt is a plain `<p class="success">` with no `role` attribute and no accessible name, unlike the error beside it, which carries `role="alert"`. `AccountPage.notifications` is `page.locator('.notification')`, one `<article>` per entry, which the spec counts and reads by position (`.first()`), not by name. Where the markup gives a role and a name, the page objects use them; where it does not, a class the template owns is the honest fallback.
+
 ## Register the wait before the click
 
 Test 3 also checks lesson 44's correlation id, so it needs the response to `POST /api/transfers`. **`page.waitForResponse(predicate)`** returns it:
@@ -584,7 +586,7 @@ The start tag added the course-owned `apps/ledger-web-e2e/src/transfer.spec.ts`;
 2. **Config:** `playwright.config.mts` as listed.
 3. **Angular:** the `e2e` serve configuration and `apps/ledger-web/proxy.e2e.conf.json`; leave `proxy.conf.json` alone.
 4. **Nx:** the `@nx/playwright/plugin` entry in `nx.json`; `npx nx show project ledger-web-e2e` must list `e2e`.
-5. **Page objects:** `src/pages/login.page.ts`, `transfer.page.ts`, `account.page.ts` with the API in the spec's header, using `getByLabel`/`getByRole`, no `waitForTimeout`.
+5. **Page objects:** `src/pages/login.page.ts`, `transfer.page.ts`, `account.page.ts` with the API in the spec's header, using `getByLabel`/`getByRole` wherever the markup has a role and name (the balance, `.success` receipt and `.notification` entries are CSS locators), no `waitForTimeout`.
 6. Free ports 14200, 18080 and 13001, run `npx nx e2e ledger-web-e2e --skip-nx-cache`, then **Check my work** (or `npm run check -- 40 --repo practice`).
 :::
 

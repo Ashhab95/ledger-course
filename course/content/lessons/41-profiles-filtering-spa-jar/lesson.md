@@ -327,7 +327,7 @@ Lesson 05's overlay rule applies: profile-specific files are loaded "always over
 ```
 
 :::tryit Alice's deposit survives a restart
-Build with `npx nx run ledger-api:package-prod`. In an empty scratch folder, `export LEDGER_SECURITY_JWT_SECRET=$(openssl rand -base64 48)` and run `java -jar <repo>/apps/ledger-api/ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar --server.port=8141`. Log in as `alice` at `http://localhost:8141/` and deposit 25.00 into account 1. Stop the jar and start it again in the same shell.
+Build with `npx nx run ledger-api:package-prod`. In an empty scratch folder, `export LEDGER_SECURITY_JWT_SECRET=$(openssl rand -base64 48)` and run `java -jar "<repo>/apps/ledger-api/ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar" --server.port=8141` (quoted: the course folder's path contains a space). Log in as `alice` at `http://localhost:8141/` and deposit 25.00 into account 1. Stop the jar and start it again in the same shell.
 
 **Predict first.** Alice's balance after the restart, whether the old token still works, and how many `Migrating schema` lines the second start prints.
 
@@ -609,10 +609,10 @@ The start tag added `ProdProfileTest`, `SpaForwardTest` and `NotifyGatewayTest` 
 
 ## Suggested reading
 
-- [Maven — Introduction to build profiles](https://maven.apache.org/guides/introduction/introduction-to-profiles.html): `-P`, `activeByDefault`, what a profile may change.
+- [Maven — Introduction to build profiles](https://maven.apache.org/guides/introduction/introduction-to-profiles.html): `-P`, `activeByDefault`.
 - [Maven — Building for different environments](https://maven.apache.org/guides/mini/guide-building-for-different-environments.html): profiles per environment.
 - [Maven Resources Plugin — Filtering](https://maven.apache.org/plugins/maven-resources-plugin/examples/filter.html) and [Copy resources](https://maven.apache.org/plugins/maven-resources-plugin/examples/copy-resources.html).
-- [Spring Boot Maven Plugin — Using the plugin](https://docs.spring.io/spring-boot/maven-plugin/using.html): what the starter parent configures.
+- [Spring Boot Maven Plugin — Using the plugin](https://docs.spring.io/spring-boot/maven-plugin/using.html): the starter parent's defaults.
 - [Spring Boot — Properties and configuration](https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html): property expansion with Maven; the default profile name.
 - [Spring Boot — Externalized configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html): profile-specific files and `${name:default}`.
 - [Spring Boot — Static content](https://docs.spring.io/spring-boot/reference/web/servlet.html) and [Spring Framework — forward:](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/viewresolver.html).

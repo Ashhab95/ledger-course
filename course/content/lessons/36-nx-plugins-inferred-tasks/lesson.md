@@ -26,7 +26,7 @@ figures: 7
 *Write a guess down. The first answer is a program that reads your tools' own files; the second, one Maven phase you have never run on purpose; the third, the two arrows of Figure 1.6 in lesson 01.*
 :::
 
-Since lesson 01, Nx has known the backend as one project, `ledger-api`, whose five hand-written targets each run a `./mvnw` command (Figure 1.8 in lesson 01; lesson 32 made three cacheable). Nx sees nothing inside: not lesson 07's modules, not lesson 08's dependency tree. Yet lesson 35 ran `lint` on six projects whose `project.json` files never mention it. This lesson explains where that target comes from, a **plugin** that infers tasks, and points the same mechanism at Maven with the official but **experimental** `@nx/maven`, which needs a root aggregator POM. Ledger's behaviour does not change; its project graph gains the Maven reactor. The honest outcome: you add the plugin, read what it infers, and keep running your own targets, for a reason lessons 07 and 43 already gave you.
+Since lesson 01, Nx has known the backend as one project, `ledger-api`, whose five hand-written targets each run a `./mvnw` command (Figure 1.8 in lesson 01; lesson 32 made three cacheable). Nx sees nothing inside: not lesson 07's modules, not lesson 08's dependency tree. Yet lesson 35 ran `lint` on six projects whose `project.json` files never mention it. This lesson explains where that target comes from, a **plugin** that infers tasks, and points the same mechanism at Maven with the official but **experimental** `@nx/maven`, which needs a root aggregator POM. Ledger's behaviour does not change. The honest outcome: you add the plugin, read what it infers, and keep running your own targets, for a reason lessons 07 and 43 already gave you.
 
 ## A target that no project.json declares
 
@@ -44,7 +44,7 @@ $ npx nx show project web-ui --json
                "build": { … }, "test": { … } } …
 ```
 
-(Without `--json`, an interactive terminal opens the project view in a browser.) The `lint` target came from a plugin listed in `nx.json` since the workspace was created:
+The `lint` target came from a plugin listed in `nx.json` since the workspace was created:
 
 ```json
 "plugins": [
@@ -100,7 +100,7 @@ A target can now come from three places. The docs fix the order:
 "Nx merges task configuration from three sources, from lowest to highest precedence: Task configuration inferred by plugins registered in nx.json. targetDefaults in nx.json. The project's own configuration in package.json or project.json."
 :::
 
-Lesson 32 used the middle layer (`targetDefaults.build.dependsOn = ["^build"]`), lesson 17 the top one. When a plugin infers a target with the same name as one in `project.json`, the `project.json` values override it (Figure 36.2).
+Lesson 32 used the middle layer (`targetDefaults`), lesson 17 the top one. When a plugin infers a target with the same name as one in `project.json`, the `project.json` values override it (Figure 36.2).
 
 ```diagram
 {
@@ -347,7 +347,7 @@ In the practice repo after the task below, run `npx nx run dev.ledger:ledger-app
 
 **Predict first.** How many tasks, and how many of them install something? Then do the same for `ledger-api:test`.
 
-**Where to look.** The count (81 when we ran it, versus 1 for `ledger-api:test`) and the task names containing `install`: `ledger-api:mvn-install`, `dev.ledger:ledger-contract:mvn-install`, `dev.ledger:ledger-core:mvn-install`. `--graph=<file>` writes the plan and runs nothing; `ls ~/.m2/repository/dev/ledger` still says `No such file or directory`.
+**Where to look.** The count (81 when we ran it, versus 1 for `ledger-api:test`) and the task names containing `install`: `ledger-api:mvn-install`, `dev.ledger:ledger-contract:mvn-install`, `dev.ledger:ledger-core:mvn-install`. `--graph=<file>` writes the plan and runs nothing; `find ~/.m2/repository/dev/ledger -name '*.jar' -o -name '*.pom'` still lists no file. (The folder may exist with only resolver bookkeeping such as `maven-metadata-local.xml`; the check tolerates that.)
 :::
 
 :::worked Counting the 81 tasks
@@ -370,7 +370,7 @@ The builder ran it once, on a throwaway copy: `Successfully ran target mvn-test 
 {
   "figure": "36.5",
   "caption": "The inferred mvn-test reaches ledger-app only after installing the parent POM, ledger-contract and ledger-core into the local repository.",
-  "look": "Look at the crimson arrow: `ledger-core` ends its chain by installing a jar into `~/.m2`, and `ledger-app` then resolves it from there. In lesson 43 that folder held no `dev/ledger` directory at all, and the lab depended on it staying empty.",
+  "look": "Look at the crimson arrow: `ledger-core` ends its chain by installing a jar into `~/.m2`, and `ledger-app` then resolves it from there. Lesson 43's lab depends on that folder holding no Ledger jar or POM.",
   "type": "boxes",
   "width": 520,
   "legend": [
@@ -395,7 +395,7 @@ The builder ran it once, on a throwaway copy: `Successfully ran target mvn-test 
 
 ## Why this lesson reads the plugin instead of running it
 
-The builder's run left `~/.m2/repository/dev/ledger/{ledger-api,ledger-contract,ledger-core}/0.1.0-SNAPSHOT/` behind. Lesson 07's trap ("A passing -pl build is not proof") and lesson 43's lab rest on that folder never existing: once a `ledger-core` jar is installed, `./mvnw -pl ledger-app compile` without `-am` silently succeeds against whatever was installed last (Figure 36.6).
+The builder's run left `~/.m2/repository/dev/ledger/{ledger-api,ledger-contract,ledger-core}/0.1.0-SNAPSHOT/` behind. Lesson 07's trap ("A passing -pl build is not proof") and lesson 43's lab rest on that folder never holding a Ledger `.jar` or `.pom`: once a `ledger-core` jar is installed, `./mvnw -pl ledger-app compile` without `-am` silently succeeds against whatever was installed last (Figure 36.6).
 
 ```diagram
 {
@@ -430,7 +430,7 @@ Lesson 07: "A sibling module is found fresh only if it is in the same reactor ru
 :::
 
 :::trap -Dmaven.repo.local after -- is not a safety net
-The builder forwarded `-- -Dmaven.repo.local=<scratch>` to keep the installs elsewhere. The scratch folder stayed empty and the artifacts landed in `~/.m2` anyway: arguments after `--` did not reach the install steps. If you ever run an inferred phase target, delete `~/.m2/repository/dev/ledger` afterwards; the lesson's check fails until you do.
+The builder forwarded `-- -Dmaven.repo.local=<scratch>`. The scratch folder stayed empty and the artifacts landed in `~/.m2` anyway: arguments after `--` did not reach the install steps. If you ever run an inferred phase target, delete `~/.m2/repository/dev/ledger` afterwards; the lesson's check fails until you do.
 :::
 
 ## The prefix is what keeps it harmless
@@ -503,7 +503,7 @@ Checked: at lesson-36-solution, `npx nx show projects` → 12 projects; `dev.led
 
 :::answers
 1. From the `@nx/maven` plugin. On every graph computation it runs its analyzer over the reactor that the root POM makes reachable and returns one project per POM, named by `groupId:artifactId`, with a target per lifecycle phase and plugin goal. `@nx/eslint/plugin` has been doing the same for `lint` since lesson 01.
-2. The three `mvn-install` tasks copy the parent POM, `ledger-contract` and `ledger-core` into `~/.m2/repository/dev/ledger`. Lesson 07 showed that an installed `ledger-core` lets `-pl ledger-app` builds succeed against stale code, and lesson 43's lab assumed that folder does not exist. So the lesson reads the inferred targets with `--json` and `--graph=<file>` and never runs them.
+2. The three `mvn-install` tasks copy the parent POM, `ledger-contract` and `ledger-core` into `~/.m2/repository/dev/ledger`. Lesson 07 showed that an installed `ledger-core` lets `-pl ledger-app` builds succeed against stale code, and lesson 43's lab assumed that folder holds no Ledger jar or POM. So the lesson reads the inferred targets with `--json` and `--graph=<file>` and never runs them.
 3. Nx edges mean "needs that project first". A module needs its parent POM (`<parent>`) and its dependencies (`<dependency>`); an aggregator's `<modules>` only lists directories and is needed by nobody, so the root is in the graph without edges, as it is last and unconnected in Maven's own reactor order.
 
 *A plugin can read your build; whether you let it run your build is a separate decision.*

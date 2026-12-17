@@ -25,7 +25,7 @@
     "id": "36-q3",
     "question": "Why does the course read `dev.ledger:ledger-app:mvn-test` with `--json` and `--graph=<file>` but never run it?",
     "options": [
-      { "text": "Its dependsOn chain runs mvn-install on ledger-api, ledger-contract and ledger-core, writing Ledger artifacts into ~/.m2, which lets later -pl builds silently use stale jars", "correct": true, "explanation": "The builder's one run left ~/.m2/repository/dev/ledger behind. Lesson 07's trap and lesson 43's lab both depend on that folder not existing." },
+      { "text": "Its dependsOn chain runs mvn-install on ledger-api, ledger-contract and ledger-core, writing Ledger artifacts into ~/.m2, which lets later -pl builds silently use stale jars", "correct": true, "explanation": "The builder's one run left ~/.m2/repository/dev/ledger behind. Lesson 07's trap and lesson 43's lab both depend on that folder holding no Ledger jar or POM." },
       { "text": "The inferred target fails because the plugin cannot find the tests", "correct": false, "explanation": "It worked: 81 tasks, 28.0 s, Tests run: 73, Failures: 0 for ledger-app. The problem is the side effect, not the result." },
       { "text": "It would overwrite apps/ledger-api/project.json", "correct": false, "explanation": "Running a target never edits project.json, and inferred configuration is never written to disk." },
       { "text": "Passing -Dmaven.repo.local after -- makes it safe, so the course simply prefers the shorter command", "correct": false, "explanation": "The builder tried exactly that; the scratch repository stayed empty and the artifacts still landed in ~/.m2." }

@@ -5,7 +5,7 @@
   },
   {
     "level": 2,
-    "text": "Root pom.xml: modelVersion 4.0.0, groupId dev.ledger, artifactId ledger-workspace, version 0.1.0-SNAPSHOT, packaging pom, <modules><module>apps/ledger-api</module></modules>. Run npx nx add @nx/maven (it adds the dev.nx.maven:nx-maven-plugin analyzer to the root POM and \"@nx/maven\" to nx.json plugins). Then replace that string with an object carrying options.targetNamePrefix \"mvn-\". The Maven projects are named dev.ledger:ledger-app etc. If ~/.m2/repository/dev/ledger exists, delete it: the check fails otherwise."
+    "text": "Root pom.xml: modelVersion 4.0.0, groupId dev.ledger, artifactId ledger-workspace, version 0.1.0-SNAPSHOT, packaging pom, <modules><module>apps/ledger-api</module></modules>. Run npx nx add @nx/maven (it adds the dev.nx.maven:nx-maven-plugin analyzer to the root POM and \"@nx/maven\" to nx.json plugins). Then replace that string with an object carrying options.targetNamePrefix \"mvn-\". The Maven projects are named dev.ledger:ledger-app etc. If ~/.m2/repository/dev/ledger holds any .jar or .pom, delete the folder (rm -rf ~/.m2/repository/dev/ledger): the check fails otherwise; metadata-only files are tolerated."
   },
   {
     "level": 3,
