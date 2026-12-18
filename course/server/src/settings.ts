@@ -21,6 +21,10 @@ export interface Settings {
   highlightColor: 'yellow' | 'green' | 'blue' | 'pink';
   /** Off hides the highlight colours in lessons (the highlights and notes are kept). */
   highlightsVisible: boolean;
+  /** Width of the lesson column as a percentage of the lesson | IDE split (the divider between them). */
+  splitPct: number;
+  /** Height in px the learner dragged the Build sheet (over the IDE) to; 0 = the automatic default (about a third of the pane). */
+  sheetHeight: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,6 +41,8 @@ export const DEFAULT_SETTINGS: Settings = {
   solutionsExpanded: false,
   highlightColor: 'yellow',
   highlightsVisible: true,
+  splitPct: 50,
+  sheetHeight: 0,
 };
 
 export const SETTING_RANGES = {
@@ -64,6 +70,9 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     out[k] = Math.round(snapped * 100) / 100;
   }
   if (src['highlightColor'] === 'yellow' || src['highlightColor'] === 'green' || src['highlightColor'] === 'blue' || src['highlightColor'] === 'pink') out.highlightColor = src['highlightColor'];
+  // pane layout: free values, clamped again by the page to what the window allows
+  if (typeof src['splitPct'] === 'number' && Number.isFinite(src['splitPct'])) out.splitPct = Math.round(Math.min(75, Math.max(25, src['splitPct'])) * 10) / 10;
+  if (typeof src['sheetHeight'] === 'number' && Number.isFinite(src['sheetHeight'])) out.sheetHeight = src['sheetHeight'] <= 0 ? 0 : Math.round(Math.min(4000, Math.max(160, src['sheetHeight'])));
   for (const k of ['reduceMotion', 'ideFollowsTheme', 'ideOpenByDefault', 'solutionsExpanded', 'highlightsVisible'] as const) {
     if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
   }

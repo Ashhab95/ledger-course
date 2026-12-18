@@ -72,7 +72,7 @@
       </article>
     </section>
 
-    <div class="handle" role="separator" aria-orientation="vertical" aria-label="Resize the lesson and IDE panes" [attr.tabindex]="mode() === 'ide' ? 0 : -1" [attr.aria-valuenow]="splitPct()" aria-valuemin="25" aria-valuemax="75" (pointerdown)="startDrag($event)" (keydown)="onHandleKey($event)" (dblclick)="resetSplit()" title="Drag to resize · double-click to reset"></div>
+    <div class="handle" role="separator" aria-orientation="vertical" aria-label="Resize the lesson and IDE panes" [attr.tabindex]="mode() === 'ide' ? 0 : -1" [attr.aria-valuenow]="splitPct()" [attr.aria-valuemin]="splitBounds().min" [attr.aria-valuemax]="splitBounds().max" aria-valuetext="{{ splitPct() }}% lesson" (pointerdown)="startDrag($event)" (keydown)="onHandleKey($event)" (dblclick)="resetSplit()" title="Drag to resize · arrow keys · double-click to reset"></div>
 
     <section class="pane pane--side" aria-label="Side pane">
       <header class="side-bar">
@@ -146,7 +146,9 @@
       }
       <div class="ide-stack" #ideStack [hidden]="mode() === 'toc'" (pointerenter)="ideHover(true)" (pointerleave)="ideHover(false)">
         <app-ide-pane class="ide-stack__ide" [status]="store.ide()" [url]="ideUrl()" [preparing]="store.preparing()" [hidden]="mode() !== 'ide'" />
-        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen() || mode() === 'build'" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [style.--sheet-h.px]="sheetDragH()" [attr.inert]="drawerOpen() || mode() === 'build' ? null : ''" [attr.aria-hidden]="!(drawerOpen() || mode() === 'build')" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" />
+        <!-- while a handle is dragged nothing may reach the editor underneath -->
+        @if (dragging() || sheetDragging()) { <div class="drag-shield" aria-hidden="true"></div> }
+        <app-build-drawer class="ide-stack__drawer sheet" [class.sheet--open]="drawerOpen() || mode() === 'build'" [class.sheet--full]="sheetFull()" [class.sheet--dragging]="sheetDragging()" [class.sheet--closing]="sheetClosing()" [class.sheet--easing]="sheetEasing() && !sheetDragging()" [style.--sheet-h.px]="sheetH()" [sheetNow]="sheetH()" [sheetMin]="sheetMin" [sheetMax]="sheetMaxH()" [attr.inert]="drawerOpen() || mode() === 'build' ? null : ''" [attr.aria-hidden]="!(drawerOpen() || mode() === 'build')" [lesson]="l" [practiceReady]="practiceReady()" [expanded]="sheetFull()" (openFile)="openFile($event)" (changed)="refreshLesson()" (next)="goNext()" (close)="toggleDrawer()" (expand)="toggleSheetFull()" (grabDown)="startSheetDrag($event)" (grabKey)="onSheetKey($event)" />
       </div>
       </div>
     </section>

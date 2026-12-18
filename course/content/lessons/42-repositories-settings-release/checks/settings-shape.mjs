@@ -1,6 +1,7 @@
 // Lesson 42 check (structure): project settings with a mirror, wired through .mvn/maven.config, and the versions after the release.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 
 const apiDir = process.argv[2];
 const repoDir = path.resolve(apiDir, '../..');
@@ -33,7 +34,7 @@ for (const module of ['ledger-contract', 'ledger-core', 'ledger-app']) {
   v === '1.1.0-SNAPSHOT' ? ok(`${module}: parent reference 1.1.0-SNAPSHOT`) : bad(`${module}/pom.xml still points at parent version ${v} — versions:set updates all modules when run from apps/ledger-api`);
 }
 !['pom.xml', 'ledger-contract/pom.xml', 'ledger-core/pom.xml', 'ledger-app/pom.xml'].some((f) => existsSync(path.join(apiDir, `${f}.versionsBackup`))) ? ok('no pom.xml.versionsBackup files left behind') : bad('delete the pom.xml.versionsBackup files (./mvnw versions:commit, or use -DgenerateBackupPoms=false)');
-/<maven\.install\.skip>\s*true\s*<\/maven\.install\.skip>/.test(noXmlComments(read(path.join(apiDir, 'pom.xml')))) ? ok('parent POM: maven.install.skip = true (deploy passes through install without writing Ledger into ~/.m2)') : bad('add <maven.install.skip>true</maven.install.skip> to the parent POM properties');
+/<maven\.install\.skip>\s*true\s*<\/maven\.install\.skip>/.test(noXmlComments(read(path.join(apiDir, 'pom.xml'))) + platformParentPom(apiDir)) ? ok('parent POM: maven.install.skip = true (deploy passes through install without writing Ledger into ~/.m2)') : bad('add <maven.install.skip>true</maven.install.skip> to the parent POM properties');
 
 const readme = read(path.join(repoDir, 'README.md'));
 for (const [what, re] of [['the three serve commands', /nx serve notifications[\s\S]*nx serve ledger-api[\s\S]*nx serve ledger-web|nx serve ledger-web[\s\S]*nx serve ledger-api/], ['package-prod', /package-prod/], ['running the jar', /java\s+-jar/], ['the deploy command', /altDeploymentRepository/]]) re.test(readme) ? ok(`README.md documents ${what}`) : bad(`README.md should document ${what} — it is the finished app's manual`);

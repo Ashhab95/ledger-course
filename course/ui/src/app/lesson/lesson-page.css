@@ -1,6 +1,11 @@
 :host { display: block; height: 100%; min-height: 0; container-type: inline-size; }
-:host(.is-dragging) { cursor: col-resize; user-select: none; }
-:host(.is-dragging) iframe { pointer-events: none; }
+:host(.is-dragging) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+:host(.is-sheet-dragging) { cursor: ns-resize; user-select: none; -webkit-user-select: none; }
+/* The editor iframe belongs to a child component, so the rule has to pierce its style scope. Without it the iframe
+   swallowed pointer moves and the release as soon as the pointer crossed it, and the drag froze. */
+:host(.is-dragging) ::ng-deep iframe, :host(.is-sheet-dragging) ::ng-deep iframe { pointer-events: none; }
+:host(.is-dragging) ::ng-deep *, :host(.is-sheet-dragging) ::ng-deep * { cursor: inherit !important; }
+.drag-shield { position: absolute; inset: 0; z-index: 1; }
 
 /* Three layouts of the same page (CLAUDE.md "READING LAYOUT"):
    toc   — wide reading column, "On this page" on the right (IDE closed)
@@ -45,7 +50,7 @@
 .navcard__title { font-size: 15px; font-weight: 500; line-height: 1.4; }
 .navcard__title .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 2px; }
 
-.handle { position: relative; background: var(--border); cursor: col-resize; z-index: 2; }
+.handle { position: relative; background: var(--border); cursor: col-resize; z-index: 2; touch-action: none; }
 .lp--toc .handle, .lp--build .handle { visibility: hidden; }
 .handle::before { content: ''; position: absolute; inset: 0 -4px; }
 .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 1px; height: 36px; margin: -18px 0 0 -0.5px; background: var(--border-strong); }
@@ -103,10 +108,15 @@
   transition: transform var(--t-slow) var(--ease-sheet), opacity var(--t) var(--ease);
   pointer-events: none;
   box-shadow: var(--shadow-pop);
+  z-index: 2;
 }
 .sheet--open { transform: translateY(0); opacity: 1; pointer-events: auto; }
 .sheet--full { --sheet-h: calc(100% - 8px); }
-.sheet--dragging {  }
+/* while dragging the height follows the pointer at once; nothing eases behind it */
+.sheet--dragging { transition: none; }
+.sheet--closing { opacity: 0.5; }
+/* Expand / collapse eases between the two heights (the one place height animates; it is a single element over the editor) */
+.sheet--easing { transition: transform var(--t-slow) var(--ease-sheet), opacity var(--t) var(--ease), height 300ms var(--ease-sheet); }
 /* docked: the build tools fill the side pane */
 .lp--build .sheet { left: 0; right: 0; top: 0; height: auto; max-height: none; border-radius: 0; border: 0; box-shadow: none; transform: none; opacity: 1; pointer-events: auto;  }
 

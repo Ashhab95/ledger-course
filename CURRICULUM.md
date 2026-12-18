@@ -408,6 +408,16 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 
 ---
 
+## After L42 — four synthesis lessons added on the user's request (2026-12-17; order 45 → 46 → 47 → 48, all in phase 8 of curriculum.json)
+*Goal: the things the first 44 lessons teach one at a time, seen together: a shared parent POM as a published artefact, a presentation service composing several contract-first microservices, security across that layer, and one feature carried through every tier.*
+
+### L45 · A shared parent POM: published, inherited, overridden, bumped
+- **Concepts:** a platform parent as its OWN artefact (`dev.ledger-platform:ledger-parent`, packaging `pom`, own version line, not a module of any reactor; simulated: one git repo and a folder repository instead of two repos and Nexus); publishing with `deploy`; resolving a parent from a repository (`<relativePath/>`, repository declared in settings because a POM cannot locate its own parent); the chain module → reactor parent → platform parent → `spring-boot-starter-parent` → `spring-boot-dependencies` read with `help:effective-pom -Dverbose`; overriding (a property in one module and why consumers do not see it, switching an inherited execution off with `<phase>none</phase>`, `pluginManagement` vs `plugins`); bumping (`versions:set`, deploy, `versions:display-parent-updates`, `versions:update-parent`, `versions:set-property`); "Non-resolvable parent POM"; parent vs BOM; Nx cannot see a repository-resolved parent (explicit `implicitDependencies`).
+- **Step:** extract Java level, generator version, enforcer rule, never-install and the Boot-plugin default from `apps/ledger-api/pom.xml` into `platform/ledger-parent/pom.xml`; publish 1.0.0 to `platform/repo`; re-parent the reactor; release 1.1.0 (a second enforcer rule + a versions-plugin default) and adopt it with `versions:update-parent`.
+- **Files:** `platform/ledger-parent/pom.xml`, `platform/ledger-parent/.mvn/maven.config`, `platform/repo/**`, `platform/project.json`, `apps/ledger-api/pom.xml`, `apps/ledger-api/ledger-contract/pom.xml`, `apps/ledger-api/.mvn/settings.xml`, `.mvn/{maven.config,settings.xml}` (workspace root), `apps/ledger-api/project.json`, `eslint.config.mjs`, `README.md`.
+- **Checks:** `parent-shape` · `effective-pom` (origins of five values, parent chain) · `bump-rehearsal` (throw-away copy: release 1.2.0, display/update-parent, a missing version fails) · `reactor-still-green`.
+- **Prereqs:** L42, L43, L36, L08.
+
 ## Lesson template (binding — see CLAUDE.md styles)
 1. **The one thing to remember** + one KEY IDEA. 2. **Questions this lesson answers**. 3. Per concept: question → `:::intuition` → steps → `diagram` → annotated code → `:::gotcha`. 4. **Your task** as `:::recipe` with "Checked: …" lines. 5. **Where this fits** (phase openers: refresher + Ledger map). 6. Quiz (3–5, full questions, every option explained).
 Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED EXAMPLE, FROM THE DOCS. Scaled analogies assigned: L13 (lock wait), L17 (HTTP round trip), L21 (resource states), L26/L32 (cache hit vs miss), L37 (I/O wait).
@@ -480,6 +490,7 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | Maven scopes, transitives, dependency:tree, BOM/dependencyManagement | L08 |
 | Maven properties, profiles, filtering | L41 (+ L01) |
 | Maven repositories, settings.xml, SNAPSHOT vs release | L42 |
+| Shared (platform) parent POM: publish, inherit by coordinates, override, bump | L45 |
 | Maven troubleshooting (reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh) | L43 |
 | OpenAPI-generated models shared across tiers; microservice called via a generated client; end-to-end flow | L25, L26, L37, L38, L39, L44 |
 | REST, validation, ProblemDetail | L04, L06, L12 |

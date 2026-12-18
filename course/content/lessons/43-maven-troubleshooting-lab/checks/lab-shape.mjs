@@ -6,6 +6,7 @@
 // while the TROUBLESHOOTING.md / .mvn assertions run only when apps/ledger-api/TROUBLESHOOTING.md is present.
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 
 const apiDir = process.argv[2];
 let failures = 0;
@@ -20,7 +21,7 @@ if (parentPom === null) bad('apps/ledger-api/pom.xml is missing');
 else {
   const parentBlock = (parentPom.match(/<parent>([\s\S]*?)<\/parent>/) || [])[1] ?? '';
   const parentVersion = (parentBlock.match(/<version>\s*([^<\s]+)\s*<\/version>/) || [])[1] ?? '(none)';
-  /spring-boot-starter-parent/.test(parentBlock) && parentVersion === '4.1.2'
+  (/spring-boot-starter-parent/.test(parentBlock) && parentVersion === '4.1.2') || platformParentInheritsBoot(apiDir) /* lesson 45: through ledger-parent */
     ? ok('parent POM inherits spring-boot-starter-parent 4.1.2 (a version that exists on Maven Central)')
     : bad(`parent POM should inherit org.springframework.boot:spring-boot-starter-parent:4.1.2, found version "${parentVersion}" — "Non-resolvable parent POM" means Maven could not download the parent you named`);
 

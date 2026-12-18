@@ -18,7 +18,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
   template: `
     @let l = lesson();
     <div class="drawer">
-      <div class="grab" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the build drawer; double-click to expand or collapse" tabindex="0" (pointerdown)="grabDown.emit($event)" (dblclick)="expand.emit()" (keydown.enter)="expand.emit()"><span></span></div>
+      <div class="grab" role="separator" aria-orientation="horizontal" aria-label="Resize the build sheet" [attr.aria-valuenow]="sheetNow()" [attr.aria-valuemin]="sheetMin()" [attr.aria-valuemax]="sheetMax()" [attr.aria-valuetext]="sheetNow() ? sheetNow() + ' pixels high' : null" title="Drag to resize · arrow keys · double-click or Enter for full height" tabindex="0" (pointerdown)="grabDown.emit($event)" (dblclick)="expand.emit()" (keydown.enter)="expand.emit()" (keydown)="grabKey.emit($event)"><span></span></div>
       <nav class="tabs" role="tablist" aria-label="Build drawer">
         <div class="segmented" appSegmentedThumb>
         @for (t of tabs; track t.id) {
@@ -39,7 +39,7 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
           }
           <span class="run__label">Check my work</span><span class="run__short">Check</span>
         </button>
-        <button class="btn btn--ghost btn--sm btn--icon expand" type="button" (click)="expand.emit()" [attr.aria-label]="expanded() ? 'Collapse the drawer to half height' : 'Expand the drawer to full height'" [title]="expanded() ? 'Collapse' : 'Expand'">
+        <button class="btn btn--ghost btn--sm btn--icon expand" type="button" (click)="expand.emit()" [attr.aria-label]="expanded() ? 'Collapse the sheet to its remembered height' : 'Expand the drawer to full height'" [title]="expanded() ? 'Collapse' : 'Expand'">
           @if (expanded()) {
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>
           } @else {
@@ -250,7 +250,9 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
   `,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; overflow: hidden; container-type: inline-size; background: var(--bg); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: inherit; }
-    .grab { position: relative; display: flex; justify-content: center; width: 100%; padding: 7px 0 3px; cursor: ns-resize; touch-action: none; }
+    .grab { position: relative; display: flex; justify-content: center; flex: none; width: 100%; padding: 7px 0 5px; cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+    /* a taller hit area than the visible bar, reaching a little above the sheet's edge */
+    .grab::before { content: ''; position: absolute; inset: -6px 0 -2px; }
     .grab span { width: 40px; height: 4px; border-radius: var(--pill); background: var(--border-strong); transition: transform var(--t-fast) var(--ease); }
     .grab:hover span, .grab:focus-visible span { transform: scaleX(1.2); }
     .grab:focus-visible { outline: none; }
@@ -260,9 +262,14 @@ interface CheckRow { id: string; title: string; state: 'pending' | 'running' | '
     :host-context(.lp--build) .tabs .expand, :host-context(.lp--build) .tabs .close { display: none; }
     .run__short { display: none; }
     @container (max-width: 620px) { .run .run__label { display: none; } .run .run__short { display: inline; } .segmented__item { padding: 0 10px; } }
-    @container (max-width: 500px) { .tabs .close { display: none; } .segmented__item { padding: 0 8px; font-size: 12.5px; } .tab__badge { padding: 0 4px; } }
+    @container (max-width: 500px) { .tabs .close { display: none; } .segmented__item { padding: 0 8px; font-size: 12.5px; gap: 4px; } .tab__badge { padding: 0 3px; font-size: 10px; } .tabs { gap: 4px; padding-left: 8px; padding-right: 8px; } }
+    @container (max-width: 560px) { .run .run__short { display: none; } .run { padding: 0 9px; } }
+    @container (max-width: 420px) { .tab__badge { display: none; } .segmented__item { padding: 0 7px; } }
     .drawer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-    .tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--border); flex: none; }
+    /* one row at every width: a badge appearing after a check run must not push the buttons onto a second row and move the content */
+    .tabs { position: relative; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 8px; padding: 2px 10px 8px; border-bottom: 1px solid var(--border); flex: none; min-width: 0; }
+    .tabs .segmented { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+    .tabs .btn { flex: none; }
     .tabs .run { margin-left: auto; }
     .tab__badge { font-family: var(--mono); font-size: 10.5px; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); color: var(--text-2); }
     .tab__badge--ok { border-color: var(--success); color: var(--success); }
@@ -370,6 +377,11 @@ export class BuildDrawer {
   readonly close = output<void>();
   readonly expand = output<void>();
   readonly grabDown = output<PointerEvent>();
+  readonly grabKey = output<KeyboardEvent>();
+  /** Current, smallest and largest height of the sheet in px, for the handle's separator semantics. */
+  readonly sheetNow = input<number | undefined>(undefined);
+  readonly sheetMin = input<number | undefined>(undefined);
+  readonly sheetMax = input<number | undefined>(undefined);
   readonly expanded = input<boolean>(false);
 
   private readonly api = inject(ApiService);

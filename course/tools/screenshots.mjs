@@ -9,6 +9,7 @@
 //
 // The server must be running. Progress is seeded for the pass and restored afterwards (.course-state/progress.json).
 import { chromium } from 'playwright';
+import { runPaneChecks } from './pane-drag-check.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -297,6 +298,12 @@ try {
   await openLesson(page, 'sample', 'dark', 'ide', true);
   await page.screenshot({ path: path.join(OUT, 'sanity-1280-ide-dark.png') });
   await ctx.close();
+  await browser.close();
+  // the Build sheet and the lesson | IDE divider, dragged with real mouse moves across the IDE iframe (pane-drag-check.mjs)
+  console.log('\nPane drag checks:');
+  const pane = await runPaneChecks({ base: BASE, log: () => {} });
+  for (const r of pane) { assertions.push(`${r.pass ? 'ok  ' : 'FAIL'} panes: ${r.text}`); if (!r.pass) problems.push(`panes: ${r.text}`); }
+  console.log(`  ${pane.filter((r) => r.pass).length}/${pane.length} passed`);
 } finally {
   setMarkers(false);
   if (realProgress !== undefined) writeFileSync(PROGRESS, realProgress); else if (existsSync(PROGRESS)) unlinkSync(PROGRESS);

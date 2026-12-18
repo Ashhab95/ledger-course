@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 
 const apiDir = process.argv[2];
 let failures = 0;
@@ -32,9 +33,10 @@ aid === 'ledger-api' ? ok(`artifactId is ledger-api`) : bad(`artifactId should b
 const afterRelease = existsSync(path.join(apiDir, '.mvn', 'settings.xml'));
 (afterRelease ? /^\d+\.\d+\.\d+-SNAPSHOT$/ : /^0\.1\.0-SNAPSHOT$/).test(ver) ? ok(`version is ${ver}`) : bad(`version should be 0.1.0-SNAPSHOT, got "${ver}"`);
 pkg === 'pom' ? ok(`packaging is pom (an aggregator/parent builds no jar itself)`) : bad(`parent POM packaging should be "pom", got "${pkg}"`);
-parentAid === 'spring-boot-starter-parent' ? ok(`inherits spring-boot-starter-parent`) : bad(`parent should be spring-boot-starter-parent, got "${parentAid}"`);
-parentVer === '4.1.2' ? ok(`Spring Boot 4.1.2`) : bad(`spring-boot-starter-parent version should be 4.1.2, got "${parentVer}"`);
-javaVersion === '21' ? ok(`<java.version>21</java.version> is declared in the parent POM`) : bad(`parent POM should declare <java.version>21</java.version>, found "${javaVersion}"`);
+const viaPlatform = parentAid === 'ledger-parent' && platformParentInheritsBoot(apiDir); // lesson 45: Boot's parent is inherited THROUGH the platform parent
+(parentAid === 'spring-boot-starter-parent' || viaPlatform) ? ok(viaPlatform ? 'inherits spring-boot-starter-parent through ledger-parent (lesson 45)' : `inherits spring-boot-starter-parent`) : bad(`parent should be spring-boot-starter-parent, got "${parentAid}"`);
+(parentVer === '4.1.2' || viaPlatform) ? ok(`Spring Boot 4.1.2`) : bad(`spring-boot-starter-parent version should be 4.1.2, got "${parentVer}"`);
+(javaVersion === '21' || /<java\.version>\s*21\s*<\/java\.version>/.test(platformParentPom(apiDir))) ? ok(`<java.version>21</java.version> is declared in the parent POM`) : bad(`parent POM should declare <java.version>21</java.version>, found "${javaVersion}"`);
 release === '21' ? ok(`maven.compiler.release resolves to 21 (inherited from the starter parent via java.version)`) : bad(`maven.compiler.release should resolve to 21, got "${release}"`);
 /ledger-app/.test(modules) ? ok(`modules include ledger-app`) : bad(`<modules> should list ledger-app, got "${modules}"`);
 

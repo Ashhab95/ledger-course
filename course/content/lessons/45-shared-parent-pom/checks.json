@@ -1,0 +1,8 @@
+{
+  "checks": [
+    { "id": "parent-shape", "title": "platform/ledger-parent is a standalone parent POM (dev.ledger-platform:ledger-parent, packaging pom, child of spring-boot-starter-parent) published as 1.0.0 and 1.1.0 in platform/repo; apps/ledger-api inherits 1.1.0 by coordinates with an empty <relativePath/> and no longer repeats what it inherits; both settings files declare the repository; Nx knows the dependency", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/parent-shape.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "effective-pom", "title": "./mvnw help:effective-pom -Dverbose: java.version, the enforcer rules and maven.install.skip come from ledger-parent:1.1.0; the parent chain is ledger-api → ledger-parent → spring-boot-starter-parent", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/effective-pom.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "bump-rehearsal", "title": "In a throw-away copy: release ledger-parent 1.2.0 to the copied repository, versions:display-parent-updates reports 1.1.0 -> 1.2.0, versions:update-parent adopts it and the reactor still validates; a parent version that is not in the repository is a 'Non-resolvable parent POM' error", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/bump-rehearsal.mjs\" \"$PWD\"", "timeoutSec": 900 },
+    { "id": "reactor-still-green", "title": "The whole reactor still builds and its tests pass with the inherited conventions (./mvnw test)", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 80", "timeoutSec": 1200 }
+  ]
+}

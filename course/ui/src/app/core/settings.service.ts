@@ -15,12 +15,14 @@ export interface Settings {
   solutionsExpanded: boolean;
   highlightColor: 'yellow' | 'green' | 'blue' | 'pink';
   highlightsVisible: boolean;
+  splitPct: number;
+  sheetHeight: number;
 }
 export interface Range { min: number; max: number; step: number }
 export type NumericSetting = 'readingSize' | 'codeSize' | 'lineHeight' | 'columnWidth' | 'ideFontSize';
 
 // Mirrors course/server/src/settings.ts; the server's copy wins as soon as it answers.
-export const DEFAULTS: Settings = { theme: 'dark', readingSize: 18, codeSize: 15, readingFont: 'sans', lineHeight: 1.6, columnWidth: 1100, reduceMotion: false, ideFontSize: 14, ideFollowsTheme: true, ideOpenByDefault: true, solutionsExpanded: false, highlightColor: 'yellow', highlightsVisible: true };
+export const DEFAULTS: Settings = { theme: 'dark', readingSize: 18, codeSize: 15, readingFont: 'sans', lineHeight: 1.6, columnWidth: 1100, reduceMotion: false, ideFontSize: 14, ideFollowsTheme: true, ideOpenByDefault: true, solutionsExpanded: false, highlightColor: 'yellow', highlightsVisible: true, splitPct: 50, sheetHeight: 0 };
 export const RANGES: Record<NumericSetting, Range> = {
   readingSize: { min: 14, max: 28, step: 1 },
   codeSize: { min: 12, max: 22, step: 1 },

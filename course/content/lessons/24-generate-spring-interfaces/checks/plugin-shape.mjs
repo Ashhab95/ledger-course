@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 const apiDir = process.argv[2];
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
@@ -15,7 +16,7 @@ const pomPath = path.join(apiDir, 'ledger-contract/pom.xml');
 if (!existsSync(pomPath)) { bad('ledger-contract/pom.xml missing'); process.exit(1); }
 const pom = read(pomPath);
 /<artifactId>openapi-generator-maven-plugin<\/artifactId>/.test(pom) ? ok('openapi-generator-maven-plugin declared') : bad('declare org.openapitools:openapi-generator-maven-plugin in ledger-contract');
-/<version>7\.27\.0<\/version>/.test(pom) || /\$\{openapi-generator\.version\}/.test(pom) ? ok('plugin version pinned (7.27.0, same as openapitools.json)') : bad('pin the plugin version to 7.27.0 (Maven does not manage this plugin for you)');
+/<version>7\.27\.0<\/version>/.test(pom) || /\$\{openapi-generator\.version\}/.test(pom) || /<pluginManagement>[\s\S]*openapi-generator-maven-plugin<\/artifactId>\s*<version>/.test(platformParentPom(apiDir)) /* lesson 45: managed by the platform parent */ ? ok('plugin version pinned (7.27.0, same as openapitools.json)') : bad('pin the plugin version to 7.27.0 (Maven does not manage this plugin for you)');
 /<phase>generate-sources<\/phase>/.test(pom) ? ok('execution explicitly bound to the generate-sources phase') : bad('bind the <execution> to <phase>generate-sources</phase> (that is where source-producing plugins belong)');
 /<goal>generate<\/goal>/.test(pom) ? ok('goal: generate') : bad('the execution needs <goal>generate</goal>');
 /<inputSpec>\$\{project\.basedir\}\/\.\.\/\.\.\/\.\.\/libs\/api-contract\/openapi\/ledger-api\.yaml<\/inputSpec>/.test(pom) ? ok('inputSpec is anchored on ${project.basedir} (the plugin resolves paths against the CWD otherwise)') : bad('inputSpec must be ${project.basedir}/../../../libs/api-contract/openapi/ledger-api.yaml');

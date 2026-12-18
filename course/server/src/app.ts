@@ -5,6 +5,7 @@ import path from 'node:path';
 import { IDE, PATHS, PORTS, SAMPLE_ID } from './config.js';
 import { streamChecks } from './checks.js';
 import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson, startBaseRef } from './curriculum.js';
+import { parsePrintOptions, printBookHtml, printInputs, printLessonHtml } from './print.js';
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
 import { applySolutionFile, compareLesson, revealLesson } from './compare.js';
@@ -290,6 +291,21 @@ export function createApp(): express.Express {
   }));
 
   // ---------------------------------------------------------------- dev helpers
+  // print layout (course/tools/pdf.mjs turns these pages into the PDFs under pdf/)
+  app.get('/print/lesson/:id', wrap((req, res) => {
+    const html = printLessonHtml(String(req.params['id']), parsePrintOptions(req.query as Record<string, unknown>));
+    if (!html) { res.status(404).type('text/plain').send('No such lesson, or it is not written yet.'); return; }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('html').send(html);
+  }));
+  app.get('/print/book', wrap((req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('html').send(printBookHtml(parsePrintOptions(req.query as Record<string, unknown>), { date: typeof req.query['date'] === 'string' ? req.query['date'] : undefined, commit: typeof req.query['commit'] === 'string' ? req.query['commit'] : undefined }));
+  }));
+  app.get('/api/print/lessons', wrap((_req, res) => {
+    res.json({ title: curriculum().title, lessons: orderedLessons().map((m) => ({ id: m.id, slug: m.slug, title: m.title, phase: m.phase, order: m.index + 1, available: lessonAvailable(m), dir: m.dir })), inputs: printInputs() });
+  }));
+
   app.get('/dev/diagrams', wrap((req, res) => {
     const theme = req.query['theme'] === 'light' ? 'light' : 'dark';
     const lesson = typeof req.query['lesson'] === 'string' ? normalizeId(req.query['lesson']) : undefined;

@@ -7,7 +7,7 @@
 //   5. Open the browser on lesson 01 (first run) or the dashboard
 //   6. Print a one-screen summary; Ctrl+C stops everything
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +119,9 @@ const firstRun = !existsSync(PROGRESS);
 const practiceExists = existsSync(path.join(ROOT, 'practice', '.git'));
 const referenceExists = existsSync(path.join(ROOT, 'reference', '.git'));
 
+// a pid file left by a crashed run must never be acted on
+try { rmSync(path.join(process.env.LEDGER_STATE_DIR ? path.resolve(process.env.LEDGER_STATE_DIR) : path.join(ROOT, '.course-state'), 'ide.pid'), { force: true }); } catch { /* ignore */ }
+
 const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), SERVER], {
   cwd: ROOT, env: { ...env, LEDGER_PARENT_PIPE: '1' }, stdio: ['pipe', 'pipe', 'pipe'],
 });
@@ -138,9 +141,22 @@ function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`\n${c.dim('Stopping the course (server + code-server)…')}`);
+  // The server stops code-server's whole process tree (SIGTERM, SIGKILL after 3 s) and then exits. Wait for that; if it
+  // does not come, kill the server and the IDE's process group ourselves so nothing is left running.
+  server.once('exit', () => { killIdeGroup(); process.exit(0); });
   server.kill('SIGTERM');
-  setTimeout(() => process.exit(0), 1500);
+  setTimeout(() => { try { server.kill('SIGKILL'); } catch { /* gone */ } killIdeGroup(); process.exit(0); }, 8000);
 }
+/** Last resort: the helper server records code-server's process-group id in <state>/ide.pid and removes it after a clean stop. */
+function killIdeGroup() {
+  const file = path.join(process.env.LEDGER_STATE_DIR ? path.resolve(process.env.LEDGER_STATE_DIR) : path.join(ROOT, '.course-state'), 'ide.pid');
+  try {
+    const pid = Number(readFileSync(file, 'utf8'));
+    if (pid > 1) { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone */ } }
+    rmSync(file, { force: true });
+  } catch { /* no file: the IDE was stopped cleanly or never started */ }
+}
+process.on('exit', () => { if (!shuttingDown) killIdeGroup(); });
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 process.on('SIGHUP', shutdown);

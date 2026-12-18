@@ -1,6 +1,6 @@
 /** code-server process management: spawn on practice/, write default settings, health-check, restart on crash (max 3). */
-import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, type WriteStream } from 'node:fs';
+import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, type WriteStream, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, childEnv, pickJavaHome } from './config.js';
 
@@ -236,6 +236,7 @@ function ideArgs(dir: string): string[] {
 
 export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
   folder = existsSync(dir) ? dir : PATHS.root;
+  if (!child) writeIdePid(undefined); // a pid file left by a crashed run must never be acted on
   if (IDE.disabled) { lastError = 'disabled by LEDGER_NO_IDE=1'; return ideStatus(); }
   if (!ideInstalled()) { lastError = `code-server not found at ${IDE.bin}`; return ideStatus(); }
   if (child && child.exitCode === null) return ideStatus();
@@ -251,7 +252,9 @@ export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
   logStream ??= createWriteStream(path.join(PATHS.logs, 'code-server.log'), { flags: 'a' });
   stopping = false;
   ready = false;
-  child = spawn(IDE.bin, ideArgs(folder), { env: childEnv({ JAVA_HOME }), stdio: ['ignore', 'pipe', 'pipe'] });
+  // its own process group, so the whole tree (extension host, file watcher, language servers) can be signalled at once
+  child = spawn(IDE.bin, ideArgs(folder), { env: childEnv({ JAVA_HOME }), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  writeIdePid(child.pid);
   child.stdout?.on('data', (d: Buffer) => logStream?.write(d));
   child.stderr?.on('data', (d: Buffer) => logStream?.write(d));
   child.on('error', (e) => { lastError = e.message; logStream?.write(`[course] spawn error: ${e.message}\n`); });
@@ -273,15 +276,68 @@ export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
   return ideStatus();
 }
 
-export function stopIde(): void {
-  stopping = true;
-  if (child && child.exitCode === null) {
-    child.kill('SIGTERM');
-    const c = child;
-    setTimeout(() => { if (c.exitCode === null) c.kill('SIGKILL'); }, 3000).unref();
+/** `.course-state/ide.pid`: the process-group id of the code-server this server started, for the launcher's last-resort cleanup. */
+export const ideGroupFile = (): string => path.join(PATHS.state, 'ide.pid');
+function writeIdePid(pid: number | undefined): void {
+  try {
+    if (pid) { mkdirSync(PATHS.state, { recursive: true }); writeFileSync(ideGroupFile(), String(pid)); }
+    else rmSync(ideGroupFile(), { force: true });
+  } catch { /* best effort */ }
+}
+
+/** Every descendant of `root` in `ps -axo pid=,ppid=` output (children first found, then theirs). Exported for tests. */
+export function descendants(psOutput: string, root: number): number[] {
+  const kids = new Map<number, number[]>();
+  for (const line of psOutput.split('\n')) {
+    const m = /^\s*(\d+)\s+(\d+)\s*$/.exec(line);
+    if (!m) continue;
+    const pid = Number(m[1]), ppid = Number(m[2]);
+    (kids.get(ppid) ?? kids.set(ppid, []).get(ppid)!).push(pid);
   }
+  const out: number[] = [];
+  const queue = [root];
+  while (queue.length) for (const k of kids.get(queue.shift()!) ?? []) if (!out.includes(k) && k !== root) { out.push(k); queue.push(k); }
+  return out;
+}
+
+const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
+function signalAll(pids: number[], group: number, signal: NodeJS.Signals): void {
+  try { process.kill(-group, signal); } catch { /* the group is gone */ }
+  for (const pid of pids) { try { process.kill(pid, signal); } catch { /* already gone */ } }
+}
+
+/**
+ * Stop code-server AND everything it started. code-server's children (extension host, file watcher, ESLint and Java
+ * language servers) outlive a plain SIGTERM to the parent and are then re-parented to launchd, so the tree is listed
+ * BEFORE the first signal: SIGTERM to the process group and every listed pid, then SIGKILL to whatever is left after
+ * `graceMs`. Resolves when nothing of the tree is alive (or after the SIGKILL).
+ */
+export async function stopIde(graceMs = 3000): Promise<void> {
+  stopping = true;
+  const c = child;
   child = undefined;
   ready = false;
+  if (!c?.pid) return;
+  const root = c.pid;
+  let tree: number[] = [];
+  try { tree = descendants(execFileSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' }), root); } catch { /* ps unavailable: the group signal still applies */ }
+  const all = [root, ...tree];
+  signalAll(all, root, 'SIGTERM');
+  const deadline = Date.now() + graceMs;
+  while (Date.now() < deadline && all.some(alive)) await new Promise((r) => setTimeout(r, 100));
+  if (all.some(alive)) {
+    signalAll(all.filter(alive), root, 'SIGKILL');
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  writeIdePid(undefined);
+}
+
+/** Synchronous last resort for `process.on('exit')`: nothing of the IDE may outlive the helper server. */
+export function killIdeNow(): void {
+  const pid = child?.pid;
+  if (!pid) return;
+  try { process.kill(-pid, 'SIGKILL'); } catch { /* gone */ }
+  writeIdePid(undefined);
 }
 
 /** Resolve a learner file path (relative to practice/ or absolute inside it). */

@@ -18,7 +18,7 @@
       "id": "effective-pom",
       "title": "help:effective-pom writes target/effective-pom.xml and it inherits spring-boot-starter-parent 4.1.2",
       "cwd": "apps/ledger-api",
-      "cmd": "./mvnw -q -B -ntp -N help:effective-pom -Doutput=target/effective-pom.xml && grep -q 'spring-boot-starter-parent' target/effective-pom.xml && grep -q '<version>4.1.2</version>' target/effective-pom.xml",
+      "cmd": "./mvnw -q -B -ntp -N help:effective-pom -Doutput=target/effective-pom.xml && grep -qE 'spring-boot-starter-parent|<artifactId>ledger-parent</artifactId>' target/effective-pom.xml && grep -q '<version>4.1.2</version>' target/effective-pom.xml",
       "timeoutSec": 300
     },
     {

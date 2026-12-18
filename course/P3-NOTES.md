@@ -229,3 +229,20 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 - **IDE.** `extensions.autoUpdate: false`, `extensions.autoCheckUpdates: false`, `update.mode: none` are now forced on every start (an older install held the invalid value `"off"`).
 - **Dashboard.** The ring and phase bars show done = passed + applied, with the applied share in amber and "N% passed" under the figure. A map part counts as built when each of its lessons is passed or applied.
 - **Tools.** `screenshots.mjs` and `motion-check.mjs` honour `LEDGER_PRACTICE_DIR`, `LEDGER_STATE_DIR` and `LEDGER_IDE_PORT`, so the P6 pass ran against a scratch instance on ports 4320/4330.
+
+## Build sheet and divider round (user bug report: "doesn't drag and resize properly")
+
+Found:
+- The sheet drag used window listeners with no pointer capture, and the rule meant to disable the IDE iframe during drags (`:host(.is-dragging) iframe`) never matched: the iframe belongs to the `app-ide-pane` child component, outside the lesson page's style scope. The iframe swallowed moves and the release, so the drag froze and never ended.
+- The released height was discarded (snap to default or full only).
+- code-server takes keyboard focus while it boots, which blurs the window; a first version that ended drags on window blur lost the first drag after page load.
+- The tab bar wrapped onto a second row in a narrow sheet as soon as a badge appeared (checks 0/4, hints 3/3), moving the content; at 2560 px with a narrow IDE pane the first tab was cut off.
+- Stopping the app left code-server's children (extension hosts, ESLint and JSON servers) alive: the server exited 2 s after a SIGTERM to the parent only.
+
+Fixed:
+- `lesson/pane-sizing.ts`: pure sizing rules plus `trackDrag` (pointer capture on the handle; pointermove / pointerup / pointercancel / lostpointercapture on that element; one update per animation frame; a mouse move with no button down ends a missed release). A transparent shield covers the IDE during any drag and the iframe rule now pierces the child scope.
+- Sheet: follows the pointer 1:1 from any height including full; release keeps the height (min 160 px, max pane height - 8 px); released under 96 px closes; released at the top = full. Height is stored as `sheetHeight` in the reader settings (helper server + localStorage cache) and re-clamped by a ResizeObserver when the window changes. Expand, double-click and Enter toggle remembered/full (eased); ArrowUp/Down step 24 px (Shift 96), Home smallest, End full; the handle carries aria-valuenow/min/max.
+- Divider: same drag tracker, clamped to 480 px lesson / 380 px IDE, stored as `splitPct` in settings (the old localStorage value is carried over once), keyboard Home/End go to the real limits.
+- Tab bar: one row at every width; the Check button becomes icon-only under 560 px, badges hide under 420 px.
+- Stop path: code-server runs in its own process group; `stopIde()` lists the tree, sends SIGTERM to the group and every descendant, SIGKILL after 3 s, and the server exits only when it is gone. The launcher waits for the server (8 s) and kills the recorded group (`<state>/ide.pid`) as a last resort.
+- `npm run pane-check` (`course/tools/pane-drag-check.mjs`, `--headed` optional): 57 checks with real mouse moves across the IDE iframe; `screenshots.mjs` runs them as part of the gate.

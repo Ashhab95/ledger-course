@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 
 const apiDir = process.argv[2];
 const repoDir = path.resolve(apiDir, '../..');
@@ -14,7 +15,7 @@ const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };
 // Safety first: `deploy` runs `install` on the way. Without the switch in the parent POM this rehearsal would itself
 // write Ledger modules into ~/.m2 — so it does not start until the switch is there.
 const parentPom = readFileSync(path.join(apiDir, 'pom.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-if (!/<maven\.install\.skip>\s*true\s*<\/maven\.install\.skip>/.test(parentPom)) {
+if (!/<maven\.install\.skip>\s*true\s*<\/maven\.install\.skip>/.test(parentPom + platformParentPom(apiDir))) {
   console.log('  ✘ the parent POM does not set <maven.install.skip>true</maven.install.skip> yet — add it first (deploy runs install; Ledger must never be installed into ~/.m2). The rehearsal was not run.');
   process.exit(1);
 }
@@ -24,7 +25,9 @@ const repo = path.join(tmp, 'staging-repo');
 try {
   // Same relative layout as the workspace: the POMs reach the contracts through ../../../libs/…
   cpSync(apiDir, copyApi, { recursive: true, filter: (src) => !/[\\/](target|data)$/.test(src) });
-  for (const lib of ['api-contract', 'notifications-contract']) cpSync(path.join(repoDir, 'libs', lib, 'openapi'), path.join(tmp, 'libs', lib, 'openapi'), { recursive: true });
+  // lesson 45: the reactor's parent is resolved from platform/repo (file:../../platform/repo) — the copy needs it too
+  if (existsSync(path.join(repoDir, 'platform/repo'))) cpSync(path.join(repoDir, 'platform/repo'), path.join(tmp, 'platform/repo'), { recursive: true });
+  for (const lib of ['api-contract', 'notifications-contract', 'rates-contract'].filter((l) => existsSync(path.join(repoDir, 'libs', l, 'openapi')))) cpSync(path.join(repoDir, 'libs', lib, 'openapi'), path.join(tmp, 'libs', lib, 'openapi'), { recursive: true });
 
   // A private local repository for the rehearsal, with the real one chained behind it READ-ONLY (maven.repo.local.tail,
   // Maven 3.9): dependencies are found without downloading again, and the bookkeeping that `deploy` writes into the

@@ -16,7 +16,9 @@
     "validate": "node course/tools/validate-content.mjs",
     "render-check": "node course/tools/render-check.mjs",
     "motion-check": "node course/tools/motion-check.mjs",
-    "lesson": "tsx course/server/src/lesson-cli.ts"
+    "lesson": "tsx course/server/src/lesson-cli.ts",
+    "pane-check": "node course/tools/pane-drag-check.mjs",
+    "pdf": "node course/tools/pdf.mjs"
   },
   "engines": {
     "node": ">=22.22.0"
@@ -32,6 +34,7 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "pdfjs-dist": "^5.7.284",
     "playwright": "^1.65.0",
     "vitest": "^5.1.0"
   }

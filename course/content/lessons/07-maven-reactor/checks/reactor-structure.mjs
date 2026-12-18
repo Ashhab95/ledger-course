@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { platformParentPom, platformParentInheritsBoot } from '../../../../../scripts/lib/pom-chain.mjs';
 const apiDir = process.argv[2];
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
@@ -21,7 +22,7 @@ const parentPom = readFileSync(path.join(apiDir, 'pom.xml'), 'utf8');
 
 const corePom = existsSync(path.join(apiDir, 'ledger-core/pom.xml')) ? readFileSync(path.join(apiDir, 'ledger-core/pom.xml'), 'utf8') : '';
 /<spring-boot\.run\.skip>true<\/spring-boot\.run\.skip>/.test(corePom) ? ok('ledger-core sets spring-boot.run.skip=true (belt) …') : bad('set <spring-boot.run.skip>true</spring-boot.run.skip> in ledger-core/pom.xml properties');
-/<pluginManagement>[\s\S]*<artifactId>spring-boot-maven-plugin<\/artifactId>[\s\S]*?<skip>true<\/skip>/.test(parentPom) ? ok('… and the parent\'s pluginManagement skips the Boot plugin for every module by default (braces): `-am` also selects the parent, which has no main class') : bad('in the parent <build><pluginManagement>, configure spring-boot-maven-plugin with <skip>true</skip> — `./mvnw -pl ledger-app -am spring-boot:run` selects the parent and ledger-core too');
+/<pluginManagement>[\s\S]*<artifactId>spring-boot-maven-plugin<\/artifactId>[\s\S]*?<skip>true<\/skip>/.test(parentPom + platformParentPom(apiDir)) ? ok('… and the parent\'s pluginManagement skips the Boot plugin for every module by default (braces): `-am` also selects the parent, which has no main class') : bad('in the parent <build><pluginManagement>, configure spring-boot-maven-plugin with <skip>true</skip> — `./mvnw -pl ledger-app -am spring-boot:run` selects the parent and ledger-core too');
 /<artifactId>spring-boot-maven-plugin<\/artifactId>[\s\S]*?<skip>false<\/skip>/.test(appPom) ? ok('ledger-app switches the Boot plugin back on (<skip>false</skip>) — it is THE application') : bad('ledger-app/pom.xml: add <skip>false</skip> to the spring-boot-maven-plugin <configuration> so run and repackage happen for the app');
 !/<artifactId>spring-boot-starter-webmvc<\/artifactId>/.test(corePom) ? ok('ledger-core has no web dependency (domain stays HTTP-free)') : bad('ledger-core must not depend on spring-boot-starter-webmvc — controllers belong in ledger-app');
 

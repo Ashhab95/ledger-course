@@ -24,7 +24,7 @@ else {
   /<groupId>\s*dev\.nx\.maven\s*<\/groupId>\s*<artifactId>\s*nx-maven-plugin\s*<\/artifactId>/.test(pom) ? ok('nx add @nx/maven registered dev.nx.maven:nx-maven-plugin (the analyzer) in the root pom.xml') : bad('run `npx nx add @nx/maven` — it adds the dev.nx.maven:nx-maven-plugin analyzer to the root pom.xml');
 }
 const apiPom = xml(read('apps/ledger-api/pom.xml'));
-/<parent>[\s\S]*<artifactId>\s*spring-boot-starter-parent\s*<\/artifactId>[\s\S]*<\/parent>/.test(apiPom) ? ok('apps/ledger-api/pom.xml still inherits from spring-boot-starter-parent (aggregation is not inheritance)') : bad('do not re-parent apps/ledger-api/pom.xml onto the aggregator — its parent stays spring-boot-starter-parent');
+/<parent>[\s\S]*<artifactId>\s*(spring-boot-starter-parent|ledger-parent)\s*<\/artifactId>[\s\S]*<\/parent>/.test(apiPom) /* lesson 45: the platform parent, which inherits Boot's — still not the aggregator */ ? ok('apps/ledger-api/pom.xml still inherits from spring-boot-starter-parent (aggregation is not inheritance)') : bad('do not re-parent apps/ledger-api/pom.xml onto the aggregator — its parent stays spring-boot-starter-parent');
 
 // 2. nx.json: the plugin entry with a prefix, next to the ESLint plugin from lesson 1.
 let nxJson = {};

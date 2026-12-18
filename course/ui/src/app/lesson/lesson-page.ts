@@ -14,13 +14,11 @@ import { LessonArticle } from './lesson-article';
 import { Quiz } from './quiz';
 import { BuildDrawer } from './build-drawer';
 import { IdePane } from './ide-pane';
+import { SHEET_CLOSE_BELOW, SHEET_MIN, SPLIT_DEFAULT, type SheetRelease, clampSplit, sheetFromPointer, sheetHeight, sheetKey, sheetMax, sheetRelease, splitFromPointer, splitKey, splitRange, trackDrag } from './pane-sizing';
 
 const SPLIT_KEY = 'ledger-course.split';
 const DRAWER_KEY = 'ledger-course.drawer';
 const SHEET_KEY = 'ledger-course.sheet-full';
-const MIN_LEFT = 480;
-const MIN_RIGHT = 380;
-const DEFAULT_SPLIT = 50;
 /** Below this window width the lesson list is collapsed while the IDE is open, so the lesson column keeps ≥ ~700px on a 14-inch screen. */
 const AUTO_COLLAPSE_BELOW = 1800;
 
@@ -31,7 +29,7 @@ export type PaneMode = 'toc' | 'build' | 'ide';
   imports: [RouterLink, LessonArticle, Quiz, BuildDrawer, IdePane, SegmentedThumb],
   templateUrl: './lesson-page.html',
   styleUrl: './lesson-page.css',
-  host: { '[class.is-dragging]': 'dragging()' },
+  host: { '[class.is-dragging]': 'dragging()', '[class.is-sheet-dragging]': 'sheetDragging()' },
 })
 export class LessonPage implements OnDestroy {
   readonly id = input.required<string>();
@@ -56,7 +54,13 @@ export class LessonPage implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly dragging = signal(false);
-  protected readonly splitPct = signal<number>(LessonPage.readNum(SPLIT_KEY, DEFAULT_SPLIT));
+  /** Live divider position while it is dragged; otherwise the remembered one applies. */
+  private readonly splitDrag = signal<number | undefined>(undefined);
+  /** Width of the lesson | IDE split and height of the IDE pane, kept current by a ResizeObserver so remembered sizes are re-clamped when the window changes. */
+  protected readonly splitW = signal(0);
+  protected readonly paneH = signal(0);
+  protected readonly splitPct = computed(() => clampSplit(this.splitDrag() ?? this.settings.settings().splitPct, this.splitW()));
+  protected readonly splitBounds = computed(() => { const r = splitRange(this.splitW()); return { min: Math.round(r.min), max: Math.round(r.max) }; });
   protected readonly drawerOpen = signal<boolean>(LessonPage.readBool(DRAWER_KEY, true));
   /** What the right-hand pane shows: the page contents, the build tools, or the IDE (with the build tools as a sheet). */
   protected readonly mode = signal<PaneMode>(LessonPage.queryMode() ?? (this.settings.settings().ideOpenByDefault ? 'ide' : 'toc'));
@@ -73,6 +77,17 @@ export class LessonPage implements OnDestroy {
   protected readonly sheetFull = signal<boolean>(LessonPage.readBool(SHEET_KEY, false));
   protected readonly sheetDragging = signal(false);
   protected readonly sheetDragH = signal<number | undefined>(undefined);
+  /** True while the handle is dragged low enough that letting go closes the sheet. */
+  protected readonly sheetClosing = signal(false);
+  protected readonly sheetEasing = signal(false);
+  private sheetEaseTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The sheet's height in px: full, the remembered height or the default, clamped to the pane as it is now. */
+  protected readonly sheetH = computed(() => {
+    const paneH = this.paneH();
+    return paneH > 0 ? sheetHeight({ paneH, remembered: this.settings.settings().sheetHeight, full: this.sheetFull(), dragH: this.sheetDragH() }) : undefined;
+  });
+  protected readonly sheetMin = SHEET_MIN;
+  protected readonly sheetMaxH = computed(() => sheetMax(this.paneH()));
   protected readonly iframeFocused = signal(false);
   protected readonly practiceReady = computed(() => this.store.setup()?.practicePresent ?? this.lesson()?.practicePresent ?? false);
 
@@ -82,6 +97,32 @@ export class LessonPage implements OnDestroy {
   private readonly ideStack = viewChild<ElementRef<HTMLElement>>('ideStack');
 
   constructor() {
+    // sizes of the split and of the IDE pane (both exist only once a lesson is shown)
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === this.split()?.nativeElement) this.splitW.set(Math.round(e.contentRect.width));
+        else if (e.target === this.ideStack()?.nativeElement) this.paneH.set(Math.round(e.contentRect.height));
+      }
+    }) : undefined;
+    effect((onCleanup) => {
+      const els = [this.split()?.nativeElement, this.ideStack()?.nativeElement].filter((x): x is HTMLElement => !!x);
+      for (const el of els) sizes?.observe(el);
+      onCleanup(() => { for (const el of els) sizes?.unobserve(el); });
+    });
+    this.destroyRef.onDestroy(() => sizes?.disconnect());
+    // the divider position used to live only in this browser: carry it over once
+    effect(() => {
+      if (!this.settings.loaded()) return;
+      untracked(() => {
+        try {
+          const old = Number(localStorage.getItem(SPLIT_KEY));
+          if (localStorage.getItem(SPLIT_KEY) !== null) {
+            localStorage.removeItem(SPLIT_KEY);
+            if (old >= 25 && old <= 75 && this.settings.settings().splitPct === SPLIT_DEFAULT && old !== SPLIT_DEFAULT) this.settings.update({ splitPct: old });
+          }
+        } catch { /* private mode */ }
+      });
+    });
     effect(() => {
       const id = this.id();
       untracked(() => void this.load(id));
@@ -136,6 +177,7 @@ export class LessonPage implements OnDestroy {
     if (this.collapsedSidebar) this.store.sidebarOpen.set(true);
     cancelAnimationFrame(this.scrollRaf);
     clearTimeout(this.paneTimer);
+    clearTimeout(this.sheetEaseTimer);
     void this.hl.flush();
   }
 
@@ -287,41 +329,72 @@ export class LessonPage implements OnDestroy {
   }
 
   toggleSheetFull(): void {
+    // only this toggle eases the height; drags and arrow keys change it at once
+    this.sheetEasing.set(true);
+    clearTimeout(this.sheetEaseTimer);
+    this.sheetEaseTimer = setTimeout(() => this.sheetEasing.set(false), 340);
     this.sheetFull.update((v) => !v);
     if (!this.drawerOpen()) this.drawerOpen.set(true);
     try { localStorage.setItem(SHEET_KEY, String(this.sheetFull())); } catch { /* ignore */ }
   }
 
-  /** Drag the sheet's grab handle: live height while dragging, then snap to closed / 48% / full. */
+  /**
+   * Drag the sheet's grab handle. The sheet's top edge follows the pointer 1:1 (pointer capture on the handle, so the
+   * IDE iframe underneath cannot swallow the moves or the release); the released height is kept and remembered.
+   * Releasing near the pane's bottom closes the sheet, at the very top makes it full height.
+   */
   startSheetDrag(ev: PointerEvent): void {
     const stack = this.ideStack()?.nativeElement;
-    if (!stack || this.mode() !== 'ide') return;
+    const grab = (ev.target as HTMLElement | null)?.closest<HTMLElement>('.grab');
+    if (!stack || !grab || this.mode() !== 'ide' || ev.button !== 0 || this.sheetDragging()) return;
     ev.preventDefault();
     const rect = stack.getBoundingClientRect();
+    const paneH = rect.height;
+    const current = this.sheetH() ?? sheetHeight({ paneH, remembered: this.settings.settings().sheetHeight, full: this.sheetFull() });
     const startY = ev.clientY;
+    const grabOffset = startY - (rect.bottom - current);
     let moved = false;
+    let raw = current;
     this.sheetDragging.set(true);
-    const move = (e: PointerEvent) => {
-      if (Math.abs(e.clientY - startY) > 2) moved = true;
-      const h = Math.min(rect.height - 8, Math.max(120, rect.bottom - e.clientY));
-      this.sheetDragH.set(Math.round(h));
-    };
-    const up = (e: PointerEvent) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      const h = rect.bottom - e.clientY;
-      this.sheetDragging.set(false);
-      this.sheetDragH.set(undefined);
-      if (!moved) return; // a plain click on the handle does nothing destructive
-      if (h < 120) { this.drawerOpen.set(false); try { localStorage.setItem(DRAWER_KEY, 'false'); } catch { /* ignore */ } return; }
-      const full = h > rect.height * 0.74;
-      this.sheetFull.set(full);
-      try { localStorage.setItem(SHEET_KEY, String(full)); } catch { /* ignore */ }
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    trackDrag(grab, ev, {
+      move: (e) => {
+        if (!moved && Math.abs(e.clientY - startY) <= 2) return; // a click or double-click, not a drag
+        moved = true;
+        raw = sheetFromPointer(rect.bottom, e.clientY, grabOffset);
+        this.sheetDragH.set(raw);
+        this.sheetClosing.set(raw < SHEET_CLOSE_BELOW);
+      },
+      end: (_e, cancelled) => {
+        this.sheetDragging.set(false);
+        this.sheetClosing.set(false);
+        if (moved && !cancelled) this.applySheet(sheetRelease(raw, paneH));
+        this.sheetDragH.set(undefined);
+      },
+    });
+  }
+
+  /** Arrow keys on the sheet handle resize it, Home makes it as small as it goes, End full height. */
+  onSheetKey(ev: KeyboardEvent): void {
+    const paneH = this.paneH();
+    const current = this.sheetH();
+    if (!paneH || current === undefined || this.mode() !== 'ide') return;
+    const r = sheetKey(ev.key, ev.shiftKey, current, paneH);
+    if (!r) return;
+    ev.preventDefault();
+    this.applySheet(r);
+  }
+
+  private applySheet(r: SheetRelease): void {
+    if (r.action === 'close') {
+      // pulled down and away: it comes back at the remembered height, not full
+      this.drawerOpen.set(false);
+      this.sheetFull.set(false);
+      try { localStorage.setItem(DRAWER_KEY, 'false'); localStorage.setItem(SHEET_KEY, 'false'); } catch { /* ignore */ }
+      return;
+    }
+    this.sheetFull.set(r.action === 'full');
+    try { localStorage.setItem(SHEET_KEY, String(r.action === 'full')); } catch { /* ignore */ }
+    if (r.action === 'keep') this.settings.update({ sheetHeight: r.height });
   }
 
   goNext(): void {
@@ -332,44 +405,38 @@ export class LessonPage implements OnDestroy {
   // ---------------------------------------------------------------- split pane
   startDrag(ev: PointerEvent): void {
     const el = this.split()?.nativeElement;
-    if (!el) return;
+    const handle = ev.currentTarget as HTMLElement | null;
+    if (!el || !handle || ev.button !== 0 || this.dragging()) return;
     ev.preventDefault();
-    (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
-    this.dragging.set(true);
     const rect = el.getBoundingClientRect();
-    const move = (e: PointerEvent) => {
-      const x = e.clientX - rect.left;
-      const minPct = (MIN_LEFT / rect.width) * 100;
-      const maxPct = 100 - (MIN_RIGHT / rect.width) * 100;
-      const pct = Math.min(maxPct, Math.max(minPct, (x / rect.width) * 100));
-      this.splitPct.set(Math.round(pct * 10) / 10);
-    };
-    const up = () => {
-      this.dragging.set(false);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      try { localStorage.setItem(SPLIT_KEY, String(this.splitPct())); } catch { /* ignore */ }
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    const grabOffset = ev.clientX - handle.getBoundingClientRect().left;
+    const startX = ev.clientX;
+    let moved = false;
+    this.dragging.set(true);
+    trackDrag(handle, ev, {
+      move: (e) => {
+        if (!moved && Math.abs(e.clientX - startX) <= 1) return;
+        moved = true;
+        this.splitDrag.set(splitFromPointer(e.clientX, rect.left, rect.width, grabOffset));
+      },
+      end: (_e, cancelled) => {
+        const pct = this.splitDrag();
+        this.dragging.set(false);
+        if (moved && !cancelled && pct !== undefined) this.settings.update({ splitPct: pct });
+        this.splitDrag.set(undefined);
+      },
+    });
   }
 
   onHandleKey(ev: KeyboardEvent): void {
-    const step = ev.shiftKey ? 10 : 2;
-    if (ev.key === 'ArrowLeft') this.splitPct.update((p) => Math.max(25, p - step));
-    else if (ev.key === 'ArrowRight') this.splitPct.update((p) => Math.min(75, p + step));
-    else if (ev.key === 'Home') this.splitPct.set(35);
-    else if (ev.key === 'End') this.splitPct.set(65);
-    else return;
+    const next = splitKey(ev.key, ev.shiftKey, this.splitPct(), this.splitW());
+    if (next === undefined) return;
     ev.preventDefault();
-    try { localStorage.setItem(SPLIT_KEY, String(this.splitPct())); } catch { /* ignore */ }
+    this.settings.update({ splitPct: next });
   }
 
   resetSplit(): void {
-    this.splitPct.set(DEFAULT_SPLIT);
-    try { localStorage.setItem(SPLIT_KEY, String(DEFAULT_SPLIT)); } catch { /* ignore */ }
+    this.settings.update({ splitPct: SPLIT_DEFAULT });
   }
 
   private static queryMode(): PaneMode | undefined {
@@ -377,9 +444,6 @@ export class LessonPage implements OnDestroy {
       const q = new URLSearchParams(window.location.search).get('pane');
       return q === 'toc' || q === 'build' || q === 'ide' ? q : undefined;
     } catch { return undefined; }
-  }
-  private static readNum(key: string, fallback: number): number {
-    try { const v = Number(localStorage.getItem(key)); return Number.isFinite(v) && v >= 25 && v <= 75 ? v : fallback; } catch { return fallback; }
   }
   private static readBool(key: string, fallback: boolean): boolean {
     try { const v = localStorage.getItem(key); return v === null ? fallback : v === 'true'; } catch { return fallback; }
