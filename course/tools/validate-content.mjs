@@ -18,6 +18,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import matter from 'gray-matter';
+import { denseParagraphs, scanTerms } from './lib/terms.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -58,7 +59,10 @@ const LIMITS = {
   linkBadTtlMs: 3600_000,
 };
 const CALLOUTS = ['keyidea', 'intuition', 'jargon', 'definition', 'gotcha', 'trap', 'recipe', 'worked', 'docs', 'questions', 'answers', 'yourturn', 'tryit'];
-const KIT_TYPES = ['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare', 'sequence'];
+const KIT_TYPES = ['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare', 'sequence', 'map'];
+// Format 3 ("INTUITION FIRST", CLAUDE.md): selected by `format: 3` in the frontmatter. No question cards, no answers
+// panel, no word cap, no box or figure quotas. Lessons without the field are validated by the earlier rules.
+const FORMAT3 = { wordsFloor: 400, wordsSplit: 6500, items: 3, newTermsPerParagraph: 2, flagsPerSentence: 3 };
 // New-style ("prof-notes") lessons open with :::questions; see CLAUDE.md "PROF-NOTES STYLE".
 const NEW_STYLE = { words: [1800, 2600], yourturnMin: 3, figuresWarn: 4, items: 3 };
 const ORDERED_ITEM_RE = /^\d+[.)][ \t]+\S/;
@@ -365,7 +369,7 @@ function countWords(proseLines) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Rule 2 — frontmatter
 // ---------------------------------------------------------------------------------------------------------------------
-function checkFrontmatter(data, ctx, curriculum, rep, diagramCount) {
+function checkFrontmatter(data, ctx, curriculum, rep, diagramCount, noTask = false) {
   const R = 'frontmatter';
   const quoteHint = (v) => (typeof v === 'number' ? ` (YAML read ${JSON.stringify(v)} as a number — quote it: "${String(v).padStart(2, '0')}")` : '');
 
@@ -398,7 +402,8 @@ function checkFrontmatter(data, ctx, curriculum, rep, diagramCount) {
     });
   }
 
-  if (!Array.isArray(data.files) || data.files.length < LIMITS.files) rep.error(R, `files must be a non-empty array of paths; found ${JSON.stringify(data.files)}`);
+  if (noTask && (data.files === undefined || (Array.isArray(data.files) && data.files.length === 0))) { /* a reading-only lesson touches no files */ }
+  else if (!Array.isArray(data.files) || data.files.length < LIMITS.files) rep.error(R, `files must be a non-empty array of paths; found ${JSON.stringify(data.files)}`);
   else data.files.forEach((f, i) => { if (!isStr(f)) rep.error(R, `files[${i}] must be a non-empty string`); });
 
   if (!Array.isArray(data.prereqs)) rep.error(R, 'prereqs must be an array of lesson ids (may be empty)');
@@ -415,8 +420,36 @@ function checkFrontmatter(data, ctx, curriculum, rep, diagramCount) {
   if (!isInt(data.figures)) rep.error(R, `figures must be an integer; found ${JSON.stringify(data.figures)}`);
   else if (data.figures !== diagramCount) rep.error(R, `figures: ${data.figures} but the body has ${plural(diagramCount, '```diagram fence')}`);
 
-  const known = new Set(['id', 'slug', 'title', 'phase', 'minutes', 'concepts', 'files', 'prereqs', 'figures']);
+  if (data.format !== undefined && data.format !== 3) rep.error(R, `format must be 3 (the intuition-first format) or absent; found ${JSON.stringify(data.format)}`);
+  if (data.task !== undefined && data.task !== 'none') rep.error(R, `task must be "none" (a reading-only lesson) or absent; found ${JSON.stringify(data.task)}`);
+  if (data.task === 'none' && data.format !== 3) rep.error(R, 'task: none is only available in format 3 (add format: 3)');
+  if (data.deferred !== undefined) checkDeferred(data.deferred, ctx, curriculum, rep);
+  const known = new Set(['id', 'slug', 'title', 'phase', 'minutes', 'concepts', 'files', 'prereqs', 'figures', 'format', 'task', 'deferred']);
   for (const k of Object.keys(data)) if (!known.has(k)) rep.warn(R, `unknown frontmatter field "${k}" (the server ignores it)`);
+}
+
+/**
+ * The deferral ledger: `deferred: [{ what: "the <relativePath/> line", where: "lesson 07" }]`. Everything a lesson names
+ * and parks must be picked up by a real lesson that comes LATER in reading order.
+ */
+function checkDeferred(deferred, ctx, curriculum, rep) {
+  const R = 'deferred';
+  if (!Array.isArray(deferred)) { rep.error(R, 'deferred must be a list of { what, where: "lesson NN" }'); return; }
+  rep.stats.deferred = deferred.length;
+  deferred.forEach((d, i) => {
+    const w = `deferred[${i}]`;
+    if (!isObj(d) || !isStr(d.what)) { rep.error(R, `${w}: needs what (the thing that was named but not explained) and where ("lesson NN")`); return; }
+    if (!isStr(d.where) && typeof d.where !== 'number') { rep.error(R, `${w} ("${short(d.what, 40)}"): where is required, e.g. where: "lesson 07"`); return; }
+    const m = /^(?:lessons?\s+)?(\d{1,2})$/i.exec(String(d.where).trim());
+    if (!m) { rep.error(R, `${w} ("${short(d.what, 40)}"): where must name ONE lesson as "lesson NN"; found ${JSON.stringify(d.where)}`); return; }
+    const id = m[1].padStart(2, '0');
+    const target = curriculum.byId.get(id);
+    if (!target) rep.error(R, `${w} ("${short(d.what, 40)}"): lesson ${id} is not in curriculum.json`);
+    else if (id === ctx.id) rep.error(R, `${w} ("${short(d.what, 40)}"): parked to this same lesson — explain it here or name the later lesson`);
+    else if (ctx.inCurriculum && target.index < ctx.index) rep.error(R, `${w} ("${short(d.what, 40)}"): lesson ${id} comes BEFORE this lesson in reading order, so it cannot pick this up`);
+  });
+  const whats = deferred.filter((d) => isObj(d) && isStr(d.what)).map((d) => d.what.trim().toLowerCase());
+  for (const dup of new Set(whats.filter((x, i) => whats.indexOf(x) !== i))) rep.warn(R, `"${short(dup, 50)}" is listed twice`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -546,6 +579,83 @@ function checkNewStyle(scan, bodyLines, firstLineNo, rep) {
   return { h2 };
 }
 
+/** Format 3 ("intuition first"): lead paragraph + map, plain sections, Takeaways (3), Suggested reading, Your task unless task: none. */
+function checkFormat3(scan, bodyLines, firstLineNo, rep, noTask, diagramSpecs) {
+  const R = 'structure';
+  for (const e of scan.errors) rep.error(R, `line ${e.line}: ${e.message}`);
+  for (const w of scan.warnings) rep.warn(R, `line ${w.line}: ${w.message}`);
+  const of = (kind) => scan.callouts.filter((c) => c.kind === kind);
+  const items = (lines) => lines.filter((l) => ORDERED_ITEM_RE.test(l)).length;
+
+  for (const k of ['questions', 'answers']) for (const c of of(k)) rep.error(R, `line ${c.start}: :::${k} is not part of format 3 — open with a lead paragraph and the map figure; end with "## Takeaways"`);
+
+  // opening: a paragraph of where the app stands and what this lesson adds, then the standing map, before the first section
+  const firstIdx = bodyLines.findIndex((l) => l.trim() !== '');
+  const firstLine = firstIdx === -1 ? '' : bodyLines[firstIdx].trim();
+  if (firstIdx === -1) rep.error(R, 'the lesson body is empty');
+  else if (/^(#|:::|```|~~~|\||[-*+] |\d+[.)] )/.test(firstLine)) rep.error(R, `line ${firstLineNo + firstIdx}: a format-3 lesson opens with a short lead paragraph (where the app stands, what this lesson adds); found "${short(firstLine, 50)}"`);
+  const h2all = scan.headings.filter((h) => h.depth === 2 && !h.inCallout);
+  const firstH2 = h2all[0]?.line ?? Infinity;
+  const mapBeforeFirstSection = diagramSpecs.some((d) => d.spec?.type === 'map' && d.line < firstH2);
+  if (!diagramSpecs.some((d) => d.spec?.type === 'map')) rep.warn(R, 'no map figure — every lesson places its subject on the standing map (```diagram {"type":"map","view":…,"highlight":…})');
+  else if (!mapBeforeFirstSection) rep.warn(R, 'the map figure should come in the opening, before the first "##" section (lead paragraph, then the map)');
+
+  const h1 = scan.headings.filter((h) => h.depth === 1);
+  if (h1.length) rep.warn(R, `H1 heading at line ${h1[0].line} — the course UI shows the title itself; use H2 for sections`);
+  const h2 = h2all.map((h) => ({ ...h, key: normHeading(h.text) }));
+  rep.stats.h2 = h2.length;
+  const sectionLines = (h) => { const next = scan.headings.find((x) => x.depth <= 2 && !x.inCallout && x.line > h.line); return scan.prose.filter((p) => p.line > h.line && (!next || p.line < next.line)).map((p) => p.text); };
+
+  const tk = h2.filter((h) => h.key === 'takeaways');
+  if (tk.length !== 1) rep.error(R, `exactly one "## Takeaways" section is required; found ${tk.length}`);
+  else { const n = items(sectionLines(tk[0])); if (n !== FORMAT3.items) rep.error(R, `line ${tk[0].line}: "## Takeaways" needs an ordered list of exactly ${FORMAT3.items} items; found ${n}`); }
+  const sr = h2.filter((h) => h.key === 'suggested reading');
+  if (sr.length !== 1) rep.error(R, `exactly one "## Suggested reading" section is required; found ${sr.length}`);
+  else if (!sectionLines(sr[0]).some((l) => /https?:\/\//.test(l))) rep.error(R, `line ${sr[0].line}: "## Suggested reading" has no link (annotated links to the official docs pages used)`);
+
+  const task = h2.filter((h) => h.key === 'your task');
+  const recipes = of('recipe');
+  if (noTask) {
+    if (task.length) rep.error(R, `line ${task[0].line}: the lesson declares task: none but has a "## Your task" section`);
+  } else {
+    if (task.length !== 1) rep.error(R, `exactly one "## Your task" section is required (or declare task: none in the frontmatter); found ${task.length}`);
+    if (recipes.length !== 1) rep.error(R, `"## Your task" needs exactly one :::recipe with the complete steps; found ${recipes.length}`);
+    else if (task.length === 1) {
+      const next = h2.find((h) => h.line > task[0].line);
+      if (recipes[0].start < task[0].line || (next && recipes[0].start > next.line)) rep.error(R, `line ${recipes[0].start}: the :::recipe must sit inside the "## Your task" section (line ${task[0].line})`);
+    }
+  }
+  const structural = new Set(['takeaways', 'suggested reading', 'your task']);
+  if (h2.filter((h) => !structural.has(h.key)).length === 0) rep.error(R, 'needs at least one "##" section that explains an idea');
+
+  // boxes: no quotas; the ones that are present must be complete
+  const C = 'callouts';
+  for (const y of of('yourturn')) {
+    if (!y.arg) rep.warn(C, `line ${y.start}: :::yourturn has no title`);
+    if (!y.sep) rep.error(C, `line ${y.start}: :::yourturn has no line that is exactly "---" separating the question from its solution`);
+    else if (y.solutionLines.every((l) => l.trim() === '') && y.solutionFences === 0) rep.error(C, `line ${y.start}: :::yourturn has an empty solution after the "---" line`);
+    if (y.lines.every((l) => l.trim() === '') && y.questionFences === 0) rep.error(C, `line ${y.start}: :::yourturn has no question before the "---" line`);
+  }
+  for (const t of of('tryit')) {
+    const text = t.lines.join('\n');
+    for (const lead of ['Predict first.', 'Where to look.']) if (!text.includes(`**${lead}**`)) rep.error(C, `line ${t.start}: :::tryit must contain a bold "**${lead}**"`);
+  }
+  for (const t of of('trap')) if (!t.arg) rep.warn(C, `line ${t.start}: :::trap has no title — state the misconception as a correction ("X is not Y")`);
+  for (const k of ['keyidea', 'worked']) for (const c of of(k)) if (!c.arg) rep.warn(C, `line ${c.start}: :::${k} has no title`);
+}
+
+/** Density lint (warnings): paragraphs that introduce too many new terms at once, and sentences that explain flag after flag. */
+function lintDensity(bodyLines, firstLineNo, rep) {
+  const R = 'density';
+  const scan = scanTerms(bodyLines, firstLineNo);
+  const dense = denseParagraphs(scan, FORMAT3.newTermsPerParagraph);
+  rep.stats.denseParagraphs = dense.length;
+  for (const p of dense) rep.warn(R, `line ${p.line}: ${p.count} new terms in one paragraph (more than ${FORMAT3.newTermsPerParagraph} is a defect: one idea at a time, or park the rest): ${p.terms.map((t) => short(t, 28)).join(' · ')}`);
+  const runs = scan.flagRuns.filter((r) => r.flags.length >= FORMAT3.flagsPerSentence);
+  rep.stats.flagRuns = runs.length;
+  for (const r of runs) rep.warn(R, `line ${r.line}: one sentence explains ${r.flags.length} command flags (${r.flags.join(' ')}) — say what the whole command is for and park the flags that are not needed now`);
+}
+
 function titleCase(key) {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
@@ -635,6 +745,9 @@ function checkDiagram(spec, idx, kit, rep) {
   for (const e of v.errors) err(`kit: ${e}`);
   for (const w of v.warnings ?? []) warn(`kit auto-corrected: ${w}`);
   if (!isObj(spec)) return;
+  // a map figure is a choice of view/highlight; everything below looks at the boxes figure it stands for
+  const source = spec;
+  if (spec.type === 'map') { if (!v.ok) return; try { spec = { ...kit.expandMap(spec), type: 'map' }; } catch (e) { err(`map could not be expanded: ${e.message}`); return; } }
 
   if (typeof spec.figure !== 'string' || !/^\d+\.\d+$/.test(spec.figure)) err(`figure must match N.M (e.g. "3.2"); found ${JSON.stringify(spec.figure)}`);
   if (typeof spec.caption !== 'string' || spec.caption.trim().length < LIMITS.caption) err(`caption must be a full sentence of at least ${LIMITS.caption} characters`);
@@ -675,7 +788,7 @@ function checkDiagram(spec, idx, kit, rep) {
   // render (only when the kit accepted the spec; otherwise renderDiagram throws the same errors again)
   if (v.ok) {
     try {
-      const html = kit.renderDiagram(spec, { idPrefix: `v${idx}` });
+      const html = kit.renderDiagram(source, { idPrefix: `v${idx}` });
       const m = /data-width="([\d.]+)"/.exec(html);
       const margin = 16; // the kit adds an 8px margin on each side
       const contentW = m ? Number(m[1]) - margin : NaN;
@@ -782,10 +895,10 @@ function checkHints(raw, rep) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Rule 8 — checks.json
 // ---------------------------------------------------------------------------------------------------------------------
-function checkChecks(json, ctx, rep) {
+function checkChecks(json, ctx, rep, noTask = false) {
   const R = 'checks';
   if (!isObj(json) || !Array.isArray(json.checks)) { rep.error(R, 'checks.json must be { "checks": [ … ] }'); return; }
-  if (json.checks.length < 1) rep.error(R, 'at least one check is required');
+  if (json.checks.length < 1 && !noTask) rep.error(R, 'at least one check is required');
   rep.stats.checks = json.checks.length;
   const ids = new Set();
   json.checks.forEach((c, i) => {
@@ -1000,11 +1113,15 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
     return rep;
   }
 
+  // a reading-only lesson (frontmatter `task: none`) has nothing to build: quiz, hints and checks are optional there
+  const noTask = /^task:\s*["']?none["']?\s*$/m.test((/^---\r?\n([\s\S]*?)\r?\n---/.exec(readText(lessonFile)) ?? [])[1] ?? '');
+  rep.stats.task = noTask ? 'none' : 'yes';
+
   // 1. files
   const json = {};
   for (const name of ['quiz.json', 'hints.json', 'checks.json']) {
     const file = path.join(ctx.dir, name);
-    if (!existsSync(file)) { rep.error('files', `${name} is missing`); continue; }
+    if (!existsSync(file)) { if (!noTask) rep.error('files', `${name} is missing`); continue; }
     const r = readJsonFile(file);
     if (r.error) rep.error('files', `${name}: ${r.error}`);
     json[name] = r;
@@ -1040,13 +1157,21 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   rep.stats.codeFences = scan.fences.length - diagrams.length;
 
   // 2. frontmatter
-  if (isObj(data)) checkFrontmatter(data, ctx, curriculum, rep, diagrams.length);
+  if (isObj(data)) checkFrontmatter(data, ctx, curriculum, rep, diagrams.length, noTask);
 
-  const newStyle = scan.callouts.some((c) => c.kind === 'questions');
-  rep.stats.style = newStyle ? 'prof-notes' : 'old';
+  const format3 = isObj(data) && data.format === 3;
+  const newStyle = !format3 && scan.callouts.some((c) => c.kind === 'questions');
+  rep.stats.style = format3 ? 'format 3' : newStyle ? 'prof-notes' : 'old';
   const words = countWords(scan.prose);
   rep.stats.words = words;
-  if (newStyle) {
+  if (format3) {
+    const diagramSpecs = diagrams.map((f) => { try { return { line: f.start, spec: JSON.parse(f.code.join('\n')) }; } catch { return { line: f.start, spec: undefined }; } });
+    checkFormat3(scan, lines.slice(bodyStart), bodyStart + 1, rep, noTask, diagramSpecs);
+    checkCallouts(scan, null, rep, true);
+    if (words < FORMAT3.wordsFloor) rep.error('structure', `prose word count ${words} is below the sanity floor of ${FORMAT3.wordsFloor}`);
+    else if (words > FORMAT3.wordsSplit) rep.warn('structure', `prose word count ${words} is above ${FORMAT3.wordsSplit}: consider splitting the lesson in two (CLAUDE.md "INTUITION FIRST": split rather than compress)`);
+    lintDensity(lines.slice(bodyStart), bodyStart + 1, rep);
+  } else if (newStyle) {
     checkNewStyle(scan, lines.slice(bodyStart), bodyStart + 1, rep);
     checkCallouts(scan, null, rep, true);
     const [lo, hi] = NEW_STYLE.words;
@@ -1073,7 +1198,7 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   // figure numbers are per lesson: "N.M" with N = the lesson number, M = 1, 2, 3… in reading order
   const figNos = diagrams.map((f) => { try { return JSON.parse(f.code.join('\n')).figure; } catch { return undefined; } }).filter((x) => typeof x === 'string' && /^\d+\.\d+$/.test(x));
   const lessonNo = /^\d+$/.test(ctx.id) ? Number(ctx.id) : 0;
-  const figIssue = (m) => (newStyle ? rep.error('diagram', m) : rep.warn('diagram', m));
+  const figIssue = (m) => (newStyle || format3 ? rep.error('diagram', m) : rep.warn('diagram', m));
   const dupFig = [...new Set(figNos.filter((f, i) => figNos.indexOf(f) !== i))];
   if (dupFig.length) figIssue(`figure number${dupFig.length > 1 ? 's' : ''} ${dupFig.join(', ')} used more than once in this lesson`);
   const wrongLesson = figNos.filter((f) => Number(f.split('.')[0]) !== lessonNo);
@@ -1089,10 +1214,10 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   // 6–8. JSON files
   if (json['quiz.json']?.data !== undefined) checkQuiz(json['quiz.json'].data, ctx, rep);
   if (json['hints.json']?.data !== undefined) checkHints(json['hints.json'].data, rep);
-  if (json['checks.json']?.data !== undefined) checkChecks(json['checks.json'].data, ctx, rep);
+  if (json['checks.json']?.data !== undefined) checkChecks(json['checks.json'].data, ctx, rep, noTask);
 
   // 9. files vs answer key
-  if (isObj(data)) checkFilesAgainstReference(data.files, ctx, refDir, rep);
+  if (isObj(data) && !noTask) checkFilesAgainstReference(data.files, ctx, refDir, rep);
 
   // 10. links — collected here, requested once for all lessons
   const sources = [fmLines.join('\n'), scan.prose.map((p) => p.text).join('\n'), scan.solutionProse.map((p) => p.text).join('\n'), scan.callouts.map((c) => c.arg).join('\n'), json['quiz.json']?.raw ?? '', json['hints.json']?.raw ?? ''];
@@ -1232,6 +1357,19 @@ async function main() {
   }
 
   const kit = await loadKit();
+  // the standing map: lessons draw it with ```diagram {"type":"map",…}; its content lives in one shared file
+  const mapFile = path.join(PATHS.content, '_shared', 'map.json');
+  const sharedProblems = [];
+  if (existsSync(mapFile)) {
+    const m = readJsonFile(mapFile);
+    if (m.error) sharedProblems.push(`${rel(mapFile)}: ${m.error}`);
+    else {
+      kit.registerMap(m.data, curriculum.order.map((c) => c.id));
+      const r = kit.validateMapData(m.data, kit.validateDiagram);
+      for (const e of r.errors) sharedProblems.push(`${rel(mapFile)}: ${e}`);
+      for (const view of Object.values(m.data?.views ?? {})) for (const n of view.nodes ?? []) for (const l of n.lessons ?? []) if (!curriculum.byId.has(l)) sharedProblems.push(`${rel(mapFile)}: part "${n.id}" lists lesson ${l}, which is not in curriculum.json`);
+    }
+  } else kit.registerMap(undefined, curriculum.order.map((c) => c.id));
   const linkUsage = new Map();
   const reports = targets.map((ctx) => validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage));
 
@@ -1252,8 +1390,11 @@ async function main() {
   }
 
   if (opts.json) printJson(reports, linkResults, linkUsage, opts, refDir);
-  else printHuman(reports, linkResults, linkUsage, opts, refDir);
-  return reports.some((r) => r.errors.length) ? 1 : 0;
+  else {
+    printHuman(reports, linkResults, linkUsage, opts, refDir);
+    if (sharedProblems.length) process.stdout.write(`\n✘ shared map (course/content/_shared/map.json)\n${[...new Set(sharedProblems)].map((x) => `    ${x}`).join('\n')}\n`);
+  }
+  return reports.some((r) => r.errors.length) || sharedProblems.length ? 1 : 0;
 }
 
 main().then(

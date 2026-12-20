@@ -162,3 +162,8 @@
   .navcard__label { font-size: 13.5px; }
   .side-bar { min-height: 56px; }
 }
+
+/* reading-only lessons end with one action */
+.readbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--rc); margin-top: 36px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); }
+.readbar p { margin: 0; color: var(--text-2); }
+.readbar .btn { flex: none; }

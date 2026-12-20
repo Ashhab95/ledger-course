@@ -21,21 +21,32 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 ## Phase 1 — Backend foundations: Maven and Spring Boot core (L01–L08, then L43)
 *Goal: a running Spring Boot API with accounts in memory, configured, validated, and split into a Maven reactor with a clean dependency story.*
 
-### L01 · The POM: your project's contract with Maven
-- **Concepts:** Maven as build tool + dependency manager (Python analogy: `pyproject.toml` + `pip` + a lifecycle runner), POM anatomy (`modelVersion`, coordinates `groupId:artifactId:version`, `packaging`), inheriting `spring-boot-starter-parent`, `<modules>`, `<properties>` (`java.version`), **the Maven Wrapper** (`mvn wrapper:wrapper`, `mvnw`, `.mvn/wrapper/maven-wrapper.properties`, why pin Maven), `help:effective-pom`. Minimal Nx orientation: this repo is an Nx workspace; `apps/`, `libs/`, `project.json` targets wrap `./mvnw`.
-  Docs: https://maven.apache.org/guides/introduction/introduction-to-the-pom.html · https://maven.apache.org/pom.html · https://maven.apache.org/guides/getting-started/index.html · https://maven.apache.org/wrapper/ · https://maven.apache.org/wrapper/maven-wrapper-plugin/wrapper-mojo.html · https://docs.spring.io/spring-boot/maven-plugin/using.html · https://nx.dev/docs/getting-started/how-nx-works
-- **Step:** in `apps/ledger-api` run `mvn wrapper:wrapper -Dmaven=3.9.15` (creates `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`); write the parent POM (packaging `pom`, parent `spring-boot-starter-parent:4.1.2`, `dev.ledger:ledger-api:0.1.0-SNAPSHOT`, `<java.version>21</java.version>`, module `ledger-app`) and the module POM `ledger-app/pom.xml` (jar, parent via `relativePath`). Run `./mvnw validate` and `./mvnw help:effective-pom`.
-- **Files:** `apps/ledger-api/{mvnw,mvnw.cmd,.mvn/wrapper/maven-wrapper.properties,pom.xml}`, `apps/ledger-api/ledger-app/pom.xml` (`apps/ledger-api/project.json` is provided).
-- **Checks:** wrapper files exist and pin Maven 3.9.15, `./mvnw -v` reports 3.9.15 · `./mvnw -q validate` exits 0 · effective-POM check (via `help:evaluate -N`): coordinates, packaging `pom`, parent `spring-boot-starter-parent:4.1.2`, `maven.compiler.release` = 21, `<java.version>21</java.version>` declared, module `ledger-app`, module parent = `dev.ledger:ledger-api`, module packaging `jar`, inherited groupId.
-- **Prereqs:** none.
+> **Restructured 2026-12-20 (INTUITION FIRST pilot, D-P2M-11).** Order at the start of the course: **00 → 01 → 02 → 49 → 03 …** (order comes from `curriculum.json`; lesson 49 is new and sits after 02; no existing number was changed). The trees of `lesson-03-start` and every later tag are byte-identical to before.
 
-### L02 · Your first Spring Boot application — and the build lifecycle
-- **Concepts:** what Boot adds to Spring (auto-configuration, starters, embedded server, executable jar), starters in Boot 4 (`spring-boot-starter-webmvc`; `-web` deprecated), **Boot 3→4 summary table** (starters renamed, test slices as modules, Jackson 3, `@MockitoBean`, Flyway starter, security starter rename, HTTP service clients), `@SpringBootApplication`, the **build lifecycle** (`validate → compile → test → package → verify → install → deploy`), **plugins bind goals to phases** — made visible with `maven-enforcer-plugin` (`enforce` bound to `validate`, `requireJavaVersion [21,)`) and `spring-boot-maven-plugin` (`repackage` bound to `package`; the parent only *manages* it, the module must *declare* it), `-DskipTests`, `-pl` (first use; defined in a JARGON box, deepened in L07), `application.yaml`.
-  Docs: https://docs.spring.io/spring-boot/reference/using/build-systems.html · https://docs.spring.io/spring-boot/reference/using/using-the-springbootapplication-annotation.html · https://docs.spring.io/spring-boot/reference/using/auto-configuration.html · https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html · https://maven.apache.org/enforcer/maven-enforcer-plugin/usage.html · https://docs.spring.io/spring-boot/maven-plugin/packaging.html · https://docs.spring.io/spring-boot/maven-plugin/run.html · https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
-- **Step:** add `spring-boot-starter-webmvc` and `spring-boot-starter-test` (test scope) to `ledger-app`; declare `spring-boot-maven-plugin`; add `maven-enforcer-plugin` with `requireJavaVersion [21,)` in the parent `<build><plugins>`; create `dev.ledger.LedgerApplication`; `application.yaml` with `spring.application.name: ledger`; run `./mvnw -pl ledger-app spring-boot:run`, then `./mvnw package` and `java -jar`.
-- **Files:** [parent] `pom.xml` · [ledger-app] `pom.xml`, `src/main/java/dev/ledger/LedgerApplication.java`, `src/main/resources/application.yaml`.
-- **Checks:** `LedgerApplicationTests` (`@SpringBootTest`, `@Tag("lesson-02")`) passes · `dependency:tree` shows `spring-boot-starter-webmvc`, not `-web` · `./mvnw -DskipTests package` → `ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar` with `BOOT-INF/classes/dev/ledger/LedgerApplication.class`, `BOOT-INF/lib/spring-webmvc-*.jar`, `Main-Class: …JarLauncher`, `Start-Class: dev.ledger.LedgerApplication` · effective POM binds `maven-enforcer-plugin:enforce` with a `requireJavaVersion` rule, and `./mvnw validate -Denforcer.rules=requireJavaVersion -Dmaven.compiler.release=21` passes while a probe with an impossible rule (`-Denforcer.skip=false` + injected `requireMavenVersion [9,)` via `-D`) is not required — the check inspects the effective POM only.
-- **Prereqs:** L01.
+### L00 · The map: what you are going to build and what sits on what (reading lesson — `"code": false`, no tags)
+- **Ideas:** what Ledger is; the stack (JVM → libraries → Spring Framework → Spring Boot → your code, with Maven beside it; browser → Angular → your components, with Nx/npm beside it); the path of one click (browser → Angular → HTTP → controller → service → repository → database) with the lesson where each hop is built.
+- **Step:** none. **Checks:** the environment only (`java` ≥ 21, Node 24, `./mvnw -v` = 3.9.15, `npx nx --version`).
+
+### L01 · A running web server: your first Spring Boot application
+- **Ideas:** what a web server / the application is; a Spring Boot application = one main class + one starter dependency (you declare that you want a web server, you do not write one); reading the start-up log and a 404 answer. Maven is used and explicitly parked ("how, next lesson").
+- **Start state (given, not written by the learner):** the parent POM, the `ledger-app` POM, the Maven wrapper.
+- **Step:** add `spring-boot-starter-webmvc` to `ledger-app/pom.xml`; write `dev.ledger.LedgerApplication`; `./mvnw -pl ledger-app spring-boot:run`; `curl -i localhost:8080/` → `404` with a JSON body.
+- **Files:** `apps/ledger-api/ledger-app/pom.xml`, `ledger-app/src/main/java/dev/ledger/LedgerApplication.java`.
+- **Checks:** `web-starter` · `main-class` · `server-answers` (really starts it on a free port, reads the answer, stops it).
+
+### L02 · What Maven did: the POM, where jars come from, the lifecycle and a jar you can run
+- **Ideas:** what a build tool is and why; a POM says what (coordinates, dependencies), jars are fetched once from Maven Central into `~/.m2/repository`; the lifecycle is an ordered sequence and you name how far to go (`test`, `package`); the small jar vs the runnable jar.
+- **Step:** add `spring-boot-starter-test` → `./mvnw test` runs the given `LedgerApplicationTests`; add `application.yaml` (the application's name); see `java -jar` fail on the plain jar (`no main manifest attribute`), add `spring-boot-maven-plugin`, `./mvnw package`, `java -jar` works.
+- **Files:** `ledger-app/pom.xml`, `ledger-app/src/main/resources/application.yaml`.
+- **Checks:** `junit-lesson-02` · `executable-jar` · `runs-from-jar`.
+
+### L49 · The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases (taken right after L02)
+- **Ideas:** the parent chain and the effective POM (`<relativePath>`); the wrapper (the project carries its own Maven); every build step is a plugin goal, and "configured" (`pluginManagement`) is not "run" (`plugins`).
+- **Start state:** a GIVEN enforcer rule (Java ≥ 21) in the parent POM that never runs because it sits under `<pluginManagement>`.
+- **Step (a diagnosis):** `./mvnw validate` is green and prints no rule; find out why with `help:effective-pom`; move the plugin under `<build><plugins>`; see `enforcer:…:enforce (enforce-java)` for the parent and for `ledger-app`.
+- **Files:** `apps/ledger-api/pom.xml`.
+- **Checks:** `enforcer-bound-to-validate` · `pom-structure` · `maven-wrapper` · `mvn-validate`.
+- **Where displaced topics went:** see `course/content/lessons/49-the-pom-properly/NOTES.md` (table "Where everything that used to be in lessons 01/02 now lives").
 
 ### L03 · Inversion of Control: beans, the ApplicationContext and dependency injection
 - **Concepts:** IoC and the container, `ApplicationContext`, beans, stereotypes (`@Component`, `@Service`, `@Repository`), component scanning from the main class's package, **constructor injection** (why not field injection), `@Configuration` + `@Bean` for types you don't own, **bean scopes** (singleton default vs `@Scope("prototype")`, request/session mentioned), **lifecycle** (`@PostConstruct`/`@PreDestroy`, `InitializingBean`, order of callbacks), `ApplicationRunner`, testing without Spring (hand a mock to the constructor) vs `@SpringBootTest`. Python comparison: FastAPI `Depends`, composition roots.
@@ -498,8 +509,9 @@ Callouts: KEY IDEA (≤2), INTUITION, JARGON, DEFINITION, GOTCHA, RECIPE, WORKED
 | Auto-configuration, starters, conditions | L02, L05, L09 |
 | Configuration, profiles | L05, L41 |
 | Boot 3→4 changes | L02 (table), L04, L06, L09, L10, L11, L28, L29, L38 |
-| Maven POM, coordinates, wrapper, parent vs starter-parent | L01 |
-| Maven lifecycle, plugins & executions | L02, L24, L41 |
+| Maven POM, coordinates, where jars come from | L02 |
+| Parent chain, effective POM, wrapper, plugin goals bound to phases, pluginManagement vs plugins | L49 |
+| Maven lifecycle, plugins & executions | L02, L49, L24, L41 |
 | Maven reactor, -pl/-am/-amd/-Dtest | L07 |
 | Maven scopes, transitives, dependency:tree, BOM/dependencyManagement | L08 |
 | Maven properties, profiles, filtering | L41 (+ L01) |

@@ -29,6 +29,12 @@ export interface Lesson {
   lastCheck?: { at: string; passed: number; total: number }; revealed: boolean; applied: boolean;
   prev?: { id: string; title: string }; next?: { id: string; title: string };
   practicePresent: boolean; referencePresent: boolean;
+  /** 3 = the intuition-first format (lead paragraph + map; no question cards). */
+  format: number;
+  /** False for a reading-only lesson: nothing to start, check or reveal; it is done when marked as read. */
+  hasTask: boolean;
+  read: boolean;
+  deferred: Array<{ what: string; where: string; lesson?: string; title?: string }>;
 }
 
 export interface GradedQuestion { id: string; correctIndex: number; chosen: number | null; correct: boolean; options: Array<{ text: string; correct: boolean; explanation: string; explanationHtml?: string }> }
@@ -85,6 +91,7 @@ export class ApiService {
   saveHighlights(id: string, highlights: Highlight[]) { return firstValueFrom(this.http.put<{ lesson: string; highlights: Highlight[] }>(`/api/lessons/${id}/highlights`, { highlights })); }
   clearHighlights(id: string) { return firstValueFrom(this.http.delete<{ lesson: string }>(`/api/lessons/${id}/highlights?confirm=true`)); }
   highlightSummary() { return firstValueFrom(this.http.get<{ lessons: Array<{ lesson: string; count: number; notes: number }> }>('/api/highlights')); }
+  markRead(id: string) { return firstValueFrom(this.http.post<{ lesson: string; read: boolean }>(`/api/lessons/${id}/read`, {})); }
   settings() { return firstValueFrom(this.http.get<SettingsResponse>('/api/settings')); }
   settingsSave(s: Settings) { return firstValueFrom(this.http.put<SettingsResponse>('/api/settings', s)); }
   settingsReset() { return firstValueFrom(this.http.post<SettingsResponse>('/api/settings/reset', {})); }

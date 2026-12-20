@@ -103,10 +103,72 @@ with status and the lessons that use the URL), then a one-line summary. Rules ar
     `example.*`, `ledger.dev` (the course's own fictional problem-type URIs), and URLs containing `<`, `>`, `{`, `}` or
     `NN`. Results are cached in `.course-state/link-cache.json` (24 h for passes, 1 h for anything else).
 
+## Format 3 ("intuition first") — `format: 3` in the frontmatter
+
+CLAUDE.md "INTUITION FIRST" replaces the question cards, the answers panel, the word window and every box and figure
+quota. A lesson opts in with `format: 3`; lessons without the field are validated by the rules above, unchanged, until
+they are rewritten.
+
+**Errors**
+
+- `:::questions` or `:::answers` present.
+- The body does not open with a lead paragraph (it opens with a heading, a box, a list, a table or a figure).
+- Not exactly one `## Takeaways` with an ordered list of exactly 3 items; not exactly one `## Suggested reading`, or it
+  has no link; no `##` section besides those and "Your task".
+- No `## Your task`, or not exactly one `:::recipe` inside it — unless the frontmatter says `task: none` (a reading-only
+  lesson such as lesson 00), in which case a `## Your task` section is the error, `files` may be empty, and `quiz.json`,
+  `hints.json` and `checks.json` are optional (an empty `checks` list is allowed).
+- A `:::yourturn` without the `---` line or without a solution; a `:::tryit` without bold `**Predict first.**` and
+  `**Where to look.**`. There is no minimum number of any box.
+- Fewer than 400 prose words (a sanity floor; there is no upper limit).
+- Figures as before: caption, look, legend when colour carries meaning, one accent per figure or per panel, and numbers
+  `NN.M` in reading order.
+- `deferred` (the deferral ledger) is not a list of `{ what, where: "lesson NN" }`, or a `where` names a lesson that is
+  missing from `curriculum.json`, is this lesson, or comes EARLIER in reading order.
+
+**Warnings**
+
+- More than 6,500 prose words: "consider splitting".
+- No map figure (```` ```diagram {"type":"map",…} ````), or the first one comes after the first `##` section.
+- **Density lint** (`[density]`): a paragraph or list item that introduces more than 2 new inline-code tokens or bold
+  terms (first appearance in the lesson; bare numbers and versions do not count), and a sentence that names 3 or more
+  command flags on their own (a whole command inside one code span does not count).
+
+**The deferral ledger**
+
+```yaml
+deferred:
+  - { what: "the `<relativePath/>` line of the parent block", where: "lesson 07" }
+  - { what: "what `-pl` and `-am` select", where: "lesson 07" }
+```
+
+Everything a lesson names but parks goes here. The lesson page ends with a "Parked for later" list built from it (each
+entry links to the lesson that picks it up) and the PDF prints the same list.
+
+## terms-first-use.mjs — the cold reader's list
+
+```
+npm run terms -- --lesson NN          # first appearances, in reading order
+npm run terms -- --lesson NN --all    # every use (· marks a repeat)
+npm run terms -- --lesson NN --json
+```
+
+Lists every inline-code token, command flag (also the ones inside `bash`/`terminal` blocks) and bold term with the line
+where it first appears, marks the ones a `deferred` entry mentions as parked, then lists the paragraphs with more than
+two new terms and the sentences that name three or more flags. It is a plain text scan and judges nothing: the reviewer
+checks each entry against "explained here, or explicitly parked".
+
+## Trying the format without real lessons
+
+`node course/tools/make-format3-fixture.mjs --out <dir>` writes a content root with a reading-only lesson 00 and a
+format-3 lesson 01 (the real `curriculum.json` and `map.json` are copied in). Point the tools at it:
+`node course/tools/validate-content.mjs --content <dir> --skip-links`, `npm run terms -- --content <dir> --lesson 01`,
+and `LEDGER_CONTENT_DIR=<dir> LEDGER_PORT=4320 npm run server` for the app, render-check and `npm run pdf -- --out <dir>/pdf`.
+
 ## The sample lesson
 
 `course/content/_sample` is the dev fixture the course app is designed against: it contains every callout (old and new),
-all seven diagram types and every kit feature. `--sample` validates it with the curriculum-dependent checks replaced by
+all seven diagram types, three map figures and every kit feature. `--sample` validates it with the curriculum-dependent checks replaced by
 notes; it is **expected to fail** the content gate (it mixes both styles on purpose, has `minutes: 15`, two `:::recipe`
 blocks and a short body). Use it to review rendering, not as a gate.
 

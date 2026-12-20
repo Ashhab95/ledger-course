@@ -18,7 +18,8 @@
     "motion-check": "node course/tools/motion-check.mjs",
     "lesson": "tsx course/server/src/lesson-cli.ts",
     "pane-check": "node course/tools/pane-drag-check.mjs",
-    "pdf": "node course/tools/pdf.mjs"
+    "pdf": "node course/tools/pdf.mjs",
+    "terms": "node course/tools/terms-first-use.mjs"
   },
   "engines": {
     "node": ">=22.22.0"

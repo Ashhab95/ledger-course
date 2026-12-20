@@ -10,14 +10,17 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 /** Runtime state (progress, settings, logs). `LEDGER_STATE_DIR` lets tests use a throw-away folder. */
 const STATE = process.env['LEDGER_STATE_DIR'] ? path.resolve(process.env['LEDGER_STATE_DIR']) : path.join(ROOT, '.course-state');
 
+/** Lesson content. `LEDGER_CONTENT_DIR` points the server at another content root (fixtures for tools and tests). */
+const CONTENT = process.env['LEDGER_CONTENT_DIR'] ? path.resolve(process.env['LEDGER_CONTENT_DIR']) : path.join(ROOT, 'course', 'content');
+
 export const PATHS = {
   root: ROOT,
-  content: path.join(ROOT, 'course', 'content'),
-  lessons: path.join(ROOT, 'course', 'content', 'lessons'),
+  content: CONTENT,
+  lessons: path.join(CONTENT, 'lessons'),
   sample: path.join(ROOT, 'course', 'content', '_sample'),
-  curriculum: path.join(ROOT, 'course', 'content', 'curriculum.json'),
+  curriculum: path.join(CONTENT, 'curriculum.json'),
   /** The standing map: views for lesson figures and the dashboard's architecture map. */
-  map: path.join(ROOT, 'course', 'content', '_shared', 'map.json'),
+  map: path.join(CONTENT, '_shared', 'map.json'),
   // one definition for the server, the CLIs and scripts/check.mjs: scripts/lib/repos.mjs
   reference: referenceDir(),
   practice: practiceDir(),

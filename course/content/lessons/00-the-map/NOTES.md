@@ -1,0 +1,61 @@
+# Lesson 00 — notes for the writer (answer-key side, INTUITION FIRST pilot)
+
+**A reading lesson.** No code changes, no `lesson-00-*` tags. Its job: put the standing map in the reader's head before anything is built, and make sure the machine is ready. Every later lesson opens by pointing at this map with its own piece highlighted.
+
+## Ideas, in teaching order (three)
+1. **What you are going to build**: Ledger, a small bank — a web page in the browser, a server that owns the money and the rules, a database that remembers, and (much later) two small helper services. One sentence each; no technology names yet beyond "browser", "server", "database".
+2. **The stack — what sits on what** (the first standing figure). Bottom to top on the server side: the JVM (runs Java) → libraries (other people's jars: a web server called Tomcat, a JSON library, a database driver …) → Spring Framework (the thing that creates your objects and connects them) → Spring Boot (the thing that picks sensible libraries and settings so you write almost no setup) → **your code** (a few dozen classes). BESIDE the stack, not in it: **Maven**, the build tool — it fetches the libraries, compiles your code and packs everything; it is gone once the program runs. The same picture for the browser side, shorter: the browser → Angular (the framework) → your components; beside it: **Nx**/npm, the tools that build it. Python bridge (use once): JVM ≈ the Python interpreter, a jar ≈ a wheel, Maven ≈ pip + build in one, Spring Boot ≈ what Django or FastAPI give you.
+3. **The path of one click** (the second standing figure): Alice presses "Send money" → browser → Angular component → HTTP request → controller → service → repository → database, and the answer back. Each box gets the lesson number where it is built.
+
+## The standing map — contents (what the two figures must contain; lesson numbers are where each piece is BUILT)
+**Path of a click (left → right), final application:**
+| Hop | What it is, in one plain sentence | Built in lesson |
+|---|---|---|
+| Browser page | what Alice sees and clicks | 15 (components), 18 (pages/routes) |
+| Angular form + component | collects "from, to, amount", shows the result | 19, 20 (forms), 16 (state) |
+| Generated Angular client | a function per server operation, made from the contract | 26 (23 writes the contract) |
+| HTTP request `POST /api/transfers` + token | the message that crosses the network; the token says who is asking | 17 (HTTP, proxy), 30 (token in the browser) |
+| Security filter chain | the doorman: checks the token before anything else runs | 28, 29, 31 |
+| Controller | the front counter: turns the HTTP message into a method call | 04, 25 (from the contract), 12 |
+| Service | the rules: enough money? both accounts exist? all or nothing | 03 (objects wired together), 11–13 |
+| Repository | the filing clerk: reads and writes rows | 09 |
+| Database (H2) | where balances and the ledger lines live; migrations keep its shape | 09, 10 |
+| After the money moved: notification | Ledger tells a second service; the browser shows it | 37, 38, 39, 44 |
+| Account overview | Ledger asks two services and composes one answer | 46 (rates service), 47 (who may call whom) |
+| One change through every hop | a memo on a transfer, from contract to database to browser | 48 (planned) |
+**Beside the path — the tools that build and check it (not part of the running program):**
+| Tool | One plain sentence | Lessons |
+|---|---|---|
+| Maven | fetches libraries, compiles, tests, packs the server into one file | 01 (uses it), 02 (what it did), 49 (the POM properly), 07, 08, 43, 41, 42, 45 |
+| The OpenAPI contract | one file that says exactly which messages may cross the network; code on both sides is generated from it | 23–27, 37–39, 46 |
+| Nx + npm | builds and tests the browser side, knows which project depends on which | 15 onward (used), 32–36 (explained) |
+| Tests | programs that check the program | every lesson's checks; 22, 40 |
+**The stack (bottom → top), server side:** JVM → libraries (jars from Maven Central) → Spring Framework → Spring Boot → Ledger's code. Lessons: 01 runs the whole stack once; 02 says where the jars come from; 03 opens Spring Framework's main idea (the container); 04 onward add Ledger's code layer by layer.
+The app builder has a `course/content/_shared/map.json` in progress (not mine): the two tables above are the content it should carry; lesson numbers above are checked against the answer key as of lesson 47 plus the plan for 48.
+
+## Start / solution state
+None. The learner's `practice/` repo is created from `lesson-01-start` as before; lesson 00 changes nothing in it.
+
+## Checks (4, all about the machine; they PASS on a healthy set-up at any lesson)
+`java` (prints `java -version`, requires specification version ≥ 21) · `node` (Node 24) · `maven-wrapper` (`./mvnw -v` in `apps/ledger-api` reports Apache Maven 3.9.15 — the first run downloads Maven once, which is better here than in the middle of lesson 01) · `nx` (`npx nx --version`).
+Real output on this machine: `Apache Maven 3.9.15 (98b2cdbfdb5f1ac8781f537ea9acccaed7922349)` / `Maven home: ~/.m2/wrapper/dists/apache-maven-3.9.15/9925cc1d` / `Java version: 25.0.2, vendor: Homebrew, …`. `scripts/verify-all.sh` prints `lesson 00 [reading lesson: its checks pass on lesson-01-start ✔]`.
+Honest scope: these checks grade the environment, not understanding. A quiz is the only test of the ideas. If the writer wants an activity: "open the running finished app" is NOT available at lesson 00 (nothing is built) — do not promise it; the map figures are the lesson.
+
+## Contract with the course app (for the app builder; also in DECISIONS D-P2M-11)
+- `curriculum.json` marks the lesson `"code": false`. Such a lesson has no `lesson-NN-start` / `lesson-NN-solution` tags.
+- **Start**: nothing to bring into `practice/` (mark it started; do not look for a tag). **Check**: run its `checks.json` exactly like any lesson (cwd = `practice/`). **Compare / Reveal / Apply solution / Reset to lesson start / solution diff**: not offered (there is no solution). **Passed** = its checks pass. It counts in progress like any lesson; prev/next come from the phase array as usual (00 → 01).
+- `practice/` is still initialised from `lesson-01-start` (which now contains the Maven scaffold — see lesson 01's notes).
+- CLI: `npm run check -- 00` works; `scripts/verify-all.sh` skips the start/solution cycle for `"code": false` lessons and runs their checks once against `lesson-01-start`.
+
+## Own vs lookup (INTUITION FIRST addendum)
+- **Own:** the two pictures (stack; path of a click) and the one-sentence job of each box; "Maven and Nx build the program, they are not in it".
+- **Lookup:** every version number, every tool flag, every lesson number.
+
+## With your assistant (one honest moment)
+"Ask your assistant: 'In this repository, where would a change to how transfers are validated go?' Then check its answer against the map: it should name the service layer on the server (not the Angular form alone, not the controller), and it should not need a new library." The point of the map is exactly to be able to judge such an answer. (Not gradable; a Your-turn at most.)
+
+## Deferral ledger (things lesson 00 names without explaining)
+Every box is named here and explained in the lesson listed in the tables above. Nothing else is promised.
+
+## Sources
+No external facts beyond tool versions (CLAUDE.md's verified toolchain table). Sequencing model for the writer to name: *Spring Start Here* ch. 1 (why a framework at all), *Maven by Example* ch. 1 (what a build tool is) — not consulted by me.

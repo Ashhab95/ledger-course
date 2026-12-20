@@ -1,54 +1,111 @@
-# Lesson 02 — writer notes
+# Lesson 02 — notes for the writer (answer-key side, INTUITION FIRST pilot)
 
-## Sources of truth used
-- `git -C reference diff lesson-02-start lesson-02-solution` (parent `<build>` with enforcer, module dependencies + `spring-boot-maven-plugin`, `LedgerApplication.java`, `application.yaml`); start delta `lesson-01-solution..lesson-02-start` adds `LedgerApplicationTests.java` (`@SpringBootTest`, `@Tag("lesson-02")`).
-- `checks.json` + `checks/jar-structure.mjs`. Note the enforcer check greps `enforce (enforce-java)`, so the recipe tells the learner to keep that exact execution id.
+**Before:** a server that runs when Maven starts it. **After:** the reader can say what Maven is and what it just did, can run the given test with it, and has ONE file — a jar — that runs the server with plain `java -jar`, no Maven. (The older notes of the pre-restructure lesson are kept beside this file as `NOTES.before-intuition-first.md`; their verified numbers still hold where they concern the same commands.)
 
-## Real output captured (worktree of reference @ lesson-02-solution, JDK 25.0.2, Maven 3.9.15 via mvnw)
-- `./mvnw -B package` goal order: `enforcer:3.6.3:enforce (enforce-java) @ ledger-api`, then in ledger-app `enforcer … @ ledger-app`, `resources:3.5.0:resources`, `compiler:3.15.0:compile`, `resources:3.5.0:testResources`, `compiler:3.15.0:testCompile`, `surefire:3.5.6:test` (`Tests run: 2, Failures: 0, Errors: 0, Skipped: 0`), `jar:3.5.1:jar (default-jar)`, `spring-boot:4.1.2:repackage (repackage)` → `Replacing main artifact … with repackaged archive, adding nested dependencies in BOOT-INF/.` Figure 1.5 is redrawn from this (resources goals omitted, said so in the figure text).
-- Jar: 19,963,355 bytes; `.original` 2,750 bytes; 34 jars in `BOOT-INF/lib` (spring-webmvc-7.0.10, tomcat-embed-core-11.0.27, jackson-databind-3.1.7 …); MANIFEST `Main-Class: org.springframework.boot.loader.launch.JarLauncher`, `Start-Class: dev.ledger.LedgerApplication`, `Spring-Boot-Version: 4.1.2`. Scaled table: 19,963,355 / 2,750 ≈ 7,259 → "~7,300 pages, about 15 novels" (at ~500 pages per novel).
-- `timeout 30 ./mvnw -B -pl ledger-app spring-boot:run` → `Tomcat started on port 8080 (http) with context path '/'`, `Started LedgerApplication in 0.63 seconds (process running for 0.81)`; `curl -i http://localhost:8080/` → `404` + `{"timestamp":"2026-11-10T01:53:38.891Z","status":404,"error":"Not Found","path":"/"}`. Log lines carry `[ledger]` (Boot logging docs: application name is logged when `spring.application.name` is set).
-- Experiments: module without `spring-boot-maven-plugin` → 2,653-byte jar, `java -jar` → `no main manifest attribute, in ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar`; enforcer range `[99,)` → `Detected JDK … is version 25.0.2 which is not in the allowed range [99,).`
-- `./mvnw -q … test` still prints the Spring banner/log of the test JVM and JDK 25 warnings (Mockito self-attach, dynamic agent loading); recipe step 6 tells the learner these are harmless.
-- `dependency:tree` top: `spring-boot-starter-webmvc:jar:4.1.2:compile` → `spring-boot-starter`, `-starter-jackson` (`tools.jackson.core:jackson-databind:3.1.7`), `-starter-tomcat`, `spring-boot-http-converter`, …
+## Ideas, in teaching order (three — if it grows past these, cut, do not compress)
+1. **What a build tool is and why one exists.** Your program needs ~35 other people's libraries, a compiler run, tests, and a single file to ship. By hand that is hours and mistakes; Maven does it from one instruction sheet. Python bridge: `pip` + `pyproject.toml` + `python -m build`, in one tool. Map: Maven stands BESIDE the stack; it assembles it and leaves.
+2. **The POM says WHAT, Maven knows HOW — and where jars come from.** A POM names the project (`groupId:artifactId:version` — coordinates) and lists what it needs, also by coordinates. Maven downloads each jar ONCE from a public warehouse (Maven Central) into a folder in your home directory (`~/.m2/repository`), and every later build reads it from there. One dependency you wrote brought many jars (a starter).
+3. **The lifecycle: a fixed sequence of steps, and you name how far to go.** `./mvnw test` = compile, then test. `./mvnw package` = compile, test, then pack a jar. Asking for a later step runs the earlier ones. The last step in this lesson produces the runnable jar.
 
-## Deviations / decisions
-- Figure order in the lesson: stack (1.4), timeline (1.5), Boot 3→4 boxes (1.6); CURRICULUM's diagram plan lists the timeline first. Numbering follows appearance.
-- The enforcer's `enforce` goal binds to `validate` by default (enforce-mojo page: "Binds by default to the lifecycle phase: validate"); the answer key states the phase explicitly, and the lesson says so in a `←` comment.
-- Boot 3→4 table, "HTTP service clients" row: Boot 4 release notes confirm auto-configuration for HTTP Service Clients, but Ledger never uses `@HttpExchange` (L38 uses an openapi-generator `RestClient` client), so the "Lesson" cell says "not used". Security-starter row points to L29 (CURRICULUM L29 adds `spring-boot-starter-security-oauth2-resource-server`).
-- The docs quote from the migration guide keeps its typo "Serveral" and marks it (sic).
-- `-am` and `-Dgroups` appear in the check command, so the JARGON box defines them here (lesson 07 deepens `-pl/-am`).
+## Exact states
+**`lesson-02-start`** = `lesson-01-solution` + ONE course-owned file: `ledger-app/src/test/java/dev/ledger/LedgerApplicationTests.java` (`@SpringBootTest`, `@Tag("lesson-02")`; two tests: the Spring context starts and contains the bean `ledgerApplication`; the property `spring.application.name` is `ledger`). The learner reads it, never edits it.
+**Task (three small edits, each followed by a run):**
+1. `ledger-app/pom.xml`, inside `<dependencies>`: the test starter
+   ```xml
+       <!-- JUnit Jupiter, AssertJ, Mockito, Spring's test support. Only on the test classpath. -->
+       <dependency>
+         <groupId>org.springframework.boot</groupId>
+         <artifactId>spring-boot-starter-test</artifactId>
+         <scope>test</scope>
+       </dependency>
+   ```
+2. NEW `ledger-app/src/main/resources/application.yaml`:
+   ```yaml
+   spring:
+     application:
+       name: ledger
 
-## Unverified
-- Nothing load-bearing. "Boot 3's spring-boot-starter-test covered every slice" is from general Boot 3 knowledge (slices lived in `spring-boot-test-autoconfigure`, a transitive of the test starter), consistent with the migration guide's per-technology test starters; not quoted from a Boot 3 page.
+   server:
+     port: 8080
+   ```
+3. `ledger-app/pom.xml`, after `</dependencies>`: the Boot plugin
+   ```xml
+     <build>
+       <plugins>
+         <!-- Adds the "repackage" goal to the package phase: turns the thin jar into an executable fat jar. -->
+         <plugin>
+           <groupId>org.springframework.boot</groupId>
+           <artifactId>spring-boot-maven-plugin</artifactId>
+         </plugin>
+       </plugins>
+     </build>
+   ```
+**`lesson-02-solution`** = start + those. (The parent POM is untouched in lessons 01 and 02.)
 
-## Docs fetched (live, 2026-11-09)
-- https://docs.spring.io/spring-boot/reference/using/build-systems.html (starters definition; `-webmvc` row; `-web` "deprecated in favor of spring-boot-starter-webmvc")
-- https://docs.spring.io/spring-boot/reference/using/using-the-springbootapplication-annotation.html (FROM THE DOCS quote)
-- https://docs.spring.io/spring-boot/reference/using/auto-configuration.html (non-invasive, backs away, `--debug`)
-- https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html (phases; FROM THE DOCS quote on goals; jar bindings)
-- https://maven.apache.org/enforcer/maven-enforcer-plugin/usage.html and https://maven.apache.org/enforcer/maven-enforcer-plugin/enforce-mojo.html (default phase validate), https://maven.apache.org/enforcer/enforcer-rules/requireJavaVersion.html
-- https://docs.spring.io/spring-boot/maven-plugin/packaging.html ("pre-configured with a repackage execution ID so that only the plugin definition should be added"; `.original`)
-- https://docs.spring.io/spring-boot/maven-plugin/run.html (forked process; `spring-boot.run.skip`)
-- https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide (Java 17+, Jakarta EE 11, Framework 7, deprecated-starter table, test starters, Jackson 3, `@JacksonComponent`, `@MockitoBean`, Flyway starter, FROM THE DOCS quote) and https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Release-Notes (HTTP Service Clients)
-- https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html (`groups`, `skipTests`), https://maven.apache.org/surefire/maven-surefire-plugin/examples/skipping-tests.html
-- https://docs.spring.io/spring-boot/reference/features/logging.html (application name in log lines)
+## Commands and REAL output (clean checkout, warm caches, in `apps/ledger-api`)
+- **At the start state, `./mvnw -B test`** → `[ERROR] COMPILATION ERROR :` in `LedgerApplicationTests.java` (the test imports JUnit and Spring's test support; nothing has fetched them). Same shape as lesson 01's missing-starter error: code mentions a library, no dependency names it. (The individual error lines were cut in my capture; re-run before quoting them.)
+- **After edit 1 and 2, `./mvnw -B test`** (2.4 s wall, `Total time: 1.854 s`) — the lines to show, in this order:
+  ```
+  [INFO] --- resources:3.5.0:resources (default-resources) @ ledger-app ---
+  [INFO] --- compiler:3.15.0:compile (default-compile) @ ledger-app ---
+  [INFO] --- resources:3.5.0:testResources (default-testResources) @ ledger-app ---
+  [INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ ledger-app ---
+  [INFO] --- surefire:3.5.6:test (default-test) @ ledger-app ---
+  [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.861 s -- in dev.ledger.LedgerApplicationTests
+  [INFO] BUILD SUCCESS
+  ```
+  Each `---` line is one step. This is the lifecycle, printed. (Without edit 2 the second test fails: the name is not `ledger` — a nice predict-then-run; the failure text was not captured.)
+- **`./mvnw -B package` BEFORE edit 3** (i.e. at lesson 01's state too): a jar of **2,411 bytes** appears in `ledger-app/target/`, and `java -jar ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar` answers **`no main manifest attribute, in ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar`**. That jar holds your one class and nothing else: no Tomcat, no Spring, and no note saying where to start. THIS is the reason for edit 3 — show the failure first.
+- **`./mvnw -B package` after edit 3** (`Total time: 1.821 s`): the same five steps, then
+  ```
+  [INFO] --- jar:3.5.1:jar (default-jar) @ ledger-app ---
+  [INFO] --- spring-boot:4.1.2:repackage (repackage) @ ledger-app ---
+  [INFO] Replacing main artifact …/ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar …
+  [INFO] Reactor Summary for Ledger API (parent) 0.1.0-SNAPSHOT:
+  [INFO] Ledger API (parent) ................................ SUCCESS [  0.001 s]
+  [INFO] Ledger App ......................................... SUCCESS [  1.719 s]
+  ```
+  `ls -l ledger-app/target`: `ledger-app-0.1.0-SNAPSHOT.jar` **19,963,355 bytes** and `ledger-app-0.1.0-SNAPSHOT.jar.original` **2,750 bytes** (the small jar, kept), plus folders `classes`, `test-classes`, `surefire-reports`, `generated-sources`, `maven-archiver`, `maven-status`.
+  Inside the big jar (`unzip -l`): `BOOT-INF/classes/dev/ledger/LedgerApplication.class` (yours), **34** jars under `BOOT-INF/lib/` (e.g. `tomcat-embed-core-11.0.27.jar`, `spring-boot-4.1.2.jar`, `spring-webmvc-7.0.10.jar`), and `org/springframework/boot/loader/launch/JarLauncher.class`; its `META-INF/MANIFEST.MF` says `Main-Class: org.springframework.boot.loader.launch.JarLauncher` and `Start-Class: dev.ledger.LedgerApplication`.
+- **`java -jar ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar`** starts the same server (same log as lesson 01, no Maven lines before the banner). The check does exactly this on a free port.
+- **Where the jars live:** `ls ~/.m2/repository/org/springframework/boot/spring-boot-starter-webmvc/4.1.2/` → `spring-boot-starter-webmvc-4.1.2.jar`, `…-4.1.2.pom`, `…jar.sha1`, `_remote.repositories`. The folder path IS the coordinates.
+- **One dependency, many jars:** `./mvnw -B -pl ledger-app dependency:tree` begins
+  ```
+  [INFO] dev.ledger:ledger-app:jar:0.1.0-SNAPSHOT
+  [INFO] +- org.springframework.boot:spring-boot-starter-webmvc:jar:4.1.2:compile
+  [INFO] |  +- org.springframework.boot:spring-boot-starter-tomcat:jar:4.1.2:compile
+  [INFO] |  \- org.springframework.boot:spring-boot-webmvc:jar:4.1.2:compile
+  [INFO] \- org.springframework.boot:spring-boot-starter-test:jar:4.1.2:test
+  ```
+  (use it as a picture of "a starter stands for a set"; the full reading of this tree is lesson 08).
+- First-run download size/time on a cold `~/.m2`: not measured here; the older notes file has figures from the original build of this lesson — reuse only what is still the same command.
 
-## Prof-notes rewrite (2026-12-12)
-- **What changed:** body rewritten in the prof-notes style: `:::questions` (real numbers: 0.48 s exit, 2,750 vs 19,963,355 bytes, enforcer twice), connecting paragraph from lesson 01, six claim-titled sections, `:::answers`, three takeaways, annotated reading. Boxes: 2 keyidea, 2 worked (Swap the starter; What package runs), 3 yourturn, 2 trap, 1 tryit (conditions report), 2 jargon, 3 docs. Figures 3 → 6, numbered 2.1–2.6 (per-lesson), all width 520; the old 640-px figures and the Boot 3→4 boxes figure are gone (the table stays). Figure 2.2 is a `sequence` diagram, 2.5/2.6 use step badges. "What the automated checks verify" and "Where this fits" sections dropped for length; their content moved into the connecting paragraph and the recipe.
-- **Re-verified by running** (worktree of reference @ lesson-02-solution, JDK 25.0.2, Maven 3.9.15):
-  - `./mvnw validate` → `enforcer:3.6.3:enforce (enforce-java) @ ledger-api` and `@ ledger-app`.
-  - `./mvnw -pl ledger-app compile` → only `enforce … @ ledger-app`, `resources:3.5.0:resources`, `compiler:3.15.0:compile` (used in Your turn "One module, how many enforcers?").
-  - `./mvnw -DskipTests package` goal order (9 goal lines, `Tests are skipped.` after testCompile), jar 19,963,355 bytes, `.original` 2,750, 34 jars in `BOOT-INF/lib`; MANIFEST `Main-Class`/`Start-Class` as quoted.
-  - `dependency:tree` first level (starter, -jackson, -tomcat, -http-converter, spring-boot-webmvc; versions jackson-databind 3.1.7, tomcat-embed-core 11.0.27, spring-webmvc/spring-web 7.0.10) for Figure 2.1.
-  - `java -jar … --server.port=8091 --debug`: `DispatcherServletAutoConfiguration matched: - @ConditionalOnClass found required class 'org.springframework.web.servlet.DispatcherServlet'`, `found 'session' scope (OnWebApplicationCondition)`; `TomcatServletWebServerAutoConfiguration#tomcatServletWebServerFactory matched: - @ConditionalOnMissingBean … did not find any beans`; `Started LedgerApplication in 1.118 seconds`; curl → 404 JSON `{"timestamp":…,"status":404,"error":"Not Found","path":"/"}`.
-  - Swap `spring-boot-starter-webmvc` → `spring-boot-starter`: jar 9,112,481 bytes, 20 nested jars, `Started LedgerApplication in 0.476 seconds`, process exits (0.684 s total wall time). Restored.
-  - `spring.application.name: bank` → `applicationIsNamedLedger` fails: `expected: "ledger" but was: "bank"`, `Tests run: 2, Failures: 1`. Restored.
-  - Earlier writer's measurements reused unchanged: no-plugin jar 2,653 bytes + `no main manifest attribute`; enforcer `[99,)` message; `spring-boot:run` `Started LedgerApplication in 0.63 seconds (process running for 0.81)`.
-- **Docs re-checked:** auto-configuration page ("Gradually Replacing Auto-configuration", "non-invasive", `--debug`).
-- **Unverified / softened:** "Boot ships many configuration classes" (no count claimed). The Your turn "An impossible rule" says an older JDK would otherwise fail "several phases later" at compile time (general knowledge, not run on an old JDK). Scaled table: 19,963,355 / 2,750 ≈ 7,259 pages; "some 15 novels" assumes ~500 pages per novel.
-- **Figures and the kit:** no further kit features needed. Figure 2.4's `testCompile` label is placed beside its segment by the kit (segment too short for the mono label); acceptable. One validator warning remains (Figure 2.6 "Start-Class" pill lifted above its edge, by design of the kit).
-- **Validator:** 0 errors, 1 warning (above), 2,351 words, links 8/8 ok. **Render-check pending** (no course server on :4300); all six figures were rendered with the kit in both palettes by a local Playwright preview and inspected.
-- quiz.json and hints.json unchanged (consistent with the new text).
+## Deferral ledger
+| Seen in lesson 02 | Say now | Explained in |
+|---|---|---|
+| `<parent>` at the top of both POMs, `<relativePath>` | "the sheet this sheet builds on; it is why you write no versions" — standard opening | **49** |
+| `<modules>`, `<packaging>pom</packaging>`, two POMs | "the project has an outer sheet and one part" | **49** (what the two files are), 07 (modules properly) |
+| `0.1.0-SNAPSHOT` | "a version still being worked on" | **49** (one sentence more), 42 (properly) |
+| `<scope>test</scope>` | "needed for tests only; not packed into the jar" | 08 |
+| plugins, goals (`surefire:3.5.6:test`, `jar:3.5.1:jar`, `spring-boot:…:repackage`) | "each step is done by a small add-on called a plugin; the name after the colon is the job" | **49** (a plugin goal bound to a phase; configured vs run), 24 (executions) |
+| how `repackage` lays out the jar (`BOOT-INF`, the launcher) | "Boot's plugin repacks the small jar with all libraries and a starter program" | 08 (what ships in `BOOT-INF/lib`), 41 (packaging the whole app) |
+| `mvnw` and the wrapper files | "the project's own Maven launcher" | **49** |
+| Maven Central, other repositories, settings | "the public warehouse" | 42, 45 |
+| `@SpringBootTest`, the test's two assertions | "starts the application the way `main` would, without the port" | 03 (the context), 04 (slice tests), 22-style testing lessons |
+| `application.yaml`, `server.port` | "the application's settings file" | 05 |
+| `-B` in commands | "batch mode: plain log lines" (or leave it out of the learner's commands) | 43 |
 
-**Figure pass (2026-12-12).** Figure 2.4: test-compile segment widened so `testCompile` sits inside its bar (other bars re-spaced, order and total unchanged). Figure 2.5: the bare muted arrow into the dashed ledger-api box in (b) is now a labelled dashed "no run" arrow with a legend entry; panel titles and caption use backticks. Figure 2.6: launcher narrowed and centred under the manifest so the "Start-Class" pill sits on its arrow (validator warning gone). Captions of 2.2, 2.4, 2.6 put code in backticks. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.
+## Checks (3)
+`junit-lesson-02` (`./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-02 …` + `surefire-ran.mjs . 1`) · `executable-jar` (`./mvnw -q -B -ntp -DskipTests package` then `checks/jar-structure.mjs` on the version's jar: launcher, `BOOT-INF/classes/dev/ledger/LedgerApplication.class`, libraries, `Start-Class`) · `runs-from-jar` (lesson 01's `server-answers.mjs <dir> jar`: `java -jar` on a free port, must answer, stopped afterwards).
+At `lesson-02-start` all three fail (test compilation; a 2.4 kB jar with no launcher; `no main manifest attribute`).
+
+## Own vs lookup
+- **Own:** what a build tool does (fetch, compile, test, pack) and that it is not part of the running program; a POM lists what, by coordinates; jars are downloaded once into `~/.m2/repository`; the lifecycle is ordered and "later includes earlier"; `target/` is disposable output; the difference between the small jar and the runnable jar and why `java -jar` failed on the first; reading a build log top to bottom: which step, which project, success or the first ERROR.
+- **Lookup:** XML of dependency/plugin blocks, plugin names and versions, the exact phase list beyond compile → test → package, jar internals' folder names, flags.
+
+## With your assistant
+1. "Ask: 'Why does `java -jar` say no main manifest attribute?'" — a correct answer names the Spring Boot Maven plugin's repackage (or an executable-jar manifest); check it does NOT tell you to hand-write a `MANIFEST.MF` or add a shade plugin (plausible, wrong for this project).
+2. "Ask it to add JUnit so `./mvnw test` runs." — check the answer adds `spring-boot-starter-test` with `<scope>test</scope>` and NO `<version>`; an assistant that pins a version here is fighting the parent (lesson 08 says why).
+
+## Sources / unverified
+Maven docs (Introduction to the Build Lifecycle; POM reference) and Boot's Maven plugin page (repackage) NOT fetched in this pass; quotes in the older notes file were fetched when the original lesson was built — re-fetch before quoting. All output above is real (Maven 3.9.15, Boot 4.1.2, JDK 25.0.2).

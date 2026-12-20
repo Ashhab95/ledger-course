@@ -183,6 +183,55 @@ Give a `boxes` node `h` ≥ 40 when it has one.
 For a small figure between two paragraphs (see the example above): default width 300px instead of 468px and a smaller
 caption. It still needs `figure`, `caption` and `look`, and it still counts as a figure for numbering.
 
+## The standing map — `type: "map"`
+
+The course keeps ONE map of Ledger in `course/content/_shared/map.json`. A lesson never redraws it: it names a view and
+the part it teaches, and the kit draws that view with the part in crimson. Use it in every lesson's opening (lead
+paragraph, then the map), and again wherever the reader needs "you are here".
+
+```json
+{
+  "type": "map",
+  "view": "stack",
+  "highlight": "spring-boot",
+  "builtThrough": "02",
+  "figure": "2.1",
+  "caption": "This lesson is about Spring Boot, the layer your code stands on.",
+  "look": "Look at the crimson layer: your code sits on it, and it sits on Spring Framework."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `view` | Which picture: `stack` (your code → Spring Boot → Spring Framework → libraries → the JVM, Maven beside it), `click-path` (browser → Angular → HTTP → security → controller → service → repository → database, plus the notifications service), `workspace` (the folders and what is generated from what). `architecture` is the dashboard's wide map and does not fit a lesson column. |
+| `highlight` | The id of ONE part of that view: the piece this lesson teaches. It becomes the figure's accent and "this lesson" is added to the legend. More than one is an error. |
+| `dim` | Optional list of part ids to draw pale (present, but not today's subject). |
+| `builtThrough` | Optional lesson id. Every part first built by a LATER lesson in reading order is drawn dashed and pale, its arrows dashed, and "not built yet" is added to the legend. Normally the lesson's own id (the map as it stands after this lesson) or the previous lesson's (before it). |
+| `figure`, `caption`, `look` | As for every figure. The caption and the "Look at" sentence are the lesson's own: say why the map is shown here. |
+| `width`, `legend` | Optional overrides; leave them out. |
+
+Part ids per view (from `map.json`; the validator lists them when you misspell one):
+
+- `stack`: `your-code`, `spring-boot`, `spring-framework`, `libraries`, `jvm`, `maven`
+- `click-path`: `browser`, `angular`, `http`, `security`, `controller`, `service`, `repository`, `database`, `notifications`
+- `workspace`: `web`, `notifications`, `api`, `api-client`, `spec`, `contract`, `core`, `app`
+
+A lesson may not put `nodes`, `edges`, `groups` or `notes` in a map figure. To change what the map shows (a label, a new
+part, which lesson builds a part), edit `map.json` once; every lesson and the dashboard follow.
+
+### Editing `map.json`
+
+```
+{ "version": 1, "views": { "<name>": { "title", "caption", "look", "width", "legend": […], "groups": […], "nodes": […], "edges": […] } } }
+```
+
+Each view is a `boxes` drawing without `figure`. Every node has an `id` (the part id lessons use), a `label`, a `role`,
+its box (`x`, `y`, `w`, `h`), optionally `sub` and `mono`, and `lessons`: the lessons that build that part. The FIRST of
+those in reading order decides `builtThrough`; a part with no `lessons` always exists (the JVM, the browser). Lesson
+views must be at most 520 wide. `npm run validate` checks the file (every view must be a valid drawing with no
+auto-corrected labels, every lesson id must exist) and the unit tests do the same; `caption` and `look` on a view are
+what the dashboard shows under the `architecture` view.
+
 ## The existing types (unchanged)
 
 - `boxes`: `nodes:[{id,label,role,x,y,w,h,mono?,accent?,sub?,dashed?}]`, `edges:[{from,to,label?,style?,dir?,via?,labelPos?,labelOffset?,mono?,step?,curve?,loop?}]`, `groups:[{label,nodes:[…],role?}]`, `notes:[{x,y,text,w?}]`

@@ -80,7 +80,8 @@ export function progressSummary() {
   // "solution applied" lessons are done but not passed: counted on their own, never as passed and never as in progress
   const applied = all.filter((l) => byId(l.id).status !== 'passed' && !!byId(l.id).appliedAt).length;
   const started = all.filter((l) => byId(l.id).status === 'started' && !byId(l.id).appliedAt).length;
-  const unaided = all.filter((l) => byId(l.id).status === 'passed' && !byId(l.id).revealedAt).length;
+  // a reading-only lesson that was read is passed, but there was nothing to solve
+  const unaided = all.filter((l) => byId(l.id).status === 'passed' && !byId(l.id).revealedAt && !byId(l.id).readAt).length;
   // "Continue" = current lesson if not passed, else the first lesson that is not passed
   // "Continue" = the lesson being worked on if it is not done, else the first lesson that is neither passed nor applied
   const current = progress.currentLesson && !lessonDone(byId(progress.currentLesson)) ? progress.currentLesson : all.find((l) => !lessonDone(byId(l.id)))?.id ?? all.at(-1)?.id ?? firstLessonId();

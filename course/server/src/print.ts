@@ -126,6 +126,8 @@ a { color: var(--accent); }
 .psol-ref a { color: var(--c); text-decoration: none; }
 .psol-ref .pg { font-variant-numeric: tabular-nums; }
 .psol-inline__label { margin: 0.6em 0 0.3em !important; font-family: var(--sans); font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c); }
+.parked a:not([href]) { color: inherit; text-decoration: none; }
+.is-format3 .lesson-body > p:first-child { font-size: 1.08em; }
 .psection { break-before: page; }
 .psection__title { margin: 0 0 4px; font-family: var(--sans); font-size: 22px; font-weight: 650; color: var(--head); }
 .psection__lead { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
@@ -209,6 +211,11 @@ const CLIENT = String.raw`
     });
     if (sols && (MODE !== 'end' || !n)) sols.remove();
   });
+  // links to other lessons (the "Parked for later" list): inside a book they jump to that lesson, in a single lesson they are plain text
+  document.querySelectorAll('a[data-lesson]').forEach(function (a) {
+    var t = document.getElementById('lesson-' + a.getAttribute('data-lesson'));
+    if (t) a.setAttribute('href', '#lesson-' + a.getAttribute('data-lesson')); else a.removeAttribute('href');
+  });
   // a paragraph that introduces what follows ("Six of our runs:") stays with it
   document.querySelectorAll('.lesson-body p').forEach(function (p) { if (/:\s*$/.test(p.textContent || '') && p.nextElementSibling) p.style.breakAfter = 'avoid'; });
   // blocks that fit comfortably on a page are kept whole; taller ones may continue on the next page
@@ -245,7 +252,7 @@ const CLIENT = String.raw`
 })();
 `;
 
-interface PrintLesson { meta: LessonMeta; title: string; minutes?: number; concepts: Array<{ name: string; url: string }>; html: string; quizHtml: string; keyHtml: string }
+interface PrintLesson { meta: LessonMeta; format: number; title: string; minutes?: number; concepts: Array<{ name: string; url: string }>; html: string; quizHtml: string; keyHtml: string }
 
 function loadPrintLesson(meta: LessonMeta): PrintLesson | undefined {
   if (!lessonAvailable(meta)) return undefined;
@@ -255,7 +262,7 @@ function loadPrintLesson(meta: LessonMeta): PrintLesson | undefined {
   const letter = (i: number) => String.fromCharCode(65 + i);
   const quizHtml = quiz.map((q, qi) => `<div class="pq"><p class="pq__text"><span class="pq__n">${qi + 1}.</span>${renderInline(q.question)}</p><ol class="pq__opts">${q.options.map((o, oi) => `<li><span class="pq__letter">${letter(oi)}</span><span>${renderInline(o.text)}</span></li>`).join('')}</ol></div>`).join('\n');
   const keyHtml = quiz.map((q, qi) => `<div class="pq"><p class="pkey__q"><span class="pq__n">${qi + 1}.</span>${renderInline(q.question)}</p><ol class="pq__opts">${q.options.map((o, oi) => `<li class="${o.correct ? 'is-correct' : 'is-wrong'}"><span class="pq__letter">${letter(oi)}</span><span class="pkey__mark">${o.correct ? '✔' : '✘'}</span><span>${renderInline(o.text)}<span class="pkey__why">${renderInline(o.explanation ?? '')}</span></span></li>`).join('')}</ol></div>`).join('\n');
-  return { meta, title: l.title, minutes: l.minutes, concepts: l.concepts, html: l.html, quizHtml: quiz.length ? quizHtml : '', keyHtml: quiz.length ? keyHtml : '' };
+  return { meta, format: l.format, title: l.title, minutes: l.minutes, concepts: l.concepts, html: l.html, quizHtml: quiz.length ? quizHtml : '', keyHtml: quiz.length ? keyHtml : '' };
 }
 
 function lessonArticle(l: PrintLesson, opts: PrintOptions, first: boolean): string {
@@ -270,7 +277,7 @@ function lessonArticle(l: PrintLesson, opts: PrintOptions, first: boolean): stri
   <p class="phead__meta">Step ${l.meta.index + 1} of ${order} in reading order${l.minutes ? ` · about ${l.minutes} minutes` : ''}</p>
   ${docs}
 </header>
-<div class="lesson-body">${l.html}</div>
+<div class="${l.format === 3 ? 'is-format3' : ''}"><div class="lesson-body">${l.html}</div></div>
 ${opts.solutions === 'end' ? `<section class="psection psolutions"><h2 class="psection__title">Solutions · lesson ${l.meta.id}</h2><p class="psection__lead">Worked solutions to this lesson's Your turn exercises. Try each one before reading on.</p><div class="psolutions__list"></div></section>` : ''}
 ${l.quizHtml ? `<section class="psection pquiz"><h2 class="psection__title" id="quiz-${l.meta.id}">Check your understanding · lesson ${l.meta.id}</h2><p class="psection__lead">Pick one answer for each question, then turn the page for the answer key.</p>${l.quizHtml}</section>
 <section class="psection pkey"><h2 class="psection__title" id="key-${l.meta.id}">Answer key · lesson ${l.meta.id}</h2><p class="psection__lead">Why each option is right or wrong.</p>${l.keyHtml}</section>` : ''}

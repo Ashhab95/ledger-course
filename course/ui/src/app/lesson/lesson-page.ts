@@ -167,7 +167,7 @@ export class LessonPage implements OnDestroy {
     this.destroyRef.onDestroy(() => { window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); });
     this.shortcuts.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((a) => {
       if (a === 'check') this.checkMyWork();
-      else if (a === 'hint') { this.showDrawer(); void this.drawer()?.nextHint(); }
+      else if (a === 'hint') { if (this.lesson()?.hasTask === false) return; this.showDrawer(); void this.drawer()?.nextHint(); }
       else if (a === 'toggle-drawer') this.toggleDrawer();
     });
   }
@@ -229,6 +229,26 @@ export class LessonPage implements OnDestroy {
 
   snippet(text: string, n = 90): string { const t = text.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; }
 
+  /** The modes a lesson offers: a reading-only lesson has no Build pane. */
+  protected readonly shownModes = computed(() => (this.lesson()?.hasTask === false ? this.modes.filter((m) => m.id !== 'build') : this.modes));
+  protected readonly marking = signal(false);
+
+  /** Reading-only lessons are done once they have been read. */
+  async markRead(): Promise<void> {
+    const l = this.lesson();
+    if (!l || l.hasTask || this.marking()) return;
+    this.marking.set(true);
+    try {
+      await this.api.markRead(l.id);
+      await this.refreshLesson();
+      this.toasts.success(l.next ? `Lesson ${l.id} marked as read. Next: lesson ${l.next.id}.` : `Lesson ${l.id} marked as read.`);
+    } catch (e) {
+      this.toasts.error(errorMessage(e));
+    } finally {
+      this.marking.set(false);
+    }
+  }
+
   /** Make the build tools visible in whatever layout is active. */
   private showDrawer(): void {
     if (this.mode() === 'toc') this.setMode('build');
@@ -237,6 +257,7 @@ export class LessonPage implements OnDestroy {
 
   /** The prominent button: run the checks, then compare the files with the answer key. */
   checkMyWork(): void {
+    if (this.lesson() && !this.lesson()!.hasTask) { this.toasts.show('This is a reading lesson: there is nothing to check. Mark it as read when you are done.'); return; }
     this.showDrawer();
     setTimeout(() => void this.drawer()?.runChecks(), 0);
   }
@@ -284,6 +305,8 @@ export class LessonPage implements OnDestroy {
     try {
       const l = await this.api.lesson(id);
       this.lesson.set(l);
+      // a reading-only lesson has no build tools: it opens as a wide reading page (the IDE stays one click away)
+      if (!l.hasTask && (this.mode() === 'build' || !this.modeTouched)) this.mode.set('toc');
       this.store.activeLesson.set({ id: l.id, title: l.title, phase: l.phase, phaseTitle: l.phaseTitle, prev: l.prev, next: l.next });
       document.title = `${l.id !== 'sample' ? l.id + ' · ' : ''}${l.title} — Ledger course`;
       void this.hl.load(l.id);
@@ -323,6 +346,7 @@ export class LessonPage implements OnDestroy {
   }
 
   toggleDrawer(): void {
+    if (this.lesson()?.hasTask === false) return;
     if (this.mode() !== 'ide') { this.setMode(this.mode() === 'build' ? 'toc' : 'build'); return; }
     this.drawerOpen.update((v) => !v);
     try { localStorage.setItem(DRAWER_KEY, String(this.drawerOpen())); } catch { /* ignore */ }

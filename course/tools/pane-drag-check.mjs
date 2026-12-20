@@ -2,7 +2,7 @@
 // Regression test for the two resizable parts of the lesson page, driven with REAL mouse moves across the embedded
 // code-server iframe: the Build sheet's grab handle (height) and the divider between the lesson and the IDE (width).
 //
-//   node course/tools/pane-drag-check.mjs [--base http://localhost:4300] [--headed] [--lesson 01]
+//   node course/tools/pane-drag-check.mjs [--base http://localhost:4300] [--headed] [--lesson 01] [--next 02]   (two lessons that have a task)
 //
 // It fails (exit 1) when the sheet or the divider does not follow the pointer within ±4px, when a release does not end
 // the drag, when a size is not kept after a reload / on the next lesson, or when a remembered size overflows a smaller
@@ -222,7 +222,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : def; };
   const headed = process.argv.includes('--headed');
   console.log(`Pane drag check (${headed ? 'headed' : 'headless'}) against ${arg('base', 'http://localhost:4300')}`);
-  const results = await runPaneChecks({ base: arg('base', 'http://localhost:4300'), headed, lesson: arg('lesson', '01') });
+  const results = await runPaneChecks({ base: arg('base', 'http://localhost:4300'), headed, lesson: arg('lesson', '01'), next: arg('next', '02') });
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed.`);
   if (failed.length) process.exitCode = 1;

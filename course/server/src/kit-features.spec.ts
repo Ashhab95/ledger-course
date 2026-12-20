@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { measure, renderDiagram, validateDiagram, type DiagramSpec } from '../../diagrams/src/index.js';
+import { measure, registerMap, renderDiagram, validateDiagram, type DiagramSpec } from '../../diagrams/src/index.js';
 
+// the README's map example draws from the shared map, in the course's reading order
+registerMap(JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', '_shared', 'map.json'), 'utf8')), ['00', '01', '02', '03', '04', '09', '15', '17', '23', '24', '26', '28', '37']);
 const README = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'diagrams', 'README.md'), 'utf8');
 const examples: DiagramSpec[] = [...README.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]) as DiagramSpec);
 const byFig = (f: string) => examples.find((e) => e.figure === f)!;

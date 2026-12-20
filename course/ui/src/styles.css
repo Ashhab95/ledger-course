@@ -525,6 +525,18 @@ html[data-theme='light'] .callout .lead { color: var(--c); }
 .solution__body { padding: 0.2em 1.1em 0.2em; font-size: 0.94em; animation: pop-down var(--t-slow) var(--ease-sheet); }
 .solution__body > :last-child { margin-bottom: 0.9em; }
 
+/* ---- format 3: the opening is a lead paragraph (where the app stands, what this lesson adds), then the map */
+.is-format3 .lesson-body > p:first-child { font-size: 1.1em; line-height: 1.55; color: var(--text); margin-bottom: 1.2em; }
+/* ---- parked for later: what the lesson named and deliberately did not explain, and where it comes back */
+.parked { margin: 2.4em 0 1.2em; padding: 1em 1.2em 0.6em; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); font-family: var(--sans); break-inside: avoid; }
+.parked__title { margin: 0 0 2px !important; font-size: 0.78em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.parked__lead { margin: 0 0 0.7em !important; font-size: 0.86em; color: var(--text-2); }
+.parked__list { list-style: none; margin: 0 !important; padding: 0 !important; }
+.parked__list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 4px 18px; margin: 0; padding: 0.45em 0; border-top: 1px solid var(--border); font-size: 0.9em; line-height: 1.45; }
+.parked__where { color: var(--text-2); }
+.parked__where::before { content: '→ '; color: var(--muted); }
+@container (max-width: 560px) { .parked__list > li { grid-template-columns: 1fr; } }
+
 /* ---- answers: a dark panel in both themes */
 .answers { margin: 2em 0 1.5em; padding: 1.3em 1.5em 1.1em; border: 1px solid var(--ans-border); border-radius: var(--radius-sm); background: var(--ans-bg); color: var(--ans-text); }
 .answers__eyebrow { color: var(--ans-no); margin-bottom: 4px; }

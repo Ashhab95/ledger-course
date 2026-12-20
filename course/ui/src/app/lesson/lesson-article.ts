@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import type { Lesson } from '../core/api.service';
 import { ShortcutsService } from '../core/shortcuts.service';
 import { ToastService } from '../core/toast.service';
@@ -83,6 +84,7 @@ interface Popover {
 export class LessonArticle {
   readonly lesson = input.required<Lesson>();
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   protected readonly hl = inject(HighlightsService);
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
@@ -235,6 +237,13 @@ export class LessonArticle {
       } catch {
         this.toasts.error('Clipboard access was blocked by the browser.');
       }
+      return;
+    }
+    // links to another lesson (the "Parked for later" list) navigate inside the app
+    const toLesson = target.closest<HTMLAnchorElement>('a[data-lesson]');
+    if (toLesson && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey) {
+      ev.preventDefault();
+      void this.router.navigate(['/lesson', toLesson.dataset['lesson']]);
       return;
     }
     // closing a "Your turn" solution eases out before the <details> actually closes
