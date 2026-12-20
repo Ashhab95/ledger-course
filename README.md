@@ -165,6 +165,8 @@ npm run lesson -- diff 17                    # the answer key's diff for the les
 npm run lesson -- apply 17 --yes             # copy the whole solution into practice/ and commit
 npm run lesson -- apply 17 <file> --yes      # copy one solution file into practice/ (not committed)
 npm run lesson -- apply 33 --yes --install   # ... and run npm install when the step changed package.json
+npm run pdf                                  # lesson PDFs in pdf/light and pdf/dark (only what changed; see pdf/README.md)
+npm run pane-check                           # drag test of the Build sheet and the lesson | IDE divider (app must be running)
 npm run lesson -- reset 17 --yes             # discard everything since lesson-17-start
 ```
 

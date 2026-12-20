@@ -6,7 +6,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import net from 'node:net';
 
 const repoDir = process.argv[2];
-const PORTS = { 'ledger-web': 14200, 'ledger-api': 18080, notifications: 13001 };
+const PORTS = { 'ledger-web': 14200, 'ledger-api': 18080, notifications: 13001, rates: 18081 }; // rates: the second microservice, from lesson 46 on (free and unused before)
 let failures = 0;
 const ok = (m) => console.log(`  ✔ ${m}`);
 const bad = (m) => { failures++; console.log(`  ✘ ${m}`); };

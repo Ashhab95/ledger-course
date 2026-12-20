@@ -99,7 +99,9 @@
         "40",
         "41",
         "42",
-        "45"
+        "45",
+        "46",
+        "47"
       ]
     }
   ],
@@ -283,6 +285,14 @@
     "45": {
       "slug": "45-shared-parent-pom",
       "title": "A shared parent POM: published, inherited, overridden, bumped"
+    },
+    "46": {
+      "slug": "46-presentation-service-over-microservices",
+      "title": "A presentation service over several microservices: three contracts, generated clients, one composed answer"
+    },
+    "47": {
+      "slug": "47-security-across-services",
+      "title": "Security across services: token relay, and every microservice checks the token itself"
     }
   }
 }

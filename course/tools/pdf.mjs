@@ -252,6 +252,7 @@ try {
       manifest.book = { pages: n, hash: { ...(manifest.book?.hash ?? {}), ...sources }, bytes: { ...(manifest.book?.bytes ?? {}), ...bytes } };
     }
   }
+  if (PREVIEW && flag('combined')) { mkdirSync(PREVIEW, { recursive: true }); for (const theme of THEMES) for (const pg of PAGES) if (existsSync(path.join(OUT, theme, 'ledger-course.pdf'))) await raster.png(path.join(OUT, theme, 'ledger-course.pdf'), pg, path.join(PREVIEW, `book-${theme}-p${String(pg).padStart(4, '0')}.png`)); }
   await raster.close();
 
   if (!CHECK) {

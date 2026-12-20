@@ -61,7 +61,9 @@ try {
     (await fetch(`${base}/api/accounts`)).status === 401 ? ok('GET /api/accounts without a token → 401 (the API is still locked)') : bad('GET /api/accounts without a token must stay 401');
     const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'alice', password: 'password' }) });
     login.status === 200 ? ok('alice can log in (migrations ran on the file database)') : bad(`POST /api/auth/login → ${login.status}`);
-    const gateway = await fetch(`${base}/notify/health`);
+    // Lesson 47: /notify/** is for logged-in users; alice's token goes with the request (ignored before lesson 47).
+    const token = login.status === 200 ? (await login.json()).accessToken : '';
+    const gateway = await fetch(`${base}/notify/health`, { headers: { Authorization: `Bearer ${token}` } });
     gateway.status === 502 ? ok('GET /notify/health with the notifications service down → 502 (the jar forwards /notify/** itself)') : bad(`GET /notify/health should be forwarded to the notifications service (502 here, because none is running); got ${gateway.status}`);
   }
 } catch (e) { bad(`smoke test crashed: ${e.message}`); } finally {

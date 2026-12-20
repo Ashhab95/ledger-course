@@ -1,0 +1,57 @@
+[
+  {
+    "id": "45-q1",
+    "question": "`apps/ledger-api/pom.xml` declares `<parent>` `dev.ledger-platform:ledger-parent:1.1.0` with an empty `<relativePath/>`. Where does Maven 3.9 look for that POM?",
+    "options": [
+      { "text": "In the local repository first, then in the remote repositories the build knows about (here the ledger-platform repository from the settings profile)", "correct": true, "explanation": "The POM reference: with an empty relativePath, Maven 3 skips the file system and searches the repositories; lesson 42's rule then applies, local first, remote on a miss." },
+      { "text": "In ../pom.xml first, then in the repositories", "correct": false, "explanation": "That is what happens when the element is missing altogether. An empty element switches the file lookup off." },
+      { "text": "In platform/ledger-parent/pom.xml, because the reactor knows where the source is", "correct": false, "explanation": "The parent is not a module of any reactor and nothing points at its source folder; Maven only sees the published POM in platform/repo." },
+      { "text": "Only in Maven Central, because parents always come from Central", "correct": false, "explanation": "Any remote repository the build declares is searched. Without the settings profile Central would be the only one, and the build would fail with Non-resolvable parent POM." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "45-q2",
+    "question": "You add `<commons-lang3.version>3.19.0</commons-lang3.version>` to `ledger-core/pom.xml` only. Which commons-lang3 version ends up inside the jar that `ledger-app` builds?",
+    "options": [
+      { "text": "3.20.0: ledger-app's own effective POM, inherited from ledger-api, still manages commons-lang3 at Boot's version", "correct": true, "explanation": "ledger-core is a dependency of ledger-app, not its parent. dependency:tree showed 3.19.0 under ledger-core and 3.20.0 under ledger-app." },
+      { "text": "3.19.0: ledger-app gets commons-lang3 through ledger-core, so ledger-core's choice travels with it", "correct": false, "explanation": "Transitive versions are managed by the consuming project's dependencyManagement, and management beats the path (lesson 08)." },
+      { "text": "Both, because Maven keeps one copy per module", "correct": false, "explanation": "A classpath holds one version of an artifact; the consuming project decides which." },
+      { "text": "The build fails because two modules disagree", "correct": false, "explanation": "Maven does not compare versions across modules; each module resolves its own tree without complaint." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "45-q3",
+    "question": "The platform team released ledger-parent 1.1.0. Which commands, run in `apps/ledger-api`, show the update and adopt it?",
+    "options": [
+      { "text": "`./mvnw -N versions:display-parent-updates`, then `./mvnw -N versions:update-parent`", "correct": true, "explanation": "The first prints `ledger-parent ... 1.0.0 -> 1.1.0`; the second rewrites the <parent> version. -N keeps them on the reactor POM, the only one whose parent is ledger-parent." },
+      { "text": "`./mvnw versions:set -DnewVersion=1.1.0`", "correct": false, "explanation": "versions:set changes the project's OWN version (and its children's parent references), not the version of the parent it inherits from." },
+      { "text": "`./mvnw -U validate`", "correct": false, "explanation": "-U re-checks snapshots and missing releases; it never edits a POM, so the service keeps naming 1.0.0." },
+      { "text": "`./mvnw versions:display-property-updates`", "correct": false, "explanation": "That goal lists properties linked to dependency or plugin versions with newer releases; the parent version is not one of them." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "45-q4",
+    "question": "ledger-parent 1.3.0 is published and your machine has built against it. The platform team changes the parent and deploys it again as 1.3.0. What happens on your machine?",
+    "options": [
+      { "text": "Nothing changes, even with -U: the cached release is never re-checked, while a fresh machine gets the new content", "correct": true, "explanation": "We ran it: java.version stayed 21 from ledger-parent:1.3.0 with and without -U, while platform/repo held 25. One version, two contents: the change should have been 1.3.1 or 1.4.0." },
+      { "text": "The next build downloads the new 1.3.0 automatically", "correct": false, "explanation": "Only SNAPSHOT versions are re-checked (by updatePolicy). A release in the local repository is final." },
+      { "text": "The deploy fails, because a release cannot be deployed twice", "correct": false, "explanation": "A file: repository refuses nothing; the second deploy said BUILD SUCCESS. Repository managers usually reject it, but deploy:deploy itself does not check." },
+      { "text": "The build fails with Non-resolvable parent POM", "correct": false, "explanation": "The version exists, in the cache and in the repository; nothing is unresolvable." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "45-q5",
+    "question": "Why does a service that already inherits another vendor's parent not get Java 21 and the enforcer rule from Ledger's platform through a BOM?",
+    "options": [
+      { "text": "A BOM is imported into dependencyManagement and contributes dependency versions only; properties, plugin versions and executions are not dependency management", "correct": true, "explanation": "import replaces the entry with the BOM's dependencyManagement list. Build conventions travel only by inheritance, and a POM has one parent." },
+      { "text": "A project may import at most one BOM", "correct": false, "explanation": "Any number of BOMs can be imported; Ledger imports guava-bom next to Boot's inherited one." },
+      { "text": "BOMs cannot be published to a repository", "correct": false, "explanation": "A BOM is an ordinary pom-packaged artefact, published like the parent." },
+      { "text": "It does get them, as long as the BOM is declared before the vendor's parent", "correct": false, "explanation": "Order decides between two imported BOMs managing the same artifact; it cannot make a BOM carry plugin configuration." }
+    ],
+    "multiple": false
+  }
+]

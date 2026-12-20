@@ -1,9 +1,17 @@
 // Lesson 37 check: the BUILT notifications service really runs as its own process.
 // Starts dist/apps/notifications/main.(mjs|js) on a free port (PORT env), talks HTTP to it, and always stops it.
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+
+// From lesson 47 on the service wants a Ledger bearer token (HS256). The smoke test mints one with the development
+// secret and starts the service with the same secret; before lesson 47 the header is simply ignored.
+const SECRET = 'ledger-dev-only-secret-change-me-in-production-0123456789';
+const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+const head = b64({ alg: 'HS256' }); const claims = b64({ iss: 'ledger', sub: 'alice', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600, roles: ['USER'] });
+const bearer = `Bearer ${head}.${claims}.${createHmac('sha256', SECRET).update(`${head}.${claims}`).digest('base64url')}`;
 
 const repoDir = process.argv[2];
 let failures = 0;
@@ -18,11 +26,10 @@ const freePort = () => new Promise((resolve, reject) => { const s = net.createSe
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
 let log = '';
-const child = spawn(process.execPath, [entry], { cwd: repoDir, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+const child = spawn(process.execPath, [entry], { cwd: repoDir, env: { ...process.env, PORT: String(port), JWT_SECRET: SECRET }, stdio: ['ignore', 'pipe', 'pipe'] });
 child.stdout.on('data', (d) => (log += d)); child.stderr.on('data', (d) => (log += d));
 const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 try {
   let up = false;
   for (let i = 0; i < 50 && !up && child.exitCode === null; i++) { try { up = (await fetch(`${base}/health`)).ok; } catch { await sleep(100); } }
@@ -32,11 +39,11 @@ try {
     const health = await (await fetch(`${base}/health`)).json();
     health.status === 'UP' ? ok('GET /health → { status: "UP", … }') : bad(`GET /health should answer { status: "UP" }, got ${JSON.stringify(health)}`);
     const body = { accountId: 1, type: 'TRANSFER_SENT', amount: '40.00', reference: 'LDG-SMOKE-1', message: 'You sent 40.00 to account 2', occurredAt: '2026-12-12T14:00:00Z' };
-    const created = await fetch(`${base}/notifications`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const created = await fetch(`${base}/notifications`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: bearer }, body: JSON.stringify(body) });
     created.status === 201 ? ok('POST /notifications → 201') : bad(`POST /notifications should answer 201, got ${created.status}`);
-    const list = await (await fetch(`${base}/notifications?accountId=1`)).json();
+    const list = await (await fetch(`${base}/notifications?accountId=1`, { headers: { Authorization: bearer } })).json();
     Array.isArray(list) && list.length === 1 && list[0].reference === 'LDG-SMOKE-1' && list[0].amount === '40.00' ? ok('GET /notifications?accountId=1 returns what was posted (amount still the string "40.00")') : bad(`GET /notifications?accountId=1 should return the posted notification, got ${JSON.stringify(list)}`);
-    const missing = await fetch(`${base}/nope`);
+    const missing = await fetch(`${base}/nope`, { headers: { Authorization: bearer } });
     missing.status === 404 && (missing.headers.get('content-type') ?? '').startsWith('application/problem+json') ? ok('unknown path → 404 application/problem+json') : bad(`GET /nope should be a 404 problem document, got ${missing.status} ${missing.headers.get('content-type')}`);
   }
 } catch (e) { bad(`smoke test crashed: ${e.message}`); } finally {

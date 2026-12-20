@@ -109,9 +109,12 @@ a { color: var(--accent); }
 .lesson-body thead { display: table-header-group; break-after: avoid; }
 .lesson-body tr { break-inside: avoid; }
 .lesson-body tbody tr:first-child { break-before: avoid; }
-.lesson-body th, .lesson-body td { padding: 0.35em 0.55em; overflow-wrap: anywhere; }
-.lesson-body td code, .lesson-body th code { display: inline !important; overflow-wrap: anywhere; }
-.lesson-body :not(pre) > code { overflow-wrap: anywhere; }
+.lesson-body th, .lesson-body td { padding: 0.35em 0.55em; overflow-wrap: break-word; }
+
+.lesson-body td code.wrap { font-size: 0.82em; }
+.lesson-body td code, .lesson-body th code { display: inline !important; }
+/* 'anywhere' (unlike break-word) lets a table column shrink below its longest code span, so a wide table wraps instead of running off the page */
+.lesson-body :not(pre) > code, .lesson-body :not(pre) > code.wrap { overflow-wrap: anywhere !important; }
 /* links stay clickable; in Suggested reading the address is printed as well */
 .lesson-body ul.reading a.ext::after { content: " (" attr(href) ")"; font-family: var(--mono); font-size: 0.78em; color: var(--muted); overflow-wrap: anywhere; word-break: break-all; margin-left: 0; display: inline; }
 .lesson-body ul.reading li { break-inside: avoid; }
@@ -227,6 +230,8 @@ const CLIENT = String.raw`
       if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') return;
       var r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
       var cs = getComputedStyle(e);
+      var pr = e.parentElement && e.parentElement.getBoundingClientRect();
+      if (r.right > w + 1 && pr && pr.right > w + 1 && !e.parentElement.matches('.plesson, .lesson-body, body')) return; // the outermost offender is enough
       if (r.right > w + 1) out.push((e.closest('.plesson') ? 'lesson ' + e.closest('.plesson').dataset.lesson + ': ' : '') + e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] + ' ends ' + Math.round(r.right - w) + 'px past the text block: ' + (e.textContent || '').trim().slice(0, 50));
       else if (cs.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push('clipped ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] + ' (' + (e.scrollWidth - e.clientWidth) + 'px hidden): ' + (e.textContent || '').trim().slice(0, 50));
     });

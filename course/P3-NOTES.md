@@ -246,3 +246,15 @@ Fixed:
 - Tab bar: one row at every width; the Check button becomes icon-only under 560 px, badges hide under 420 px.
 - Stop path: code-server runs in its own process group; `stopIde()` lists the tree, sends SIGTERM to the group and every descendant, SIGKILL after 3 s, and the server exits only when it is gone. The launcher waits for the server (8 s) and kills the recorded group (`<state>/ide.pid`) as a last resort.
 - `npm run pane-check` (`course/tools/pane-drag-check.mjs`, `--headed` optional): 57 checks with real mouse moves across the IDE iframe; `screenshots.mjs` runs them as part of the gate.
+
+## Lesson PDFs (`npm run pdf`)
+
+- **Print layout:** `course/server/src/print.ts` serves `/print/lesson/NN` and `/print/book` (`?theme=light|dark&solutions=end|inline|none`): a standalone document with the app's stylesheet and the diagram palette inlined, no app shell. A4, 20 mm top/bottom and 15 mm side margins, body 15 px (11.25 pt), code 11.5 px.
+- **Black to the edge:** Chromium leaves page margins unpainted, so all sixteen `@page` margin boxes get the page colour; the running header ("Lesson NN — title") and footer (course title, "Page X of Y") live in those boxes, one named page per lesson.
+- **Fonts:** the text uses Helvetica Neue and Menlo, both system fonts. The app's default `-apple-system` is a variable font that Chromium embeds as Type 3 outlines once per page, which made each PDF about 1.7 MB instead of 1.1 MB. Figures keep the system UI font because their label widths were measured with it.
+- **Solutions:** an inline script moves every Your-turn solution to a "Solutions" section; the exercise says "Solution on page N" and the solution links back. Page numbers come from a first PDF pass (pdf.js reads where each link target landed) and are written in before the final pass; the tool fails if filling them in moves anything.
+- **Quiz:** all questions and options, then the answer key with every option's explanation on a new page. Hints are not printed.
+- **Page breaks:** figures stay with caption and "Look at"; blocks up to 60% of a page are kept whole; code bars stay with their code; table headers repeat; a paragraph ending in a colon stays with what follows.
+- **Tool:** `course/tools/pdf.mjs` starts its own helper server (spare port, scratch state, `LEDGER_NO_IDE=1`, `LEDGER_NO_PRACTICE=1`), writes `pdf/<theme>/OO-lesson-NN-slug.pdf` (OO = reading order), `pdf/manifest.json` and `pdf/README.md`. It regenerates a lesson only when the print HTML of that lesson changed (hash in the manifest) unless `--all`. `--combined` adds `ledger-course.pdf` per theme (cover, contents with page numbers, bookmarks).
+- **Gate:** `npm run pdf -- --check` fails on a missing PDF, zero pages, anything wider than the text block in the print layout, a dark page edge that is not rgb(0,0,0) (rasterised with pdf.js in Chromium), or a PDF whose content hash is stale. Run it after `npm run pdf` whenever lessons change.
+- New dev dependency: `pdfjs-dist` (page count, link targets, rasterising for the edge check).
