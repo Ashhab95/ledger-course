@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/env.sh"
 REF="$ROOT/reference"
 WORK="$ROOT/.course-state/verify"
-FROM=1; TO=99; SKIP_EARLIER=0; KEEP=0
+FROM=0; TO=99; SKIP_EARLIER=0; KEEP=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --from) FROM="$2"; shift 2;; --to) TO="$2"; shift 2;; --skip-earlier) SKIP_EARLIER=1; shift;; --keep) KEEP=1; shift;;
@@ -40,6 +40,15 @@ run_lesson() { # $1 lesson $2 repoDir -> 0 pass / 1 fail
 
 for NN in $LESSONS; do
   n=$((10#$NN)); [ "$n" -lt "$FROM" ] && continue; [ "$n" -gt "$TO" ] && continue   # --from/--to filter by lesson NUMBER
+  # A reading lesson ("code": false in curriculum.json, e.g. lesson 00) has no start/solution tags: its checks only look at
+  # the environment and must simply PASS on the workspace as the learner first gets it (lesson-01-start).
+  if [ "$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");process.stdout.write(String(c.lessons["'"$NN"'"]?.code===false))')" = "true" ]; then
+    printf "lesson %s " "$NN"
+    rdir=$(checkout_tag "lesson-01-start") || { fail_total=$((fail_total+1)); continue; }
+    if run_lesson "$NN" "$rdir"; then echo "[reading lesson: its checks pass on lesson-01-start ✔]"; else echo "[reading lesson: checks FAIL]"; echo "- lesson $NN (reading lesson): checks FAIL on lesson-01-start" >> "$report"; cat "$WORK/last.log" >> "$report"; fail_total=$((fail_total+1)); fi
+    cleanup_tag "lesson-01-start"
+    continue
+  fi
   if ! git -C "$REF" rev-parse -q --verify "refs/tags/lesson-$NN-solution" >/dev/null; then
     echo "lesson $NN: no solution tag yet — stopping here."; echo "- lesson $NN: NOT BUILT" >> "$report"; break
   fi

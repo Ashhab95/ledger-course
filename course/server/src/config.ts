@@ -16,7 +16,8 @@ export const PATHS = {
   lessons: path.join(ROOT, 'course', 'content', 'lessons'),
   sample: path.join(ROOT, 'course', 'content', '_sample'),
   curriculum: path.join(ROOT, 'course', 'content', 'curriculum.json'),
-  ledgerMap: path.join(ROOT, 'course', 'content', 'ledger-map.json'),
+  /** The standing map: views for lesson figures and the dashboard's architecture map. */
+  map: path.join(ROOT, 'course', 'content', '_shared', 'map.json'),
   // one definition for the server, the CLIs and scripts/check.mjs: scripts/lib/repos.mjs
   reference: referenceDir(),
   practice: practiceDir(),

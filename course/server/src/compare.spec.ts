@@ -235,7 +235,21 @@ describe('"solution applied" is its own state', () => {
     expect(post.status).toBe(200);
     const p = (await (await fetch(`${base}/api/progress`)).json()) as { passed: number; applied: number; started: number; unaided: number; currentLesson: string; phases: Array<{ lessons: Array<{ id: string; status: string; applied: boolean }> }> };
     expect(p).toMatchObject({ passed: 0, applied: 1, started: 0, unaided: 0 });
-    expect(p.currentLesson).toBe('02');
+    // Continue = the first lesson in reading order that is not done. A reading-only lesson before 01 (lesson 00, "the map")
+    // is done once it is marked as read; it has no answer key, so every solution route refuses it.
+    const { orderedLessons, lessonHasTask } = await import('./curriculum.js');
+    const order = orderedLessons().map((l) => l.id);
+    const reading = order.filter((id) => !lessonHasTask(id));
+    expect(p.currentLesson).toBe(order.find((id) => id !== '01'));
+    for (const id of reading) {
+      expect((await fetch(`${base}/api/lessons/${id}/compare`)).status).toBe(409);
+      expect((await fetch(`${base}/api/lessons/${id}/start`, { method: 'POST' })).status).toBe(409);
+      expect((await fetch(`${base}/api/lessons/${id}/read`, { method: 'POST' })).status).toBe(200);
+    }
+    expect((await fetch(`${base}/api/lessons/01/read`, { method: 'POST' })).status).toBe(409); // a lesson with a task is not "read"
+    const after = (await (await fetch(`${base}/api/progress`)).json()) as { passed: number; currentLesson: string };
+    expect(after.passed).toBe(reading.length);
+    expect(after.currentLesson).toBe(order.find((id) => id !== '01' && lessonHasTask(id)));
     expect(p.phases[0].lessons.find((l) => l.id === '01')).toMatchObject({ status: 'started', applied: true });
     const lesson = (await (await fetch(`${base}/api/lessons/01?track=0`)).json()) as { applied: boolean; revealed: boolean };
     expect(lesson).toMatchObject({ applied: true, revealed: true });

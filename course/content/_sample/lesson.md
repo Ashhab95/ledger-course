@@ -12,7 +12,7 @@ files:
   - "apps/ledger-web/src/app/app.ts"
   - "exists.txt"
 prereqs: []
-figures: 11
+figures: 14
 ---
 
 :::questions
@@ -740,6 +740,45 @@ With the backend running, open a terminal and run `curl -i localhost:8080/api/ac
       "to": "b"
     }
   ]
+}
+```
+
+## The standing map
+
+The course keeps one map of Ledger and shows it again and again with a different piece lit up. A lesson does not redraw it: it names a view and the part it teaches.
+
+```diagram
+{
+  "type": "map",
+  "view": "stack",
+  "highlight": "spring-boot",
+  "figure": "0.12",
+  "caption": "The stack view with one layer highlighted: this is where a lesson about Spring Boot sits.",
+  "look": "Look at the crimson layer: your code sits on it, and it sits on Spring Framework."
+}
+```
+
+```diagram
+{
+  "type": "map",
+  "view": "click-path",
+  "highlight": "controller",
+  "builtThrough": "04",
+  "figure": "0.13",
+  "caption": "The path of a click as it stands after lesson 04: the dashed parts are not built yet.",
+  "look": "Look at the dashed boxes: the request stops at the service, because nothing below it exists so far."
+}
+```
+
+```diagram
+{
+  "type": "map",
+  "view": "workspace",
+  "highlight": "spec",
+  "dim": ["notifications"],
+  "figure": "0.14",
+  "caption": "The workspace view with the contract highlighted and one application pushed into the background.",
+  "look": "Look at the two dashed arrows leaving the contract: both generated boxes come from the same file."
 }
 ```
 

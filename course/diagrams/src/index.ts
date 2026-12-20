@@ -9,16 +9,21 @@ import { esc, fmt } from './text.js';
 import { SANS, defs, legend as legendRow, newCtx, translate } from './svg.js';
 import { COMPACT_WIDTH, DEFAULT_WIDTH, layoutAny } from './layout/index.js';
 import { DiagramError, assertSpec, validateDiagram } from './validate.js';
+import { type MapSpec, expandMap, isMapSpec } from './map.js';
 
 export * from './types.js';
 export { validateDiagram, DiagramError };
 export { measure, wrap } from './text.js';
+export * from './map.js';
 
 const MARGIN = 8;
 
 /** Render a validated spec to an SVG string plus caption markup. Throws DiagramError when the spec is invalid. */
-export function renderDiagram(spec: DiagramSpec, opts: RenderOptions = {}): string {
-  assertSpec(spec);
+export function renderDiagram(input: DiagramSpec | MapSpec, opts: RenderOptions = {}): string {
+  assertSpec(input);
+  // a map figure is drawn as the boxes figure it stands for (see map.ts)
+  const spec: DiagramSpec = isMapSpec(input) ? expandMap(input) : input;
+  if (isMapSpec(input)) opts = { ...opts, className: [opts.className, 'dk-figure--map', `dk-figure--map-${input.view}`].filter(Boolean).join(' ') };
   const compact = spec.size === 'compact';
   const width = spec.width ?? (compact ? COMPACT_WIDTH : DEFAULT_WIDTH);
   const ctx = newCtx(opts.idPrefix ?? `dk-${spec.figure}`);
@@ -67,7 +72,7 @@ export function renderDiagramSafe(spec: unknown, opts: RenderOptions = {}): { ht
   const result = validateDiagram(spec);
   if (!result.ok) return { html: errorBox(result.errors), result };
   try {
-    return { html: renderDiagram(spec as DiagramSpec, opts), result };
+    return { html: renderDiagram(spec as DiagramSpec | MapSpec, opts), result };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { html: errorBox([msg]), result: { ok: false, errors: [msg] } };

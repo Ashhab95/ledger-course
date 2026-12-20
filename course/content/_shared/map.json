@@ -1,0 +1,970 @@
+{
+  "version": 1,
+  "about": "The standing map of Ledger. Lessons draw a view with ```diagram {\"type\":\"map\",\"view\":\"stack\",\"highlight\":\"spring-boot\",…}; the dashboard draws \"architecture\". Each view is a boxes drawing (see course/diagrams/README.md, \"map\"): nodes carry `lessons`, the lessons that build that part, which decides what \"builtThrough\" draws as not built yet. Edit the content here, once; never copy a view into a lesson.",
+  "views": {
+    "stack": {
+      "title": "What sits on what: your code on Spring Boot on Spring Framework on libraries on the JVM, with Maven beside the stack assembling it.",
+      "caption": "Ledger's backend is a stack: each layer runs on the one below, and Maven assembles the stack.",
+      "look": "Look at Maven: it is beside the stack, not in it. It builds the application and is gone by the time the application runs.",
+      "width": 520,
+      "legend": [
+        {
+          "role": "backend",
+          "label": "your code and Spring"
+        },
+        {
+          "role": "infra",
+          "label": "what it runs on"
+        },
+        {
+          "role": "build",
+          "label": "build tool"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "your-code",
+          "label": "Your code: Ledger",
+          "sub": "controllers · services · entities",
+          "role": "backend",
+          "lessons": [
+            "02"
+          ],
+          "x": 20,
+          "y": 10,
+          "w": 310,
+          "h": 46
+        },
+        {
+          "id": "spring-boot",
+          "label": "Spring Boot",
+          "sub": "starts the app · embedded web server · defaults",
+          "role": "backend",
+          "lessons": [
+            "02"
+          ],
+          "x": 20,
+          "y": 84,
+          "w": 310,
+          "h": 46
+        },
+        {
+          "id": "spring-framework",
+          "label": "Spring Framework",
+          "sub": "the container: creates and wires your objects",
+          "role": "backend",
+          "lessons": [
+            "03"
+          ],
+          "x": 20,
+          "y": 158,
+          "w": 310,
+          "h": 46
+        },
+        {
+          "id": "libraries",
+          "label": "Libraries (jar files)",
+          "sub": "Tomcat · Jackson · Hibernate · H2",
+          "role": "infra",
+          "lessons": [
+            "02"
+          ],
+          "x": 20,
+          "y": 232,
+          "w": 310,
+          "h": 46
+        },
+        {
+          "id": "jvm",
+          "label": "The JVM",
+          "sub": "runs compiled Java (JDK 25)",
+          "role": "infra",
+          "x": 20,
+          "y": 306,
+          "w": 310,
+          "h": 46
+        },
+        {
+          "id": "maven",
+          "label": "Maven",
+          "sub": "reads pom.xml",
+          "role": "build",
+          "x": 390,
+          "y": 121,
+          "w": 120,
+          "h": 120,
+          "lessons": [
+            "01"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "your-code",
+          "to": "spring-boot",
+          "label": "started by",
+          "style": "muted"
+        },
+        {
+          "from": "spring-boot",
+          "to": "spring-framework",
+          "label": "built on",
+          "style": "muted"
+        },
+        {
+          "from": "spring-framework",
+          "to": "libraries",
+          "label": "uses",
+          "style": "muted"
+        },
+        {
+          "from": "libraries",
+          "to": "jvm",
+          "label": "run on",
+          "style": "muted"
+        },
+        {
+          "from": "maven",
+          "to": "your-code",
+          "label": "compiles, tests",
+          "via": [
+            {
+              "x": 450,
+              "y": 33
+            }
+          ],
+          "labelPos": 0.3
+        },
+        {
+          "from": "maven",
+          "to": "libraries",
+          "label": "downloads",
+          "via": [
+            {
+              "x": 450,
+              "y": 255
+            }
+          ],
+          "labelPos": 0.3
+        }
+      ]
+    },
+    "click-path": {
+      "title": "The path of one click: from the browser down to the database and back.",
+      "caption": "One click travels down through every layer of Ledger and the answer travels back up the same way.",
+      "look": "Look at the order: nothing skips a layer. The browser never talks to the database, and the controller never writes SQL.",
+      "width": 520,
+      "legend": [
+        {
+          "role": "frontend",
+          "label": "frontend (Angular)"
+        },
+        {
+          "role": "backend",
+          "label": "backend (Spring, Express)"
+        },
+        {
+          "role": "infra",
+          "label": "database"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "label": "Browser",
+          "role": "neutral",
+          "x": 20,
+          "y": 10,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "angular",
+          "label": "Angular app",
+          "role": "frontend",
+          "lessons": [
+            "15"
+          ],
+          "x": 20,
+          "y": 66,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "http",
+          "label": "HTTP through the dev proxy",
+          "role": "frontend",
+          "lessons": [
+            "17"
+          ],
+          "x": 20,
+          "y": 122,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "security",
+          "label": "Security filter chain",
+          "role": "backend",
+          "lessons": [
+            "28"
+          ],
+          "x": 20,
+          "y": 178,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "controller",
+          "label": "Controller",
+          "role": "backend",
+          "lessons": [
+            "04"
+          ],
+          "x": 20,
+          "y": 234,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "service",
+          "label": "Service",
+          "role": "backend",
+          "lessons": [
+            "03"
+          ],
+          "x": 20,
+          "y": 290,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "repository",
+          "label": "Repository",
+          "role": "backend",
+          "lessons": [
+            "09"
+          ],
+          "x": 20,
+          "y": 346,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "database",
+          "label": "Database (H2)",
+          "role": "infra",
+          "lessons": [
+            "09"
+          ],
+          "x": 20,
+          "y": 402,
+          "w": 250,
+          "h": 32
+        },
+        {
+          "id": "notifications",
+          "label": "Notifications service",
+          "sub": "Express · :3001",
+          "role": "backend",
+          "x": 365,
+          "y": 284,
+          "w": 145,
+          "h": 44,
+          "lessons": [
+            "37"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "angular",
+          "label": "click"
+        },
+        {
+          "from": "angular",
+          "to": "http",
+          "label": "HTTP request"
+        },
+        {
+          "from": "http",
+          "to": "security",
+          "label": "forwarded to :8080"
+        },
+        {
+          "from": "security",
+          "to": "controller",
+          "label": "if allowed"
+        },
+        {
+          "from": "controller",
+          "to": "service",
+          "label": "method call"
+        },
+        {
+          "from": "service",
+          "to": "repository",
+          "label": "method call"
+        },
+        {
+          "from": "repository",
+          "to": "database",
+          "label": "SQL"
+        },
+        {
+          "from": "service",
+          "to": "notifications",
+          "label": "on commit",
+          "style": "muted"
+        }
+      ]
+    },
+    "workspace": {
+      "title": "Where things live on disk: one Nx workspace, three applications, and the contract both sides are generated from.",
+      "caption": "Ledger is one repository: three applications, and one contract that the client and the server interfaces are generated from.",
+      "look": "Look at the contract in the middle: both generated boxes come from it, so the two sides cannot drift apart.",
+      "width": 520,
+      "legend": [
+        {
+          "role": "frontend",
+          "label": "frontend"
+        },
+        {
+          "role": "backend",
+          "label": "backend"
+        },
+        {
+          "role": "build",
+          "label": "build and contract"
+        },
+        {
+          "line": "dashed",
+          "label": "generated from"
+        }
+      ],
+      "groups": [
+        {
+          "label": "Nx workspace (one git repository)",
+          "nodes": [
+            "web",
+            "notifications",
+            "api",
+            "api-client",
+            "spec",
+            "contract",
+            "core",
+            "app"
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "label": "apps/ledger-web",
+          "sub": "the Angular app",
+          "role": "frontend",
+          "mono": true,
+          "x": 20,
+          "y": 44,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "15"
+          ]
+        },
+        {
+          "id": "notifications",
+          "label": "apps/notifications",
+          "sub": "the Express service",
+          "role": "backend",
+          "mono": true,
+          "x": 190,
+          "y": 44,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "37"
+          ]
+        },
+        {
+          "id": "api",
+          "label": "apps/ledger-api",
+          "sub": "Maven: parent POM",
+          "role": "build",
+          "mono": true,
+          "x": 360,
+          "y": 44,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "01"
+          ]
+        },
+        {
+          "id": "api-client",
+          "label": "libs/api-client",
+          "sub": "generated client",
+          "role": "frontend",
+          "mono": true,
+          "x": 20,
+          "y": 236,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "26"
+          ]
+        },
+        {
+          "id": "spec",
+          "label": "libs/api-contract",
+          "sub": "the OpenAPI contract",
+          "role": "build",
+          "mono": true,
+          "x": 190,
+          "y": 140,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "23"
+          ]
+        },
+        {
+          "id": "contract",
+          "label": "ledger-contract",
+          "sub": "generated interfaces",
+          "role": "backend",
+          "mono": true,
+          "x": 360,
+          "y": 236,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "24"
+          ]
+        },
+        {
+          "id": "core",
+          "label": "ledger-core",
+          "sub": "domain · persistence",
+          "role": "backend",
+          "mono": true,
+          "x": 360,
+          "y": 308,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "07"
+          ]
+        },
+        {
+          "id": "app",
+          "label": "ledger-app",
+          "sub": "controllers · main",
+          "role": "backend",
+          "mono": true,
+          "x": 360,
+          "y": 380,
+          "w": 140,
+          "h": 46,
+          "lessons": [
+            "01"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "api-client",
+          "label": "imports",
+          "style": "muted"
+        },
+        {
+          "from": "spec",
+          "to": "api-client",
+          "label": "generates",
+          "style": "dashed"
+        },
+        {
+          "from": "spec",
+          "to": "contract",
+          "label": "generates",
+          "style": "dashed"
+        },
+        {
+          "from": "api",
+          "to": "contract",
+          "label": "modules",
+          "style": "muted"
+        },
+        {
+          "from": "app",
+          "to": "core",
+          "label": "uses",
+          "style": "muted"
+        },
+        {
+          "from": "core",
+          "to": "contract",
+          "label": "uses",
+          "style": "muted"
+        }
+      ]
+    },
+    "architecture": {
+      "title": "The whole application as the dashboard shows it (too wide for a lesson column).",
+      "caption": "The Ledger architecture — every box is built by the lessons listed on it.",
+      "look": "Look at the OpenAPI contract in the middle: both the Angular client and the Spring interfaces are generated from it, so no arrow ever carries hand-written types across the gap.",
+      "width": 920,
+      "height": 526,
+      "legend": [
+        {
+          "role": "frontend",
+          "label": "Angular (frontend)"
+        },
+        {
+          "role": "backend",
+          "label": "Spring Boot / Express (backend)"
+        },
+        {
+          "role": "build",
+          "label": "Build tooling: Maven, Nx, codegen"
+        },
+        {
+          "role": "infra",
+          "label": "Database / files"
+        },
+        {
+          "state": "current",
+          "label": "Current lesson"
+        },
+        {
+          "state": "active",
+          "label": "In progress"
+        },
+        {
+          "state": "muted",
+          "label": "Not started"
+        }
+      ],
+      "groups": [
+        {
+          "label": "apps/ledger-web",
+          "nodes": [
+            "web",
+            "proxy",
+            "client",
+            "e2e"
+          ],
+          "role": "frontend"
+        },
+        {
+          "label": "apps/ledger-api · Maven",
+          "nodes": [
+            "app",
+            "core",
+            "flyway",
+            "h2",
+            "contract",
+            "security",
+            "pom"
+          ],
+          "role": "backend"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "label": "Angular app",
+          "sub": "components · signals · routing",
+          "role": "frontend",
+          "x": 64,
+          "y": 56,
+          "w": 200,
+          "h": 50,
+          "lessons": [
+            "15",
+            "16",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22"
+          ]
+        },
+        {
+          "id": "proxy",
+          "label": "Dev proxy",
+          "sub": "/api → :8080 · /notify → :3001",
+          "role": "frontend",
+          "x": 64,
+          "y": 140,
+          "w": 200,
+          "h": 46,
+          "lessons": [
+            "17",
+            "39"
+          ]
+        },
+        {
+          "id": "client",
+          "label": "Generated Angular client",
+          "sub": "libs/api-client",
+          "role": "frontend",
+          "x": 64,
+          "y": 240,
+          "w": 200,
+          "h": 46,
+          "lessons": [
+            "26"
+          ]
+        },
+        {
+          "id": "e2e",
+          "label": "Playwright e2e",
+          "sub": "apps/ledger-web-e2e",
+          "role": "frontend",
+          "x": 64,
+          "y": 330,
+          "w": 200,
+          "h": 44,
+          "lessons": [
+            "40"
+          ]
+        },
+        {
+          "id": "notify",
+          "label": "Express notifications",
+          "sub": "apps/notifications · :3001",
+          "role": "backend",
+          "x": 354,
+          "y": 56,
+          "w": 200,
+          "h": 50,
+          "lessons": [
+            "37",
+            "38",
+            "39"
+          ]
+        },
+        {
+          "id": "spec",
+          "label": "OpenAPI contract",
+          "sub": "libs/api-contract",
+          "role": "build",
+          "x": 354,
+          "y": 240,
+          "w": 200,
+          "h": 46,
+          "lessons": [
+            "23",
+            "27"
+          ]
+        },
+        {
+          "id": "nx",
+          "label": "Nx workspace",
+          "sub": "graph · cache · affected · libs",
+          "role": "build",
+          "x": 354,
+          "y": 330,
+          "w": 200,
+          "h": 44,
+          "lessons": [
+            "32",
+            "33",
+            "34",
+            "35",
+            "36"
+          ]
+        },
+        {
+          "id": "jar",
+          "label": "Release jar",
+          "sub": "SPA + API, prod profile",
+          "role": "infra",
+          "x": 354,
+          "y": 420,
+          "w": 200,
+          "h": 40,
+          "lessons": [
+            "41",
+            "42"
+          ]
+        },
+        {
+          "id": "app",
+          "label": "ledger-app",
+          "sub": "controllers · security · main",
+          "role": "backend",
+          "x": 644,
+          "y": 56,
+          "w": 200,
+          "h": 50,
+          "lessons": [
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "25"
+          ]
+        },
+        {
+          "id": "core",
+          "label": "ledger-core",
+          "sub": "entities · services · repos",
+          "role": "backend",
+          "x": 644,
+          "y": 140,
+          "w": 200,
+          "h": 46,
+          "lessons": [
+            "09",
+            "11",
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "id": "flyway",
+          "label": "Flyway",
+          "role": "infra",
+          "x": 644,
+          "y": 240,
+          "w": 96,
+          "h": 38,
+          "lessons": [
+            "10"
+          ]
+        },
+        {
+          "id": "h2",
+          "label": "H2",
+          "role": "infra",
+          "x": 748,
+          "y": 240,
+          "w": 96,
+          "h": 38,
+          "lessons": [
+            "09"
+          ]
+        },
+        {
+          "id": "contract",
+          "label": "ledger-contract",
+          "sub": "generated Spring interfaces",
+          "role": "backend",
+          "x": 644,
+          "y": 330,
+          "w": 200,
+          "h": 44,
+          "lessons": [
+            "24"
+          ]
+        },
+        {
+          "id": "security",
+          "label": "JWT security",
+          "sub": "filter chain · encoder/decoder",
+          "role": "backend",
+          "x": 644,
+          "y": 410,
+          "w": 200,
+          "h": 46,
+          "lessons": [
+            "28",
+            "29",
+            "30",
+            "31"
+          ]
+        },
+        {
+          "id": "pom",
+          "label": "Parent POM + mvnw",
+          "role": "build",
+          "x": 644,
+          "y": 476,
+          "w": 200,
+          "h": 30,
+          "lessons": [
+            "01",
+            "07",
+            "08",
+            "43"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "proxy",
+          "label": "fetch /api/**",
+          "style": "muted",
+          "mono": true
+        },
+        {
+          "from": "proxy",
+          "to": "notify",
+          "label": ":3001",
+          "style": "muted",
+          "via": [
+            {
+              "x": 314,
+              "y": 150
+            },
+            {
+              "x": 314,
+              "y": 81
+            }
+          ],
+          "labelPos": 0.5
+        },
+        {
+          "from": "proxy",
+          "to": "app",
+          "label": "HTTP :8080",
+          "via": [
+            {
+              "x": 574,
+              "y": 176
+            },
+            {
+              "x": 574,
+              "y": 81
+            }
+          ],
+          "labelPos": 0.3
+        },
+        {
+          "from": "app",
+          "to": "notify",
+          "label": "POST /notifications after COMMIT",
+          "style": "dashed",
+          "mono": true,
+          "via": [
+            {
+              "x": 618,
+              "y": 66
+            },
+            {
+              "x": 618,
+              "y": 22
+            },
+            {
+              "x": 454,
+              "y": 22
+            }
+          ],
+          "labelPos": 0.55
+        },
+        {
+          "from": "client",
+          "to": "web",
+          "label": "imports",
+          "style": "muted",
+          "via": [
+            {
+              "x": 26,
+              "y": 263
+            },
+            {
+              "x": 26,
+              "y": 81
+            }
+          ],
+          "labelPos": 0.5
+        },
+        {
+          "from": "spec",
+          "to": "client",
+          "label": "generates",
+          "style": "dashed",
+          "labelOffset": {
+            "x": 0,
+            "y": -13
+          }
+        },
+        {
+          "from": "spec",
+          "to": "contract",
+          "label": "generates",
+          "style": "dashed",
+          "via": [
+            {
+              "x": 594,
+              "y": 263
+            },
+            {
+              "x": 594,
+              "y": 352
+            }
+          ],
+          "labelPos": 0.5
+        },
+        {
+          "from": "app",
+          "to": "core",
+          "label": "calls"
+        },
+        {
+          "from": "app",
+          "to": "contract",
+          "label": "implements",
+          "style": "muted",
+          "via": [
+            {
+              "x": 890,
+              "y": 81
+            },
+            {
+              "x": 890,
+              "y": 352
+            }
+          ],
+          "labelPos": 0.5
+        },
+        {
+          "from": "core",
+          "to": "flyway",
+          "label": "migrates",
+          "style": "muted",
+          "via": [
+            {
+              "x": 692,
+              "y": 186
+            },
+            {
+              "x": 692,
+              "y": 240
+            }
+          ]
+        },
+        {
+          "from": "core",
+          "to": "h2",
+          "label": "JPA / JDBC",
+          "style": "muted",
+          "via": [
+            {
+              "x": 796,
+              "y": 186
+            },
+            {
+              "x": 796,
+              "y": 240
+            }
+          ]
+        },
+        {
+          "from": "nx",
+          "to": "spec",
+          "label": "validate · generate targets",
+          "style": "dashed",
+          "dir": "none"
+        }
+      ]
+    }
+  }
+}

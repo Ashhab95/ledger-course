@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "web-starter", "title": "ledger-app depends on spring-boot-starter-webmvc (the web server and Spring MVC arrive as one dependency; Boot 4's name, not -web)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -ntp -pl ledger-app -am dependency:tree -DoutputFile=target/deptree.txt >/dev/null && grep -q 'org.springframework.boot:spring-boot-starter-webmvc:jar' ledger-app/target/deptree.txt && ! grep -q 'spring-boot-starter-web:jar' ledger-app/target/deptree.txt", "timeoutSec": 600 },
+    { "id": "main-class", "title": "dev.ledger.LedgerApplication exists: a class annotated @SpringBootApplication whose main method hands control to Spring", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/main-class.mjs\" \"$PWD\"", "timeoutSec": 60 },
+    { "id": "server-answers", "title": "./mvnw -pl ledger-app spring-boot:run starts the application: Tomcat listens on a port and answers an HTTP request (at this lesson: 404 with a JSON body, because no page exists yet) — the check stops the server again", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/server-answers.mjs\" \"$PWD\" maven", "timeoutSec": 600 }
+  ]
+}

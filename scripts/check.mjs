@@ -29,9 +29,15 @@ export function loadLesson(id) {
   if (!meta) throw new Error(`Unknown lesson ${nn}`);
   const dir = path.join(CONTENT, 'lessons', meta.slug);
   const checksFile = path.join(dir, 'checks.json');
-  if (!existsSync(checksFile)) throw new Error(`No checks.json for lesson ${nn} at ${checksFile}`);
-  const checks = JSON.parse(readFileSync(checksFile, 'utf8')).checks;
-  return { id: nn, ...meta, dir, checks };
+  // a reading-only lesson (`task: none`) may have no checks.json at all, or an empty / environment-only one
+  const fm = existsSync(path.join(dir, 'lesson.md')) ? /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(path.join(dir, 'lesson.md'), 'utf8')) : null;
+  const noTask = meta.task === 'none' || meta.code === false || !!(fm && /^task:\s*["']?none["']?\s*$/m.test(fm[1]));
+  if (!existsSync(checksFile)) {
+    if (noTask) return { id: nn, ...meta, dir, checks: [], noTask };
+    throw new Error(`No checks.json for lesson ${nn} at ${checksFile}`);
+  }
+  const checks = JSON.parse(readFileSync(checksFile, 'utf8')).checks ?? [];
+  return { id: nn, ...meta, dir, checks, noTask };
 }
 
 /** practice (the learner repo, wherever LEDGER_PRACTICE_DIR puts it) when it exists, otherwise the answer key. */
@@ -159,6 +165,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
   const json = args.includes('--json');
   const lesson = loadLesson(id);
+  if (!lesson.checks.length) { console.log(`Lesson ${lesson.id}${lesson.noTask ? ' is a reading lesson with no task: it' : ''} has no checks to run.`); process.exit(0); }
   const repoDir = resolveRepo(repo);
   const summary = await runChecks({
     lesson, repoDir, only,

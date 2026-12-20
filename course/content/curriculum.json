@@ -6,8 +6,10 @@
       "slug": "backend-foundations",
       "title": "Backend foundations: Maven and Spring Boot core",
       "lessons": [
+        "00",
         "01",
         "02",
+        "49",
         "03",
         "04",
         "05",
@@ -106,13 +108,18 @@
     }
   ],
   "lessons": {
+    "00": {
+      "slug": "00-the-map",
+      "title": "The map: what you are going to build and what sits on what",
+      "code": false
+    },
     "01": {
-      "slug": "01-the-pom",
-      "title": "The POM: your project's contract with Maven"
+      "slug": "01-first-running-server",
+      "title": "A running web server: your first Spring Boot application"
     },
     "02": {
-      "slug": "02-first-spring-boot-app",
-      "title": "Your first Spring Boot application \u2014 and the build lifecycle"
+      "slug": "02-what-maven-did",
+      "title": "What Maven did: the POM, where jars come from, the lifecycle and a jar you can run"
     },
     "03": {
       "slug": "03-beans-and-di",
@@ -293,6 +300,10 @@
     "47": {
       "slug": "47-security-across-services",
       "title": "Security across services: token relay, and every microservice checks the token itself"
+    },
+    "49": {
+      "slug": "49-the-pom-properly",
+      "title": "The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases"
     }
   }
 }

@@ -6,7 +6,8 @@ export interface CurriculumPhase { id: number; slug: string; title: string; less
 export interface Curriculum {
   title: string;
   phases: CurriculumPhase[];
-  lessons: Record<string, { slug: string; title: string }>;
+  /** `code: false` (or `task: "none"`) marks a reading-only lesson (no start/solution tags, nothing to build). The lesson's own frontmatter may say the same. */
+  lessons: Record<string, { slug: string; title: string; task?: string; code?: boolean }>;
 }
 
 export interface LessonMeta {
@@ -78,12 +79,45 @@ export function previousInOrder(id: string): LessonMeta | undefined {
   return i > 0 ? all[i - 1] : undefined;
 }
 
+const taskCache = new Map<string, { key: string; hasTask: boolean }>();
+/**
+ * False for a reading-only lesson ("the map"): `task: none` in its frontmatter, or `"code": false` / `"task": "none"` on its
+ * curriculum entry. Such a lesson has no lesson-NN-start / lesson-NN-solution tags, nothing to check against and nothing to reveal.
+ */
+export function lessonHasTask(rawId: string): boolean {
+  const id = normalizeId(rawId);
+  if (id === SAMPLE_ID) return true;
+  const cur = curriculum();
+  const entry = cur.lessons[id];
+  if (!entry) return true;
+  if (entry.task === 'none' || entry.code === false) return false;
+  const file = path.join(PATHS.lessons, entry.slug, 'lesson.md');
+  try {
+    const st = statSync(file);
+    const key = `${st.mtimeMs}:${st.size}`;
+    const hit = taskCache.get(id);
+    if (hit?.key === key) return hit.hasTask;
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'));
+    const hasTask = !(fm && /^task:\s*["']?none["']?\s*$/m.test(fm[1] ?? ''));
+    taskCache.set(id, { key, hasTask });
+    return hasTask;
+  } catch { return true; }
+}
+
+/** The first lesson in reading order (where a new learner starts). */
+export function firstLessonId(): string {
+  try { return orderedLessons()[0]?.id ?? '01'; } catch { return '01'; }
+}
+
 export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 /** Base ref for the "start lesson" delta: `lesson-<prevInOrder>-solution`, or the empty tree for the first lesson. */
 export function startBaseRef(id: string): string {
-  const prev = previousInOrder(id);
-  return prev ? `lesson-${prev.id}-solution` : EMPTY_TREE;
+  // reading-only lessons have no tags: the base is the nearest earlier lesson that has a task
+  const all = orderedLessons();
+  let i = all.findIndex((l) => l.id === normalizeId(id)) - 1;
+  while (i >= 0 && !lessonHasTask(all[i]!.id)) i--;
+  return i >= 0 ? `lesson-${all[i]!.id}-solution` : EMPTY_TREE;
 }
 
 export function neighbours(id: string): { prev?: LessonMeta; next?: LessonMeta } {

@@ -1,7 +1,7 @@
 /** `npm run compare -- NN [--run-checks]` — the "check against the solution" comparison as text (same code path as the UI). */
 import { PATHS } from './config.js';
 import { compareLesson, formatCompare } from './compare.js';
-import { lessonMeta, startBaseRef } from './curriculum.js';
+import { lessonHasTask, lessonMeta, startBaseRef } from './curriculum.js';
 import { lessonFiles, lessonForChecks } from './lessons.js';
 import { lessonProgress, markPassed, readProgress, recordCheck } from './progress.js';
 import { RepoError, movedOnTo } from './repo.js';
@@ -19,6 +19,7 @@ if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); proces
 const arg = args.find((a) => /^\d{1,2}$/.test(a));
 const meta = arg ? lessonMeta(arg) : undefined;
 if (!meta) { console.error(USAGE); process.exit(2); }
+if (!lessonHasTask(meta.id)) { console.log(`Lesson ${meta.id} is a reading lesson with no task: there is no solution to compare your work with.`); process.exit(0); }
 try {
   const fresh = args.includes('--run-checks');
   if (fresh) {

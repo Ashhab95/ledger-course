@@ -5,6 +5,7 @@
 import { Marked, type Token, type Tokens } from 'marked';
 import { type Highlighter, createHighlighter } from 'shiki';
 import { renderDiagramSafe } from '../../diagrams/src/index.js';
+import { ensureMap } from './map.js';
 
 export const SHIKI_THEMES = { dark: 'one-dark-pro', light: 'one-light' } as const;
 const LANGS = ['java', 'xml', 'typescript', 'javascript', 'json', 'yaml', 'bash', 'shellscript', 'html', 'css', 'sql', 'properties', 'diff', 'http', 'markdown', 'angular-html', 'angular-ts', 'jsonc', 'toml', 'dockerfile', 'ini', 'groovy', 'kotlin', 'tsx', 'jsx'];
@@ -261,6 +262,7 @@ export interface RenderOptions {
 }
 
 export function renderMarkdown(md: string, opts: RenderOptions = {}): RenderedMarkdown {
+  ensureMap(); // ```diagram {"type":"map"} figures draw from the shared map
   const toc: TocEntry[] = [];
   const usedIds = new Map<string, number>();
   let diagrams = 0;

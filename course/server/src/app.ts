@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, SAMPLE_ID } from './config.js';
 import { streamChecks } from './checks.js';
-import { curriculum, lessonAvailable, lessonMeta, normalizeId, orderedLessons, readJson, startBaseRef } from './curriculum.js';
+import { type LessonMeta, curriculum, lessonAvailable, firstLessonId, lessonHasTask, lessonMeta, normalizeId, orderedLessons, readJson, startBaseRef } from './curriculum.js';
+import { ensureMap } from './map.js';
 import { parsePrintOptions, printBookHtml, printInputs, printLessonHtml } from './print.js';
 import { devDiagramsHtml } from './dev-diagrams.js';
 import { parseUnifiedDiff } from './diff.js';
@@ -13,12 +14,20 @@ import { clearHighlights, highlightSummary, readHighlights, writeHighlights } fr
 import { ideStatus, openInIde, openFileUrl, resolvePracticePath, setIdeFontSize, setIdeTheme, startIde } from './ide.js';
 import { DEFAULT_SETTINGS, SETTING_RANGES, readSettings, resetSettings, writeSettings } from './settings.js';
 import { getHint, getLesson, gradeQuiz, hasChecks, lessonFiles } from './lessons.js';
-import { lessonDone, lessonProgress, markStarted, readProgress, recordApplied, recordHint, recordQuiz, recordReveal, setCurrent } from './progress.js';
+import { markRead, lessonDone, lessonProgress, markStarted, readProgress, recordApplied, recordHint, recordQuiz, recordReveal, setCurrent } from './progress.js';
 import { RepoError, applySolution, ensurePractice, movedOnTo, practicePresent, referencePresent, resetLesson, setupStatus, solutionDiff, startLesson, tagExists, tagStart } from './repo.js';
 import type { BoxesSpec, NodeState } from '../../diagrams/src/index.js';
 
 type Handler = (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => Promise.resolve(fn(req, res, next)).catch(next);
+
+/** A reading-only lesson has no answer key: nothing to start, compare, reveal, apply or reset. */
+export const NO_TASK = (id: string) => `Lesson ${id} is a reading lesson with no task: there is nothing to start, check against the solution, reveal or reset. Read it, then mark it as read.`;
+function refuseNoTask(meta: LessonMeta, res: Response): boolean {
+  if (lessonHasTask(meta.id)) return false;
+  res.status(409).json({ error: 'no-task', message: NO_TASK(meta.id) });
+  return true;
+}
 
 function requireLesson(req: Request, res: Response) {
   const meta = lessonMeta(String(req.params['id']));
@@ -28,7 +37,9 @@ function requireLesson(req: Request, res: Response) {
 
 /** Status of each Ledger-map node from progress: built (all lessons passed) / active (some progress) / muted. */
 export function ledgerMapWithState(): BoxesSpec {
-  const map = readJson<BoxesSpec>(PATHS.ledgerMap, { type: 'boxes', figure: '0.1', caption: '', look: '', nodes: [] });
+  // the same shared map the lessons draw from (its "architecture" view)
+  const view = ensureMap()?.views['architecture'];
+  const map: BoxesSpec = { type: 'boxes', figure: '0.1', caption: view?.caption ?? '', look: view?.look ?? 'Look at the map.', width: view?.width, height: view?.height, legend: view?.legend, groups: view?.groups, edges: view?.edges, notes: view?.notes, nodes: view?.nodes ?? [] };
   const progress = readProgress();
   const current = progress.currentLesson;
   const currentPassed = lessonProgress(progress, current).status === 'passed';
@@ -58,7 +69,7 @@ export function progressSummary() {
     const lessons = p.lessons.map((id) => {
       const meta = all.find((l) => l.id === id);
       const lp = byId(id);
-      return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, revealed: !!lp.revealedAt, applied: !!lp.appliedAt && lp.status !== 'passed', available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
+      return { id, title: cur.lessons[id]?.title ?? id, slug: cur.lessons[id]?.slug ?? id, status: lp.status, hasTask: lessonHasTask(id), read: !!lp.readAt, revealed: !!lp.revealedAt, applied: !!lp.appliedAt && lp.status !== 'passed', available: meta ? lessonAvailable(meta) : false, quiz: lp.quiz ? { score: lp.quiz.score, total: lp.quiz.total } : undefined };
     });
     const passed = lessons.filter((l) => l.status === 'passed').length;
     const appliedHere = lessons.filter((l) => l.applied).length;
@@ -72,7 +83,7 @@ export function progressSummary() {
   const unaided = all.filter((l) => byId(l.id).status === 'passed' && !byId(l.id).revealedAt).length;
   // "Continue" = current lesson if not passed, else the first lesson that is not passed
   // "Continue" = the lesson being worked on if it is not done, else the first lesson that is neither passed nor applied
-  const current = progress.currentLesson && !lessonDone(byId(progress.currentLesson)) ? progress.currentLesson : all.find((l) => !lessonDone(byId(l.id)))?.id ?? all.at(-1)?.id ?? '01';
+  const current = progress.currentLesson && !lessonDone(byId(progress.currentLesson)) ? progress.currentLesson : all.find((l) => !lessonDone(byId(l.id)))?.id ?? all.at(-1)?.id ?? firstLessonId();
   const currentMeta = all.find((l) => l.id === current);
   return {
     title: cur.title,
@@ -144,6 +155,7 @@ export function createApp(): express.Express {
 
   app.post('/api/lessons/:id/start', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (meta.id === SAMPLE_ID) {
       markStarted(meta.id);
       return res.json({ lesson: meta.id, base: 'sample', added: [], patched: [], overwritten: [], checkFiles: [], deleted: [], alreadyStarted: true, sample: true });
@@ -152,6 +164,14 @@ export function createApp(): express.Express {
     markStarted(meta.id);
     setCurrent(meta.id);
     res.json(r);
+  }));
+
+  // a reading-only lesson is done when it has been read
+  app.post('/api/lessons/:id/read', wrap((req, res) => {
+    const meta = requireLesson(req, res); if (!meta) return;
+    if (lessonHasTask(meta.id)) return res.status(409).json({ error: 'has-task', message: `Lesson ${meta.id} has a task: it is done when its checks pass, not when it is marked as read.` });
+    markRead(meta.id);
+    res.json({ lesson: meta.id, read: true });
   }));
 
   app.get('/api/lessons/:id/check', wrap(async (req, res) => {
@@ -170,6 +190,7 @@ export function createApp(): express.Express {
 
   app.get('/api/lessons/:id/diff', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (meta.id === SAMPLE_ID) {
       const raw = readFileSync(path.join(PATHS.sample, 'sample.diff'), 'utf8');
       return res.json({ lesson: meta.id, raw, files: parseUnifiedDiff(raw), sample: true });
@@ -180,6 +201,7 @@ export function createApp(): express.Express {
 
   app.post('/api/lessons/:id/solution/apply', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to overwrite your files with the solution.' });
     if (meta.id === SAMPLE_ID) return res.json({ lesson: meta.id, files: [], deleted: [], sample: true });
     const applied = await applySolution(meta.id);
@@ -195,12 +217,14 @@ export function createApp(): express.Express {
   };
   app.get('/api/lessons/:id/compare', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key to compare with.' });
     const r = await compareLesson(meta.id, repos(), await compareOpts(meta.id));
     res.json({ ...r, revealed: !!lessonProgress(readProgress(), meta.id).revealedAt });
   }));
   app.post('/api/lessons/:id/reveal', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key to reveal.' });
     const already = !!lessonProgress(readProgress(), meta.id).revealedAt;
     if (!already && req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to reveal the solution; the lesson will no longer count as solved unaided.' });
@@ -210,6 +234,7 @@ export function createApp(): express.Express {
   }));
   app.post('/api/lessons/:id/solution/apply-file', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (req.body?.confirm !== true || typeof req.body?.path !== 'string') return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true, "path": "<file>" } to overwrite that file with the solution.' });
     if (meta.id === SAMPLE_ID) return res.status(409).json({ error: 'sample', message: 'The development sample has no answer key.' });
     const r = await applySolutionFile(meta.id, repos(), req.body.path as string, await compareOpts(meta.id));
@@ -219,6 +244,7 @@ export function createApp(): express.Express {
 
   app.post('/api/lessons/:id/reset', wrap(async (req, res) => {
     const meta = requireLesson(req, res); if (!meta) return;
+    if (refuseNoTask(meta, res)) return;
     if (req.body?.confirm !== true) return res.status(400).json({ error: 'confirm-required', message: 'Pass { "confirm": true } to discard your changes since the lesson start.' });
     if (meta.id === SAMPLE_ID) return res.json({ lesson: meta.id, head: 'sample', sample: true });
     res.json(await resetLesson(meta.id));

@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { PATHS } from './config.js';
-import { type LessonMeta, lessonAvailable, lessonMeta, neighbours, readJson } from './curriculum.js';
-import { renderInline, renderMarkdown, type TocEntry } from './markdown.js';
+import { lessonHasTask, type LessonMeta, lessonAvailable, lessonMeta, neighbours, readJson } from './curriculum.js';
+import { escapeHtml, renderInline, renderMarkdown, type TocEntry } from './markdown.js';
 import { type LessonStatus, lessonProgress, readProgress } from './progress.js';
 
 export interface QuizOption { text: string; correct?: boolean; explanation: string }
@@ -43,6 +43,38 @@ export interface LessonPayload {
   applied: boolean;
   prev?: { id: string; title: string };
   next?: { id: string; title: string };
+  /** 3 = the "intuition first" format (no question cards / answers panel); 2 = the earlier formats. */
+  format: number;
+  /** False for a reading-only lesson (`task: none`): nothing to start, check against the answer key or reveal. */
+  hasTask: boolean;
+  /** Reading-only lesson that was marked as read. */
+  read: boolean;
+  /** The deferral ledger: things this lesson names without explaining, and the lesson that does. */
+  deferred: Deferred[];
+}
+
+export interface Deferred { what: string; where: string; lesson?: string; title?: string }
+
+/** Frontmatter `deferred: [{what, where: "lesson NN"}]`, with the target lesson resolved when `where` names one. */
+export function readDeferred(data: Record<string, unknown>): Deferred[] {
+  if (!Array.isArray(data['deferred'])) return [];
+  const out: Deferred[] = [];
+  for (const d of data['deferred'] as unknown[]) {
+    if (typeof d !== 'object' || d === null) continue;
+    const what = (d as Record<string, unknown>)['what'], where = (d as Record<string, unknown>)['where'];
+    if (typeof what !== 'string' || !what.trim() || (typeof where !== 'string' && typeof where !== 'number')) continue;
+    const m = /(\d{1,2})\s*$/.exec(String(where).trim());
+    const target = m ? lessonMeta(m[1]!) : undefined;
+    out.push({ what: what.trim(), where: String(where).trim(), lesson: target?.id, title: target?.title });
+  }
+  return out;
+}
+
+/** The "Parked for later" list a format-3 lesson ends with: what was named but not explained, and where it is picked up. */
+export function parkedHtml(deferred: Deferred[]): string {
+  if (!deferred.length) return '';
+  const items = deferred.map((d) => `<li><span class="parked__what">${renderInline(d.what)}</span><span class="parked__where">${d.lesson ? `<a href="/lesson/${d.lesson}" data-lesson="${d.lesson}">lesson ${d.lesson}</a>${d.title ? ` · ${escapeHtml(d.title)}` : ''}` : escapeHtml(d.where)}</span></li>`).join('');
+  return `<aside class="parked" aria-label="Parked for later"><p class="parked__title">Parked for later</p><p class="parked__lead">Named in this lesson and deliberately not explained yet. Each one comes back where it is needed.</p><ul class="parked__list">${items}</ul></aside>`;
 }
 
 function lessonFile(meta: LessonMeta, name: string): string {
@@ -127,6 +159,10 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     applied: !!lp.appliedAt && lp.status !== 'passed',
     prev: nb.prev ? { id: nb.prev.id, title: nb.prev.title } : undefined,
     next: nb.next ? { id: nb.next.id, title: nb.next.title } : undefined,
+    format: 2,
+    hasTask: lessonHasTask(meta.id),
+    read: !!lp.readAt,
+    deferred: [],
   };
   if (!base.available) {
     return { ...base, placeholder: 'not-written', html: PLACEHOLDER(meta) };
@@ -136,6 +172,7 @@ export function getLesson(rawId: string): LessonPayload | undefined {
   const data = fm.data as Record<string, unknown>;
   const rendered = renderMarkdown(fm.content, { idPrefix: `l${meta.id}`, lessonNo: /^\d+$/.test(meta.id) ? Number(meta.id) : 0 });
   const quiz = readQuiz(meta);
+  const deferred = readDeferred(data);
   return {
     ...base,
     title: typeof data['title'] === 'string' && data['title'] ? (data['title'] as string) : meta.title,
@@ -143,7 +180,9 @@ export function getLesson(rawId: string): LessonPayload | undefined {
     concepts: Array.isArray(data['concepts']) ? (data['concepts'] as Array<{ name: string; url: string }>) : [],
     files: Array.isArray(data['files']) ? (data['files'] as string[]) : [],
     prereqs: Array.isArray(data['prereqs']) ? (data['prereqs'] as string[]).map(String) : [],
-    html: rendered.html,
+    html: rendered.html + parkedHtml(deferred),
+    format: data['format'] === 3 ? 3 : 2,
+    deferred,
     taskHtml: extractSection(rendered.html, /^(your[- ]task|the task)\b/i),
     toc: rendered.toc,
     diagrams: rendered.diagrams,

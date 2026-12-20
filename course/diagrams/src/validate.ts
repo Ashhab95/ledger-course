@@ -1,6 +1,7 @@
 import type { DiagramSpec, LegendItem, SubSpec, ValidationResult } from './types.js';
 import { newCtx } from './svg.js';
 import { COMPACT_WIDTH, DEFAULT_WIDTH, layoutAny } from './layout/index.js';
+import { type MapSpec, expandMap, isMapSpec, validateMapSpec } from './map.js';
 
 const TYPES = new Set(['boxes', 'stack', 'timeline', 'panels', 'tree', 'compare', 'sequence']);
 const LOOPS = new Set(['top', 'right', 'bottom', 'left']);
@@ -30,7 +31,7 @@ function checkRole(role: unknown, where: string, errors: string[], tally: Tally)
 function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, allowCompound: boolean): void {
   if (!isObj(spec)) { errors.push(`${where}: spec must be an object`); return; }
   const type = spec['type'];
-  if (!isStr(type) || !TYPES.has(type)) { errors.push(`${where}: type must be one of boxes|stack|timeline|panels|tree|compare|sequence`); return; }
+  if (!isStr(type) || !TYPES.has(type)) { errors.push(`${where}: type must be one of boxes|stack|timeline|panels|tree|compare|sequence${where === 'spec' ? '|map' : ''}`); return; }
   if (!allowCompound && (type === 'panels' || type === 'compare')) {
     errors.push(`${where}: nested ${type} is not allowed inside panels/compare`);
     return;
@@ -302,6 +303,12 @@ function anchorIds(sub: unknown): Set<string> | undefined {
 export function validateDiagram(spec: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isObj(spec)) return { ok: false, errors: ['spec must be a JSON object'] };
+  // the standing map: checked as a choice of view/highlight, then as the boxes figure it stands for
+  if (isMapSpec(spec)) {
+    const mapErrors = validateMapSpec(spec);
+    if (mapErrors.length) return { ok: false, errors: mapErrors, warnings: [] };
+    return validateDiagram(expandMap(spec as unknown as MapSpec));
+  }
   if (!isStr(spec['figure']) || !/^\d+\.\d+[a-z]?$/.test(spec['figure'])) errors.push('figure is required and must look like "3.2"');
   if (!isStr(spec['caption'])) errors.push('caption is required (the punchline sentence)');
   if (!isStr(spec['look'])) errors.push('look is required (one short paragraph starting with "Look at")');
@@ -347,7 +354,7 @@ export function validateDiagram(spec: unknown): ValidationResult {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export function assertSpec(spec: unknown): asserts spec is DiagramSpec {
+export function assertSpec(spec: unknown): asserts spec is DiagramSpec | MapSpec {
   const v = validateDiagram(spec);
   if (!v.ok) throw new DiagramError(v.errors);
 }

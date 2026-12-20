@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PATHS } from './config.js';
 import { lessonAvailable, lessonMeta } from './curriculum.js';
 import { renderDiagramSafe } from '../../diagrams/src/index.js';
+import { ensureMap } from './map.js';
 
 export function extractDiagramFences(md: string): string[] {
   const out: string[] = [];
@@ -23,6 +24,7 @@ export function devDiagramsHtml(lessonId?: string, theme: 'dark' | 'light' = 'da
   const figures = specs.map((json, i) => {
     let spec: unknown;
     try { spec = JSON.parse(json); } catch (e) { return `<div class="dk-error"><strong>Diagram ${i + 1}</strong>: JSON parse error — ${(e as Error).message}</div>`; }
+    ensureMap();
     const { html, result } = renderDiagramSafe(spec, { idPrefix: `dev-${i}` });
     const type = (spec as { type?: string }).type ?? '?';
     return `<section class="fig"><div class="fig__meta"><span class="tag">${type}</span>${result.ok ? '' : `<span class="tag tag--err">${result.errors.length} error(s)</span>`}</div>${html}</section>`;

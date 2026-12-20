@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_TREE, neighbours, orderedLessons, previousInOrder, startBaseRef } from './curriculum.js';
+import { firstLessonId, lessonHasTask, EMPTY_TREE, neighbours, orderedLessons, previousInOrder, startBaseRef } from './curriculum.js';
 
 describe('curriculum order (flattened phase arrays, not lesson numbers)', () => {
   it('walks the phases in order', () => {
@@ -11,9 +11,13 @@ describe('curriculum order (flattened phase arrays, not lesson numbers)', () => 
     if (ids.includes('44')) expect(ids[ids.indexOf('39') + 1]).toBe('44');
   });
   it('computes the start delta base from the previous lesson in order', () => {
-    expect(startBaseRef('01')).toBe(EMPTY_TREE);
-    expect(startBaseRef('02')).toBe('lesson-01-solution');
     const ids = orderedLessons().map((l) => l.id);
+    // the first lesson WITH a task starts from nothing; a reading-only lesson before it (lesson 00) has no tags to start from
+    const withTask = ids.filter((id) => lessonHasTask(id));
+    expect(startBaseRef(withTask[0]!)).toBe(EMPTY_TREE);
+    expect(startBaseRef(withTask[1]!)).toBe(`lesson-${withTask[0]}-solution`);
+    if (ids.includes('00')) { expect(lessonHasTask('00')).toBe(false); expect(firstLessonId()).toBe(ids[0]); }
+    expect(startBaseRef('02')).toBe('lesson-01-solution');
     if (ids.includes('43')) {
       expect(startBaseRef('43')).toBe('lesson-08-solution');
       expect(startBaseRef('09')).toBe('lesson-43-solution');

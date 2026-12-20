@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { PATHS } from './config.js';
+import { firstLessonId } from './curriculum.js';
 
 export type LessonStatus = 'not-started' | 'started' | 'passed';
 
@@ -21,6 +22,8 @@ export interface LessonProgress {
   revealedAt?: string;
   /** Set when the WHOLE solution was copied in (Apply solution / `npm run lesson -- apply NN`): the lesson is done, but not by the learner. */
   appliedAt?: string;
+  /** Set when a reading-only lesson (no task) was marked as read; such a lesson counts as passed. */
+  readAt?: string;
 }
 
 export interface Progress {
@@ -31,17 +34,17 @@ export interface Progress {
   updatedAt?: string;
 }
 
-const EMPTY: Progress = { currentLesson: '01', lessons: {} };
+const empty = (): Progress => ({ currentLesson: firstLessonId(), lessons: {} });
 
 export function readProgress(): Progress {
-  if (!existsSync(PATHS.progress)) return structuredClone(EMPTY);
+  if (!existsSync(PATHS.progress)) return empty();
   try {
     const p = JSON.parse(readFileSync(PATHS.progress, 'utf8')) as Progress;
     if (!p.lessons) p.lessons = {};
-    if (!p.currentLesson) p.currentLesson = '01';
+    if (!p.currentLesson) p.currentLesson = firstLessonId();
     return p;
   } catch {
-    return structuredClone(EMPTY);
+    return empty();
   }
 }
 
@@ -70,6 +73,12 @@ export function setCurrent(id: string): Progress {
   p.currentLesson = id;
   p.firstRunDone = true;
   return writeProgress(p);
+}
+
+/** A reading-only lesson is done once it has been read. */
+export function markRead(id: string): Progress {
+  const now = new Date().toISOString();
+  return updateLesson(id, (cur) => ({ ...cur, status: 'passed', startedAt: cur.startedAt ?? now, passedAt: cur.passedAt ?? now, readAt: cur.readAt ?? now }));
 }
 
 export function markStarted(id: string): Progress {

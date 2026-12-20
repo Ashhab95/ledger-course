@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "junit-lesson-02",
+      "title": "LedgerApplicationTests passes under ./mvnw test: the test starter is on the test classpath, the Spring context starts, and the application is named \"ledger\" (application.yaml)",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-02 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1",
+      "timeoutSec": 900
+    },
+    {
+      "id": "executable-jar",
+      "title": "./mvnw package builds ledger-app/target/ledger-app-<version>.jar as a Spring Boot executable jar (your classes plus every library inside)",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B -ntp -DskipTests package && node \"$LESSON_DIR/checks/jar-structure.mjs\" \"ledger-app/target/ledger-app-$(./mvnw -q -B -ntp -N help:evaluate -Dexpression=project.version -DforceStdout).jar\"",
+      "timeoutSec": 900
+    },
+    {
+      "id": "runs-from-jar",
+      "title": "java -jar ledger-app/target/ledger-app-<version>.jar starts the same server with no Maven involved — the check stops it again",
+      "cwd": "apps/ledger-api",
+      "cmd": "node \"$LESSON_DIR/../01-first-running-server/checks/server-answers.mjs\" \"$PWD\" jar",
+      "timeoutSec": 600
+    }
+  ]
+}

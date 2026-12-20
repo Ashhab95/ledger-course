@@ -1,0 +1,8 @@
+{
+  "checks": [
+    { "id": "java", "title": "A Java Development Kit, version 21 or newer, is what `java` runs (the course's scripts pick JDK 25 when it is installed)", "cwd": ".", "cmd": "java -version 2>&1 | head -1 && test \"$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.specification.version = //p')\" -ge 21", "timeoutSec": 60 },
+    { "id": "node", "title": "Node.js 24 is what `node` runs", "cwd": ".", "cmd": "node --version && node -e \"process.exit(Number(process.versions.node.split('.')[0]) === 24 ? 0 : 1)\"", "timeoutSec": 60 },
+    { "id": "maven-wrapper", "title": "The Maven wrapper in apps/ledger-api starts Maven 3.9.15 (the first run downloads it once, about 9 MB)", "cwd": "apps/ledger-api", "cmd": "./mvnw -v | head -3 && ./mvnw -v | grep -q 'Apache Maven 3.9.15'", "timeoutSec": 600 },
+    { "id": "nx", "title": "The workspace's JavaScript tools are installed (npx nx --version answers)", "cwd": ".", "cmd": "npx nx --version", "timeoutSec": 300 }
+  ]
+}

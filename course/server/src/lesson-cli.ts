@@ -4,7 +4,7 @@
  */
 import { PATHS } from './config.js';
 import { applySolutionFile } from './compare.js';
-import { lessonMeta, startBaseRef } from './curriculum.js';
+import { lessonHasTask, lessonMeta, orderedLessons, startBaseRef } from './curriculum.js';
 import { getHint } from './lessons.js';
 import { markStarted, recordApplied, recordHint, recordReveal, setCurrent } from './progress.js';
 import { lessonFiles } from './lessons.js';
@@ -89,12 +89,18 @@ if (cmd === 'init') {
   clearInterval(timer); show();
   const st = setupStatus();
   if (st.state !== 'ready') fail(`Could not create the practice repository: ${st.error ?? st.state}`, 1);
-  console.log(`Done. Next: npm run lesson -- start 01`);
+  console.log(`Done. Next: npm run lesson -- start ${orderedLessons().find((l) => lessonHasTask(l.id))?.id ?? '01'}`);
   process.exit(0);
 }
 const meta = /^\d{1,2}$/.test(id) ? lessonMeta(id) : undefined;
 if (!meta) fail(`${HELP[cmd]}\n\n${id ? `"${id}" is not a lesson number.` : 'Give the lesson number.'}`);
 const nn = meta.id;
+if (!lessonHasTask(nn)) {
+  // a reading-only lesson ("the map"): no tags in the answer key, nothing to build
+  if (cmd === 'hint') console.log(`Lesson ${nn} is a reading lesson: it has no task and no hints.`);
+  else console.log(`Lesson ${nn} is a reading lesson with no task, so there is nothing to ${cmd}.\nRead it in the course app (npm start) and press "Mark as read"; the first lesson with a task is the next one.`);
+  process.exit(0);
+}
 if (!practicePresent() && cmd !== 'hint' && cmd !== 'diff') {
   fail(`Your practice repository does not exist yet (${PATHS.practice}).\nCreate it first:  npm run lesson -- init\n(the course app does the same on its first start: npm start)`, 1);
 }

@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "enforcer-bound-to-validate",
+      "title": "The enforcer rule RUNS: it is in the effective POM under <build><plugins>, bound to the validate phase, and ./mvnw validate prints it for the parent and for ledger-app",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B -ntp -N help:effective-pom -Doutput=target/effective-pom.xml && grep -q 'maven-enforcer-plugin' target/effective-pom.xml && grep -q 'requireJavaVersion' target/effective-pom.xml && grep -q '<phase>validate</phase>' target/effective-pom.xml && ./mvnw -B -ntp -N validate | grep -q 'enforce (enforce-java)'",
+      "timeoutSec": 300
+    },
+    {
+      "id": "pom-structure",
+      "title": "Coordinates, parent, module list and Java release are right (effective POM)",
+      "cwd": "apps/ledger-api",
+      "cmd": "node \"$LESSON_DIR/checks/pom-structure.mjs\" \"$PWD\"",
+      "timeoutSec": 600
+    },
+    {
+      "id": "maven-wrapper",
+      "title": "The Maven wrapper is pinned to 3.9.15 (.mvn/wrapper/maven-wrapper.properties) and ./mvnw -v says so",
+      "cwd": "apps/ledger-api",
+      "cmd": "test -x mvnw && test -f mvnw.cmd && grep -q 'apache-maven-3.9.15' .mvn/wrapper/maven-wrapper.properties && ./mvnw -v 2>/dev/null | grep -q 'Apache Maven 3.9.15'",
+      "timeoutSec": 300
+    },
+    {
+      "id": "mvn-validate",
+      "title": "./mvnw validate succeeds for the reactor",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B validate",
+      "timeoutSec": 600
+    }
+  ]
+}
