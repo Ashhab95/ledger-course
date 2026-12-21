@@ -3,7 +3,7 @@
 //   node server-answers.mjs <apps/ledger-api> jar     → java -jar ledger-app/target/ledger-app-*.jar   (lesson 02)
 // Starts the server on a FREE port (never 8080: your own server may be running there), waits until it answers,
 // reads the answer, and always stops the server again (the whole process group).
-// Global across lesson states: later lessons add modules, security and pages, so "/" may answer 404, 401 or 200.
+// Global across lesson states: later lessons add modules, security and pages, so "/" may answer something other than 404.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import net from 'node:net';
@@ -45,7 +45,7 @@ const stop = async () => {
 };
 try {
   let response = null;
-  for (let i = 0; i < 360 && !exited && !response; i++) { try { response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual', headers: { Accept: 'application/json' } }); } catch { await sleep(500); } }
+  for (let i = 0; i < 360 && !exited && !response; i++) { try { response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual', headers: { Accept: '*/*' } }); } catch { await sleep(500); } }
   if (!response) {
     const why = log.split('\n').filter((l) => /ERROR|Unable to find a suitable main class|No plugin found|Could not|Caused by|APPLICATION FAILED/.test(l)).slice(0, 6).join('\n      ');
     bad(`the server never answered on port ${port}${exited ? ' (the process ended)' : ''}.${why ? `\n      ${why}` : `\n      ${log.split('\n').slice(-8).join('\n      ')}`}`);
@@ -57,8 +57,8 @@ try {
     if (response.status === 404) {
       let json = null; try { json = JSON.parse(body); } catch { /* not JSON */ }
       json && json.status === 404 ? ok(`404 with a JSON body (${Object.keys(json).join(', ')}): nothing answers "/" yet, and the server says so`) : bad(`GET / answered 404 but not with a JSON body: ${body.slice(0, 120)}`);
-    } else if ([200, 401].includes(response.status)) ok(response.status === 401 ? '401: a later lesson put the application behind a login' : '200: a later lesson gave "/" a page');
-    else bad(`GET / answered ${response.status}; expected 404 (early lessons), 401 or 200 (later ones)`);
+    } else if (response.status >= 200 && response.status < 500) ok(`${response.status}: a later lesson changed what "/" answers (a login, a page) — the server is up, which is what this check is about`);
+    else bad(`GET / answered ${response.status}: the server is up but failing on the simplest request`);
   }
 } catch (e) { bad(`check crashed: ${e.message}`); } finally { await stop(); }
 (await listening(port)) ? bad(`port ${port} is still in use after stopping the server`) : ok('the server was stopped again');

@@ -28,7 +28,9 @@
           "sub": "controllers · services · entities",
           "role": "backend",
           "lessons": [
-            "02"
+            "01",
+            "03",
+            "04"
           ],
           "x": 20,
           "y": 10,
@@ -41,7 +43,7 @@
           "sub": "starts the app · embedded web server · defaults",
           "role": "backend",
           "lessons": [
-            "02"
+            "01"
           ],
           "x": 20,
           "y": 84,
@@ -54,6 +56,7 @@
           "sub": "the container: creates and wires your objects",
           "role": "backend",
           "lessons": [
+            "01",
             "03"
           ],
           "x": 20,
@@ -67,6 +70,7 @@
           "sub": "Tomcat · Jackson · Hibernate · H2",
           "role": "infra",
           "lessons": [
+            "01",
             "02"
           ],
           "x": 20,
@@ -77,7 +81,7 @@
         {
           "id": "jvm",
           "label": "The JVM",
-          "sub": "runs compiled Java (JDK 25)",
+          "sub": "runs class files · Java 25",
           "role": "infra",
           "x": 20,
           "y": 306,
@@ -94,7 +98,9 @@
           "w": 120,
           "h": 120,
           "lessons": [
-            "01"
+            "01",
+            "02",
+            "49"
           ]
         }
       ],
@@ -183,7 +189,11 @@
           "label": "Angular app",
           "role": "frontend",
           "lessons": [
-            "15"
+            "15",
+            "16",
+            "18",
+            "19",
+            "20"
           ],
           "x": 20,
           "y": 66,
@@ -192,10 +202,12 @@
         },
         {
           "id": "http",
-          "label": "HTTP through the dev proxy",
+          "label": "HTTP request over the network",
           "role": "frontend",
           "lessons": [
-            "17"
+            "17",
+            "26",
+            "30"
           ],
           "x": 20,
           "y": 122,
@@ -204,10 +216,12 @@
         },
         {
           "id": "security",
-          "label": "Security filter chain",
+          "label": "Security check",
           "role": "backend",
           "lessons": [
-            "28"
+            "28",
+            "29",
+            "31"
           ],
           "x": 20,
           "y": 178,
@@ -219,7 +233,9 @@
           "label": "Controller",
           "role": "backend",
           "lessons": [
-            "04"
+            "04",
+            "12",
+            "25"
           ],
           "x": 20,
           "y": 234,
@@ -231,7 +247,10 @@
           "label": "Service",
           "role": "backend",
           "lessons": [
-            "03"
+            "03",
+            "11",
+            "12",
+            "13"
           ],
           "x": 20,
           "y": 290,
@@ -243,7 +262,8 @@
           "label": "Repository",
           "role": "backend",
           "lessons": [
-            "09"
+            "09",
+            "14"
           ],
           "x": 20,
           "y": 346,
@@ -255,7 +275,8 @@
           "label": "Database (H2)",
           "role": "infra",
           "lessons": [
-            "09"
+            "09",
+            "10"
           ],
           "x": 20,
           "y": 402,
@@ -265,14 +286,16 @@
         {
           "id": "notifications",
           "label": "Notifications service",
-          "sub": "Express · :3001",
+          "sub": "Express · a second server",
           "role": "backend",
           "x": 365,
           "y": 284,
           "w": 145,
           "h": 44,
           "lessons": [
-            "37"
+            "37",
+            "38",
+            "39"
           ]
         }
       ],
@@ -285,12 +308,12 @@
         {
           "from": "angular",
           "to": "http",
-          "label": "HTTP request"
+          "label": "sends"
         },
         {
           "from": "http",
           "to": "security",
-          "label": "forwarded to :8080"
+          "label": "arrives at the server"
         },
         {
           "from": "security",
@@ -315,7 +338,7 @@
         {
           "from": "service",
           "to": "notifications",
-          "label": "on commit",
+          "label": "afterwards",
           "style": "muted"
         }
       ]
@@ -390,7 +413,7 @@
         {
           "id": "api",
           "label": "apps/ledger-api",
-          "sub": "Maven: parent POM",
+          "sub": "the server (Maven)",
           "role": "build",
           "mono": true,
           "x": 360,
@@ -446,7 +469,7 @@
         {
           "id": "core",
           "label": "ledger-core",
-          "sub": "domain · persistence",
+          "sub": "rules and storage",
           "role": "backend",
           "mono": true,
           "x": 360,
@@ -702,6 +725,7 @@
           "w": 200,
           "h": 50,
           "lessons": [
+            "01",
             "02",
             "03",
             "04",
@@ -790,6 +814,8 @@
           "h": 30,
           "lessons": [
             "01",
+            "02",
+            "49",
             "07",
             "08",
             "43"

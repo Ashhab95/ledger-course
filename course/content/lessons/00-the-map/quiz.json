@@ -1,0 +1,57 @@
+[
+  {
+    "id": "00-q1",
+    "question": "Ledger's transfer form already refuses an amount larger than the balance shown on screen. A colleague proposes removing the same check from the server, since \"the form handles it\". What is wrong with that?",
+    "multiple": false,
+    "options": [
+      { "text": "Nothing: the form runs first, so the server never receives a transfer that is too large.", "correct": false, "explanation": "The form runs on Alice's computer, which Alice controls. She can edit the page or send a request without the form at all, so the server can receive anything." },
+      { "text": "The frontend runs where the user controls it, so any rule that protects money must be enforced on the server; the form's check is only a courtesy.", "correct": true, "explanation": "Correct. Figure 0.2's split exists for this reason: the backend is the one place Alice cannot reach. The form may repeat the rule to save her a round trip, but the server's check is the one that counts." },
+      { "text": "The check must move to the database instead, because only the database knows the balance.", "correct": false, "explanation": "The database does know the balance, but the bank's rules live in the service on the server, which loads the balance through the repository and can refuse the transfer in the bank's own words (the Worked example)." },
+      { "text": "Checks are fine in the form, but the form must be written in Java to be trusted.", "correct": false, "explanation": "The language is not the problem; the location is. Any code running in the browser can be changed or bypassed by the person using that browser." }
+    ]
+  },
+  {
+    "id": "00-q2",
+    "question": "In Figure 0.1, Maven stands beside the stack rather than in it. What does that position say?",
+    "multiple": false,
+    "options": [
+      { "text": "Maven is a library the server calls at run time to download jars when it needs them.", "correct": false, "explanation": "Maven does download jars, but before the program runs, not during. The running server already has every jar it needs." },
+      { "text": "Maven builds the program (fetches the libraries, compiles, tests, packs) and is not part of the program when it runs.", "correct": true, "explanation": "Correct. Its arrows point into the stack and nothing points back. In production the server runs without Maven anywhere near it." },
+      { "text": "Maven is part of Spring Boot, drawn separately only to save space.", "correct": false, "explanation": "Maven and Spring Boot are separate tools from separate projects. Spring Boot is in the running program; Maven only builds it." },
+      { "text": "Maven replaces the JVM during development.", "correct": false, "explanation": "Maven is itself a Java program and runs on a JVM; it never replaces one. It compiles your code and starts it, and the JVM runs it." }
+    ]
+  },
+  {
+    "id": "00-q3",
+    "question": "What is the difference between a library and a framework, as the lesson uses the words?",
+    "multiple": false,
+    "options": [
+      { "text": "A library is small and a framework is large.", "correct": false, "explanation": "Size is not the difference. Some libraries are enormous; what matters is who makes the call." },
+      { "text": "Your code calls a library; a framework calls your code.", "correct": true, "explanation": "Correct (Figure 0.4). With Spring, the framework runs the program and calls your classes when something happens, such as a request arriving. Your `main` only hands control over." },
+      { "text": "A library is written in Java; a framework can be written in any language.", "correct": false, "explanation": "Both exist in every language. Python's json module is a library and FastAPI is a framework, for example." },
+      { "text": "A framework is downloaded by Maven; a library is part of the JVM.", "correct": false, "explanation": "Both arrive as jars that Maven downloads. Spring Framework itself is a set of jars." }
+    ]
+  },
+  {
+    "id": "00-q4",
+    "question": "Alice presses Send to move 40.00 to Bob. Which list gives the boxes the request passes through, in order, on its way down?",
+    "multiple": false,
+    "options": [
+      { "text": "Browser → Angular → HTTP request → security → controller → service → repository → database", "correct": true, "explanation": "Correct: the path of Figure 0.9. Nothing skips a layer, and the answer travels back up the same way." },
+      { "text": "Browser → database → service → controller", "correct": false, "explanation": "The browser never talks to the database. Only the server does, through the repository." },
+      { "text": "Browser → Angular → service → controller → database", "correct": false, "explanation": "The controller comes before the service: it turns the HTTP message into a method call, and the service then applies the rules. Security and the repository are also missing." },
+      { "text": "Browser → Angular → Maven → Spring Boot → database", "correct": false, "explanation": "Maven builds the program and is not on the path of a request at all. Spring Boot is the whole server, not a single hop." }
+    ]
+  },
+  {
+    "id": "00-q5",
+    "question": "Why does Ledger keep its contract in one file from which both the frontend's and the backend's code are generated?",
+    "multiple": false,
+    "options": [
+      { "text": "So that the two sides cannot silently disagree about a message: change the file, generate again, and a side that no longer matches fails to compile.", "correct": true, "explanation": "Correct (Figure 0.8). Two hand-written copies drift; one printed order slip used by both waiter and kitchen does not." },
+      { "text": "Because Java and TypeScript cannot exchange data without a contract file at run time.", "correct": false, "explanation": "The contract is used when building, not when running. At run time the two sides exchange ordinary HTTP and JSON." },
+      { "text": "So that the database knows which tables to create.", "correct": false, "explanation": "The contract describes the messages between frontend and backend. The database's tables are described separately (lesson 10)." },
+      { "text": "Because Nx refuses to build a workspace without one.", "correct": false, "explanation": "Nx works without a contract. The contract is Ledger's choice, made to stop the two sides drifting apart." }
+    ]
+  }
+]

@@ -1,57 +1,57 @@
 [
   {
     "id": "02-q1",
-    "question": "You delete the <plugin> entry for spring-boot-maven-plugin from ledger-app/pom.xml, run ./mvnw -DskipTests package, then java -jar ledger-app/target/ledger-app-0.1.0-SNAPSHOT.jar. What happens?",
+    "question": "You run `./mvnw package`. Which stages run, and in what order?",
     "multiple": false,
     "options": [
-      { "text": "package fails, because spring-boot-starter-parent requires every module to declare the plugin.", "correct": false, "explanation": "Nothing requires the plugin. The starter parent only manages it in <pluginManagement>; a module that does not declare it simply does not run it, and package succeeds." },
-      { "text": "package succeeds with a ~2.6 KB jar, and java -jar fails with 'no main manifest attribute', because repackage never ran.", "correct": true, "explanation": "Correct. Managed is not declared: <pluginManagement> configures the repackage execution only for modules that list the plugin. Without it, only jar:jar runs, producing a thin jar with no Main-Class." },
-      { "text": "Everything works, because the starter parent already binds repackage to the package phase for all modules.", "correct": false, "explanation": "The starter parent pre-configures the repackage execution in pluginManagement, which applies only once a module declares the plugin. That is why the module needs the 4-line <plugin> block." },
-      { "text": "The jar runs but has no BOOT-INF/lib, so it crashes with ClassNotFoundException for Spring classes.", "correct": false, "explanation": "Without repackage the jar has no Main-Class at all, so java -jar stops before loading any class. BOOT-INF/ only exists in repackaged jars." }
+      { "text": "Only package: Maven runs exactly the stage you name.", "correct": false, "explanation": "Asking for a stage runs every stage before it as well (Figure 2.5). Packing code that was never compiled or tested would make no sense." },
+      { "text": "Compile, then test, then package, each with its small preparation step.", "correct": true, "explanation": "Correct. The lifecycle is a fixed order, and naming a later stage runs the earlier ones first. The log shows each step as a `---` line, in that order." },
+      { "text": "Package first, then test the packed jar.", "correct": false, "explanation": "The order is fixed: tests run before packing, so a failing test stops the build before any jar is made." },
+      { "text": "Whatever steps the POM lists, in the order it lists them.", "correct": false, "explanation": "The POM lists no steps at all. It says what the project is and needs; the steps and their order are Maven's." }
     ]
   },
   {
     "id": "02-q2",
-    "question": "The enforcer <execution> (id enforce-java, phase validate) is declared only in apps/ledger-api/pom.xml. When you run ./mvnw validate in apps/ledger-api, where does enforcer:enforce run?",
+    "question": "You clone a second Spring Boot project onto the same laptop. It uses the same version of Tomcat as Ledger. Where does its first build get the Tomcat jar?",
     "multiple": false,
     "options": [
-      { "text": "Only in ledger-api, the POM where it is declared.", "correct": false, "explanation": "Plugins in a parent's <build><plugins> are inherited by every child, so the execution exists in ledger-app's effective POM too." },
-      { "text": "Twice: once @ ledger-api and once @ ledger-app, because <build><plugins> is inherited by the module.", "correct": true, "explanation": "Correct. The real output shows '--- enforcer:3.6.3:enforce (enforce-java) @ ledger-api ---' and the same line '@ ledger-app'. Inheritance applies to build plugins as well as properties." },
-      { "text": "Nowhere: goals bound to validate only run when you call the goal directly, e.g. ./mvnw enforcer:enforce.", "correct": false, "explanation": "Binding a goal to a phase is exactly what makes it run whenever that phase (or a later one) is requested." },
-      { "text": "Only in ledger-app, because packaging pom projects skip the lifecycle.", "correct": false, "explanation": "A pom-packaged project still runs its lifecycle; it just has no compile/jar bindings by default. Explicit executions like the enforcer still run there." }
+      { "text": "From Maven Central, because every project downloads its own copy into its own folder.", "correct": false, "explanation": "Jars are not kept per project. The local repository is shared by every build on the machine." },
+      { "text": "From the local repository, `~/.m2/repository`, where Ledger's first build already put it.", "correct": true, "explanation": "Correct (Figure 2.3). Maven checks the shelf first and only goes to Maven Central for a jar that is not there yet: once per machine." },
+      { "text": "From Ledger's `target` folder.", "correct": false, "explanation": "`target` holds only what Ledger's own build produced, and it is disposable. Libraries live in the local repository." },
+      { "text": "From the JVM, which ships with Tomcat.", "correct": false, "explanation": "The JVM contains no web server. Tomcat is an ordinary library jar fetched by Maven." }
     ]
   },
   {
     "id": "02-q3",
-    "question": "LedgerApplication contains no code that mentions Tomcat, and application.yaml only sets a name and a port. Where does the running Tomcat on port 8080 come from?",
+    "question": "`./mvnw package` succeeds, but `java -jar` on the result says `no main manifest attribute`. What is missing?",
     "multiple": false,
     "options": [
-      { "text": "spring-boot-starter-webmvc puts tomcat-embed-core on the classpath; auto-configuration (enabled by @SpringBootApplication) sees it and creates and starts an embedded Tomcat.", "correct": true, "explanation": "Correct. The starter supplies jars, auto-configuration decides what to build from what is present, and Tomcat runs inside your own JVM." },
-      { "text": "The spring-boot:run goal starts a separate Tomcat server process and deploys the jar into it.", "correct": false, "explanation": "spring-boot:run forks a JVM that runs your main method, nothing more. java -jar starts the same Tomcat with no Maven at all." },
-      { "text": "Setting server.port in application.yaml is what creates the server.", "correct": false, "explanation": "server.port only configures a server that auto-configuration creates anyway; 8080 is the default even without the line. Remove the webmvc starter and no server starts, whatever the YAML says." },
-      { "text": "Spring Framework's container always starts Tomcat, for every application.", "correct": false, "explanation": "The core container has no web server. A Boot app without a web starter starts, runs its code and exits, with no Tomcat." }
+      { "text": "The jar's manifest has no `Main-Class` line, so Java does not know where to start; and the plain jar also lacks the libraries. Spring Boot's Maven plugin adds both when it repackages the jar.", "correct": true, "explanation": "Correct (Figure 2.6). The plain jar holds only your class and settings. The repackage step adds the 34 libraries, a launcher, and a manifest with `Main-Class` and `Start-Class`." },
+      { "text": "The tests did not run, so the jar is incomplete.", "correct": false, "explanation": "The tests ran and passed; that is why package succeeded. The problem is the jar's shape, not the tests." },
+      { "text": "`LedgerApplication` has no `main` method.", "correct": false, "explanation": "It does, and lesson 01 ran it. The error is about the jar's label, which does not name any class to start." },
+      { "text": "Java 25 cannot run jars built for Java 21.", "correct": false, "explanation": "Newer JVMs run older class files. The same jar, repackaged, starts fine on the same JVM." }
     ]
   },
   {
     "id": "02-q4",
-    "question": "You run ./mvnw -DskipTests package. Which statement about the test phase is true?",
+    "question": "A build fails. Above the first `[ERROR]` line, the last step line is `--- compiler:3.15.0:testCompile ---`, and the error says `package org.junit.jupiter.api does not exist`. Where is the problem?",
     "multiple": false,
     "options": [
-      { "text": "Test classes are still compiled (compiler:testCompile runs), but surefire:test does not execute them.", "correct": true, "explanation": "Correct. -DskipTests sets Surefire's skipTests parameter: 'skip running tests, but still compile them'. Every phase up to package still runs." },
-      { "text": "The test and test-compile phases are removed from the lifecycle for this run.", "correct": false, "explanation": "Phases are never removed. The lifecycle still passes test-compile and test; only Surefire's goal decides to do nothing." },
-      { "text": "Maven jumps straight from validate to package.", "correct": false, "explanation": "Calling a phase always runs every earlier phase. compile is needed anyway, or there would be nothing to package." },
-      { "text": "It has no effect, because spring-boot:repackage needs the tests to pass.", "correct": false, "explanation": "repackage never looks at test results. It only nests the main classes and runtime dependencies; test-scoped jars are left out." }
+      { "text": "In your application class: it has a syntax error.", "correct": false, "explanation": "The compile step for your own classes ran before testCompile and passed. The failure is in compiling the tests." },
+      { "text": "In a test's behaviour: an assertion failed.", "correct": false, "explanation": "Failed assertions appear in the test stage (Surefire) as `Tests run: …, Failures: …`. This build never got that far." },
+      { "text": "In the dependency list: the tests use JUnit, but no dependency provides it on the test side.", "correct": true, "explanation": "Correct (the Worked example). Code mentions a library that no dependency names; the stage tells you it is the test code. Adding `spring-boot-starter-test` fixes it." },
+      { "text": "In Maven Central, which is unreachable.", "correct": false, "explanation": "A download failure says it could not resolve or transfer an artifact. \"Package does not exist\" means the compiler was never given the library at all." }
     ]
   },
   {
     "id": "02-q5",
-    "question": "A Spring Boot 3 tutorial tells you to add org.springframework.boot:spring-boot-starter-web. In this Boot 4.1.2 project, what happens if you do that instead of spring-boot-starter-webmvc?",
+    "question": "Why is Ledger's runnable jar about 20 MB when your own class is under a kilobyte?",
     "multiple": false,
     "options": [
-      { "text": "Maven fails with 'could not resolve dependency', because Boot 4 deleted the starter.", "correct": false, "explanation": "Boot 4 keeps the old starter, deprecated in favour of spring-boot-starter-webmvc, so it still resolves." },
-      { "text": "The app still runs, because the deprecated starter still exists, but you are on a name that will be removed, and this lesson's check fails when it sees spring-boot-starter-web:jar in the tree.", "correct": true, "explanation": "Correct. The migration guide says the older starters 'remain, but should be considered deprecated and will be removed in a future release'." },
-      { "text": "You get Spring WebFlux instead of Spring MVC.", "correct": false, "explanation": "WebFlux has its own starter (spring-boot-starter-webflux). The -web starter has always meant Spring MVC with Tomcat." },
-      { "text": "Maven downloads Spring Boot 3 jars, because the old name pins the old version.", "correct": false, "explanation": "The version comes from the parent's dependency management (4.1.2), not from the artifact's name." }
+      { "text": "Because the jar contains the source code as well as the class files.", "correct": false, "explanation": "No source code is packed; your one class is 727 bytes either way." },
+      { "text": "Because it carries the 34 library jars the server needs, plus Spring Boot's launcher, so it can start on any machine with only Java installed.", "correct": true, "explanation": "Correct. Your code is a thin layer on a thick stack, as lesson 00's map said; the repackaged jar carries the whole stack except the JVM." },
+      { "text": "Because Maven includes itself in the jar so the jar can rebuild itself.", "correct": false, "explanation": "Maven is never in the jar. It builds the jar and is not needed to run it (Figure 2.7)." },
+      { "text": "Because the test libraries are packed too.", "correct": false, "explanation": "The test starter is marked as needed for tests only and is not packed; the 34 jars are the ones the running server needs." }
     ]
   }
 ]

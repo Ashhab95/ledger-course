@@ -59,3 +59,27 @@ Every box is named here and explained in the lesson listed in the tables above. 
 
 ## Sources
 No external facts beyond tool versions (CLAUDE.md's verified toolchain table). Sequencing model for the writer to name: *Spring Start Here* ch. 1 (why a framework at all), *Maven by Example* ch. 1 (what a build tool is) — not consulted by me.
+
+---
+
+## Writer's notes — intuition-first pilot (2026-12-20)
+
+**Idea list, in order.** (1) What Ledger does (accounts, deposit, the 40.00 transfer, history, login, notifications) and the hard problems hiding in it. (2) Three programs, not one: frontend / backend / database, from a bank branch (counter slip, clerk, ledger book in the back room), and "But why three?" (the browser is the user's; many browsers, one truth; memory vanishes, disks don't). (3) What a Java program physically is: source file → `javac` → class file (bytecode) → JVM; jars as zipped class files; why a build tool exists (34 jars, compile against them, test, pack, identically everywhere); Maven beside the stack. (4) Library vs framework (who calls whom); Spring Framework = creates/connects objects (kitchen manager) + answers HTTP; Spring Boot = the pre-assembled version (flat-pack vs delivered). (5) The stack read bottom-up, with a start-up trace table. (6) The browser side: Angular, components, TypeScript; npm/Nx beside that stack. (7) Nx: one workspace, several projects, re-test only what a change touches (house renovation). (8) The contract (restaurant order slip; drift vs generation). (9) The path of one click (map + hop table with lesson numbers + sequence figure), a Worked example "where does the balance rule go?" and a Your turn "which layer lied?". (10) How the course works: phases table, lesson shape, own vs look up, a Try-it with the assistant, the machine check.
+
+**Pictures used (and kept as vocabulary for later lessons):** bank branch (counter / clerk / back-room ledger book) for frontend/backend/database; kitchen manager who hires the staff and hands out tools (Spring container — CLAUDE.md's own image, reused in 03); flat-pack vs assembled furniture (Spring Boot); house renovation (Nx affected — CLAUDE.md's image); restaurant order slip (contract); doorman / front counter / filing clerk (security / controller / repository).
+
+**Figures (10):** 0.1 stack map, `builtThrough: "00"` (only the JVM solid); 0.2 three programs; 0.3 what a Java program is; 0.4 library vs framework (compare); 0.5 stack map, highlight `your-code`, legend overridden so the accent reads "the layer you write" (the default legend says "this lesson", wrong in a reading lesson); 0.6 browser-side stack; 0.7 workspace map; 0.8 contract drift vs generation (compare); 0.9 click-path map, highlight `service`, legend overridden ("where the rules live"); 0.10 sequence of the 40.00 transfer (one load step omitted, said so in the text).
+
+**map.json changes (committed separately):** stack `lessons` now follow the new order (your-code 01/03/04, spring-boot 01, spring-framework 01/03, libraries 01/02, maven 01/02/49); click-path lessons per the builder's table; plainer labels for a reader on day one ("HTTP request over the network", "Security check", edges "sends", "arrives at the server", "afterwards"; notifications sub "Express · a second server"; JVM sub "runs class files · Java 25"); workspace subs "the server (Maven)", "rules and storage"; architecture view `app`/`pom` lessons include 01, 02, 49. Kit tests (map.spec, kit-features.spec, validator-format3.spec) pass: 62/62.
+
+**Books modelled on (sequencing only, nothing quoted):** Spilcă, *Spring Start Here*, ch. 1 "Spring in the real world" (why a framework at all; the ecosystem before any code) for the Spring section; *Head First Java*, ch. 1 "Breaking the surface" (source → compiler → bytecode → JVM, told as a picture before syntax) for "What a Java program is"; Sonatype, *Maven by Example*, ch. 1 "Introducing Apache Maven" for "Why a build tool exists"; angular.dev "What is Angular?" for the Angular section's order (framework → components → tooling).
+
+**What was run:** `npm run check -- 00 --repo <worktree of lesson-01-start>` → 4/4 pass (java, node, maven-wrapper, nx). Note for the orchestrator: the user's own `practice/` is still at the OLD lesson-01 start (no `mvnw`), so `npm run check -- 00` there fails the maven-wrapper check; practice/ needs re-seeding from the new `lesson-01-start` before the user takes the pilot.
+
+**Facts used:** Alice 100.00 / Bob 50.00, transfer 40.00, 201 / insufficient funds (from `_shared/ledger-api-shapes.md`); 34 jars in the first runnable jar (lesson 02's measured `BOOT-INF/lib`). No other numbers.
+
+**Deferral ledger:** every box is named and parked to the lesson that builds it (frontmatter `deferred`, 11 entries: 01, 01, 02, 03, 04, 09, 15, 23, 28, 32, 37).
+
+**Validator / terms / render:** 0 errors, 0 warnings, 4,4xx prose words, 10 figures, quiz 5; terms list reviewed (every bold term and code token is defined in its sentence or parked); render-check ✔ at 2560×1440 and 1512×982, IDE open and closed, both themes, 640/1600 column widths (on a private server, port 4320).
+
+**Unsure:** the lesson is long for "a map" (≈4,450 words). Nothing in it is deep, but the reader meets about fifteen names; each has one picture and a lesson number, and the two standing figures recur. If the user finds it heavy, the Nx and contract sections are the ones to shorten (both are re-taught from zero in 23 and 32).
