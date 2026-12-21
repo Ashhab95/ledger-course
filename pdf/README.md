@@ -2,7 +2,7 @@
 
 Every lesson of the Ledger course as a PDF, in two editions: `light/` (white page, ink text) and `dark/` (true black, for OLED screens; the page is #000000 edge to edge).
 
-Generated 2026-12-20 from course commit `5e3dd3c` by `npm run pdf` (do not edit by hand).
+Generated 2026-12-21 from course commit `5599126` by `npm run pdf` (do not edit by hand).
 
 - **File names** are `OO-lesson-NN-slug.pdf`: `OO` is the place in the READING order, `NN` the lesson number. They differ where the course reads out of numeric order (lesson 43 is 9th, after lesson 08; lesson 44 follows 39), so the files sort the way the course is read.
 - **Layout:** A4, text is real text (selectable, searchable), figures are vector. Each lesson has the lesson itself, then *Solutions* (every "Your turn" solution; the exercise says which page), then the quiz, then the quiz's answer key on a new page. Hints are not printed.
@@ -19,7 +19,7 @@ npm run pdf -- --solutions inline|end|none   # where the Your-turn solutions go 
 npm run pdf -- --check         # verify: a PDF per lesson and theme, nothing wider than the page, dark pages black to the edge, nothing stale
 ```
 
-## Lessons (44; light 50.0 MB, dark 50.0 MB)
+## Lessons (45; light 50.5 MB, dark 50.5 MB)
 
 | Order | Lesson | Title | Pages | Light | Dark |
 |---|---|---|---|---|---|
@@ -58,8 +58,9 @@ npm run pdf -- --check         # verify: a PDF per lesson and theme, nothing wid
 | 44 | 42 | Repositories, settings.xml, and SNAPSHOT vs release | 19 | [light](light/44-lesson-42-repositories-settings-release.pdf) 1020 KB | [dark](dark/44-lesson-42-repositories-settings-release.pdf) 1020 KB |
 | 9 | 43 | Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh | 26 | [light](light/09-lesson-43-maven-troubleshooting-lab.pdf) 1.3 MB | [dark](dark/09-lesson-43-maven-troubleshooting-lab.pdf) 1.3 MB |
 | 41 | 44 | One transfer end to end: generated models in three tiers and a correlation id | 24 | [light](light/41-lesson-44-one-transfer-end-to-end.pdf) 1.2 MB | [dark](dark/41-lesson-44-one-transfer-end-to-end.pdf) 1.2 MB |
-| 1 | 01 | The POM: your project's contract with Maven | 26 | [light](light/01-lesson-01-the-pom.pdf) 1.1 MB | [dark](dark/01-lesson-01-the-pom.pdf) 1.1 MB |
-| 2 | 02 | Your first Spring Boot application — and the build lifecycle | 24 | [light](light/02-lesson-02-first-spring-boot-app.pdf) 1.1 MB | [dark](dark/02-lesson-02-first-spring-boot-app.pdf) 1.1 MB |
+| 1 | 00 | The map: what you are going to build and what sits on what | 23 | [light](light/01-lesson-00-the-map.pdf) 840 KB | [dark](dark/01-lesson-00-the-map.pdf) 839 KB |
+| 2 | 01 | A running web server: your first Spring Boot application | 25 | [light](light/02-lesson-01-first-running-server.pdf) 1015 KB | [dark](dark/02-lesson-01-first-running-server.pdf) 1019 KB |
+| 3 | 02 | What Maven did: the POM, where jars come from, the lifecycle and a jar you can run | 24 | [light](light/03-lesson-02-what-maven-did.pdf) 1009 KB | [dark](dark/03-lesson-02-what-maven-did.pdf) 1009 KB |
 | 3 | 03 | Inversion of Control: beans, the ApplicationContext and DI | 25 | [light](light/03-lesson-03-beans-and-di.pdf) 1.2 MB | [dark](dark/03-lesson-03-beans-and-di.pdf) 1.2 MB |
 | 4 | 04 | REST controllers: exposing accounts over HTTP | 21 | [light](light/04-lesson-04-rest-controllers.pdf) 1.0 MB | [dark](dark/04-lesson-04-rest-controllers.pdf) 1.0 MB |
 | 5 | 05 | Configuration, profiles and conditional beans | 25 | [light](light/05-lesson-05-configuration-and-profiles.pdf) 1.2 MB | [dark](dark/05-lesson-05-configuration-and-profiles.pdf) 1.2 MB |

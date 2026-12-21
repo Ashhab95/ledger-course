@@ -83,3 +83,71 @@ No external facts beyond tool versions (CLAUDE.md's verified toolchain table). S
 **Validator / terms / render:** 0 errors, 0 warnings, 4,4xx prose words, 10 figures, quiz 5; terms list reviewed (every bold term and code token is defined in its sentence or parked); render-check ✔ at 2560×1440 and 1512×982, IDE open and closed, both themes, 640/1600 column widths (on a private server, port 4320).
 
 **Unsure:** the lesson is long for "a map" (≈4,450 words). Nothing in it is deep, but the reader meets about fifteen names; each has one picture and a lesson number, and the two standing figures recur. If the user finds it heavy, the Nx and contract sections are the ones to shorten (both are re-taught from zero in 23 and 32).
+
+---
+
+## Pilot fixes after the cold-reader review (2026-12-20, second pass)
+
+Review: `.course-state/pilot/COLD-READER.md`. Changes:
+- **One picture family.** The bank branch is now the standing picture for all three lessons, written up as a mapping table in `course/content/_shared/pictures.md` for the writers of lessons 03+. Lobby counter + slips = frontend; everyone behind the glass = backend; the four people behind the glass = security (guard), controller (window clerk), service (officer), repository (archivist); ledger book = database; branch manager = Spring container; franchise kit = Spring Boot; calculator vs queue system = library vs framework; building = JVM; contractor = Maven. The kitchen-manager, flat-pack and restaurant order-slip pictures are gone. The contract is now the bank's printed slip form. The house renovation (Nx) stays as the one second picture, in one sentence.
+- **Second half trimmed.** The Nx and contract sections became one short section, "Two tools you will meet later", with no figures. Old Figures 0.7 (workspace map) and 0.8 (contract drift vs generation) were moved out; their specs are below for the writers of lessons 07/15/32 (workspace) and 23 (contract). The click-path table now uses the branch roles consistently. The trap box "the frontend is not where the rules live" was cut (the Worked example proves it). Hibernate, Express and the Maven module names are gone. The phase table no longer carries lesson numbers, and one plain paragraph says that lesson numbers are labels and the sidebar order is the reading order.
+- **Fixes.**
+  - "Which layer lied?" now uses Alice's screen: 60.00 shown optimistically, then 100.00 after a reload.
+  - Quiz Q5 is replaced with a stack question (a missing Tomcat class: the libraries layer, Maven's job).
+  - The `javac` paragraph is split, and JSON is defined where it is first needed.
+  - The Spring Boot paragraph now says Boot looks at which libraries are present, which prepares step 3 of the start-up table.
+- **New section "How you work in this course"** (verified against README.md, `course/ui/src/app/lesson/lesson-page.ts` and `build-drawer.ts`, and `course/server/src/repo.ts` and `ide.ts`):
+  - the course folder, and `practice/` as your copy of Ledger;
+  - the right-pane tabs On this page / IDE / Build;
+  - the terminal: Control+backtick, or the ☰ menu → Terminal → New Terminal; it opens in `practice/`;
+  - "Start lesson NN" in Build → Task, which copies check files and new starter files and keeps your work;
+  - Check my work, and Mark as read;
+  - `npm run check -- 00` run in the course folder.
+- **map.json** (`stack` view):
+  - "Ledger's own classes" replaces "controllers · services · entities";
+  - "creates your objects and connects them" replaces "wires";
+  - "Tomcat · Jackson · later the database" replaces the list with Hibernate;
+  - "runs class files" replaces "Java 25";
+  - "starts the app · a web server inside · defaults" replaces the subtitle with "embedded web server";
+  - the edge from your code to Spring Boot is now "runs on" (it was "started by").
+  In the `workspace` view, `apps/ledger-api` is now coloured backend instead of build. Kit tests: 62/62.
+- Figures: 8 (0.1–0.8). Validator 0/0. Render-check ✔.
+
+### Figures moved out of lesson 00 (specs as they stood; renumber in the receiving lesson)
+```diagram
+{
+  "type": "map",
+  "view": "workspace",
+  "figure": "0.7",
+  "caption": "One workspace holds the Angular app, the notifications service, the Maven project for the server, and the contract between them.",
+  "look": "Look at the dashed arrows out of the contract in the middle: two of the boxes are not written by hand at all. The next section says why."
+}
+```
+
+```diagram
+{
+  "figure": "0.8",
+  "type": "compare",
+  "width": 500,
+  "caption": "Written twice by hand, the two sides can disagree silently; generated from one contract, they cannot.",
+  "look": "Look at the left side: the arrow between the two copies is dashed because nothing checks it. On the right that arrow is gone, replaced by two arrows out of one file.",
+  "legend": [
+    { "role": "frontend", "label": "frontend" },
+    { "role": "backend", "label": "backend" },
+    { "role": "build", "label": "the contract" },
+    { "line": "dashed", "label": "unchecked, or generated" }
+  ],
+  "left": { "title": "Written twice by hand", "spec": { "type": "boxes", "nodes": [
+    { "id": "ts", "label": "frontend: amount", "role": "frontend", "x": 10, "y": 10, "w": 150, "h": 40 },
+    { "id": "java", "label": "backend: value", "role": "backend", "x": 10, "y": 130, "w": 150, "h": 40 } ],
+    "edges": [ { "from": "ts", "to": "java", "label": "must match", "style": "dashed", "dir": "both" } ] } },
+  "right": { "title": "Generated from one contract", "spec": { "type": "boxes", "nodes": [
+    { "id": "spec", "label": "the contract", "role": "build", "x": 55, "y": 10, "w": 130, "h": 40, "accent": true },
+    { "id": "ts", "label": "frontend code", "role": "frontend", "x": 0, "y": 150, "w": 105, "h": 40 },
+    { "id": "java", "label": "backend code", "role": "backend", "x": 135, "y": 150, "w": 105, "h": 40 } ],
+    "edges": [
+      { "from": "spec", "to": "ts", "label": "generates", "style": "dashed", "labelPos": 0.65 },
+      { "from": "spec", "to": "java", "label": "generates", "style": "dashed", "labelPos": 0.65 } ] } },
+  "verdict": "Change one file; both sides follow or fail to compile."
+}
+```

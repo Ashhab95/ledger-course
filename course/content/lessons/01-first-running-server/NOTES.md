@@ -132,3 +132,27 @@ Spring Boot reference pages NOT fetched in this pass (getting started; the `spri
 **Validator / terms / render:** 0 errors, 0 warnings, 3,4xx prose words, 7 figures, quiz 5, hints 3; terms list reviewed (the `-X -H -d` flags of the one long curl command are explicitly "take it as given"); render-check ✔ (both viewports, IDE open/closed, both themes, 640/1600 columns).
 
 **Unsure:** 3,460 words is under the brief's 3,500–6,000 expectation; I did not pad it. The section "What makes Ledger a Spring Boot application" carries both the class and the starter; if the user wants the starter to have its own heading level, promote "The list of libraries, and the starter" to `##`.
+
+---
+
+## Pilot fixes after the cold-reader review (2026-12-20, second pass)
+- **Pictures.** The post office is gone. The web server is now "opening a numbered window of the bank branch", the port is a window number, `localhost` is "this building", the client is the customer, and request and response are the slip and the reply slip. The 404 is explained as "the window is open but no window clerk (controller) stands behind it yet". "Couldn't connect" is "window shut". A second copy is "two people trying to take the same window". The starter is "one line on head office's order form" (from the franchise-kit picture of 00). See `_shared/pictures.md`.
+- **`LedgerApplication.class` as a class literal** is now handled in one sentence: Java's way of naming a class as a value, not the compiled file of lesson 00. The whole line is "start Spring Boot from this class", parked to 03.
+- **Annotation vs decorator** is corrected: a decorator is a function that runs and wraps; an annotation is a passive label that other code (Spring Boot) looks for.
+- **Smaller fixes:**
+  - Headers are defined before first use (with the status code, as stamps on the slip).
+  - The `-v` / Accept passage is cut. The browser difference is now one sentence ("a browser asks for a web page, curl does not"), and Fig 1.6's subtitles say the same in plain words.
+  - "Servlet engine" is parked with `DispatcherServlet` (lesson 04).
+  - Module is named once (parked to 07).
+  - `[3,32]` is explained as line 3, column 32.
+  - "If you have used FastAPI" replaces the assumption that the reader has.
+  - Java 25 vs 21 gets one clause.
+  - Fig 1.4's legend reads "what you wrote (in the POM)".
+  - Fig 1.5 has a Spring Framework lane, and "create objects" goes Spring Boot → Framework.
+- **Task.**
+  - It now starts with where to work: `practice/`, the IDE terminal, and a `cd apps/ledger-api` step.
+  - It says that Start lesson for 01 only marks the lesson started, because `practice/` is created at `lesson-01-start` and already tagged (`repo.ts` initPractice).
+  - It gives `mkdir -p` as a command block.
+  - Check my work is the main route, with `npm run check -- 01` from the course folder as the alternative.
+- **Quiz.** Q4 is now "which box did a GET / controller add" (answer: controller). Q5 is now "after run(…), who calls your code" (answer: Spring).
+- **Re-run.** Fresh worktree of `lesson-01-start`, task done from the text: 3/3 ✔. Validator 0/0. Render-check ✔.

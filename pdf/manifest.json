@@ -525,34 +525,49 @@
         "dark": 1240760
       }
     },
-    "01": {
-      "file": "01-lesson-01-the-pom.pdf",
+    "00": {
+      "file": "01-lesson-00-the-map.pdf",
       "order": 1,
-      "title": "The POM: your project's contract with Maven",
-      "pages": 26,
+      "title": "The map: what you are going to build and what sits on what",
+      "pages": 23,
       "solutions": "end",
       "hash": {
-        "light": "f0b50c0f9fbb1891",
-        "dark": "7392cce10ec98ddc"
+        "light": "702117eaf0611487",
+        "dark": "23a61a4da7b93a20"
       },
       "bytes": {
-        "light": 1177912,
-        "dark": 1177827
+        "light": 859688,
+        "dark": 859610
+      }
+    },
+    "01": {
+      "file": "02-lesson-01-first-running-server.pdf",
+      "order": 2,
+      "title": "A running web server: your first Spring Boot application",
+      "pages": 25,
+      "solutions": "end",
+      "hash": {
+        "light": "a90a721ad93a6134",
+        "dark": "cdb96b6146381f6e"
+      },
+      "bytes": {
+        "light": 1039644,
+        "dark": 1043901
       }
     },
     "02": {
-      "file": "02-lesson-02-first-spring-boot-app.pdf",
-      "order": 2,
-      "title": "Your first Spring Boot application — and the build lifecycle",
+      "file": "03-lesson-02-what-maven-did.pdf",
+      "order": 3,
+      "title": "What Maven did: the POM, where jars come from, the lifecycle and a jar you can run",
       "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "b74f4a91e8feb913",
-        "dark": "05a92308a4f3e562"
+        "light": "8147704b3b037c03",
+        "dark": "bb1ca8705998041c"
       },
       "bytes": {
-        "light": 1173854,
-        "dark": 1173737
+        "light": 1033559,
+        "dark": 1033441
       }
     },
     "03": {
@@ -672,6 +687,6 @@
       "dark": 28269367
     }
   },
-  "generated": "2026-12-20",
-  "commit": "5e3dd3c"
+  "generated": "2026-12-21",
+  "commit": "5599126"
 }

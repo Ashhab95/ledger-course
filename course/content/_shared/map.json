@@ -25,7 +25,7 @@
         {
           "id": "your-code",
           "label": "Your code: Ledger",
-          "sub": "controllers · services · entities",
+          "sub": "Ledger's own classes",
           "role": "backend",
           "lessons": [
             "01",
@@ -40,7 +40,7 @@
         {
           "id": "spring-boot",
           "label": "Spring Boot",
-          "sub": "starts the app · embedded web server · defaults",
+          "sub": "starts the app · a web server inside · defaults",
           "role": "backend",
           "lessons": [
             "01"
@@ -53,7 +53,7 @@
         {
           "id": "spring-framework",
           "label": "Spring Framework",
-          "sub": "the container: creates and wires your objects",
+          "sub": "creates your objects and connects them",
           "role": "backend",
           "lessons": [
             "01",
@@ -67,7 +67,7 @@
         {
           "id": "libraries",
           "label": "Libraries (jar files)",
-          "sub": "Tomcat · Jackson · Hibernate · H2",
+          "sub": "Tomcat · Jackson · later the database",
           "role": "infra",
           "lessons": [
             "01",
@@ -81,7 +81,7 @@
         {
           "id": "jvm",
           "label": "The JVM",
-          "sub": "runs class files · Java 25",
+          "sub": "runs class files",
           "role": "infra",
           "x": 20,
           "y": 306,
@@ -108,7 +108,7 @@
         {
           "from": "your-code",
           "to": "spring-boot",
-          "label": "started by",
+          "label": "runs on",
           "style": "muted"
         },
         {
@@ -414,7 +414,7 @@
           "id": "api",
           "label": "apps/ledger-api",
           "sub": "the server (Maven)",
-          "role": "build",
+          "role": "backend",
           "mono": true,
           "x": 360,
           "y": 44,

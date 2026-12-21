@@ -23,16 +23,17 @@ deferred:
   - { what: "why the dependency has no version", where: "lesson 02" }
   - { what: "the two POM files, the parent and `<relativePath>`", where: "lesson 49" }
   - { what: "`./mvnw` and the `.mvn` folder: the project's own Maven launcher", where: "lesson 49" }
-  - { what: "`@SpringBootApplication`: what it switches on, and `SpringApplication.run` inside", where: "lesson 03" }
+  - { what: "modules: why the server is split into parts, each with its own POM", where: "lesson 07" }
+  - { what: "`@SpringBootApplication`: what Spring Boot does when it finds it, and what happens inside `SpringApplication.run`", where: "lesson 03" }
   - { what: "`Root WebApplicationContext` in the log: Spring's container", where: "lesson 03" }
-  - { what: "the `DispatcherServlet` lines logged on the first request, and what MVC means", where: "lesson 04" }
+  - { what: "\"Servlet engine\" and the `DispatcherServlet` lines logged on the first request, and what MVC means", where: "lesson 04" }
   - { what: "`No active profile set` in the log", where: "lesson 05" }
   - { what: "the fields of Spring's JSON error body", where: "lesson 06" }
   - { what: "`-pl ledger-app` in the run command", where: "lesson 07" }
   - { what: "`project.json` in the folder (Nx's file)", where: "lesson 17" }
 ---
 
-After lesson 00, Ledger is a map and a folder. The folder `apps/ledger-api` holds two short description files for Maven and a launcher script, and not one line of Java. By the end of this lesson the same folder holds a real web server: a program that runs on your machine, waits for requests, and answers them. It will not know anything about accounts yet, so its only answer is "there is nothing here", but it will say that correctly, in the language every browser speaks. You write two things to get there: one short Java class and one entry on a list.
+After lesson 00, Ledger is a map and your copy of the project, the `practice/` folder. Its server part, `apps/ledger-api`, holds two short description files for Maven and a launcher script, and not one line of Java. By the end of this lesson the same folder holds a real web server: a program that runs on your machine, waits for requests, and answers them. It will not know anything about accounts yet, so its only answer is "there is nothing here", but it will say that correctly, in the language every browser speaks. You write two things to get there: one short Java class and one entry on a list.
 
 ```diagram
 {
@@ -50,13 +51,13 @@ Figure 1.1 is lesson 00's stack again. In lesson 00 every box but the JVM was da
 
 ## What a web server is
 
-Picture a post office counter. The building has a street address. Inside there are numbered counters, and behind one of them a clerk sits and waits. Someone walks up to counter 8, hands over a slip, and the clerk reads it, does something, and hands back an answer. Then the clerk waits again. The clerk never goes out looking for customers.
+Go back to lesson 00's bank branch and stand in the lobby. The building has a street address. Along the glass is a row of numbered windows. A window is open for business when someone sits behind it, takes in each slip pushed through, and passes back a reply slip; then waits for the next one. Nobody behind the glass walks out into the lobby looking for customers. They wait at their window.
 
-A **web server** is that clerk, as a program. It starts, claims a numbered counter on the machine, and waits. When a message arrives, it reads it, works out an answer, sends the answer back, and goes back to waiting. It runs until someone stops it.
+A **web server** is the program that opens a window for business. It starts, claims a numbered window on the machine, and waits. When a message arrives, it takes it in, gets an answer, sends the answer back, and goes back to waiting. It runs until someone stops it.
 
-The numbered counter is a **port**. Your machine has one network address and about 65,000 ports, and a program that wants to receive messages claims one port number for itself; while it holds that port, no other program can. Ledger's server will use port 8080.
+The numbered window is a **port**. Your machine has one network address and about 65,000 ports, and a program that wants to receive messages claims one port number for itself; while it holds that port, no other program can, just as one window has one occupant. Ledger's server will use port 8080.
 
-The address of your own machine, seen from your own machine, has a name: `localhost`. So `localhost:8080` means "this computer, counter 8080".
+The address of your own machine, seen from your own machine, has a name: `localhost`, "this building". So `localhost:8080` means "this computer, window 8080".
 
 ```diagram
 {
@@ -83,13 +84,13 @@ The address of your own machine, seen from your own machine, has a name: `localh
 }
 ```
 
-The program that sends the message is the **client**. In Ledger's finished form the client is the Angular app in Alice's browser. Today the client is either your browser or `curl`, a small command-line program that sends one request and prints whatever comes back. It comes with macOS and Linux.
+The program that sends the message is the **client**, the customer at the window. In Ledger's finished form the client is the Angular app in Alice's browser. Today the client is either your browser or `curl`, a small command-line program that sends one request and prints whatever comes back. It comes with macOS and Linux.
 
-The message going in is a **request**, and the one coming back is a **response**. Both are plain text in a fixed shape defined by HTTP, the language from lesson 00.
+The message going in is a **request**, the slip pushed through the window, and the one coming back is a **response**, the reply slip. Both are plain text in a fixed shape defined by HTTP, the language from lesson 00.
 
 A request says which action is wanted, called the method, and which thing it is about, called the path. `GET /` means "give me whatever lives at the top address". `POST /api/transfers` means "here is something new for the transfers": that is the request Alice's Send button produces in the finished Ledger.
 
-A response starts with a three-digit **status code** that summarises the outcome, followed by the answer itself, called the body.
+A response starts with a three-digit **status code**, the printed code in the corner of the reply slip that summarises the outcome. Then come a few **headers**, short labelled facts about the message, like the stamps on a slip ("contents: JSON", "sent at: …"), and then the answer itself, called the body.
 
 The first digit of the status code is the part you must be able to read at a glance, because it tells you which side to look at when something goes wrong.
 
@@ -99,7 +100,7 @@ The first digit of the status code is the part you must be able to read at a gla
 | 4xx, e.g. 404 Not Found, 400 Bad Request | the server understood the request and refuses it: nothing lives there, or the request is wrong | the client: check what was asked |
 | 5xx, e.g. 500 Internal Server Error | the server tried and broke | the server: read its log |
 
-You have probably met all of this from the Python side. `python -m http.server` turns any folder into a web server on port 8000 that answers requests with the folder's files. A FastAPI program is a web application in the same sense: uvicorn is the server program that holds the port, and FastAPI calls your functions when requests arrive. Ledger's server is built from the same two parts, a server that holds the port and a framework that calls your code. The difference, which the next section explains, is that in Spring Boot the server lives inside your program.
+You may know parts of this from Python. `python -m http.server` turns any folder into a web server on port 8000 that answers requests with the folder's files. If you have used FastAPI, you have seen the two halves of a web application: uvicorn is the server program that holds the port, and FastAPI is the framework that calls your functions when requests arrive. Ledger's server is built from the same two halves. The difference, which the next section explains, is that in Spring Boot the server lives inside your program.
 
 :::keyidea A web server waits on a port and answers
 A web server is a program that claims a port and answers each request that arrives there with a response. The response's status code says how it went: 2xx worked, 4xx the request was refused, 5xx the server broke. An error code is still an answer, and an answer proves that a server is there.
@@ -133,13 +134,15 @@ public class LedgerApplication {
 }
 ```
 
-Read it as three parts. The first line names the package, and the two imports name the Spring classes the file uses; there is nothing new in that for a Java programmer. The `main` method is the usual entry point that the JVM calls first, and its one line, `SpringApplication.run(LedgerApplication.class, args)`, hands control to Spring Boot. This is step 2 of the start-up table in lesson 00: your `main` does almost nothing itself, and from this line on the framework runs the program. What Spring Boot does inside that call is the subject of lesson 03.
+Read it as three parts. The first line names the package, and the two imports name the Spring classes the file uses; there is nothing new in that for a Java programmer. The `main` method is the usual entry point that the JVM calls first, and its one line hands control to Spring Boot. This is step 2 of the start-up table in lesson 00: your `main` does almost nothing itself, and from this line on the framework runs the program.
 
-The line above the class, `@SpringBootApplication`, is an **annotation**: a label in the code, written with an at-sign, that a tool reads at run time. Python's decorators look the same and play a similar part.
+The argument written `LedgerApplication.class` inside that line is Java's way of naming a class as a value, so that Spring Boot knows which class to start from. It is not the compiled file from lesson 00, even though it is spelled the same. Treat the whole line as "start Spring Boot from this class"; what happens inside `run` is lesson 03.
 
-This one tells Spring Boot "this is the class to start from". Treat it the way you treated `public static void main(String[] args)` on your first day of Java: it is the standard opening of every Spring Boot application, and you will write it exactly like this every time. Lesson 03 shows what it switches on.
+The line above the class, `@SpringBootApplication`, is an **annotation**: a label attached to the class. It looks like a Python decorator, but it behaves differently. A decorator is a function that runs and wraps what it decorates; an annotation does nothing on its own. It sits on the class until some other code, here Spring Boot, looks for it and acts on it.
 
-Where the file lives matters, because Java and Maven both look for it in a fixed place. Maven expects your Java code under `src/main/java` inside the project part.
+Treat `@SpringBootApplication` the way you treated `public static void main(String[] args)` on your first day of Java: the standard opening of every Spring Boot application, written exactly like this every time. Lesson 03 shows what Spring Boot does when it finds it.
+
+Where the file lives matters, because Java and Maven both look for it in a fixed place. Maven expects your Java code under `src/main/java` inside the `ledger-app` folder.
 
 Below that, Java's convention, which every editor, tool and reader relies on, is that the folders spell the package name. The package is `dev.ledger`, so the file goes in `src/main/java/dev/ledger/`. Lesson 02 explains why Maven chose that folder; for now it is a fact about where code goes.
 
@@ -169,7 +172,7 @@ Below that, Java's convention, which every editor, tool and reader relies on, is
 }
 ```
 
-The other names in Figure 1.3 came with the project, and you do not need to open them today. The two `pom.xml` files are Maven's description of the project: the outer one describes the whole server, the inner one describes its one part, `ledger-app`, which is where your code goes. Lesson 02 reads what a POM says, and lesson 49 explains why there are two.
+The other names in Figure 1.3 came with the project, and you do not need to open them today. The two `pom.xml` files are Maven's description of the project: the outer one describes the whole server, and the inner one describes its one part, `ledger-app`, which is where your code goes. Maven calls such a part a **module**; lesson 07 explains why a server is split into modules, lesson 02 reads what a POM says, and lesson 49 explains why there are two.
 
 `mvnw` is the project's own copy of the Maven launcher, so everyone runs the same Maven version; lesson 49 opens it.
 
@@ -192,7 +195,7 @@ A **dependency** is a library your project needs. Each one is named by two parts
 
 Here the publisher is `org.springframework.boot`, the Spring Boot project, and the name is `spring-boot-starter-webmvc`. That is the whole of what you need from this XML today; lesson 02 explains these names and why no version number is written.
 
-The dependency you named is not a web server. It is a **starter**: a dependency whose only purpose is to stand for a set of other libraries that belong together. Think of a recipe kit. You write "pancake kit" on the shopping list, and the box that arrives holds flour, sugar, baking powder and the recipe card, each in the amount that works. `spring-boot-starter-webmvc` is the "web application kit": it brings Spring Boot itself, Spring Framework, Tomcat (the web server), Jackson (the JSON library) and the part of Spring that routes requests to your code. Lesson 02 opens the starter and finds that it contains no code of its own, only the list.
+The dependency you named is not a web server. It is a **starter**: a dependency whose only purpose is to stand for a set of other libraries that belong together. Lesson 00 called Spring Boot the franchise kit; a starter is one line on head office's order form that brings a whole fitted package. You write "public counter" on the form, and what arrives is the windows, the slip handling and the reply printer, each of a kind that works with the others. `spring-boot-starter-webmvc` is that line for a web application: it brings Spring Boot itself, Spring Framework, Tomcat (the web server), Jackson (the JSON library) and the part of Spring that routes requests to your code. Lesson 02 opens the starter and finds that it contains no code of its own, only the list.
 
 ```diagram
 {
@@ -203,12 +206,12 @@ The dependency you named is not a web server. It is a **starter**: a dependency 
   "caption": "One line on the list brings the whole web stack: the starter stands for a set of libraries, and some of those bring more.",
   "look": "Look at Tomcat: you never named it, yet it is the program that will hold port 8080. It came in through the starter. (Simplified: the real tree, printed in lesson 02, has 34 jars.)",
   "legend": [
-    { "role": "build", "label": "what you wrote" },
+    { "role": "build", "label": "what you wrote (in the POM)" },
     { "role": "backend", "label": "Spring" },
     { "role": "infra", "label": "other libraries" }
   ],
   "root": { "label": "spring-boot-starter-webmvc", "role": "build", "mono": true, "children": [
-    { "label": "Spring Boot", "sub": "starts and assembles everything", "role": "backend" },
+    { "label": "Spring Boot", "sub": "starts and sets up everything", "role": "backend" },
     { "label": "Spring Framework", "sub": "creates objects, routes HTTP", "role": "backend" },
     { "label": "Tomcat", "sub": "the web server: holds the port", "role": "infra", "accent": true },
     { "label": "Jackson", "sub": "Java objects ⇄ JSON", "role": "infra" },
@@ -225,13 +228,19 @@ The starting class hands control to Spring Boot; the list of dependencies says w
 
 ## Running it
 
-The command that builds and starts the server is run in a terminal, inside `apps/ledger-api` of your copy of Ledger (the `practice` folder of the course):
+The command that builds and starts the server runs in a terminal inside the server folder of your copy of Ledger. In the IDE's terminal, which opens in `practice/` (lesson 00, "How you work in this course"), move there once:
+
+```bash
+cd apps/ledger-api
+```
+
+Then start the server:
 
 ```bash
 ./mvnw -pl ledger-app spring-boot:run
 ```
 
-Treat the whole line as "start Ledger's server", the way you treat `python main.py`. It asks Maven to compile your code and start the application in the `ledger-app` part of the project. Lesson 02 explains how Maven does that, and lesson 07 what `-pl` selects. You will type this line many times, and you never need to take it apart to use it.
+Treat the whole line as "start Ledger's server", the way you treat `python main.py`. It asks Maven to compile your code and start the application in the `ledger-app` module. Lesson 02 explains how Maven does that, and lesson 07 what `-pl` selects. You will type this line many times, and you never need to take it apart to use it.
 
 :::tryit Run it before writing anything
 **Predict first.** At the start of this lesson the folder has the Maven files but no Java class. If you run the command now, before writing anything, what do you expect: a server with nothing in it, a Java error, or a Maven error?
@@ -239,7 +248,7 @@ Treat the whole line as "start Ledger's server", the way you treat `python main.
 **Where to look.** The last `[ERROR]` line. On our machine it read `Unable to find a suitable main class, please add a 'mainClass' property`. Maven worked: it read the description and was ready to start a program. There was no program, because no class has a `main` method yet. A build tool with nothing to build is the state you start from.
 :::
 
-When both edits are in place, the same command prints a few screens of text and then stops scrolling without returning you to the prompt. That is the server waiting at its counter. The next section reads what it printed.
+When both edits are in place, the same command prints a few screens of text and then stops scrolling without returning you to the prompt. That is the server waiting at its window. The next section reads what it printed.
 
 ### Reading the start-up log as a story
 
@@ -269,14 +278,14 @@ Read it against lesson 00's start-up table, because it is that table happening. 
 
 Two lines settle almost every question about whether a start worked: `Tomcat started on port 8080`, which says which port to send requests to, and `Started LedgerApplication`, which says the program finished starting. If you see both, the server is up.
 
-The other lines are parked: `No active profile set` belongs to lesson 05, and the container behind `Root WebApplicationContext` is lesson 03.
+The other lines are parked. `No active profile set` belongs to lesson 05, the container behind `Root WebApplicationContext` is lesson 03, and "Servlet engine" is Tomcat's name for its own machinery, whose story is lesson 04. (Java 25 is the version installed on this machine; Ledger is built to run on Java 21 or newer.)
 
 ```diagram
 {
   "figure": "1.5",
   "type": "sequence",
   "width": 520,
-  "caption": "Start-up as messages in time order: Maven starts the JVM, your main hands over, and Spring Boot starts Tomcat inside the same program.",
+  "caption": "Start-up as messages in time order: Maven starts the JVM, your main hands over, and Spring Boot has the objects created and starts Tomcat inside the same program.",
   "look": "Look at message 3: your code sends exactly one message in the whole start-up. Everything after it is the framework working, which is the lesson-00 idea of a framework that calls you.",
   "legend": [
     { "role": "build", "label": "Maven" },
@@ -288,15 +297,16 @@ The other lines are parked: `No active profile set` belongs to lesson 05, and th
     { "id": "jvm", "label": "JVM", "role": "infra" },
     { "id": "app", "label": "your main", "role": "backend" },
     { "id": "boot", "label": "Spring Boot", "role": "backend" },
+    { "id": "fw", "label": "Framework", "role": "backend" },
     { "id": "tc", "label": "Tomcat", "role": "infra" }
   ],
   "messages": [
     { "from": "mvn", "to": "jvm", "label": "compile, start", "step": 1 },
     { "from": "jvm", "to": "app", "label": "main(args)", "mono": true, "step": 2 },
     { "from": "app", "to": "boot", "label": "run(…)", "mono": true, "step": 3, "style": "accent" },
-    { "from": "boot", "to": "boot", "label": "create objects", "step": 4 },
+    { "from": "boot", "to": "fw", "label": "create objects", "step": 4 },
     { "from": "boot", "to": "tc", "label": "start on 8080", "step": 5 },
-    { "from": "tc", "to": "tc", "label": "wait for requests", "step": 6 }
+    { "from": "tc", "to": "tc", "label": "wait", "step": 6 }
   ],
   "notes": [{ "over": ["boot", "tc"], "after": 5, "text": "Started LedgerApplication" }]
 }
@@ -315,12 +325,12 @@ Description:
 Web server failed to start. Port 8080 was already in use.
 ```
 
-Nothing is wrong with your code. Counter 8080 is taken, and the first copy is still answering on it. Find the other terminal and stop that copy with Ctrl+C. (If you cannot find it, ask your assistant how to find which process holds port 8080 on your system; it is a one-line command you will not need often enough to memorise.)
+Nothing is wrong with your code. Window 8080 is taken, and the first copy is still answering at it. Find the other terminal and stop that copy with Ctrl+C. (If you cannot find it, ask your assistant how to find which process holds port 8080 on your system; it is a one-line command you will not need often enough to memorise.)
 :::
 
 ## Asking it something
 
-With the server waiting, open a second terminal and send it a request with `curl`. The `-i` option asks curl to print the response's status line and headers as well as its body, which is what you want when you are checking a server.
+With the server waiting, open a second terminal (the IDE's terminal panel has a + button for that) and send it a request with `curl`. The `-i` option asks curl to print the status line and the headers as well as the body, which is what you want when you are checking a server.
 
 ```terminal
 $ curl -i localhost:8080/
@@ -332,11 +342,11 @@ Date: Sun, 20 Dec 2026 21:32:40 GMT
 {"timestamp":"2026-12-20T21:32:40.339Z","status":404,"error":"Not Found","path":"/"}
 ```
 
-Read it top to bottom. The first line is the status: 404, Not Found. The next lines are **headers**, short labelled facts about the response; the one that matters here is `Content-Type: application/json`, which says the body is JSON.
+Read it top to bottom. The first line is the status: 404, Not Found (`HTTP/1.1` is the version of the language, which you can ignore). The next three lines are headers; the one that matters here is `Content-Type: application/json`, which says the body is JSON, and the other two you can ignore.
 
 After a blank line comes the body itself: a small JSON object in which Spring says, in its standard form, that nothing lives at the path you asked for. What each field is for is lesson 06's subject.
 
-So the server is alive, it understood the request, and it answered correctly that there is nothing at `/`. Nothing could be there, because you have not written any code that answers a request. Lesson 04 adds the first address that answers with data. Until then every path gets this same polite 404.
+So the server is alive, it understood the request, and it answered correctly that there is nothing at `/`. In the branch picture, the window is open but nobody stands behind it to read slips yet: there is no window clerk, the controller from lesson 00's table. So every slip gets the same printed reply, "nothing here". Lesson 04 puts the first clerk behind the window. Until then every path gets this same polite 404.
 
 :::trap A 404 is not a broken server
 A 404 looks like failure, and it is the best news this lesson can give: a 404 needs a running server that received your request, read the path, and decided there was nothing there. A server that is not running cannot say 404; it cannot say anything. When something "does not work", the first question is always "did I get an answer at all?", and only then "which answer?".
@@ -349,34 +359,32 @@ In lesson 00, Alice's Send button becomes the request `POST /api/transfers`. Wit
 curl -i -X POST localhost:8080/api/transfers -H 'Content-Type: application/json' -d '{"fromAccountId":1,"toAccountId":2,"amount":"40.00"}'
 ```
 
-(a) Before running it, predict the status code. (b) Predict the value of `path` in the body. (c) Which box of lesson 00's click path (Figure 0.9) would have to exist for the answer to be different?
+(a) Before running it, predict the status code. (b) Predict the value of `path` in the body. (c) Which box of lesson 00's click path (Figure 0.7) would have to exist for the answer to be different?
 ---
-(a) 404. The server has no code for any path yet, so the method and the body do not matter. (b) `"/api/transfers"`: the error body repeats the path that was asked for. On our machine the body was `{"timestamp":"…","status":404,"error":"Not Found","path":"/api/transfers"}`. (c) The controller, the box that turns an HTTP request into a method call. Lesson 04 builds the first controller (for accounts), lesson 12 the one for transfers. Until a controller claims a path, Spring answers 404 for it.
+(a) 404. The server has no code for any path yet, so the method and the body do not matter. (b) `"/api/transfers"`: the error body repeats the path that was asked for. On our machine the body was `{"timestamp":"…","status":404,"error":"Not Found","path":"/api/transfers"}`. (c) The controller, the window clerk who turns an HTTP request into a method call. Lesson 04 builds the first controller (for accounts), lesson 12 the one for transfers. Until a controller claims a path, Spring answers 404 for it.
 :::
 
 ### The same answer in a browser
 
-Open `http://localhost:8080/` in a browser and you see something different: an HTML page titled **Whitelabel Error Page**, which says "This application has no explicit mapping for /error, so you are seeing this as a fallback" and, further down, "There was an unexpected error (type=Not Found, status=404)". Nothing broke. It is the same 404 in different clothes.
-
-The reason is a header in the request. A browser's request says, in effect, "I prefer HTML", because it wants something to display; curl's request says "I accept anything". Spring reads that preference and dresses the same error as an HTML page for the browser and as JSON for everything else. If you run curl with `-v` instead of `-i`, it also prints the request it sent, and there you can see curl's side of it: the line `Accept: */*`.
+Open `http://localhost:8080/` in a browser and you see something different: an HTML page titled **Whitelabel Error Page**, which says "This application has no explicit mapping for /error, so you are seeing this as a fallback" and, further down, "There was an unexpected error (type=Not Found, status=404)". Nothing broke. It is the same 404 in different clothes. A browser's request asks for something it can display, a web page; curl's request does not ask for any format in particular. Spring dresses the same 404 as an HTML page for the browser and as JSON for curl.
 
 ```diagram
 {
   "figure": "1.6",
   "type": "compare",
   "width": 500,
-  "caption": "The same 404, asked for twice: the answer's form follows what the client said it accepts.",
-  "look": "Look at the status on both sides: it is 404 both times. Only the body's format changed, because the two requests carried different Accept headers.",
+  "caption": "The same 404, asked for twice: the answer's form follows what the client asked for.",
+  "look": "Look at the status on both sides: it is 404 both times. Only the body's format changed, because the browser asked for a web page.",
   "legend": [
     { "role": "neutral", "label": "client" },
     { "role": "backend", "label": "Ledger's server" }
   ],
   "left": { "title": "curl", "spec": { "type": "boxes", "nodes": [
-    { "id": "c", "label": "curl", "sub": "Accept: */*", "role": "neutral", "x": 10, "y": 10, "w": 170, "h": 44 },
+    { "id": "c", "label": "curl", "sub": "asks for anything", "role": "neutral", "x": 10, "y": 10, "w": 170, "h": 44 },
     { "id": "s", "label": "404, JSON body", "role": "backend", "x": 10, "y": 130, "w": 170, "h": 40 } ],
     "edges": [ { "from": "c", "to": "s", "label": "GET /", "mono": true } ] } },
   "right": { "title": "a browser", "spec": { "type": "boxes", "nodes": [
-    { "id": "c", "label": "browser", "sub": "Accept: text/html, …", "role": "neutral", "x": 10, "y": 10, "w": 170, "h": 44 },
+    { "id": "c", "label": "browser", "sub": "asks for a web page", "role": "neutral", "x": 10, "y": 10, "w": 170, "h": 44 },
     { "id": "s", "label": "404, HTML page", "role": "backend", "x": 10, "y": 130, "w": 170, "h": 40, "accent": true } ],
     "edges": [ { "from": "c", "to": "s", "label": "GET /", "mono": true } ] } },
   "verdict": "One server, one status, two costumes."
@@ -394,7 +402,7 @@ $ curl -i localhost:8080/
 curl: (7) Failed to connect to localhost port 8080 after 0 ms: Couldn't connect to server
 ```
 
-This is a different kind of failure from the 404, and telling the two apart is the most useful debugging habit in this lesson. The 404 was an answer from a running server. "Couldn't connect" means no program holds the port at all, so there was nobody to answer. The first sends you to look at what you asked for; the second sends you to look at whether the server is running.
+This is a different kind of failure from the 404, and telling the two apart is the most useful debugging habit in this lesson. The 404 was a reply slip from an open window. "Couldn't connect" means the window is shut and nobody is behind it, so there was nobody to reply. The first sends you to look at what you asked for; the second sends you to look at whether the server is running.
 
 ```diagram
 {
@@ -426,7 +434,7 @@ This is a different kind of failure from the 404, and telling the two apart is t
 ```
 
 :::yourturn Which half is missing?
-Someone follows this lesson but writes only one of the two things. Running the command, they get (excerpt; the paths are shortened):
+Someone follows this lesson but writes only one of the two things. Running the command, they get (excerpt; the paths are shortened, and `[3,32]` means line 3, column 32 of the file):
 
 ```terminal
 [ERROR] COMPILATION ERROR :
@@ -438,7 +446,7 @@ Someone follows this lesson but writes only one of the two things. Running the c
 
 (a) Which of the two edits did they make, and which did they skip? (b) Did the server start? (c) Which layer of Figure 1.1 is missing on their machine?
 ---
-(a) They wrote the class and skipped the dependency. The compiler read `LedgerApplication.java` (so the class exists) and could not find the Spring packages that its `import` lines name, at line 3 and line 4. Nobody had asked Maven for Spring, so Spring was never fetched. (b) No. This is a compile error: Maven stopped before any program existed, so there was no banner and no Tomcat line. (c) Everything below your code: Spring Boot, Spring Framework and the libraries. The class mentions Spring; the list never named it. This is the most common shape of build error you will meet, and it always means "the code mentions a library that the dependency list does not provide".
+(a) They wrote the class and skipped the dependency. The compiler read `LedgerApplication.java` (so the class exists) and could not find the Spring packages that its `import` lines name, on lines 3 and 4. Nobody had asked Maven for Spring, so Spring was never fetched. (b) No. This is a compile error: Maven stopped before any program existed, so there was no banner and no Tomcat line. (c) Everything below your code: Spring Boot, Spring Framework and the libraries. The class mentions Spring; the list never named it. This is the most common shape of build error you will meet, and it always means "the code mentions a library that the dependency list does not provide".
 :::
 
 :::yourturn Read an assistant's answer
@@ -456,9 +464,15 @@ First, the path: the file must be in `src/main/java/dev/ledger/` because its pac
 ## Your task
 
 :::recipe Get Ledger's first server running
-All paths are inside your copy of Ledger (the `practice` folder); all commands run in `apps/ledger-api`.
+Work in your copy of Ledger, `practice/`, with the IDE tab's terminal (lesson 00, "How you work in this course"). For this first lesson, `practice/` already is the start state, so there is nothing to copy in; pressing Start lesson in the Build tab, if it is offered, only marks the lesson as started. All file paths below are relative to `practice/`.
 
-1. Add the web starter. Open `apps/ledger-api/ledger-app/pom.xml`. Just before the last line, `</project>`, add the dependency block, so that the end of the file reads:
+1. Move into the server folder, where every command of this lesson runs:
+
+   ```bash
+   cd apps/ledger-api
+   ```
+
+2. Add the web starter. Open `apps/ledger-api/ledger-app/pom.xml`. Just before the last line, `</project>`, add the dependency block, so that the end of the file reads:
 
    ```xml apps/ledger-api/ledger-app/pom.xml (end of the file)
      <artifactId>ledger-app</artifactId>
@@ -476,7 +490,13 @@ All paths are inside your copy of Ledger (the `practice` folder); all commands r
 
    This asks for the web stack: Spring Boot, Spring Framework, Tomcat and Jackson.
 
-2. Create the starting class. Create the folders `src/main/java/dev/ledger` inside `apps/ledger-api/ledger-app`, and in them the file `LedgerApplication.java` with exactly this content:
+3. Create the starting class. In the terminal, create its folders:
+
+   ```bash
+   mkdir -p ledger-app/src/main/java/dev/ledger
+   ```
+
+   Then, in the editor, create the file `LedgerApplication.java` in the new `dev/ledger` folder with exactly this content:
 
    ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/LedgerApplication.java
    package dev.ledger;
@@ -495,26 +515,20 @@ All paths are inside your copy of Ledger (the `practice` folder); all commands r
 
    This is the class the program starts from. (The answer key's copy also has a comment above the class; comments do not matter to the checks.)
 
-3. Start the server. In `apps/ledger-api`, run:
+4. Start the server with `./mvnw -pl ledger-app spring-boot:run`. This compiles your class and starts the server. Wait for `Tomcat started on port 8080` and `Started LedgerApplication`. The first run downloads the libraries and takes longer than later runs.
 
-   ```bash
-   ./mvnw -pl ledger-app spring-boot:run
-   ```
+5. Ask it something. In a second terminal (the + in the terminal panel; it opens in `practice/`, which is fine for curl), run `curl -i localhost:8080/`. This sends one request; expect the status line `HTTP/1.1 404` and a JSON body that ends with the path you asked for.
 
-   This compiles your class and starts the server. Wait for `Tomcat started on port 8080` and `Started LedgerApplication`. The first run downloads the libraries and takes longer than later runs.
+6. Stop it. Press Ctrl+C in the first terminal. This ends the server and frees port 8080.
 
-4. Ask it something. In a second terminal, run `curl -i localhost:8080/`. This sends one request; expect the status line `HTTP/1.1 404` and a JSON body that ends with the path you asked for.
-
-5. Stop it. Press Ctrl+C in the first terminal. This ends the server and frees port 8080.
-
-6. Check your work. Press **Check my work** in the course app, or run `npm run check -- 01` in the course folder. The checks confirm the starter is in the dependency list, the class is in the right place with the right content, and the server starts and answers a request. The check starts its own copy of the server on a free port and stops it afterwards, so it does not matter whether yours is running.
+7. Check your work. Press **Check my work** at the top of the lesson. The checks confirm the starter is in the dependency list, the class is in the right place with the right content, and the server starts and answers a request. The check starts its own copy of the server on a free port and stops it afterwards, so it does not matter whether yours is running. (From a terminal, the same checks run with `npm run check -- 01` in the course folder, the folder that contains `practice/`.)
 :::
 
 ## Takeaways
 
 1. A web server is a program that claims a port and answers each request with a response; the status code's first digit tells you whether it worked (2xx), the request was refused (4xx), or the server broke (5xx), and any answer at all proves the server is running.
 2. A Spring Boot application is one starting class whose `main` hands control to Spring Boot, plus a list of dependencies; one starter on that list brings the whole web stack, including Tomcat, which runs inside your own program.
-3. The start-up log is the stack coming to life; `Tomcat started on port 8080` and `Started LedgerApplication` settle whether it worked, and "Couldn't connect" (nobody there) is a different problem from 404 (somebody there, nothing at that path).
+3. The start-up log is the stack coming to life; `Tomcat started on port 8080` and `Started LedgerApplication` settle whether it worked, and "Couldn't connect" (nobody at the window) is a different problem from 404 (somebody there, nothing at that path).
 
 ## Suggested reading
 

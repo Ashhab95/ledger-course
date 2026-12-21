@@ -4,10 +4,26 @@
     "question": "With Ledger's server supposedly running, `curl -i localhost:8080/` prints `curl: (7) Failed to connect to localhost port 8080 … Couldn't connect to server`. What does that tell you?",
     "multiple": false,
     "options": [
-      { "text": "The server is running but has no code for the path `/`.", "correct": false, "explanation": "That would be a 404: an answer from a running server. \"Couldn't connect\" means no answer came back at all." },
-      { "text": "No program holds port 8080, so there was nobody to answer: the server is not running (or is on another port).", "correct": true, "explanation": "Correct. Look at the server's terminal: it may have stopped, failed to start, or printed a different port in its `Tomcat started on port …` line." },
-      { "text": "The server crashed while handling the request; a 5xx error will appear in the log.", "correct": false, "explanation": "A server that breaks while handling a request still answers, with a 5xx status. Here nothing answered." },
-      { "text": "curl needs `http://` in front of the address.", "correct": false, "explanation": "curl assumes `http://` when it is left out; the same command produced a 404 in the lesson while the server was running." }
+      {
+        "text": "The server is running but has no code for the path `/`.",
+        "correct": false,
+        "explanation": "That would be a 404: an answer from a running server. \"Couldn't connect\" means no answer came back at all."
+      },
+      {
+        "text": "No program holds port 8080, so there was nobody to answer: the server is not running (or is on another port).",
+        "correct": true,
+        "explanation": "Correct. Look at the server's terminal: it may have stopped, failed to start, or printed a different port in its `Tomcat started on port …` line."
+      },
+      {
+        "text": "The server crashed while handling the request; a 5xx error will appear in the log.",
+        "correct": false,
+        "explanation": "A server that breaks while handling a request still answers, with a 5xx status. Here nothing answered."
+      },
+      {
+        "text": "curl needs `http://` in front of the address.",
+        "correct": false,
+        "explanation": "curl assumes `http://` when it is left out; the same command produced a 404 in the lesson while the server was running."
+      }
     ]
   },
   {
@@ -15,10 +31,26 @@
     "question": "You wrote nothing about Tomcat, yet the log says `Tomcat started on port 8080`. Where did Tomcat come from?",
     "multiple": false,
     "options": [
-      { "text": "From the `@SpringBootApplication` annotation, which contains a web server.", "correct": false, "explanation": "An annotation is only a label; it contains no server. The label tells Spring Boot where to start, and Spring Boot then uses the libraries that are present." },
-      { "text": "From the starter `spring-boot-starter-webmvc` in the dependency list, which stands for a set of libraries that includes Tomcat.", "correct": true, "explanation": "Correct (Figure 1.4). One line on the list brought the whole web stack; Spring Boot found Tomcat among those libraries and started it inside your program." },
-      { "text": "From macOS, which ships a web server on port 8080.", "correct": false, "explanation": "Nothing holds port 8080 until your program starts; after Ctrl+C, curl gets \"Couldn't connect\"." },
-      { "text": "From the JVM, which includes Tomcat since Java 21.", "correct": false, "explanation": "The JVM includes no web server. Tomcat is a library, one of the jars Maven fetched because of the starter." }
+      {
+        "text": "From the `@SpringBootApplication` annotation, which contains a web server.",
+        "correct": false,
+        "explanation": "An annotation is only a label; it contains no server. The label tells Spring Boot where to start, and Spring Boot then uses the libraries that are present."
+      },
+      {
+        "text": "From the starter `spring-boot-starter-webmvc` in the dependency list, which stands for a set of libraries that includes Tomcat.",
+        "correct": true,
+        "explanation": "Correct (Figure 1.4). One line on the list brought the whole web stack; Spring Boot found Tomcat among those libraries and started it inside your program."
+      },
+      {
+        "text": "From macOS, which ships a web server on port 8080.",
+        "correct": false,
+        "explanation": "Nothing holds port 8080 until your program starts; after Ctrl+C, curl gets \"Couldn't connect\"."
+      },
+      {
+        "text": "From the JVM, which includes Tomcat since Java 21.",
+        "correct": false,
+        "explanation": "The JVM includes no web server. Tomcat is a library, one of the jars Maven fetched because of the starter."
+      }
     ]
   },
   {
@@ -26,32 +58,80 @@
     "question": "You start the server in a new terminal and get \"APPLICATION FAILED TO START … Port 8080 was already in use.\" What is the most likely cause?",
     "multiple": false,
     "options": [
-      { "text": "Your `LedgerApplication` class has a mistake.", "correct": false, "explanation": "The class compiled and the program got as far as starting Tomcat; only claiming the port failed." },
-      { "text": "Another program, very often an earlier copy of the same server in another terminal, already holds port 8080.", "correct": true, "explanation": "Correct. One port, one holder. Stop the other copy with Ctrl+C in its terminal and start again." },
-      { "text": "Port 8080 is reserved for browsers.", "correct": false, "explanation": "Any program may claim 8080; it is free until one does." },
-      { "text": "The starter is missing from the dependency list.", "correct": false, "explanation": "Without the starter the build fails at compile time, long before any port is involved." }
+      {
+        "text": "Your `LedgerApplication` class has a mistake.",
+        "correct": false,
+        "explanation": "The class compiled and the program got as far as starting Tomcat; only claiming the port failed."
+      },
+      {
+        "text": "Another program, very often an earlier copy of the same server in another terminal, already holds port 8080.",
+        "correct": true,
+        "explanation": "Correct. One port, one holder. Stop the other copy with Ctrl+C in its terminal and start again."
+      },
+      {
+        "text": "Port 8080 is reserved for browsers.",
+        "correct": false,
+        "explanation": "Any program may claim 8080; it is free until one does."
+      },
+      {
+        "text": "The starter is missing from the dependency list.",
+        "correct": false,
+        "explanation": "Without the starter the build fails at compile time, long before any port is involved."
+      }
     ]
   },
   {
     "id": "01-q4",
-    "question": "curl shows the 404 as a JSON body; a browser shows the same address as an HTML \"Whitelabel Error Page\". Why the difference?",
+    "question": "You add a second class to the project, and the server now answers `GET /` with 200 and the text \"Hello\" instead of 404. Which box of lesson 00's click path (Figure 0.7) did that class add?",
     "multiple": false,
     "options": [
-      { "text": "The browser talks to a different server than curl does.", "correct": false, "explanation": "Both talk to the same program on port 8080, and both get status 404." },
-      { "text": "The browser's request says it prefers HTML; curl's says it accepts anything. Spring dresses the same 404 in the format the client asked for.", "correct": true, "explanation": "Correct (Figure 1.6). The status is identical; only the body's format follows the request's Accept header." },
-      { "text": "The browser's request failed and the page is the browser's own error page.", "correct": false, "explanation": "The page comes from the server; it is Spring's HTML version of the same 404." },
-      { "text": "curl cannot display HTML.", "correct": false, "explanation": "curl prints whatever body arrives, HTML included. It received JSON because of what its request said it accepts." }
+      {
+        "text": "A controller: the window clerk who takes a request for a path and turns it into a call to your code.",
+        "correct": true,
+        "explanation": "Correct. Today no controller exists, so every path gets Spring's standard 404. A class that claims `GET /` is a controller, lesson 04's piece of the map."
+      },
+      {
+        "text": "A second web server on port 8080.",
+        "correct": false,
+        "explanation": "There is still one web server, Tomcat, holding port 8080. A second one could not even take the port. What changed is that something behind the window now answers that path."
+      },
+      {
+        "text": "A database.",
+        "correct": false,
+        "explanation": "Answering \"Hello\" needs no stored data. The new class answers requests; it does not store anything."
+      },
+      {
+        "text": "Security: the 404 meant the request was not allowed.",
+        "correct": false,
+        "explanation": "404 means nothing lives at that path, not \"not allowed\". There is no security layer yet; it arrives in lesson 28."
+      }
     ]
   },
   {
     "id": "01-q5",
-    "question": "In the start-up sequence (Figure 1.5), how many messages does your own code send?",
+    "question": "After your `main` calls `SpringApplication.run(…)`, who calls your code from then on?",
     "multiple": false,
     "options": [
-      { "text": "One: `main` calls `SpringApplication.run(…)`, and from then on Spring Boot runs the program.", "correct": true, "explanation": "Correct. This is lesson 00's framework idea: your code hands over control once, and the framework does the rest, including starting Tomcat." },
-      { "text": "Three: one to start Spring, one to start Tomcat, one to open port 8080.", "correct": false, "explanation": "Your class never mentions Tomcat or a port. Spring Boot starts Tomcat during `run`." },
-      { "text": "None: Maven starts Spring Boot directly without calling your class.", "correct": false, "explanation": "Maven starts the JVM with your class; the JVM calls your `main`, and `main` hands over. Without a class with `main`, Maven reports \"Unable to find a suitable main class\"." },
-      { "text": "One per request that arrives later.", "correct": false, "explanation": "The question is about start-up. Later requests are handled by Spring and Tomcat; your code is called only once controllers exist (lesson 04)." }
+      {
+        "text": "Spring: the framework runs the program and calls your classes when something happens, such as a request arriving.",
+        "correct": true,
+        "explanation": "Correct. This is lesson 00's framework idea: `main` hands over control once, and from then on Spring calls you."
+      },
+      {
+        "text": "Your `main` method, which keeps running a loop that waits for requests.",
+        "correct": false,
+        "explanation": "Your `main` contains one line and does no waiting itself. The waiting happens in Tomcat, which Spring Boot started."
+      },
+      {
+        "text": "Maven, which calls your classes whenever a request arrives.",
+        "correct": false,
+        "explanation": "Maven only built the program and started it. The running program does not need Maven; lesson 02 runs the server with no Maven at all."
+      },
+      {
+        "text": "Nobody: once started, a Spring Boot application never calls your code.",
+        "correct": false,
+        "explanation": "Spring calls your code whenever its job needs it: creating your objects at start-up, and later calling your controllers when requests arrive."
+      }
     ]
   }
 ]

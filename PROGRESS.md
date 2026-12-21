@@ -66,6 +66,10 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ⏳ WAITING FOR THE USER (2026-12-20 ~21:20): pilot handed over
+Pilot lessons 00, 01, 02 written (format 3), cold-reader review applied (`.course-state/pilot/COLD-READER.md`), picture family in `course/content/_shared/pictures.md`, PDFs in `pdf/light|dark/01-lesson-00…, 02-lesson-01…, 03-lesson-02…`. practice/ recreated from the new lesson-01-start (old one in `.course-state/old/`). DO NOT rewrite any other lesson until the user approves the pilot's style.
+After approval: writer for 49 (format 3), then rewrite 03–47 in reading order (WRITER-BRIEF-V3 + pictures.md + cold-reader gate each), fix back-references (04, 07, 08, 43), answer-key builder queue (L45 comment fix, L48 capstone, verify 45–48 — PAUSED to save usage), by-hand learner + fact-check, full `npm run pdf -- --combined --all`, screenshots, README/ARCHITECTURE/MORNING_REPORT update, push.
+
 ## ▶ RE-TEACH (2026-12-20 evening) — user rejected the teaching of lessons 01–02; agreed plan
 User feedback + agreement recorded in CLAUDE.md "INTUITION FIRST" (binding) and memory. Brief for writers: `course/content/_shared/WRITER-BRIEF-V3.md`. PLAN: (1) pilot = new lesson 00 (the map) + restructured 01 (run a server first) + 02 (what Maven did), longer lessons, split where better, books for sequencing, no three questions; (2) the USER READS THE PILOT AND APPROVES before any other lesson is rewritten; (3) then all remaining lessons rewritten in format 3.
 - RUNNING: answer-key builder af16a1ae8ebe52e80 (Fable) — lesson 00 curriculum entry + restructure of 01/02 (+ possible new split lesson), where displaced topics land, NOTES for writers, tags rewrite, verify. App builder a96cc0b36ab5785bf (Fable) — validator format 3 (both formats accepted), `map` kit figure with shared map.json, task-less lesson 00, `deferred` ledger, density lint, terms-first-use tool, print layout.

@@ -132,3 +132,35 @@ The old `lesson.md` (prof-notes style, rejected) is replaced; facts reused from 
 **Validator / terms / render:** 0 errors, 0 warnings, ≈3,700 prose words, 7 figures, quiz 5 (rewritten: stages, the shelf, the manifest, locating an error by stage, why 20 MB), hints 3 (rewritten for the new task: no enforcer, no main class); terms list reviewed; render-check ✔ (both viewports, IDE open/closed, both themes, 640/1600 columns).
 
 **Unsure:** the POM listing in "What the POM says" shows the learner's file as lesson 01 left it (without the answer key's comment `No <version>: the parent's BOM manages it.`); the Check flow's "differs but checks pass" verdict will show that comment as a difference. Harmless, but the comment says "BOM" before lesson 08.
+
+---
+
+## Pilot fixes after the cold-reader review (2026-12-20, second pass)
+- **Pictures, all from the branch family** (`_shared/pictures.md`):
+  - Maven is the contractor; the POM is the plan; the parent is head office's standard plan.
+  - Coordinates are a supplier's catalogue number; Central and `~/.m2` are the warehouse and the stockroom shelf.
+  - The lifecycle is the contractor's phases (frame, inspect, hand over), replacing the set menu.
+  - Plugins are the tradespeople sent to each phase. NEW Figure 2.6, "Phases are slots; plugins are the workers", shows the Spring Boot plugin as an extra worker under package, before the task asks for it.
+  - The jar is a sealed, labelled box, and the manifest is its packing label.
+  - repackage is the shipping container, and the **launcher** is the foreman (never called a starter).
+  - `target` is the workshop floor.
+- **Phase.** Maven's word **phase** is used throughout and said once to mean a stage of the build. Job names (`compile`, `testCompile`, `test`) are kept apart from phases. A new trap, "a job name is not a phase", quotes the real error `Unknown lifecycle phase "testCompile"` and names the `test-compile` phase (output captured).
+- **Log reading** is reduced to "each `---` line is one job starting; recognise compile / testCompile / test; the resources lines are preparation". The field-by-field reading is gone. The Worked example now locates the error by its job.
+- **Jar definition fixed:** a jar is the same kind of file as the library jars, and whether it can be started is a separate question.
+- **Numbers re-measured on the learner's real path.** The POM is as lesson 01's text leaves it (without the answer key's comment), and `lesson-02-start`'s test was added by hand as Start lesson would. Plain jar 2,550 bytes, `.original` 2,589 (39 bytes more because the embedded POM copy now holds the plugin block), executable jar 19,963,194. All three are stable across rebuilds, and all are explained in the text. The old 2,650 / 2,750 / 19,963,355 came from the answer key's POM.
+- **Smaller fixes:**
+  - Figure 2.4 has five children and says it is simplified (`http-converter` → `spring-web` per the real tree).
+  - "five dependencies" now agrees with the figure.
+  - "manifest" is avoided before its definition (now "a small label file").
+  - The `name:job` form gets one clause at the Try-it.
+  - The two extra words of a dependency-tree line are named, and the last one is parked to 08.
+  - `clean` is described as a separate command, not a phase.
+  - The IDE hides `target` (from `ide.ts` files.exclude).
+  - JUnit = Java's pytest; AssertJ = readable `assertThat`; Mockito = a testing library the test starter brings.
+  - "Maven looks there by default".
+  - The `spring-boot:run` paragraph no longer cites a log line lesson 01 never showed.
+  - Module is named once.
+  - `-pl` is in the deferral ledger (07).
+- **Task.** It starts with Start lesson (Build → Task), which brings the test file, then `cd apps/ledger-api`. Check my work is the main route, with `npm run check -- 02` as the alternative.
+- **Quiz.** Q1's correct option no longer mentions preparation steps. Stage wording is changed to phase or job everywhere, including the hints.
+- **Re-run.** The learner's path in one fresh worktree: lesson 01's text, then the lesson-02 test file, then this recipe step by step. Every expected output in the recipe appeared verbatim. Checks 3/3 ✔. Validator 0/0. Render-check ✔ (8 figures).

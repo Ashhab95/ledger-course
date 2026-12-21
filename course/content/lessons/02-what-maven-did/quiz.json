@@ -1,13 +1,29 @@
 [
   {
     "id": "02-q1",
-    "question": "You run `./mvnw package`. Which stages run, and in what order?",
+    "question": "You run `./mvnw package`. Which phases run, and in what order?",
     "multiple": false,
     "options": [
-      { "text": "Only package: Maven runs exactly the stage you name.", "correct": false, "explanation": "Asking for a stage runs every stage before it as well (Figure 2.5). Packing code that was never compiled or tested would make no sense." },
-      { "text": "Compile, then test, then package, each with its small preparation step.", "correct": true, "explanation": "Correct. The lifecycle is a fixed order, and naming a later stage runs the earlier ones first. The log shows each step as a `---` line, in that order." },
-      { "text": "Package first, then test the packed jar.", "correct": false, "explanation": "The order is fixed: tests run before packing, so a failing test stops the build before any jar is made." },
-      { "text": "Whatever steps the POM lists, in the order it lists them.", "correct": false, "explanation": "The POM lists no steps at all. It says what the project is and needs; the steps and their order are Maven's." }
+      {
+        "text": "Only package: Maven runs exactly the phase you name.",
+        "correct": false,
+        "explanation": "Asking for a phase runs every phase before it as well (Figure 2.5). Packing code that was never compiled or tested would make no sense."
+      },
+      {
+        "text": "Compile, then test, then package.",
+        "correct": true,
+        "explanation": "Correct. The lifecycle is a fixed order of phases, and naming a later phase runs the earlier ones first. The log shows each job starting as a `---` line, in that order."
+      },
+      {
+        "text": "Package first, then test the packed jar.",
+        "correct": false,
+        "explanation": "The order is fixed: tests run before packing, so a failing test stops the build before any jar is made."
+      },
+      {
+        "text": "Whatever steps the POM lists, in the order it lists them.",
+        "correct": false,
+        "explanation": "The POM lists no steps at all. It says what the project is and needs; the phases and their order are Maven's."
+      }
     ]
   },
   {
@@ -15,10 +31,26 @@
     "question": "You clone a second Spring Boot project onto the same laptop. It uses the same version of Tomcat as Ledger. Where does its first build get the Tomcat jar?",
     "multiple": false,
     "options": [
-      { "text": "From Maven Central, because every project downloads its own copy into its own folder.", "correct": false, "explanation": "Jars are not kept per project. The local repository is shared by every build on the machine." },
-      { "text": "From the local repository, `~/.m2/repository`, where Ledger's first build already put it.", "correct": true, "explanation": "Correct (Figure 2.3). Maven checks the shelf first and only goes to Maven Central for a jar that is not there yet: once per machine." },
-      { "text": "From Ledger's `target` folder.", "correct": false, "explanation": "`target` holds only what Ledger's own build produced, and it is disposable. Libraries live in the local repository." },
-      { "text": "From the JVM, which ships with Tomcat.", "correct": false, "explanation": "The JVM contains no web server. Tomcat is an ordinary library jar fetched by Maven." }
+      {
+        "text": "From Maven Central, because every project downloads its own copy into its own folder.",
+        "correct": false,
+        "explanation": "Jars are not kept per project. The local repository is shared by every build on the machine."
+      },
+      {
+        "text": "From the local repository, `~/.m2/repository`, where Ledger's first build already put it.",
+        "correct": true,
+        "explanation": "Correct (Figure 2.3). Maven checks the shelf first and only goes to Maven Central for a jar that is not there yet: once per machine."
+      },
+      {
+        "text": "From Ledger's `target` folder.",
+        "correct": false,
+        "explanation": "`target` holds only what Ledger's own build produced, and it is disposable. Libraries live in the local repository."
+      },
+      {
+        "text": "From the JVM, which ships with Tomcat.",
+        "correct": false,
+        "explanation": "The JVM contains no web server. Tomcat is an ordinary library jar fetched by Maven."
+      }
     ]
   },
   {
@@ -26,10 +58,26 @@
     "question": "`./mvnw package` succeeds, but `java -jar` on the result says `no main manifest attribute`. What is missing?",
     "multiple": false,
     "options": [
-      { "text": "The jar's manifest has no `Main-Class` line, so Java does not know where to start; and the plain jar also lacks the libraries. Spring Boot's Maven plugin adds both when it repackages the jar.", "correct": true, "explanation": "Correct (Figure 2.6). The plain jar holds only your class and settings. The repackage step adds the 34 libraries, a launcher, and a manifest with `Main-Class` and `Start-Class`." },
-      { "text": "The tests did not run, so the jar is incomplete.", "correct": false, "explanation": "The tests ran and passed; that is why package succeeded. The problem is the jar's shape, not the tests." },
-      { "text": "`LedgerApplication` has no `main` method.", "correct": false, "explanation": "It does, and lesson 01 ran it. The error is about the jar's label, which does not name any class to start." },
-      { "text": "Java 25 cannot run jars built for Java 21.", "correct": false, "explanation": "Newer JVMs run older class files. The same jar, repackaged, starts fine on the same JVM." }
+      {
+        "text": "The jar's manifest has no `Main-Class` line, so Java does not know where to start; and the plain jar also lacks the libraries. Spring Boot's Maven plugin adds both when it repackages the jar.",
+        "correct": true,
+        "explanation": "Correct (Figure 2.6). The plain jar holds only your class and settings. The repackage step adds the 34 libraries, a launcher, and a manifest with `Main-Class` and `Start-Class`."
+      },
+      {
+        "text": "The tests did not run, so the jar is incomplete.",
+        "correct": false,
+        "explanation": "The tests ran and passed; that is why package succeeded. The problem is the jar's shape, not the tests."
+      },
+      {
+        "text": "`LedgerApplication` has no `main` method.",
+        "correct": false,
+        "explanation": "It does, and lesson 01 ran it. The error is about the jar's label, which does not name any class to start."
+      },
+      {
+        "text": "Java 25 cannot run jars built for Java 21.",
+        "correct": false,
+        "explanation": "Newer JVMs run older class files. The same jar, repackaged, starts fine on the same JVM."
+      }
     ]
   },
   {
@@ -37,10 +85,26 @@
     "question": "A build fails. Above the first `[ERROR]` line, the last step line is `--- compiler:3.15.0:testCompile ---`, and the error says `package org.junit.jupiter.api does not exist`. Where is the problem?",
     "multiple": false,
     "options": [
-      { "text": "In your application class: it has a syntax error.", "correct": false, "explanation": "The compile step for your own classes ran before testCompile and passed. The failure is in compiling the tests." },
-      { "text": "In a test's behaviour: an assertion failed.", "correct": false, "explanation": "Failed assertions appear in the test stage (Surefire) as `Tests run: …, Failures: …`. This build never got that far." },
-      { "text": "In the dependency list: the tests use JUnit, but no dependency provides it on the test side.", "correct": true, "explanation": "Correct (the Worked example). Code mentions a library that no dependency names; the stage tells you it is the test code. Adding `spring-boot-starter-test` fixes it." },
-      { "text": "In Maven Central, which is unreachable.", "correct": false, "explanation": "A download failure says it could not resolve or transfer an artifact. \"Package does not exist\" means the compiler was never given the library at all." }
+      {
+        "text": "In your application class: it has a syntax error.",
+        "correct": false,
+        "explanation": "The compile step for your own classes ran before testCompile and passed. The failure is in compiling the tests."
+      },
+      {
+        "text": "In a test's behaviour: an assertion failed.",
+        "correct": false,
+        "explanation": "Failed assertions appear in the test phase as `Tests run: …, Failures: …`. This build never got that far."
+      },
+      {
+        "text": "In the dependency list: the tests use JUnit, but no dependency provides it on the test side.",
+        "correct": true,
+        "explanation": "Correct (the Worked example). Code mentions a library that no dependency names; the job (testCompile) tells you it is the test code. Adding `spring-boot-starter-test` fixes it."
+      },
+      {
+        "text": "In Maven Central, which is unreachable.",
+        "correct": false,
+        "explanation": "A download failure says it could not resolve or transfer an artifact. \"Package does not exist\" means the compiler was never given the library at all."
+      }
     ]
   },
   {
@@ -48,10 +112,26 @@
     "question": "Why is Ledger's runnable jar about 20 MB when your own class is under a kilobyte?",
     "multiple": false,
     "options": [
-      { "text": "Because the jar contains the source code as well as the class files.", "correct": false, "explanation": "No source code is packed; your one class is 727 bytes either way." },
-      { "text": "Because it carries the 34 library jars the server needs, plus Spring Boot's launcher, so it can start on any machine with only Java installed.", "correct": true, "explanation": "Correct. Your code is a thin layer on a thick stack, as lesson 00's map said; the repackaged jar carries the whole stack except the JVM." },
-      { "text": "Because Maven includes itself in the jar so the jar can rebuild itself.", "correct": false, "explanation": "Maven is never in the jar. It builds the jar and is not needed to run it (Figure 2.7)." },
-      { "text": "Because the test libraries are packed too.", "correct": false, "explanation": "The test starter is marked as needed for tests only and is not packed; the 34 jars are the ones the running server needs." }
+      {
+        "text": "Because the jar contains the source code as well as the class files.",
+        "correct": false,
+        "explanation": "No source code is packed; your one class is 727 bytes either way."
+      },
+      {
+        "text": "Because it carries the 34 library jars the server needs, plus Spring Boot's launcher, so it can start on any machine with only Java installed.",
+        "correct": true,
+        "explanation": "Correct. Your code is a thin layer on a thick stack, as lesson 00's map said; the repackaged jar carries the whole stack except the JVM."
+      },
+      {
+        "text": "Because Maven includes itself in the jar so the jar can rebuild itself.",
+        "correct": false,
+        "explanation": "Maven is never in the jar. It builds the jar and is not needed to run it (Figure 2.7)."
+      },
+      {
+        "text": "Because the test libraries are packed too.",
+        "correct": false,
+        "explanation": "The test starter is marked as needed for tests only and is not packed; the 34 jars are the ones the running server needs."
+      }
     ]
   }
 ]
