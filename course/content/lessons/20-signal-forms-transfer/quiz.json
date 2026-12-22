@@ -4,21 +4,53 @@
     "question": "In TransferForm, the user has typed 75 into the amount box. Where does the number 75 live, and what does `this.transferForm.amount().value.set(40)` do?",
     "multiple": false,
     "options": [
-      { "text": "It lives in a FormControl inside transferForm; value.set(40) changes the control but `model()` still says 75 until you copy it across.", "correct": false, "explanation": "That is the reactive-forms picture from lesson 19. In Signal Forms there is no separate copy: the field tree is a view over the model signal." },
-      { "text": "It lives in the `model` signal you declared; value.set(40) writes through, so `model().amount` becomes 40 and the input box shows 40.", "correct": true, "explanation": "Correct. The model signal is the source of truth. A field's value() is a WritableSignal pointing into it, and [formField] keeps the input in sync in both directions." },
-      { "text": "It lives only in the DOM input until the form is submitted; value.set(40) throws because fields are read-only.", "correct": false, "explanation": "Every input event writes into the model immediately, and field values are writable signals." },
-      { "text": "It lives in the schema function, which stores the last value each rule saw.", "correct": false, "explanation": "The schema function only declares rules against schema paths. It runs once and holds no values." }
+      {
+        "text": "It lives in a FormControl inside transferForm; value.set(40) changes the control but `model()` still says 75 until you copy it across.",
+        "correct": false,
+        "explanation": "That is the reactive-forms picture from lesson 19. In Signal Forms there is no separate copy: the field tree is a view over the model signal."
+      },
+      {
+        "text": "It lives in the `model` signal you declared; value.set(40) writes through, so `model().amount` becomes 40 and the input box shows 40.",
+        "correct": true,
+        "explanation": "Correct. The model signal is the source of truth. A field's value() is a WritableSignal pointing into it, and [formField] keeps the input in sync in both directions."
+      },
+      {
+        "text": "It lives only in the DOM input until the form is submitted; value.set(40) throws because fields are read-only.",
+        "correct": false,
+        "explanation": "Every input event writes into the model immediately, and field values are writable signals."
+      },
+      {
+        "text": "It lives in the schema function, which stores the last value each rule saw.",
+        "correct": false,
+        "explanation": "The schema function only declares rules against schema paths. It runs once and holds no values."
+      }
     ]
   },
   {
     "id": "20-q2",
-    "question": "Out of habit from lesson 19 you write `<input id=\"transfer-amount\" type=\"number\" min=\"0.01\" [formField]=\"transferForm.amount\" />`. What happens?",
+    "question": "An assistant proposes adding a rule to the transfer form's schema: \"the amount may not exceed the sender's balance\", reading the balance from AccountsStore. What is the right judgement?",
     "multiple": false,
     "options": [
-      { "text": "Nothing visible: the attribute duplicates the schema's min() rule harmlessly.", "correct": false, "explanation": "It would be harmless in a reactive form, but the [formField] directive owns that attribute and the compiler refuses the template." },
-      { "text": "The build fails with NG8022: \"Setting the 'min' attribute is not allowed on nodes using the '[formField]' directive\"; the directive already writes min=\"0.01\" from the schema.", "correct": true, "explanation": "Correct. The docs say min()/required() set the matching attributes; they don't mention that writing them yourself is a compile error, but Angular 22's compiler reports NG8022. The rendered input already carries min=\"0.01\", required and a generated name." },
-      { "text": "The attribute overrides the schema: amounts below 0.01 are now blocked by the browser instead of Angular.", "correct": false, "explanation": "FormRoot sets novalidate, so the browser never blocks submission, and in any case the template doesn't compile." },
-      { "text": "It compiles, but the form now has two min errors in errors(), one from the attribute and one from the schema.", "correct": false, "explanation": "Signal Forms has no attribute-based validators; rules come only from the schema. And this template doesn't compile at all." }
+      {
+        "text": "Good: with that rule the server no longer needs to check funds, so the 422 path can be removed.",
+        "correct": false,
+        "explanation": "Any rule in the form runs in Alice's browser, which she controls; a request sent with curl skips it entirely. The officer's check, which returns 422, is the only binding one and must stay."
+      },
+      {
+        "text": "Acceptable only as a courtesy: it may save a wasted trip, but the store's balance can be out of date and the page can be skipped, so the service's check (422) stays the rule and the form must still show the server's refusal.",
+        "correct": true,
+        "explanation": "Correct. The form can only judge the slip from what the browser knows. Whether Bob has the money is decided against the ledger book, behind the glass, at the moment of the transfer; the form's job is to show that refusal when it comes back."
+      },
+      {
+        "text": "Impossible: Signal Forms rules can only read the field they are attached to.",
+        "correct": false,
+        "explanation": "A rule can read other fields with valueOf, and any signal it reads (the store's accounts, for example) becomes a dependency, as in a computed. The problem is not that it cannot be written, but that it cannot be binding."
+      },
+      {
+        "text": "Good, and it should replace the same-account rule too, since both are about accounts.",
+        "correct": false,
+        "explanation": "The same-account rule needs only the slip itself and is a sensible courtesy; the balance rule needs the ledger book. Neither replaces the server's checks."
+      }
     ]
   },
   {
@@ -26,10 +58,26 @@
     "question": "The schema contains `validate(schemaPath.toAccountId, ({ value, valueOf }) => value() !== null && value() === valueOf(schemaPath.fromAccountId) ? { kind: 'sameAccount', message: 'Accounts must differ' } : null)`. The user enters from = 1, to = 2 (both touched), then changes from to 2 without touching To again. What happens?",
     "multiple": false,
     "options": [
-      { "text": "Nothing until the user edits To again, because the rule is attached to toAccountId and only runs when toAccountId changes.", "correct": false, "explanation": "A rule runs whenever any signal it read changes, not only its own field's value. valueOf(schemaPath.fromAccountId) made fromAccountId a dependency." },
-      { "text": "\"Accounts must differ\" appears under To immediately, because reading fromAccountId through valueOf() made it a dependency, so the rule re-ran.", "correct": true, "explanation": "Correct. Rules are reactive like computed(): every signal read inside becomes a dependency. The error is attached to toAccountId (which is already touched), so it shows under To." },
-      { "text": "The message appears under From, because From is the field that changed.", "correct": false, "explanation": "Errors belong to the field the rule is declared on (toAccountId), whichever value triggered the re-run." },
-      { "text": "Nothing until submit, because Signal Forms validates only on submission.", "correct": false, "explanation": "The docs: \"Validation runs on every value change for interactive fields.\" Submission additionally marks fields touched so hidden errors appear." }
+      {
+        "text": "Nothing until the user edits To again, because the rule is attached to toAccountId and only runs when toAccountId changes.",
+        "correct": false,
+        "explanation": "A rule runs whenever any signal it read changes, not only its own field's value. valueOf(schemaPath.fromAccountId) made fromAccountId a dependency."
+      },
+      {
+        "text": "\"Accounts must differ\" appears under To immediately, because reading fromAccountId through valueOf() made it a dependency, so the rule re-ran.",
+        "correct": true,
+        "explanation": "Correct. Rules are reactive like computed(): every signal read inside becomes a dependency. The error is attached to toAccountId (which is already touched), so it shows under To."
+      },
+      {
+        "text": "The message appears under From, because From is the field that changed.",
+        "correct": false,
+        "explanation": "Errors belong to the field the rule is declared on (toAccountId), whichever value triggered the re-run."
+      },
+      {
+        "text": "Nothing until submit, because Signal Forms validates only on submission.",
+        "correct": false,
+        "explanation": "The docs: \"Validation runs on every value change for interactive fields.\" Submission additionally marks fields touched so hidden errors appear."
+      }
     ]
   },
   {
@@ -37,10 +85,26 @@
     "question": "From = 1, To = 2, Amount = 0, and the user presses Send money. What happens?",
     "multiple": false,
     "options": [
-      { "text": "required() fails because 0 is empty, so \"Enter an amount\" is shown and no request is sent.", "correct": false, "explanation": "required() treats null, undefined, '', false and NaN as empty. 0 is a value, so required passes and min(…, 0.01) is the rule that fails." },
-      { "text": "The action runs, the server answers 400, and the banner shows the server's validation message.", "correct": false, "explanation": "The action runs only when every rule passes. With min failing, submission stops before any HTTP request." },
-      { "text": "Submission marks the fields touched, min() fails, the action does not run (no POST), and \"Amount must be at least 0.01\" appears under Amount.", "correct": true, "explanation": "Correct. That is exactly what the lesson-20 spec asserts with http.expectNone(POST /api/transfers) and the \"at least 0.01\" text." },
-      { "text": "The button is disabled while the form is invalid, so nothing happens and no message appears.", "correct": false, "explanation": "The answer key disables the button only while submitting(), not while invalid, so pressing it starts a submission, which marks fields touched and shows the errors." }
+      {
+        "text": "required() fails because 0 is empty, so \"Enter an amount\" is shown and no request is sent.",
+        "correct": false,
+        "explanation": "required() treats null, undefined, '', false and NaN as empty. 0 is a value, so required passes and min(…, 0.01) is the rule that fails."
+      },
+      {
+        "text": "The action runs, the server answers 400, and the banner shows the server's validation message.",
+        "correct": false,
+        "explanation": "The action runs only when every rule passes. With min failing, submission stops before any HTTP request."
+      },
+      {
+        "text": "Submission marks the fields touched, min() fails, the action does not run (no POST), and \"Amount must be at least 0.01\" appears under Amount.",
+        "correct": true,
+        "explanation": "Correct. That is exactly what the lesson-20 spec asserts with http.expectNone(POST /api/transfers) and the \"at least 0.01\" text."
+      },
+      {
+        "text": "The button is disabled while the form is invalid, so nothing happens and no message appears.",
+        "correct": false,
+        "explanation": "The answer key disables the button only while submitting(), not while invalid, so pressing it starts a submission, which marks fields touched and shows the errors."
+      }
     ]
   },
   {
@@ -48,10 +112,26 @@
     "question": "Bob (balance 50.00) sends 75.00 and the server answers 422 Insufficient funds. Where does the error end up, and what removes it?",
     "multiple": false,
     "options": [
-      { "text": "On transferForm.amount().errors(), because the amount is what was too large; only resetting the form removes it.", "correct": false, "explanation": "The action returned { kind, message } without a fieldTree, so the error is assigned to the submitted field, the root. The children's errors() stay empty." },
-      { "text": "On the root, transferForm().errors(), which the template renders as the .error banner; editing any value clears it.", "correct": true, "explanation": "Correct. Errors returned from the action go to the submitted field (the root, via FormRoot). The traced run showed root errors() back to [] and valid() true as soon as the amount was changed to 40." },
-      { "text": "Nowhere: Signal Forms ignores errors after submission, so the component must keep its own error signal.", "correct": false, "explanation": "Returning an error from the action is the documented way to report server failures; it appears alongside validation errors in the field's errors()." },
-      { "text": "It is thrown out of the action and logged to the console, and submitting() stays true.", "correct": false, "explanation": "The action catches the rejected firstValueFrom promise and returns an error object; submitting() goes back to false when the action finishes." }
+      {
+        "text": "On transferForm.amount().errors(), because the amount is what was too large; only resetting the form removes it.",
+        "correct": false,
+        "explanation": "The action returned { kind, message } without a fieldTree, so the error is assigned to the submitted field, the root. The children's errors() stay empty."
+      },
+      {
+        "text": "On the root, transferForm().errors(), which the template renders as the .error banner; editing any value clears it.",
+        "correct": true,
+        "explanation": "Correct. Errors returned from the action go to the submitted field (the root, via FormRoot). The traced run showed root errors() back to [] and valid() true as soon as the amount was changed to 40."
+      },
+      {
+        "text": "Nowhere: Signal Forms ignores errors after submission, so the component must keep its own error signal.",
+        "correct": false,
+        "explanation": "Returning an error from the action is the documented way to report server failures; it appears alongside validation errors in the field's errors()."
+      },
+      {
+        "text": "It is thrown out of the action and logged to the console, and submitting() stays true.",
+        "correct": false,
+        "explanation": "The action catches the rejected firstValueFrom promise and returns an error object; submitting() goes back to false when the action finishes."
+      }
     ]
   }
 ]

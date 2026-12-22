@@ -44,7 +44,7 @@ After lesson 18, Ledger's frontend can show the bank but cannot change it. The a
 }
 ```
 
-Figure 19.1 is lesson 00's path of one click, with the Angular app in crimson. Lessons 15 to 18 built that box as a reader: components that draw accounts, a store that holds them, a runner that fetches them, and signs that send each address to its page. Today the box gets its first slip to fill in, and the lesson's main question is what that slip may decide on its own and what it must leave to the boxes below it.
+Figure 19.1 is lesson 00's path of one click, with the Angular app in crimson. Lessons 15 to 18 built that box as a reader: components that draw accounts, a store that holds them, an accounts desk that fetches them, and signs that send each address to its page. Today the box gets its first slip to fill in, and the lesson's main question is what that slip may decide on its own and what it must leave to the boxes below it.
 
 ## What a form is, before any Angular
 
@@ -201,7 +201,7 @@ The class has four parts, and you have met the tools of three of them already.
 | Part | Lines | What it is |
 |---|---|---|
 | What it is given | `account = input.required<Account>()` | an input (lesson 15): the detail page hands the form the account to credit, so the form never has to work out which account it is on |
-| Who it works with | the three `inject(…)` lines | colleagues handed over by Angular (lesson 16): `FormBuilder`, a small factory for building groups; `AccountsApi`, lesson 17's runner to window 8080; `AccountsStore`, lesson 16's shared store of accounts |
+| Who it works with | the three `inject(…)` lines | colleagues handed over by Angular (lesson 16): `FormBuilder`, a small factory for building groups; `AccountsApi`, lesson 17's accounts desk, the one place that knows account addresses and sends their requests; `AccountsStore`, lesson 16's shared store of accounts |
 | The slip | `form = this.fb.nonNullable.group({ amount: [0, [...]] })` | the form model: a group with one control called amount, starting at 0, with the two validators; the same control as the five-line example, written in a shorthand whose spelling is lookup |
 | The memory of the last trip | `pending`, `error`, `lastDeposit` | signals (lesson 16): whether a request is under way, the server's sentence if it refused, and the receipt of the last deposit |
 
@@ -415,7 +415,7 @@ For each deposit attempt, say which gate refuses it (the form, the clerk, the of
 
 ## Sending the slip: a number on the slip, a string on the wire
 
-The form refuses 0 and accepts 25. Next, what leaves the browser. Two small pieces arrive first: a type for the reply, and one new method on the runner.
+The form refuses 0 and accepts 25. Next, what leaves the browser. Two small pieces arrive first: a type for the reply, and one new method on lesson 17's accounts desk.
 
 The server answers a deposit with the new ledger line, lesson 11's `TransactionResponse`. The frontend describes that shape in TypeScript, copied by hand for now (lesson 26 replaces such copies with types generated from the contract):
 

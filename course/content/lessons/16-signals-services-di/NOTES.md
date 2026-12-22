@@ -32,3 +32,27 @@
 - **Validator:** 0 errors, 0 warnings; links 11/11 ok.
 
 **Figure pass (2026-12-12).** Figure 16.1: the `_accounts` → `selected` edge took a three-corner detour with a crowded "read by" pill next to the other one; it is now a two-corner route through the free lane, and the three identical "read by" pills were dropped because the legend already says a muted arrow means "read by a computed". Figure 16.3: the Look paragraph said "the missing arrow in (b)" although (b) draws a dashed "silent" arrow; reworded to match. Code in captions, Look paragraphs and panel titles of 16.1–16.5 in backticks. 16.5's repeated badges (2, 2, 4, 4) are intentional: they match the steps of the worked example that follows. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Idea list, in order.** What makes the screen change (measured probe: plain field vs signal; zoneless in one paragraph) → a signal is a display board (signal/read/set/update; inputs are signals, closing lesson 15's bracket deferral) → computed: a board worked out from other boards (store total, page `selected`, graph, laziness, measured run counts) → a board notices a new object, not a changed one (`upsert`, equality, in-place mutation trap) → one store for every panel: a service (`AccountsStore`, `asReadonly`) → Angular's own manager: the injector (tie to lesson 03's branch manager; `inject`, `providedIn: 'root'`, lazy creation; providers and `app.config.ts`, closing lesson 15's deferral; `@Service()` trap) → outputs: the card's buzzer, event binding, re-emitting through the list, `:host` (closing lesson 15's deferral) → a pipe: the money stamp (closing lesson 11's deferral "how the Angular app shows the money strings it receives, without doing arithmetic on them") → task.
+
+**Pictures.** Planned mappings used: display board = signal; the counter's shared back-office runner = a service (lesson 17's HttpClient named as "a second runner"); the counter has its own manager = Angular's injector. Additions proposed for pictures.md: a board worked out from other boards = computed (spreadsheet total cell mentioned once); the panel's buzzer = an output; the bank's rubber stamp for amounts = a pipe.
+
+**Modelled on.** angular.dev essentials order (Components → Reactivity with signals → … → Modular design with dependency injection); Spilcă, *Spring Start Here* ch. 3–4 order (why someone else creates your objects → how you ask) for the DI section, tied back to lesson 03.
+
+**Docs fetched live 2026-12-22.** angular.dev/essentials/signals ("A signal is a lightweight wrapper around a value."; "Read a signal value by calling it—signals are functions."; "A computed signal is read-only; it does not have a set or an update method."), angular.dev/guide/signals (laziness, "The calculated value is then cached", "By default, signals use referential equality", asReadonly quote), angular.dev/essentials/dependency-injection ("Services are reusable pieces of code that can be injected."), angular.dev/guide/di/creating-and-using-services ("Creates a single, shared instance for the entire application."; @Service shorthand quote; the page does not say when the instance is created). Zoneless quote ("Zoneless is the default in Angular v21+…") and the style-guide inject quote are from the earlier verified notes.
+
+**Run (scratch worktree `.course-state/rewrite/wt-16` at `lesson-16-start`).**
+- At start: lesson-16 specs fail with `Could not resolve "./accounts-page"`, `"./accounts-store"`, `"./money-pipe"` (+ TS2307/TS2571/TS7006).
+- New probe (throwaway spec, deleted): a component with a plain field and a signal, both '100.00'; a timer sets the plain field to '60.00', then `whenStable()`: screen `100.00 / 100.00`; a timer sets the signal, then `whenStable()`: `60.00 / 60.00`.
+- After writing the files as the recipe says (identical to the answer key): `npm run check -- 16 --repo .course-state/rewrite/wt-16` → 3/3.
+- Reused from the earlier notes (answer key unchanged): computed run counts table, in-place mutation failure, lazy root service probe (0 → 1), `Tests 1 failed | 3 passed (4)` when the list does not re-emit, `$NaN`, build 221.31 kB.
+
+**Deferral ledger.** Picked up: lesson 15's signals/computed/redraw, `app.config.ts`/providers, events, `:host`; lesson 11's money-display item. Parked: HttpClient/provideHttpClient → 17; provideRouter → 18; deposit form calling `upsert` → 19; how the given specs are written → 22; store into a library → 33. `effect()` is no longer mentioned (lookup); injector hierarchy and component-level providers are lookup.
+
+**No longer has a home.** The `effect` paragraph and its quotes; the `formatCurrency` argument-by-argument walk (now lookup); the FastAPI `Depends()` comparison; the "Click, Tab, Enter" Try-it (folded into task step 11).
+
+**Honest note in the text.** The store's `total` does arithmetic on money in the browser, which bends lesson 11's rule; the lesson says so in a trap (integer cents, display only, never sent).
+
+**Split?** 4,486 prose words, 7 figures, but four ideas: signals/computed, services + DI, outputs, pipes. Recommended split if the orchestrator wants lighter lessons: 16a "Signals and a shared store" (through "Who hands the panel its store") and 16b "Events and pipes" (outputs, `:host`, the money pipe); the answer key would need a tag between them.

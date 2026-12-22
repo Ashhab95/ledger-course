@@ -3,13 +3,13 @@ id: "26"
 slug: "26-generate-angular-client"
 title: "Generating the Angular client as a cached Nx target"
 phase: 4
-minutes: 85
+minutes: 95
+format: 3
 concepts:
   - { name: "openapi-generator — typescript-angular options", url: "https://openapi-generator.tech/docs/generators/typescript-angular" }
   - { name: "Nx — project configuration (dependsOn, implicitDependencies)", url: "https://nx.dev/docs/reference/project-configuration" }
   - { name: "Nx — inputs", url: "https://nx.dev/docs/reference/inputs" }
   - { name: "Nx — cache task results", url: "https://nx.dev/docs/features/cache-task-results" }
-  - { name: "Nx — configuring tasks", url: "https://nx.dev/docs/getting-started/tutorials/configuring-tasks" }
 files:
   - "libs/api-client/project.json"
   - "libs/api-client/src/index.ts"
@@ -20,51 +20,100 @@ files:
   - "apps/ledger-web/src/app/accounts/accounts-api.ts"
   - "apps/ledger-web/src/app/transfers/transfers-api.ts"
 prereqs: ["23", "25", "17", "16"]
-figures: 6
+figures: 7
+deferred:
+  - { what: "the project graph, named inputs shared by many targets, and `nx affected`: which projects a contract change touches", where: "lesson 32" }
+  - { what: "the path alias `@ledger/api-client` as the public door of a real Nx library", where: "lesson 33" }
+  - { what: "the running server compared with the contract, and an operation that no controller implements", where: "lesson 27" }
 ---
 
-:::questions
-1. **The second run never started.** After `nx reset`, `npx nx run api-client:generate --output-style=static` took 1.2 s. The same command again took 7 ms, printed `[local cache]`, and `libs/api-client/src/generated` was complete even though the generator, a Java program, never started. Where did the files come from?
-2. **One rename, two red builds, four lines.** Rename `Account.balance` to `currentBalance` in the contract. `./mvnw compile` fails at `ApiMapper.java:[26,9]`; `nx build ledger-web` fails at `accounts-api.ts` lines 18, 23 and 27. The account card's template prints `account().balance` too. Why is it not on the list?
-3. **Fine in Java, an error in TypeScript.** Add a required `memo` to `DepositRequest`. `ledger-app` compiles; `ledger-web` does not: `Property 'memo' is missing in type '{ amount: string; }'`. Why does the same contract change compile on one tier and not on the other?
-
-*Write a guess for each before you read on. The first answer is a fingerprint. The second is one file that stands between the generated code and the rest of the app. The third is who builds the request object on each side.*
-:::
-
-Lesson 25 finished the Java half: Alice's 25.00 deposit is read into a generated `DepositRequest` and answered with a generated `Transaction`. The Angular half still sends it by hand. Lesson 19's `DepositForm` calls `AccountsApi.deposit(1, "25.00")`, which posts `{ amount }` with `HttpClient` to a URL it spells out itself, and reads the answer as the hand-written `Transaction` interface from lesson 19. This lesson generates the TypeScript side from the same YAML: models such as `account.ts` and `deposit-request.ts`, and one Angular service per tag such as `AccountsService`. Nx runs the generator as a cached target before every build, serve and test, and `AccountsApi` becomes a thin adapter over the generated service. At the end, one contract edit turns red in both compilers, and the deposit travels from a generated TypeScript type to a generated Java class and back.
-
-## The Same Schema, Now in TypeScript
-
-The `typescript-angular` generator reads the schemas lesson 24's `spring` generator read and writes one TypeScript **interface** per object schema. Figure 26.1 puts the two results for `Account` side by side; both are real output at the solution tag.
-
-```ts
-// libs/api-client/src/generated/model/account.ts (generated; the header comment is left out)
-export interface Account {
-    readonly id: number;        // integer/int64 → number; readOnly → readonly
-    ownerName: string;          // in required → no "?"
-    /**
-     * A decimal amount as a string with two decimals (\"100.00\"). Never a floating-point number. …
-     */
-    balance: string;            // Money (string/number) → string; Java got BigDecimal
-    openedAt: string;           // date-time → string; Java got Instant (typeMappings)
-}
-```
-
-(The right-hand comments are added for reading; the Javadoc-style comment is `Money`'s description, copied by the generator.)
+After lesson 25, the server side of Ledger follows the contract: every window clerk signs the checklist printed from `ledger-api.yaml`, and a contract change the server does not follow stops the Maven build. The browser side does not follow it yet. Lesson 17's `AccountsApi` still types every address by hand (`/api/accounts/${id}/deposits`) and reads the replies into interfaces that lesson 15 wrote by hand, so the counter can drift from the contract exactly as the clerk could before lesson 25. This lesson prints the counter's slip pads from the same master template: a TypeScript client, generated into `libs/api-client` by a print run that Nx starts before every build, test and serve, and remembers so it does not repeat work. At the end, the same one-word change to the contract turns both builds red, the Java one and the TypeScript one, before anything runs.
 
 ```diagram
 {
+  "type": "map",
+  "view": "workspace",
+  "highlight": "api-client",
+  "builtThrough": "26",
   "figure": "26.1",
-  "caption": "One Account schema, two generated types: Java gets runtime validation and rich types, TypeScript keeps only the shape.",
-  "look": "Look at the bottom row of each side: the Java class enforces required at runtime with `@NotNull`, while the TypeScript interface expresses it only as a missing question mark that disappears once the code is compiled.",
+  "caption": "This lesson adds `libs/api-client`, the Angular side's printed copy of the contract, which the Angular app imports.",
+  "look": "Look at the contract in the middle: after this lesson both of its dashed \"generates\" arrows lead to something real, the crimson client on the left and `ledger-contract` on the right. Nothing on the left is written by hand from the contract any more."
+}
+```
+
+Figure 26.1 is the workspace map again. Lesson 25 worked in the right-hand column; this lesson works in the left-hand one, where the Angular app lives, and fills in the last box that was still dashed under the contract. This is the lesson where Spring, OpenAPI and Angular meet in one picture, so it is worth looking at that picture before any code.
+
+## One template, two print runs
+
+Lesson 23 described the bank's printed slip form as one master template that both sides read. So far only one side reads it. Here is the whole joining, as it will stand at the end of this lesson.
+
+```diagram
+{
+  "figure": "26.2",
+  "type": "boxes",
+  "width": 520,
+  "caption": "One contract file is printed twice: by Maven into Java for the server, and by Nx into TypeScript for the browser; hand-written code on each side uses only the printed pieces.",
+  "look": "Look at the two columns: they are mirror images, and the only box they share is the contract at the top. The crimson arrow is this lesson's print run, run by Nx; the matching arrow on the right is lesson 24's, run by Maven.",
+  "legend": [
+    { "role": "build", "label": "the contract (template)" },
+    { "role": "infra", "label": "printed by a build" },
+    { "role": "frontend", "label": "hand-written, browser" },
+    { "role": "backend", "label": "hand-written, server" },
+    { "line": "dashed", "label": "printed from" }
+  ],
+  "nodes": [
+    { "id": "y", "label": "ledger-api.yaml", "sub": "libs/api-contract", "role": "build", "mono": true, "x": 175, "y": 0, "w": 170, "h": 44 },
+    { "id": "ts", "label": "libs/api-client", "sub": "AccountsService · account.ts", "role": "infra", "mono": true, "x": 0, "y": 110, "w": 200, "h": 44 },
+    { "id": "j", "label": "ledger-contract", "sub": "AccountsApi · Account.java", "role": "infra", "mono": true, "x": 320, "y": 110, "w": 200, "h": 44 },
+    { "id": "a", "label": "AccountsApi (adapter)", "sub": "apps/ledger-web", "role": "frontend", "mono": true, "x": 0, "y": 220, "w": 200, "h": 44 },
+    { "id": "c", "label": "AccountController", "sub": "ledger-app", "role": "backend", "mono": true, "x": 320, "y": 220, "w": 200, "h": 44 }
+  ],
+  "edges": [
+    { "from": "y", "to": "ts", "label": "Nx", "style": "accent" },
+    { "from": "y", "to": "j", "label": "Maven", "style": "dashed" },
+    { "from": "a", "to": "ts", "label": "calls", "style": "muted" },
+    { "from": "c", "to": "j", "label": "implements", "style": "muted" },
+    { "from": "a", "to": "c", "label": "HTTP" }
+  ]
+}
+```
+
+Read it from the top. The contract is printed twice. On the right, Maven's print shop (lesson 24) writes Java into `ledger-contract`, and the clerk implements it (lesson 25). On the left, a second print run writes TypeScript into `libs/api-client`, and the counter's own small service calls it. The only thing that crosses between the columns is the bottom arrow, an HTTP request. Both ends of that arrow are printed from the same schema, so the slip the counter fills in and the slip the clerk reads cannot disagree without one of the two builds noticing.
+
+The print run on the left uses the same generator program as lesson 23's `validate` target, `openapi-generator-cli`, with a different output language. Lesson 24's Java print used the generator called `spring`; this one uses the generator called `typescript-angular`. Same template, different pad.
+
+## What the counter's slip pads look like
+
+Start with what comes out. For every object schema in the contract, the TypeScript generator writes one TypeScript **interface**: a description of an object's shape (field names and their types) that exists only while TypeScript checks your code and is erased when it compiles to JavaScript. Here is the printed `Account`, next to what Maven printed from the same schema:
+
+```ts
+// libs/api-client/src/generated/model/account.ts (printed; the header comment is left out)
+export interface Account {
+    readonly id: number;        // readOnly in the contract → readonly here
+    ownerName: string;          // listed under required → no "?"
+    /**
+     * A decimal amount as a string with two decimals (\"100.00\"). Never a floating-point number. …
+     */
+    balance: string;            // Money → string; Java got BigDecimal
+    openedAt: string;           // a date-time arrives as a string; Java got Instant
+}
+```
+
+(The right-hand comments are ours; the comment block above `balance` is `Money`'s description, which the generator copies.)
+
+```diagram
+{
+  "figure": "26.3",
   "type": "compare",
   "width": 520,
+  "caption": "One `Account` schema, two printed types: Java gets runtime checks and rich types, TypeScript gets the shape only.",
+  "look": "Look at the bottom row on each side. The Java class checks `required` on every request with `@NotNull`; the TypeScript interface says it only by leaving out a question mark, which the compiler checks and the running browser never sees.",
   "legend": [
-    { "role": "backend", "label": "Account.java (spring)" },
+    { "role": "backend", "label": "Account.java (spring generator)" },
     { "role": "frontend", "label": "account.ts (typescript-angular)" }
   ],
   "left": { "title": "Account.java", "spec": { "type": "stack", "layers": [
-    { "label": "Long id", "sub": "readOnly: no @NotNull", "role": "backend", "mono": true },
+    { "label": "Long id", "role": "backend", "mono": true },
     { "label": "BigDecimal balance", "sub": "exact decimal arithmetic", "role": "backend", "mono": true, "accent": true },
     { "label": "Instant openedAt", "role": "backend", "mono": true },
     { "label": "@NotNull getters", "sub": "checked on every request", "role": "backend", "mono": true }
@@ -75,115 +124,38 @@ export interface Account {
     { "label": "openedAt: string", "role": "frontend", "mono": true },
     { "label": "no ? on required", "sub": "compile time only", "role": "frontend", "mono": true }
   ] } },
-  "verdict": "Same wire value \"100.00\"; each tier gets the type its language can use."
+  "verdict": "The same wire value \"100.00\"; each side gets the type its language can use."
 }
 ```
 
-The generator also writes one `@Injectable` service per tag: `AccountsService`, `BankService`, `TransactionsService` and `TransfersService`. Each one wraps `HttpClient` and knows every path, verb and body of its tag, so no Ledger file spells an account URL any more.
+Each side gets the type its language can honour. Java has `BigDecimal`, so money becomes exact decimal arithmetic on the server. JavaScript has no decimal type, and lesson 11 decided money never travels as a floating-point number, so on the counter it stays the string `"100.00"`. Validation rules such as `minimum: 0.01` leave no trace in TypeScript at all: an interface describes shape, not values. The counter's courtesy checks remain lesson 19's form validators, and the binding check remains the clerk's.
 
-:::worked One operation, one TypeScript method
-What does `operationId: deposit` on tag `Accounts` become in `api/accounts.service.ts`, and what does that method send for Alice's 25.00?
-
-**Solution.** Read the generated code from the top (excerpt, real lines):
+The generator also writes one Angular service per group of slips: `AccountsService`, `BankService`, `TransactionsService` and `TransfersService`. Each is an injectable service (lesson 16) that wraps `HttpClient` (lesson 17) and knows every path, verb and body of its group, so no Ledger file needs to spell an address again. Its deposit method, in short:
 
 ```ts
-export interface DepositRequestParams {                      // accounts.serviceInterface.ts
-    id: number;
-    depositRequest: DepositRequest;
-}
-
+// libs/api-client/src/generated/api/accounts.service.ts (printed; excerpt)
 public deposit(requestParameters: DepositRequestParams, …): Observable<Transaction> {
-    const id = requestParameters?.id;
-    if (id === null || id === undefined) {
-        throw new Error('Required parameter id was null or undefined when calling deposit.');
-    }
+    const id = requestParameters?.id;                       // checked: throws if missing
     const depositRequest = requestParameters?.depositRequest;
-    // … the same check for depositRequest, then Accept and Content-Type headers
-    let localVarPath = `/api/accounts/${this.configuration.encodeParam({name: "id", value: id, …})}/deposits`;
-    const { basePath, withCredentials } = this.configuration;
+    let localVarPath = `/api/accounts/${…id…}/deposits`;     // the path, from the contract
     return this.httpClient.request<Transaction>('post', `${basePath}${localVarPath}`,
-        { body: depositRequest, … });
+        { body: depositRequest, … });                       // the body is the printed DepositRequest
 }
 ```
 
-| Piece | From the contract |
-|---|---|
-| method name `deposit` | `operationId` |
-| one argument `{ id, depositRequest }` | `useSingleRequestParameter=true`: path parameter plus body, named after their schemas |
-| `/api/accounts/${…}/deposits` | the path template and the `AccountId` parameter |
-| `Observable<Transaction>` | the `201` response schema |
+Every piece comes from the contract: the method name is the `operationId`, the return type is the `201` reply's schema, and the one argument is an object holding the path parameter and the body, `{ id, depositRequest }`. Called as `deposit({ id: 1, depositRequest: { amount: '25.00' } })`, it posts `{"amount":"25.00"}` to `/api/accounts/1/deposits`, exactly what lesson 19's form sent by hand.
 
-Called as `deposit({ id: 1, depositRequest: { amount: '25.00' } })`, it posts `{"amount":"25.00"}` to `${basePath}/api/accounts/1/deposits`. Lesson 26's spec checks exactly that against the adapter: `expect(req.request.body).toEqual({ amount: '25.00' })`, and the spec passed when we ran it.
+The generator has a long option list. Ledger sets six of them (the Angular version to target, one argument object per call, file names in Angular's kebab-case style, and three more); they sit in one line of the target below, and you look them up on the generator's documentation page when you need to change one.
+
+:::trap A printed file is not a source file
+Everything under `libs/api-client/src/generated` is output, like a `.class` file or the Java under `target/` (lesson 24). Never edit it: the next print run overwrites it. Never commit it either: your task adds the folder to `.gitignore` before the first print run. If you ran the generator first and then committed with `git add -A`, the folder is now tracked, and every regeneration will show up as a change nobody wrote; `git rm -r -q --cached libs/api-client/src/generated` untracks it without deleting your copy.
 :::
 
-The generator options are passed as `--additional-properties`. Defaults and descriptions are from the generator's documentation page:
+## The print run as an Nx target
 
-| Option | Default | Ledger | Why |
-|---|---|---|---|
-| `ngVersion` | `22.0.0` | `22.2.5` | the generated code targets the installed Angular |
-| `providedIn` | `root` | `root` | services are app-wide singletons, as `AccountsStore` is (lesson 16) |
-| `withInterfaces` | `false` | `true` | also writes `AccountsServiceInterface` and the `…RequestParams` types |
-| `fileNaming` | `camelCase` | `kebab-case` | `deposit-request.ts`, Angular's file style |
-| `useSingleRequestParameter` | `false` | `true` | `deposit({ id, depositRequest })` instead of positional arguments |
-| `supportsES6` | `false` | `true` | "Generate code that conforms to ES6." |
+Who runs the generator, and when? In lesson 23 you added a target to `libs/api-contract/project.json`: a named job, `validate`, that Nx runs with `npx nx run api-contract:validate`, using the executor `nx:run-commands`, which runs a shell command. The print run is the same kind of job. It belongs to a new Nx project, `api-client`, whose `project.json` your task creates:
 
-## What Exists on Disk After Each Generator
-
-Both generators write only outputs, and git ignores both folders: `target/` since phase 1, and `libs/api-client/src/generated/` from this lesson's `.gitignore` line. Figure 26.2 is the phase so far as three snapshots of the workspace.
-
-```diagram
-{
-  "figure": "26.2",
-  "caption": "After lesson 23 only the contract exists; lesson 24 adds Java under Maven's target folder; lesson 26 adds TypeScript under the Nx library, both rebuilt from the same file.",
-  "look": "Look at the left box: it is the same in all three panels and the only one committed to git. Each panel adds one generated folder, and each panel's crimson arrow is the one that lesson added; (c)'s is this lesson's.",
-  "type": "panels",
-  "width": 520,
-  "columns": 1,
-  "legend": [
-    { "role": "build", "label": "contract (committed)" },
-    { "role": "backend", "label": "generated Java (ignored)" },
-    { "role": "frontend", "label": "generated TypeScript (ignored)" },
-    { "box": "dashed", "label": "absent" }
-  ],
-  "panels": [
-    { "title": "(a) after lesson 23", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 26, "w": 150, "h": 44 },
-        { "id": "j", "label": "ledger-contract/target", "sub": "absent", "role": "backend", "mono": true, "dashed": true, "x": 230, "y": 0, "w": 290, "h": 40 },
-        { "id": "t", "label": "libs/api-client/src/generated", "sub": "absent", "role": "frontend", "mono": true, "dashed": true, "x": 230, "y": 56, "w": 290, "h": 40 }
-      ]
-    } },
-    { "title": "(b) after lesson 24: `./mvnw compile`", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 26, "w": 150, "h": 44 },
-        { "id": "j", "label": "ledger-contract/target", "sub": "4 *Api + 12 models, 16 .class", "role": "backend", "mono": true, "x": 230, "y": 0, "w": 290, "h": 40 },
-        { "id": "t", "label": "libs/api-client/src/generated", "sub": "absent", "role": "frontend", "mono": true, "dashed": true, "x": 230, "y": 56, "w": 290, "h": 40 }
-      ],
-      "edges": [ { "from": "y", "to": "j", "style": "accent", "via": [ { "x": 190, "y": 20 } ] } ]
-    } },
-    { "title": "(c) after lesson 26: `nx run api-client:generate`", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 26, "w": 150, "h": 44 },
-        { "id": "j", "label": "ledger-contract/target", "sub": "4 *Api + 12 models, 16 .class", "role": "backend", "mono": true, "x": 230, "y": 0, "w": 290, "h": 40 },
-        { "id": "t", "label": "libs/api-client/src/generated", "sub": "34 files: api/ 9 · model/ 13 · root 12", "role": "frontend", "mono": true, "x": 230, "y": 56, "w": 290, "h": 40 }
-      ],
-      "edges": [ { "from": "y", "to": "j", "via": [ { "x": 190, "y": 20 } ] }, { "from": "y", "to": "t", "style": "accent", "via": [ { "x": 190, "y": 76 } ] } ]
-    } }
-  ]
-}
-```
-
-The 34 files, counted at the solution tag: `api/` holds the four services, their four `…serviceInterface.ts` files and `api.ts`; `model/` holds the twelve models and `models.ts`; the root holds plumbing such as `provide-api.ts`, `configuration.ts` and `index.ts`, plus the generator's bookkeeping under `.openapi-generator/`.
-
-:::trap A generated file in git is not a source file
-Run the generator before you add the `.gitignore` line and `git status` shows the new folder as untracked; one `git add -A` later, it is committed, and from then on every regeneration shows up as a diff nobody wrote. The answer key never commits it at any tag. If you committed it by mistake, untrack it without deleting your copy: `git rm -r -q --cached --ignore-unmatch libs/api-client/src/generated`, then commit. `--cached` touches only the index, and `--ignore-unmatch` makes the command succeed when nothing was tracked.
-:::
-
-## Nx Runs the Generator Only When Its Inputs Change
-
-The generate step becomes a target of a new Nx project, `libs/api-client/project.json`:
-
-```json
+```json libs/api-client/project.json
 {
   "name": "api-client",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
@@ -213,39 +185,58 @@ The generate step becomes a target of a new Nx project, `libs/api-client/project
 }
 ```
 
-Reading the first command: **`generate`** is the CLI subcommand, **`-g`** the generator, **`-i`** the input spec, **`-o`** the output folder, **`--ignore-file-override`** the start tag's list of files not to write, and **`--additional-properties`** the options table above as `key=value` pairs. **`"parallel": false`** runs the two `commands` in order; the second deletes npm-package scaffolding that would confuse the workspace.
+Read it in three bands, the way lesson 02 read a POM.
 
-Three new keys make the target cacheable. **`inputs`** lists what the cache key covers; in the Nx docs' words, "If any of the inputs change, the cache is invalidated and the target is re-run." **`outputs`** names the folders Nx stores and restores. **`"cache": true`** turns caching on for this target. **`{workspaceRoot}`** anchors a pattern at the repository root, **`{projectRoot}`** at `libs/api-client`. Before running the target, Nx computes a **hash** from the input files and the command; if it has stored that hash before, it restores the outputs and replays the terminal output instead of running anything.
+- **The two commands** at the bottom are the print run itself. The first says, as a whole: "run the generator `typescript-angular` on the contract and write the result into `libs/api-client/src/generated`, with Ledger's six options". The second deletes a few files the generator writes for publishing a stand-alone npm package, which would only confuse the workspace. `"parallel": false` makes the two run in that order. The flags of the first command are lookup; you will not memorise them.
+- **The top** says what this project is: a library called `api-client` whose code lives in `libs/api-client/src`, and which depends on the project `api-contract` (more on that line below).
+- **The middle three keys**, `cache`, `inputs` and `outputs`, are the new idea of this lesson. They let Nx skip the print run when nothing has changed.
 
-:::keyidea The cache key is a fingerprint of the inputs
-Nx is the bank's photocopy drawer. Before re-typing a statement, the clerk fingerprints the request; same fingerprint as last time, hand over the stored copy. Every file that can change the result must be part of the fingerprint, or customers get yesterday's statement with today's date.
-:::
+## Nx remembers the last print run
 
-Checked, after `nx reset`: the first run printed `Cache: 0/1 hit (0%)` and `Run duration: 1.2s`; the second `nx run api-client:generate [local cache]`, `Nx read the output from the cache instead of running the command for 1 out of 1 tasks.`, `Cache: 1/1 hit (100%)`, `Run duration: 7ms`. Scaled so that the hit takes one minute:
+Printing takes a second or two, and Nx will run this target before every build, every test run and every start of the dev server, dozens of times a day. Almost every time, the contract has not changed since the last run, so the printed files would come out identical.
 
-| Operation | Really | Scaled |
-|---|---|---|
-| hit: restore `src/generated`, replay the log | 7 ms | 1 minute |
-| miss: start Java, generate the client | 1.2 s | about 2 h 51 min |
+Picture the print shop keeping the last print run in a drawer, with a label on the drawer: a fingerprint of everything that went into that run (the template, the printing instructions). When a new order arrives, the shop takes the fingerprint of the order first. If it matches the label, the shop hands over the copy from the drawer without starting the press. If anything in the template changed, even a comment, the fingerprint is different, the press runs, and the new prints go into the drawer with the new label.
 
-1.2 s ÷ 7 ms ≈ 171, so 171 minutes. (These are Nx's "Run duration" figures; the whole command, with Nx's own start-up, took 2.54 s and 0.66 s.)
+That is the Nx **cache**. The three keys say what goes into it:
+
+- `"cache": true` turns it on for this target.
+- `inputs` lists the files whose contents make up the fingerprint (Nx calls it a **hash**): the contract folder, `openapitools.json` (which pins the generator's version, lesson 23) and the ignore file. `{workspaceRoot}` means "from the top of the repository" and `{projectRoot}` means "from `libs/api-client`". Nx adds the command itself to the hash.
+- `outputs` names the folder Nx puts in the drawer and takes out again: `libs/api-client/src/generated`.
+
+Here is what it looks like. After `npx nx reset`, which empties the cache, we ran the target twice:
+
+```terminal
+$ npx nx run api-client:generate --output-style=static
+> nx run api-client:generate
+ NX   Successfully ran target generate for project api-client
+  Run duration:      1.2s
+  Cache:             0/1 hit (0%)
+$ npx nx run api-client:generate --output-style=static
+> nx run api-client:generate  [local cache]
+ NX   Successfully ran target generate for project api-client
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+  Run duration:      7ms
+  Cache:             1/1 hit (100%)
+```
+
+(Trimmed to the lines that matter; `--output-style=static` asks Nx for plain, non-animated output.) The second run never started the generator, which is a Java program: Nx restored the folder from its cache and replayed the first run's terminal output. If one second of real time were one minute, the hit would take under half a second, and the miss over a minute: 1.2 s ÷ 7 ms ≈ 171 times longer.
 
 ```diagram
 {
-  "figure": "26.3",
-  "caption": "The first run pays for the generator; every later run with the same inputs only restores the folder.",
-  "look": "Look at the third row: one added YAML comment, which changes nothing in the generated code, is still a full miss. Nx hashes files, not meaning. Reverting the comment brings back the old hash, and a hit.",
+  "figure": "26.4",
   "type": "timeline",
   "width": 520,
+  "caption": "The first run pays for the generator; every later run with the same inputs only restores the folder, and any change to an input, even a comment, is a full run again.",
+  "look": "Look at the third row: one added comment line in the YAML changes nothing in the printed code and is still a miss. Nx fingerprints files, not meaning. Removing the comment restores the old fingerprint, and the fourth run is a hit again.",
   "legend": [
     { "role": "build", "label": "generator runs (miss)" },
-    { "role": "infra", "label": "restored from cache (hit)" }
+    { "role": "infra", "label": "restored from the cache (hit)" }
   ],
   "rows": [
     { "label": "1st run", "segments": [ { "from": 0, "to": 1.2, "label": "miss · 1.2 s", "role": "build" } ] },
     { "label": "2nd run", "segments": [ { "from": 0, "to": 0.08, "role": "infra" } ] },
     { "label": "YAML comment", "segments": [ { "from": 0, "to": 1.3, "label": "miss · 1.3 s", "role": "build", "accent": true } ] },
-    { "label": "comment reverted", "segments": [ { "from": 0, "to": 0.08, "role": "infra" } ] }
+    { "label": "comment removed", "segments": [ { "from": 0, "to": 0.08, "role": "infra" } ] }
   ],
   "ticks": [ 0, 0.5, 1, 1.5 ],
   "markers": [ { "t": 0.08, "label": "7–9 ms hits" } ],
@@ -253,39 +244,47 @@ Checked, after `nx reset`: the first run printed `Cache: 0/1 hit (0%)` and `Run 
 }
 ```
 
-:::trap A cache hit is not proof the output is current
-If `openapitools.json` were missing from `inputs`, bumping the generator version would still hash to the old key, and Nx would restore the old generator's output with a green tick. Every file that can change the result belongs in `inputs`. The opposite mistake, `outputs` naming the wrong folder, gives a hit that restores nothing.
+:::keyidea The cache key is a fingerprint of the inputs
+Nx skips a target when the fingerprint of its inputs matches one it has stored, and hands back the stored outputs instead. That is only safe if every file that can change the result is in `inputs`, and if `outputs` names exactly the folder the target writes. Get either wrong and a cache hit is a confident lie.
 :::
 
-## dependsOn Puts Generation Before Every Build
+:::trap A cache hit is not proof the output is current
+Suppose `openapitools.json` were missing from `inputs`. Moving the generator to a new version would leave the fingerprint unchanged, and Nx would restore the old version's output with a green tick. The opposite mistake, `outputs` naming the wrong folder, gives a hit that restores nothing, and the next build fails to find the client. When an assistant writes a cached target for you, these two lists are what you review: is every file that changes the result in `inputs`, and is the folder the command writes in `outputs`?
+:::
 
-The generated folder is git-ignored, so a fresh clone has no client, and `nx build ledger-web` would fail on its first import. Each of `ledger-web`'s `build`, `serve` and `test` targets therefore gets a **`dependsOn`** entry, the Nx docs' "Targets can depend on other targets": before this target, run `generate` on the project `api-client`.
+Lesson 32 returns to the cache for every target in the workspace, with fingerprints shared between targets and the question of which projects a change touches. For now, one target and one drawer are enough.
 
-```json
+## Print before every build: `dependsOn`
+
+The printed folder is ignored by git, so a fresh copy of the repository has no client at all, and `nx build ledger-web` would fail on its first import of it. The app's targets must therefore run the print run first. In each of `ledger-web`'s `build`, `serve` and `test` targets, your task adds one entry:
+
+```json apps/ledger-web/project.json (inside each of the build, serve and test targets)
 "dependsOn": [
   { "projects": ["api-client"], "target": "generate" }
 ]
 ```
 
-`implicitDependencies: ["api-contract"]` in `libs/api-client/project.json` adds the edge Nx cannot infer: "Some dependencies cannot be deduced statically", and no TypeScript file imports a YAML file. Without it, `nx affected` (lesson 32) would not know that a contract change touches the Angular app (Figure 26.4).
+`dependsOn` means "before this target, run that target", here `generate` of the project `api-client`. With the cache, that costs nothing when the contract has not changed, so it is safe to put in front of everything.
+
+The other new line, `"implicitDependencies": ["api-contract"]` at the top of the client's `project.json`, tells Nx something it cannot work out on its own. Nx draws a map of which project depends on which by reading `import` lines in the code, and no TypeScript file imports a YAML file. Without this line, Nx would not know that the client depends on the contract. The task runs fine without it (the `inputs` already cover the contract), but lesson 32's question "which projects does this change affect?" would get the wrong answer.
 
 ```diagram
 {
-  "figure": "26.4",
-  "caption": "`ledger-web`'s targets depend on `api-client:generate`, which depends, through an implicit edge, on the contract.",
-  "look": "Look at the implicit edge: no TypeScript file imports the YAML, so Nx could never infer it. It is declared by hand, and it is what links a YAML edit to the Angular app.",
+  "figure": "26.5",
   "type": "boxes",
   "width": 520,
-  "height": 210,
+  "caption": "`ledger-web`'s build, serve and test each run `api-client:generate` first, and the client is tied to the contract by a dependency declared by hand.",
+  "look": "Look at the dashed edge at the top: no file imports the YAML, so Nx could never discover it by reading code. It is declared by hand, and it is the link from a contract edit to the Angular app.",
   "legend": [
-    { "role": "build", "label": "contract / codegen" },
-    { "role": "frontend", "label": "Angular targets" },
+    { "role": "build", "label": "contract" },
+    { "role": "infra", "label": "the print run" },
+    { "role": "frontend", "label": "Angular app targets" },
     { "line": "dashed", "label": "implicitDependencies" },
     { "line": "muted", "label": "dependsOn" }
   ],
   "nodes": [
-    { "id": "contract", "label": "api-contract", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 160, "h": 46 },
-    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "build", "mono": true, "accent": true, "x": 0, "y": 146, "w": 160, "h": 46 },
+    { "id": "contract", "label": "api-contract", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 170, "h": 46 },
+    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "infra", "mono": true, "accent": true, "x": 0, "y": 146, "w": 170, "h": 46 },
     { "id": "build", "label": "ledger-web:build", "role": "frontend", "mono": true, "x": 330, "y": 40, "w": 190, "h": 34 },
     { "id": "serve", "label": "ledger-web:serve", "role": "frontend", "mono": true, "x": 330, "y": 96, "w": 190, "h": 34 },
     { "id": "test", "label": "ledger-web:test", "role": "frontend", "mono": true, "x": 330, "y": 152, "w": 190, "h": 34 }
@@ -299,75 +298,97 @@ The generated folder is git-ignored, so a fresh clone has no client, and `nx bui
 }
 ```
 
-Checked: `nx run-many -t test --projects=ledger-web` printed `nx run api-client:generate [local cache]` first, then `Test Files 15 passed (15)`, `Tests 51 passed (51)` and `Successfully ran target test for project ledger-web and 1 task it depends on`.
+When the task is done, running the app's tests shows the order: `nx run api-client:generate [local cache]` first, then the tests, and at the end `Successfully ran target test for project ledger-web and 1 task it depends on`.
 
-## Alice's Deposit, End to End
+## The counter uses the printed pads
 
-The app imports the client through a TypeScript **path alias**: `tsconfig.base.json` maps `"@ledger/api-client"` to `./libs/api-client/src/index.ts`, whose one line is `export * from './generated';`. App code writes `import { AccountsService } from '@ledger/api-client'`, never a relative path into `libs/` (lesson 33 turns this into a real Nx library). `AccountsApi` keeps the small method names lesson 17 gave it and delegates:
+The printed client is ready; now the app has to use it. Two small pieces of plumbing come first.
 
-```ts
+The app imports the client under a short name, `@ledger/api-client`, instead of a long relative path into `libs/`. That name is a **path alias**: one line in `tsconfig.base.json`, the TypeScript settings file shared by the whole workspace, maps it to `libs/api-client/src/index.ts`, and that file's only line is `export * from './generated';`. App code then writes `import { AccountsService } from '@ledger/api-client'`, the way Python code writes `import requests` without caring where the package sits on disk. Lesson 33 turns this into a proper Nx library with a public door; today it is one line.
+
+The second piece is the address. The printed services put a **base path** in front of every path, and by default it is the `servers` address written in the contract, `http://localhost:8080`. A page served from port 4200 that sends requests straight to port 8080 is refused by the browser (lesson 17's CORS banner), so Ledger sets the base path to the empty string with `provideApi('')` in `app.config.ts`. Requests then stay relative (`/api/accounts`), and lesson 17's forwarding desk, the dev-server proxy, passes them on to port 8080 as before.
+
+Now the hand-written service. Lesson 17 made `AccountsApi` the one place the counter knows about account addresses, and every component calls it. It stays, with the same method names, so no component changes; only its insides are replaced. Instead of typing addresses for `HttpClient`, it hands each call to the printed `AccountsService`:
+
+```ts apps/ledger-web/src/app/accounts/accounts-api.ts
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { AccountsService } from '@ledger/api-client';
+import { Transaction } from '../transactions/transaction';
+import { Account, OpenAccountRequest } from './account';
+
+/** Still the one place the frontend reaches the accounts API; the printed AccountsService owns paths and bodies. */
 @Injectable({ providedIn: 'root' })
 export class AccountsApi {
-  private readonly accounts = inject(AccountsService);       // generated, from '@ledger/api-client'
+  private readonly accounts = inject(AccountsService);       // printed, from '@ledger/api-client'
 
   list(): Observable<Account[]> {
-    return this.accounts.listAccounts();                     // line 18
+    return this.accounts.listAccounts();
   }
 
   get(id: number): Observable<Account> {
-    // useSingleRequestParameter: every operation takes ONE object named after its parameters.
-    return this.accounts.getAccount({ id });                 // line 23
+    return this.accounts.getAccount({ id });                 // one argument object per call
   }
 
   open(request: OpenAccountRequest): Observable<Account> {
-    return this.accounts.openAccount({ openAccountRequest: request });   // line 27
+    return this.accounts.openAccount({ openAccountRequest: request });
   }
 
-  /** `amount` is already a money string ("25.00"): the contract says string/number, never a float. */
+  /** `amount` is already a money string ("25.00"): the contract says string, never a float. */
   deposit(id: number, amount: string): Observable<Transaction> {
-    return this.accounts.deposit({ id, depositRequest: { amount } });    // line 32
+    return this.accounts.deposit({ id, depositRequest: { amount } });
   }
 }
 ```
 
-(Excerpt of `accounts/accounts-api.ts` with imports and the class comment left out; the line-number comments are added.) The return types are still the app's own `Account` and `Transaction` from phase 3. TypeScript compares shapes, not names, so a generated `Account` is assignable to the app's `Account` while the shapes agree. One more line makes the URLs work: the generated `BaseService` defaults to the contract's `servers` URL, `http://localhost:8080`, and `provideApi('')` in `app.config.ts`, after `provideHttpClient()`, sets that base path to `''` so requests stay relative and lesson 17's proxy forwards them.
+A class that keeps an old shape for its callers and passes each call on to a new one is called an **adapter**. It is the browser's version of lesson 25's `ApiMapper`: the one file where printed types meet the app's own. The return types are still the app's own `Account` and `Transaction` from lessons 15 and 19. TypeScript compares shapes, not names, so a printed `Account` is accepted wherever the app's `Account` is expected, for as long as the two shapes agree. That last clause is what makes the next section work.
 
-:::worked The whole trip, with every type
+:::yourturn Forget the base path
+With the task done, comment out `provideApi('')` in `app.config.ts`, start the server and the app, and open the accounts page. (a) Which address does the browser's Network tab show for the account list? (b) What does the page show? (c) The start of this lesson added `provideApi('')` to the older HTTP specs too. Why did they need it? Restore the line afterwards.
+---
+(a) `http://localhost:8080/api/accounts`: without `provideApi('')` the printed services use the contract's `servers` address as their base path. (b) Lesson 17's red error banner. The request goes straight from a page on port 4200 to port 8080, the server sends no CORS permission, and the browser withholds the reply; the proxy is never asked. (c) Those specs check requests with relative addresses, such as `expectOne('/api/accounts')`. Without the empty base path, the printed services request absolute addresses and every `expectOne` fails to match. (We reasoned (a) and (b) from the printed `BaseService`, whose default base path is `http://localhost:8080`; (c) is what the specs do.)
+:::
+
+## Alice's deposit, from the form to the ledger book and back
+
+Now the whole trip, with every class that holds the money, browser and server.
+
+:::worked The deposit across both printed sides
 Alice types 25 into the deposit form and submits. List each hop and the type that holds the money.
 
-**Solution.** Figure 26.5 draws the same eight hops.
+**Solution.** Figure 26.6 draws the same hops.
 
-| Hop | Code | The money is |
-|---|---|---|
-| 1 | `DepositForm.submit()` (lesson 19) | `number` 25 → `amount.toFixed(2)` = `"25.00"` |
-| 2 | `AccountsApi.deposit(1, "25.00")` | `string` |
-| 3 | generated `AccountsService.deposit({ id: 1, depositRequest: { amount: "25.00" } })` | `DepositRequest.amount: string` |
-| 4 | `HttpClient` → proxy → `:8080` | JSON `{"amount":"25.00"}` |
-| 5 | Jackson → generated `DepositRequest.java` (lesson 25) | `BigDecimal 25.00`, `@DecimalMin` passes |
-| 6 | `AccountService` → `ApiMapper` → generated `Transaction.java` | `BigDecimal 125.00` |
-| 7 | `MoneySerializer` → `201` | JSON `"balanceAfter":"125.00"` |
-| 8 | `next(transaction)` → `store.upsert({ …, balance: transaction.balanceAfter })` | `string` `"125.00"` |
+| Hop | Code | The money is | Written by |
+|---|---|---|---|
+| 1 | `DepositForm.submit()` (lesson 19) | number 25 → `toFixed(2)` → `"25.00"` | you |
+| 2 | `AccountsApi.deposit(1, "25.00")` | `string` | you (the adapter) |
+| 3 | `AccountsService.deposit({ id: 1, depositRequest: { amount: "25.00" } })` | `DepositRequest.amount: string` | printed, TypeScript |
+| 4 | `HttpClient` → proxy → port 8080 | JSON `{"amount":"25.00"}` | on the wire |
+| 5 | Spring reads the body into `DepositRequest.java` (lesson 25) | `BigDecimal` 25.00, `@DecimalMin` passes | printed, Java |
+| 6 | `AccountService` → `ApiMapper` → `Transaction.java` | `BigDecimal` 125.00 | you, then printed |
+| 7 | the money writer → `201` | JSON `"balanceAfter":"125.00"` | on the wire |
+| 8 | `store.upsert({ …, balance: transaction.balanceAfter })` (lesson 19) | `string` `"125.00"` | you |
 
-Both ends of the wire are generated from `DepositRequest` and `Transaction` in one file; only hops 1, 2, 6 and 8 are Ledger's own code. Against the running answer key, the backend's half (hops 4 to 7, sent with `curl`) answered `201` with `"balanceAfter":"125.00"`; hop 8 is lesson 19's code, unchanged.
+Both ends of the wire are printed from `DepositRequest` and `Transaction` in one file. Against the running answer key, the server's half (hops 4 to 7, sent with `curl`) answered `201` with `"balanceAfter":"125.00"`; hop 8 is lesson 19's code, unchanged by this lesson.
 :::
 
 ```diagram
 {
-  "figure": "26.5",
-  "caption": "Alice's deposit leaves Angular as a generated TypeScript `DepositRequest` and arrives in Spring as a generated Java `DepositRequest`; the answer makes the same trip back as `Transaction`.",
-  "look": "Look at messages 4 and 7, the only two that cross the network: the crimson request leaves the generated TypeScript service and lands in a generated Java class built from the same schema, and the answer leaves a generated Java class and ends, at 8, in a store that reads it as the app's own type. The badges are the worked example's hops.",
+  "figure": "26.6",
   "type": "sequence",
   "width": 520,
+  "caption": "Alice's deposit leaves Angular through a printed TypeScript service and arrives in Spring as a printed Java class; the reply makes the same trip back.",
+  "look": "Look at messages 4 and 7, the only two that cross the network: the crimson request leaves a printed TypeScript service and lands in a printed Java class built from the same schema. The badges are the worked example's hops.",
   "legend": [
     { "role": "frontend", "label": "Angular, hand-written" },
-    { "role": "build", "label": "generated from the contract" },
+    { "role": "infra", "label": "printed from the contract" },
     { "role": "backend", "label": "Spring" },
-    { "line": "dashed", "label": "answer" }
+    { "line": "dashed", "label": "reply" }
   ],
   "actors": [
     { "id": "form", "label": "DepositForm", "sub": "lesson 19", "role": "frontend", "mono": true },
     { "id": "adapter", "label": "AccountsApi", "sub": "adapter", "role": "frontend", "mono": true },
-    { "id": "gen", "label": "AccountsService", "sub": "generated", "role": "build", "mono": true },
+    { "id": "gen", "label": "AccountsService", "sub": "printed", "role": "infra", "mono": true },
     { "id": "ctl", "label": "Spring", "sub": ":8080", "role": "backend" }
   ],
   "messages": [
@@ -386,114 +407,156 @@ Both ends of the wire are generated from `DepositRequest` and `Transaction` in o
 }
 ```
 
-:::yourturn Forget the base path
-Comment out `provideApi('')` in `app.config.ts`, run `npx nx serve ledger-web` with the backend up, and open the accounts page. (a) Which URL does the Network tab show for the account list? (b) What does the page show? (c) Why did the start tag add `provideApi('')` to the older HTTP specs as well? Restore the line afterwards.
+## One change, two red builds
 
----
+This is what the whole phase was for. In lesson 25 you renamed the deposit's `amount` to `value` in the contract and watched the Java build stop. Do the same rename now, with both sides printed, and build both:
 
-(a) `http://localhost:8080/api/accounts`: without the token, the generated `BaseService` uses the contract's `servers` URL as its base path. (b) The red banner from lesson 17: the request goes straight to port 8080 from a page on port 4200, and the browser withholds the response because Spring sends no CORS header. The proxy is never asked. (c) Those specs use `HttpTestingController.expectOne('/api/…')` with relative URLs; without `provideApi('')` the generated services request absolute URLs and every `expectOne` fails to match.
-:::
+```terminal
+$ ./mvnw -pl ledger-app -am compile                # in apps/ledger-api
+[ERROR] …/AccountController.java:[49,109] cannot find symbol
+[ERROR]   symbol:   method getAmount()
+[INFO] BUILD FAILURE
+$ npx nx build ledger-web                          # in the workspace root
+> nx run api-client:generate
+✘ [ERROR] TS2769: No overload matches this call.
+    Object literal may only specify known properties, and 'amount' does not exist in type 'DepositRequest'.
+    apps/ledger-web/src/app/accounts/accounts-api.ts:26:57
+```
 
-## A Contract Change Now Fails on Both Tiers
-
-This is what the phase was for. Rename `Account.balance` to `currentBalance` in the YAML and build both tiers (Figure 26.6). When we did, Maven regenerated `Account.java` and stopped at `ApiMapper.java:[26,9] cannot find symbol`, `symbol: method balance(java.math.BigDecimal)`; Nx ran `api-client:generate` (a cache miss, since the YAML changed) and the Angular build stopped with `TS2322` at `accounts-api.ts:18:4`, `:23:4` and `:27:4`: `Property 'balance' is missing in type '…/generated/model/account").Account' but required in type '…/app/accounts/account").Account'`.
+Nx noticed that an input of the print run had changed, so `api-client:generate` ran for real (no `[local cache]` this time), printed a TypeScript `DepositRequest` whose field is `value`, and the Angular build stopped at line 26 of the adapter, where `{ amount }` is written. Two compilers, two languages, one cause, and each error lands in the single file where printed code meets hand-written code: `AccountController` on the server, `AccountsApi` in the browser. `DepositForm`, which owns the amount the customer typed, did not break: it calls `AccountsApi.deposit(id, amount)`, and that signature did not change. The adapter absorbed the rename. Undo it with `git checkout -- libs/api-contract`.
 
 ```diagram
 {
-  "figure": "26.6",
-  "caption": "One renamed property in the contract becomes one compile error in Java and three in TypeScript, each in the single file that converts generated types into the app's own.",
-  "look": "Look at the bottom row: the services, the entity, the card and the store all still compile. The mapper and the adapter are the only places generated types meet hand-written ones, so they are the only places that break.",
-  "type": "boxes",
+  "figure": "26.7",
+  "type": "panels",
   "width": 520,
-  "height": 300,
+  "columns": 1,
+  "caption": "The same renamed field is printed into both languages, and each build stops in the one file that turns printed types into the app's own.",
+  "look": "Look at the bottom row of panel (b): the service, the entity, the form and the store all still compile. Only the server's clerk and the browser's adapter break, because only they touch the printed `DepositRequest`.",
   "legend": [
-    { "role": "build", "label": "contract / generated" },
+    { "role": "build", "label": "the contract" },
+    { "role": "infra", "label": "printed" },
     { "role": "failure", "label": "compile error" },
-    { "role": "neutral", "label": "still compiles" },
-    { "line": "dashed", "label": "regenerated" }
+    { "role": "neutral", "label": "still compiles" }
   ],
-  "nodes": [
-    { "id": "y", "label": "balance → currentBalance", "sub": "ledger-api.yaml", "role": "build", "mono": true, "accent": true, "x": 150, "y": 0, "w": 220, "h": 44 },
-    { "id": "j", "label": "Account.java", "sub": "no balance(…) setter", "role": "build", "mono": true, "x": 0, "y": 86, "w": 220, "h": 44 },
-    { "id": "t", "label": "account.ts", "sub": "no balance property", "role": "build", "mono": true, "x": 300, "y": 86, "w": 220, "h": 44 },
-    { "id": "je", "label": "ApiMapper.java:[26,9]", "sub": "cannot find symbol", "role": "failure", "mono": true, "x": 0, "y": 172, "w": 220, "h": 44 },
-    { "id": "te", "label": "accounts-api.ts:18, 23, 27", "sub": "TS2322", "role": "failure", "mono": true, "x": 300, "y": 172, "w": 220, "h": 44 },
-    { "id": "jo", "label": "AccountService, entity", "sub": "ledger-core: unaffected", "role": "neutral", "x": 0, "y": 256, "w": 220, "h": 44 },
-    { "id": "to", "label": "account-card, store", "sub": "use the app's Account", "role": "neutral", "x": 300, "y": 256, "w": 220, "h": 44 }
-  ],
-  "edges": [
-    { "from": "y", "to": "j", "label": "mvn", "style": "dashed" },
-    { "from": "y", "to": "t", "label": "nx", "style": "dashed" },
-    { "from": "j", "to": "je", "label": "javac", "style": "muted" },
-    { "from": "t", "to": "te", "label": "tsc", "style": "muted" }
+  "panels": [
+    { "title": "(a) the contract says amount: both builds green", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "amount", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 175, "y": 0, "w": 170, "h": 44 },
+        { "id": "t", "label": "deposit-request.ts", "sub": "amount: string", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
+        { "id": "j", "label": "DepositRequest.java", "sub": "getAmount()", "role": "infra", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 }
+      ],
+      "edges": [ { "from": "y", "to": "t", "label": "nx" }, { "from": "y", "to": "j", "label": "mvn" } ] } },
+    { "title": "(b) the contract says value: both builds red", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "value", "sub": "ledger-api.yaml", "role": "build", "mono": true, "accent": true, "x": 175, "y": 0, "w": 170, "h": 44 },
+        { "id": "t", "label": "deposit-request.ts", "sub": "value: string", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
+        { "id": "j", "label": "DepositRequest.java", "sub": "getValue()", "role": "infra", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 },
+        { "id": "te", "label": "accounts-api.ts:26", "sub": "TS2769", "role": "failure", "mono": true, "x": 0, "y": 180, "w": 220, "h": 44 },
+        { "id": "je", "label": "AccountController:49", "sub": "cannot find symbol", "role": "failure", "mono": true, "x": 300, "y": 180, "w": 220, "h": 44 },
+        { "id": "to", "label": "DepositForm, store", "sub": "unchanged, compile", "role": "neutral", "x": 0, "y": 260, "w": 220, "h": 40 },
+        { "id": "jo", "label": "AccountService, entity", "sub": "unchanged, compile", "role": "neutral", "x": 300, "y": 260, "w": 220, "h": 40 }
+      ],
+      "edges": [ { "from": "y", "to": "t", "label": "nx" }, { "from": "y", "to": "j", "label": "mvn" }, { "from": "t", "to": "te", "label": "tsc", "style": "muted" }, { "from": "j", "to": "je", "label": "javac", "style": "muted" } ] } }
   ]
 }
 ```
 
 :::keyidea Adapters decide where a contract change lands
-Generated types enter the hand-written app in exactly two files, `ApiMapper` on the server and the `…Api` adapters in the browser. A contract change therefore fails in those files and nowhere else, which is both the diagnosis (look there first) and the design rule (keep it that way).
+Printed types enter the hand-written app in exactly two places: `ApiMapper` and the controllers on the server, the `…Api` adapters in the browser. A contract change therefore fails at compile time in those files and nowhere else. That is both the diagnosis (look there first) and the design rule (keep printed types out of components, stores and services).
 :::
 
-:::yourturn Which file fails first, in TypeScript?
-Repeat lesson 25's experiment on the Angular side. Change the YAML, run `npx nx build ledger-web`, and revert with `git checkout -- libs/api-contract` each time. (a) Rename `DepositRequest.amount` to `value`. Does `deposit-form.ts`, which owns the amount, fail? (b) Add a required string `memo` to `DepositRequest`.
-
+:::yourturn Which side notices?
+Lesson 25's Your turn added a required `memo` field to `DepositRequest` and found that the Java build stayed green. (a) Predict what `npx nx build ledger-web` does with the same change. (b) Explain why the two sides disagree about the same edit. (c) Rename the `Account` property `balance` to `currentBalance` instead: which files fail on each side? Revert after each with `git checkout -- libs/api-contract`.
 ---
+(a) It fails, only in the adapter: `accounts-api.ts:26:39`, `Property 'memo' is missing in type '{ amount: string; }' but required in type 'DepositRequest'`. That is the output we got (line numbers are for the task's listing).
 
-(a) Only `accounts-api.ts:32:57`: `TS2769: No overload matches this call` with `Object literal may only specify known properties, and 'amount' does not exist in type 'DepositRequest'`. `deposit-form.ts` calls `AccountsApi.deposit(id, amount)`, whose signature did not change, so the adapter absorbs the rename. (b) Again only `accounts-api.ts:32:39`: `Property 'memo' is missing in type '{ amount: string; }' but required in type 'DepositRequest'`. Both are the outputs we got. Lesson 25 showed the same change compiling in Java and failing only in the tests.
-:::
+(b) Each side fails where it builds a value of the changed type. The browser builds the request: the adapter writes the object `{ amount }`, and TypeScript checks it against the reprinted `DepositRequest`, which now requires `memo`. The server only receives the request; no Java in Ledger builds a `DepositRequest`, so it compiles, and enforces the rule at runtime with `@NotNull` on `getMemo()`, which is why lesson 25's deposit tests answered 400.
 
-:::yourturn Why the tiers disagree about memo
-Explain the third opening question: why does a new required request field break the TypeScript build but not the Java build?
-
----
-
-Each tier only fails where it *constructs* a value of the changed type. The browser builds the request: `accounts-api.ts` writes the object literal `{ amount }`, and TypeScript checks it against the regenerated `DepositRequest`, which now requires `memo`. The server only *receives* the request: no Java code calls `new DepositRequest(…)`, and reading `getAmount()` still compiles. Java enforces `required` at runtime instead, as `@NotNull` on `getMemo()`, which is why lesson 25's deposit tests answered `400`.
+(c) Java: `ApiMapper.java:[26,9] cannot find symbol`, the only class that fills in an `Account`. TypeScript: `TS2322` at `accounts-api.ts:13:4`, `:17:4` and `:21:4`, the three methods that return a printed `Account` as the app's own `Account`, which still requires `balance` (`Property 'balance' is missing in type … but required in type …`). The account card prints `account().balance` too, and does not break: it uses the app's own `Account`, which did not change. Those are the outputs we got.
 :::
 
 :::tryit Watch the cache notice the contract
-Run `npx nx run api-client:generate --output-style=static` twice, then add a comment line `# cache test` at the end of `ledger-api.yaml` and run it again, then delete the line and run it a fourth time.
+After the task, run `npx nx run api-client:generate --output-style=static` twice, then add a comment line `# cache test` at the end of `ledger-api.yaml` and run it again, then delete the line and run it a fourth time.
 
-**Predict first.** Hit or miss for each of the four runs, and does the generated code differ between runs three and four?
+**Predict first.** Hit or miss for each of the four runs. Do runs three and four print different code?
 
-**Where to look.** The summary lines `Cache: …` and `Run duration: …`. When we ran it, starting after `nx reset`: miss, hit, miss (1.3 s), hit (9 ms). The comment changed no generated file, but it changed an input's hash. The fourth run is a hit because the file's contents, and so its hash, are back to what Nx stored after the second run.
+**Where to look.** The `[local cache]` marker after the target name, and the `Cache:` and `Run duration:` lines at the end. When we ran it, starting after `nx reset`: miss, hit, miss (1.3 s), hit (9 ms). The comment changed no printed file, but it changed an input's fingerprint. The fourth run is a hit because the file is byte for byte what it was after the second run, so its fingerprint is one Nx has stored.
 :::
 
 ## Your task
 
-:::recipe
-All paths from the workspace root. The start tag added `libs/api-client/.openapi-generator-ignore`, the spec `accounts-api.lesson-26.spec.ts`, and `provideApi('')` in the older HTTP specs.
+:::recipe Print the counter's slip pads and use them
+Work in `practice/`, in the IDE tab's terminal, from the workspace root (the folder that holds `nx.json`). Paths below start there.
 
-1. Create **`libs/api-client/project.json`** exactly as shown above.
-2. Create **`libs/api-client/src/index.ts`** containing `export * from './generated';`.
-3. **`.gitignore`**: append `libs/api-client/src/generated/` before you generate anything (see the trap above if you already committed the folder).
-4. Run `npx nx run api-client:generate --output-style=static` twice; the second run must say `[local cache]`.
-5. **`tsconfig.base.json`**: set `"paths": { "@ledger/api-client": ["./libs/api-client/src/index.ts"] }`.
-6. **`apps/ledger-web/project.json`**: add the `dependsOn` block above to the `build`, `serve` and `test` targets.
-7. **`app.config.ts`**: `import { provideApi } from '@ledger/api-client';` and add `provideApi('')` after `provideHttpClient()`.
-8. **`accounts-api.ts`**: replace `HttpClient` with the generated `AccountsService`, exactly as above. **`transfers-api.ts`**: inject `TransfersService` and return `this.transfers.transfer({ transferRequest: request })`. Remove the now-unused `HttpClient` imports.
-9. Run `npx nx run-many -t test --projects=ledger-web` and `npx nx build ledger-web`, then press **Check my work** (or `npm run check -- 26 --repo practice`).
-:::
+1. Start the lesson (Build tab → Start lesson). This adds the spec `apps/ledger-web/src/app/accounts/accounts-api.lesson-26.spec.ts`, the generator's ignore list `libs/api-client/.openapi-generator-ignore`, and `provideApi('')` in the older HTTP specs.
 
-Checked on the answer key: `npx nx show project api-client --json` → `implicitDependencies: ['api-contract']`, `targets.generate.cache: true`, the three inputs and `outputs: ['{projectRoot}/src/generated']`. **Check my work** deletes `src/generated`, runs `nx reset`, generates, asserts `api/accounts.service.ts` exists, and generates again looking for the cache-hit message; then reads both `project.json` files, `tsconfig.base.json`, `.gitignore` and `src/index.ts`, checks that `package.json`, `README.md` and `git_push.sh` are absent from `src/generated`, that the adapters use the generated services and `app.config.ts` calls `provideApi(`; and finally runs the `ledger-web` tests and build.
+2. Run `npx nx run-many -t test --projects=ledger-web`. Expect it to fail with `TS2307: Cannot find module '@ledger/api-client'`: the specs import a client that does not exist yet.
 
-:::answers
-1. From Nx's local cache. The target's `inputs` (the contract folder, `openapitools.json`, the ignore file) and its command hashed to a key Nx had stored after the first run, together with the `outputs` folder and the log. A hit restores `src/generated` and replays the log; the generator never starts.
-2. The account card, the store and the pages use the app's own `Account` interface, which did not change. Generated types meet the app's types in exactly one place, the adapter `AccountsApi`, where each method returns a generated `Account` as an app `Account`. Lines 18, 23 and 27 are those three returns; on the server, the mapper is the single equivalent.
-3. Each tier fails where it constructs the changed type. The browser builds the request object (`{ amount }` in `accounts-api.ts`), so TypeScript sees the missing `memo` at compile time. The server only reads the request; no Java code constructs a `DepositRequest`, so it compiles, and enforces `required` at runtime with `@NotNull`, which is why the old request bodies now get `400`.
+3. Add these two lines at the end of `.gitignore`, before printing anything, so the printed folder is never committed:
 
-*One contract, two generators, and two adapters where the generated types meet the app: a change is caught at compile time, in a place you can predict.*
+   ```text .gitignore
+   # Generated OpenAPI client (nx run api-client:generate)
+   libs/api-client/src/generated/
+   ```
+
+4. Create `libs/api-client/project.json` exactly as listed in "The print run as an Nx target".
+
+5. Create `libs/api-client/src/index.ts`, the client's front door:
+
+   ```ts libs/api-client/src/index.ts
+   // Everything the app needs from the printed client: services, models and provideApi().
+   // src/generated is produced by `nx run api-client:generate` and git-ignored: never edit it.
+   export * from './generated';
+   ```
+
+6. Run `npx nx run api-client:generate --output-style=static` twice. The first run prints the client; the second must say `[local cache]`. Look at `libs/api-client/src/generated/model/account.ts` and `api/accounts.service.ts`.
+
+7. In `tsconfig.base.json`, replace `"paths": {}` with the alias:
+
+   ```json tsconfig.base.json (inside compilerOptions)
+   "paths": {
+     "@ledger/api-client": ["./libs/api-client/src/index.ts"]
+   }
+   ```
+
+8. In `apps/ledger-web/project.json`, add the `dependsOn` block from "Print before every build" to each of the three targets `build`, `serve` and `test`, as a new key next to their `options` (mind the comma after the key before it).
+
+9. In `apps/ledger-web/src/app/app.config.ts`, add `import { provideApi } from '@ledger/api-client';` with the other imports, and add `provideApi('')` to the `providers` list directly after `provideHttpClient()`. This keeps every request relative, for the proxy.
+
+10. Replace `apps/ledger-web/src/app/accounts/accounts-api.ts` with the adapter listed in "The counter uses the printed pads", and `apps/ledger-web/src/app/transfers/transfers-api.ts` with:
+
+    ```ts apps/ledger-web/src/app/transfers/transfers-api.ts
+    import { Injectable, inject } from '@angular/core';
+    import { Observable } from 'rxjs';
+    import { TransfersService } from '@ledger/api-client';
+    import { TransferRequest, TransferResponse } from './transfer';
+
+    /** Adapter over the printed TransfersService, the same shape as AccountsApi. */
+    @Injectable({ providedIn: 'root' })
+    export class TransfersApi {
+      private readonly transfers = inject(TransfersService);
+
+      transfer(request: TransferRequest): Observable<TransferResponse> {
+        return this.transfers.transfer({ transferRequest: request });
+      }
+    }
+    ```
+
+11. Run `npx nx run-many -t test --projects=ledger-web` (expect `api-client:generate [local cache]` first, then every test file passing) and `npx nx build ledger-web` (expect a successful build).
+
+12. Press **Check my work** (or, from the course folder, `npm run check -- 26`). The checks delete the printed folder, empty the cache, print twice and look for the cache hit; read both `project.json` files, `tsconfig.base.json`, `.gitignore` and `index.ts`; check that the adapters use the printed services and that `app.config.ts` calls `provideApi(`; then run the app's tests and build.
 :::
 
 ## Takeaways
 
-1. `typescript-angular` turns the same schemas into interfaces (money as `string`, no runtime validation) and one `@Injectable` service per tag; `AccountsApi` becomes an adapter over `AccountsService`, and `provideApi('')` keeps its URLs relative for the proxy.
-2. `api-client:generate` is a cached `nx:run-commands` target: Nx hashes its `inputs` and restores its `outputs` on a hit (7 ms instead of 1.2 s). `dependsOn` runs it before `ledger-web`'s build, serve and test; `implicitDependencies` links it to the contract. Its output is never committed.
-3. With both tiers generated, a contract change fails at compile time in the mapper or the adapter, wherever generated types are constructed or converted; what is only received is checked at runtime by `@NotNull` instead.
+1. The same contract is printed twice: by Maven into Java for the server and by the `typescript-angular` generator into `libs/api-client` for the browser, as TypeScript interfaces (shape only, money as a string) and one Angular service per group of operations.
+2. The print run is an Nx target with `cache: true`: Nx fingerprints its `inputs` and, on a match, restores its `outputs` instead of running it (7 ms instead of 1.2 s), and `dependsOn` puts it before every build, serve and test of the app; its output is never edited or committed.
+3. With both sides printed and each side's printed types confined to one adapter (`AccountsApi` in the browser, the controllers and `ApiMapper` on the server), a contract change fails both builds at compile time, in files you can predict.
 
 ## Suggested reading
 
-- [openapi-generator — typescript-angular](https://openapi-generator.tech/docs/generators/typescript-angular): the options table; `useSingleRequestParameter` and `withInterfaces` are the two that change the generated API most.
-- [Nx — inputs](https://nx.dev/docs/reference/inputs): how a target's cache key is built, and `{workspaceRoot}` / `{projectRoot}`.
-- [Nx — cache task results](https://nx.dev/docs/features/cache-task-results): what a hit restores, and how to see it.
-- [Nx — project configuration](https://nx.dev/docs/reference/project-configuration): `outputs`, `cache`, `dependsOn` (object form) and `implicitDependencies`.
-- [Nx — configuring tasks](https://nx.dev/docs/getting-started/tutorials/configuring-tasks): the tutorial view of `dependsOn` as task ordering, which lesson 32 builds on.
+- [openapi-generator — typescript-angular](https://openapi-generator.tech/docs/generators/typescript-angular): the generator's option list, for lookup; `useSingleRequestParameter` and `withInterfaces` change the printed services the most.
+- [Nx — inputs](https://nx.dev/docs/reference/inputs): how a target's fingerprint is built, and what `{workspaceRoot}` and `{projectRoot}` mean; read the first two sections.
+- [Nx — cache task results](https://nx.dev/docs/features/cache-task-results): what a hit restores and how to see it; lesson 32 builds on this page.
+- [Nx — project configuration](https://nx.dev/docs/reference/project-configuration): the reference for `outputs`, `cache`, `dependsOn` and `implicitDependencies`; look things up here rather than reading it through.
