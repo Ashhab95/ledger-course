@@ -184,13 +184,12 @@ The output line gives this booking its own folder, so the two never write over e
   "caption": "One plugin in ledger-contract now runs twice in generate-sources: once to print the server interfaces the bank implements, once to print a client for the office the bank calls.",
   "look": "Look at the two output folders: each booking writes to its own, so neither can overwrite the other's files, and the first booking is untouched.",
   "legend": [
-    { "role": "infra", "label": "contract file" },
-    { "role": "build", "label": "plugin execution" },
+    { "role": "build", "label": "contract file, plugin execution" },
     { "role": "backend", "label": "printed Java" }
   ],
   "nodes": [
-    { "id": "y1", "label": "ledger-api.yaml", "sub": "the bank's form (L23)", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 240, "h": 44 },
-    { "id": "y2", "label": "notifications-api.yaml", "sub": "the office's form (L37)", "role": "infra", "mono": true, "x": 280, "y": 0, "w": 240, "h": 44 },
+    { "id": "y1", "label": "ledger-api.yaml", "sub": "the bank's form (L23)", "role": "build", "mono": true, "x": 0, "y": 0, "w": 240, "h": 44 },
+    { "id": "y2", "label": "notifications-api.yaml", "sub": "the office's form (L37)", "role": "build", "mono": true, "x": 280, "y": 0, "w": 240, "h": 44 },
     { "id": "e1", "label": "generate-ledger-api", "sub": "spring: server interfaces", "role": "build", "mono": true, "x": 0, "y": 140, "w": 240, "h": 44 },
     { "id": "e2", "label": "generate-notifications-client", "sub": "java + restclient: a client", "role": "build", "mono": true, "x": 280, "y": 140, "w": 240, "h": 44, "accent": true },
     { "id": "o1", "label": "dev.ledger.api", "sub": "generated-sources/openapi", "role": "backend", "mono": true, "x": 0, "y": 280, "w": 240, "h": 44 },

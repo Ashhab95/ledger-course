@@ -40,11 +40,11 @@ After lesson 34, Ledger's frontend is a thin shell and four libraries: `web-ui` 
 {
   "type": "map",
   "view": "workspace",
-  "highlight": "web",
+  "highlight": "web-libs",
   "builtThrough": "35",
   "figure": "35.1",
   "caption": "This lesson adds no code to any box of the workspace; it adds rules about which arrows between the web projects may exist.",
-  "look": "Look at the crimson box: the rules are mostly about the libraries that lessons 33 and 34 cut out of it. The server's box gets a label too, but, as the last section shows, the rule cannot see inside it."
+  "look": "Look at the crimson box, `libs/web/*`: the rules are mostly about the libraries that lessons 33 and 34 cut out of the app, and the arrows between them and the app. The server's box gets a label too, but, as the last section shows, the rule cannot see inside it."
 }
 ```
 
@@ -66,7 +66,7 @@ Now picture a house in which every room has a door to every other room, and the 
   "legend": [
     { "role": "frontend", "label": "Angular project" },
     { "role": "backend", "label": "Spring Boot" },
-    { "role": "infra", "label": "OpenAPI contract" },
+    { "role": "build", "label": "OpenAPI contract" },
     { "line": "dashed", "label": "lazy or implicit arrow" }
   ],
   "nodes": [
@@ -77,7 +77,7 @@ Now picture a house in which every room has a door to every other room, and the 
     { "id": "da", "label": "web-data-access", "role": "frontend", "mono": true, "x": 200, "y": 190, "w": 160, "h": 40 },
     { "id": "client", "label": "api-client", "role": "frontend", "mono": true, "x": 200, "y": 280, "w": 160, "h": 40 },
     { "id": "api", "label": "ledger-api", "role": "backend", "mono": true, "x": 400, "y": 280, "w": 120, "h": 40 },
-    { "id": "contract", "label": "api-contract", "role": "infra", "mono": true, "x": 290, "y": 370, "w": 150, "h": 40 }
+    { "id": "contract", "label": "api-contract", "role": "build", "mono": true, "x": 290, "y": 370, "w": 150, "h": 40 }
   ],
   "edges": [
     { "from": "web", "to": "fa", "style": "dashed" },
@@ -200,7 +200,7 @@ One fact about how the rules combine is worth owning, because it decides every v
   "legend": [
     { "role": "frontend", "label": "web projects" },
     { "role": "backend", "label": "Spring Boot" },
-    { "role": "infra", "label": "contract" },
+    { "role": "build", "label": "contract" },
     { "line": "accent", "label": "forbidden" }
   ],
   "nodes": [
@@ -210,7 +210,7 @@ One fact about how the rules combine is worth owning, because it decides every v
     { "id": "da", "label": "type:data-access", "sub": "web-data-access", "role": "frontend", "mono": true, "x": 350, "y": 200, "w": 160, "h": 44 },
     { "id": "client", "label": "type:client", "sub": "api-client", "role": "frontend", "mono": true, "x": 350, "y": 300, "w": 160, "h": 44 },
     { "id": "api", "label": "type:api", "sub": "ledger-api", "role": "backend", "mono": true, "x": 20, "y": 400, "w": 130, "h": 44 },
-    { "id": "contract", "label": "type:contract", "sub": "api-contract", "role": "infra", "mono": true, "x": 350, "y": 400, "w": 160, "h": 44 }
+    { "id": "contract", "label": "type:contract", "sub": "api-contract", "role": "build", "mono": true, "x": 350, "y": 400, "w": 160, "h": 44 }
   ],
   "edges": [
     { "from": "app", "to": "feat", "label": "loadChildren" },

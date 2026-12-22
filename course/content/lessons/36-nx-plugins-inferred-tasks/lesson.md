@@ -29,7 +29,7 @@ Since lesson 17 you have known how Nx runs a job: each project has a `project.js
   "builtThrough": "36",
   "figure": "36.1",
   "caption": "This lesson is about how Nx learns what lives inside a folder; its new subject is the server, which Nx has seen as one sealed box since lesson 01.",
-  "look": "Look at the crimson box and the three boxes under it, ledger-contract, ledger-core and ledger-app. The map has always drawn them; Nx has never seen them. After this lesson it does."
+  "look": "Look at the crimson box and the three boxes in the MODULES group under it, ledger-contract, ledger-core and ledger-app. The map has always drawn them; Nx, the bar along the bottom, has never seen them. After this lesson it does."
 }
 ```
 
@@ -291,7 +291,7 @@ dev.ledger:ledger-workspace  (no arrows)
   "columns": 1,
   "legend": [
     { "role": "backend", "label": "Maven project" },
-    { "role": "infra", "label": "OpenAPI contract" },
+    { "role": "build", "label": "OpenAPI contract" },
     { "line": "primary", "label": "dependency" },
     { "line": "muted", "label": "parent" },
     { "line": "dashed", "label": "drawn by hand (lesson 32)" }
@@ -300,7 +300,7 @@ dev.ledger:ledger-workspace  (no arrows)
     { "title": "(a) lesson 35: one project, five hand-written targets", "spec": { "type": "boxes",
       "nodes": [
         { "id": "api", "label": "ledger-api", "sub": "build validate test serve clean", "role": "backend", "mono": true, "x": 100, "y": 10, "w": 230, "h": 44 },
-        { "id": "contract", "label": "api-contract", "role": "infra", "mono": true, "x": 400, "y": 10, "w": 120, "h": 44 }
+        { "id": "contract", "label": "api-contract", "role": "build", "mono": true, "x": 400, "y": 10, "w": 120, "h": 44 }
       ],
       "edges": [ { "from": "api", "to": "contract", "style": "dashed" } ]
     } },
@@ -308,7 +308,7 @@ dev.ledger:ledger-workspace  (no arrows)
       "nodes": [
         { "id": "ws", "label": "dev.ledger:ledger-workspace", "sub": "front door", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
         { "id": "api", "label": "ledger-api", "sub": "5 written + 54 mvn-*", "role": "backend", "mono": true, "x": 100, "y": 100, "w": 230, "h": 44 },
-        { "id": "contract", "label": "api-contract", "role": "infra", "mono": true, "x": 400, "y": 100, "w": 120, "h": 44 },
+        { "id": "contract", "label": "api-contract", "role": "build", "mono": true, "x": 400, "y": 100, "w": 120, "h": 44 },
         { "id": "lc", "label": "ledger-contract", "role": "backend", "mono": true, "x": 0, "y": 220, "w": 140, "h": 40 },
         { "id": "core", "label": "ledger-core", "role": "backend", "mono": true, "x": 190, "y": 220, "w": 140, "h": 40 },
         { "id": "app", "label": "ledger-app", "sub": "105 mvn-* targets", "role": "backend", "mono": true, "x": 100, "y": 320, "w": 230, "h": 44, "accent": true }

@@ -486,12 +486,13 @@ Three pieces of plumbing connect this file to the service, each a habit you have
   "type": "boxes",
   "width": 520,
   "caption": "One form feeds three printed artefacts; this lesson prints only the first, the TypeScript types the office's routes import.",
-  "look": "Look at the two dashed arrows: the Java client and the Angular client come from the same file in lessons 38 and 39, so a field renamed in the YAML reaches all three programs.",
+  "look": "Look at the two dashed boxes: the Java client and the Angular client come from the same file in lessons 38 and 39, so a field renamed in the YAML reaches all three programs.",
   "legend": [
     { "role": "build", "label": "contract" },
     { "role": "backend", "label": "server-side code" },
     { "role": "frontend", "label": "browser code" },
-    { "line": "dashed", "label": "a later lesson" }
+    { "line": "dashed", "label": "generated from" },
+    { "box": "dashed", "label": "a later lesson" }
   ],
   "nodes": [
     { "id": "yaml", "label": "notifications-api.yaml", "sub": "libs/notifications-contract", "role": "build", "mono": true, "x": 0, "y": 100, "w": 190, "h": 46 },
@@ -500,7 +501,7 @@ Three pieces of plumbing connect this file to the service, each a habit you have
     { "id": "ng", "label": "notifications-client", "sub": "Angular reads the list (39)", "role": "frontend", "mono": true, "dashed": true, "x": 290, "y": 200, "w": 230, "h": 46 }
   ],
   "edges": [
-    { "from": "yaml", "to": "ts", "label": "generate-ts", "mono": true },
+    { "from": "yaml", "to": "ts", "label": "generate-ts", "mono": true, "style": "dashed" },
     { "from": "yaml", "to": "java", "label": "Maven", "style": "dashed" },
     { "from": "yaml", "to": "ng", "label": "generate", "mono": true, "style": "dashed" }
   ]
@@ -843,12 +844,12 @@ The office is a new project in the workspace, and Nx must know about it, exactly
 ```diagram
 {
   "type": "map",
-  "view": "workspace",
-  "highlight": "notifications",
+  "view": "services",
+  "highlight": "notifications-contract",
   "builtThrough": "37",
   "figure": "37.9",
-  "caption": "In the workspace the office is one more folder under apps/, next to the Angular app and the Spring server, and it depends on none of them.",
-  "look": "Look at the crimson folder's arrows: none connect it to apps/ledger-api or apps/ledger-web. Its only dependency, its own contract library libs/notifications-contract, is not drawn on this map yet; the project graph (`npx nx graph`) shows it."
+  "caption": "The map's fourth view shows the programs Ledger runs and the contract between each pair: the office is one more program, with a contract library of its own, and nothing connects it to the bank yet.",
+  "look": "Look at the crimson contract library and its one dashed arrow: the office's types are generated from it, the way both sides of the bank are generated from `libs/api-contract`. No solid arrow reaches `apps/notifications` from `apps/ledger-api` or `apps/ledger-web`; lesson 38 draws the first. The dashed boxes on the right are lesson 46's."
 }
 ```
 

@@ -31,15 +31,15 @@ After lesson 33, Ledger's frontend is no longer one block. The reusable panels (
 {
   "type": "map",
   "view": "workspace",
-  "highlight": "web",
+  "highlight": "web-libs",
   "builtThrough": "34",
   "figure": "34.1",
-  "caption": "This lesson works inside the Angular app's folder: its pages leave it for libraries of their own, and the app keeps only its frame.",
-  "look": "Look at the crimson box, apps/ledger-web. Nothing outside it changes in this lesson: the server, the contract and the generated client are exactly as lesson 33 left them."
+  "caption": "This lesson moves the Angular app's pages into feature libraries, which join lesson 33's libraries in `libs/web/*`; the app keeps only its frame.",
+  "look": "Look at the crimson box, `libs/web/*`, and the app above it. Nothing outside these two boxes changes in this lesson: the server, the contract and the generated client are exactly as lesson 33 left them."
 }
 ```
 
-Figure 34.1 is the workspace map of lessons 32 and 33: where things live on disk. The crimson box is the Angular app. Lesson 33 already lifted two libraries out of it; this lesson lifts out the rest, until the box holds only what every page shares.
+Figure 34.1 is the workspace map of lessons 32 and 33: where things live on disk. The crimson box is the frontend's libraries, under the Angular app. Lesson 33 already lifted two libraries out of the app; this lesson lifts out the rest, until the app's box holds only what every page shares.
 
 ## Where the pages still are
 

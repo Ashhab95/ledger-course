@@ -46,7 +46,7 @@ After lesson 38, Alice's 40.00 transfer to Bob does one more thing once the ink 
   "builtThrough": "39",
   "figure": "39.1",
   "caption": "This lesson connects the counter to the notifications service, which until now only the server's messenger could reach.",
-  "look": "Look at the one arrow into the crimson box: it comes from the Service box, where lesson 38's messenger is sent once the officer's work is inked. The map has no arrow from the browser to it yet; this lesson adds that path, through the forwarding desk, and Figure 39.2 draws it."
+  "look": "Look at the two arrows into the crimson box. One comes from the Service box: lesson 38's messenger, sent once the officer's work is inked. The other, `forwards /notify`, comes from the dev server, the forwarding desk: it is the path this lesson adds from Alice's browser to the office, and Figure 39.2 follows a request along it."
 }
 ```
 
