@@ -128,6 +128,8 @@ Maven's order, for the commands you use, is:
 4. **Fetch the dependencies and compile.** Only when a plugin needs the classpath, the compiler being the first, does Maven resolve lesson 08's dependency tree and download what is missing.
 5. **Test.** The tests run on what was compiled.
 
+These stages are not the lifecycle phases of lesson 02, even though lesson 02 described a phase as "one stage of the build". They are Maven's own order of work around the phases: stages 1 and 2 happen before any phase runs, and stages 3 to 5 are where the phases you asked for (validate, compile, test) do their jobs. "Stage" is this lab's word, not Maven's.
+
 ```diagram
 {
   "figure": "43.3",

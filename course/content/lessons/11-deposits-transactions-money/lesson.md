@@ -201,6 +201,8 @@ A transaction groups changes to the database so that they are committed together
 
 Where the picture stops fitting: the officer himself can read his own pencil, and so can a transaction; what other transactions see of it, and when, is a question with several possible answers, called isolation. It matters the moment two deposits touch Alice's line at the same instant, which is lesson 13's subject.
 
+This also settles what lesson 09 parked about its slice test: `@DataJpaTest` "undoes each test's changes when the test ends". It runs each test method inside one transaction and, when the method finishes, rolls it back instead of committing. Every row the test wrote was pencil, so the next test starts from the same book.
+
 The database provides the pencil and the ink, but somebody must say where a job begins and where it ends. In Ledger the natural answer is "one service method is one job": a deposit begins when the officer starts `deposit` and ends when he returns. The next section shows how Spring lets you say exactly that.
 
 ## `@Transactional`: one annotation marks the job
@@ -250,13 +252,13 @@ Read `deposit` as three sentences: fetch Alice's card, change it, write a journa
 
 The import for the annotation matters, and a trap in the section "The door only works from outside" says why: it must be Spring's own `@Transactional`.
 
-The rule Spring applies is short. If the method returns, commit. If a **RuntimeException** (an unchecked exception, one that a method need not declare in its signature) escapes the method, roll back and let the exception carry on. In the deposit, if saving the journal line throws, the exception passes out of `deposit`, Spring rolls back, and the balance change is rubbed out with everything else.
+The rule Spring applies is short. If the method returns, commit. If a **RuntimeException** (an unchecked exception, lesson 06: one that a method need not declare in its signature) escapes the method, roll back and let the exception carry on. In the deposit, if saving the journal line throws, the exception passes out of `deposit`, Spring rolls back, and the balance change is rubbed out with everything else.
 
 ### Who opens the transaction: the door assistant
 
 Your `deposit` method contains no begin and no commit, so who runs them? Not your method. Recall lesson 03: the branch manager, Spring's container, hires every member of staff and hands each one the colleagues they need. When the manager hires an officer whose job description has `@Transactional` on it, he does one more thing: he posts an assistant at the officer's door. Every colleague who asks for "the officer" is handed the door assistant instead, and does not notice, because the assistant answers to exactly the same requests. When a request arrives, the assistant opens a pencil session, passes the request through the door to the real officer, waits, and on the way out either inks everything or rubs it out.
 
-In Spring's words the assistant is a **proxy**: an object that the container generates at start-up, with the same methods as your class, which holds your real object and wraps each call to it. The controller's field holds the proxy, not your object.
+In Spring's words the assistant is a **proxy**, the same kind of generated object as the repository Spring Data made for you in lesson 09: the container generates it at start-up, with the same methods as your class, and it holds your real object and wraps each call to it. The controller's field holds the proxy, not your object.
 
 You can see it: we asked the running application for the class of the `AccountService` it injects, and it printed `dev.ledger.account.AccountService$$SpringCGLIB$$0`, a class nobody wrote. (CGLIB is the library Spring uses to generate it; the name is lookup.)
 
@@ -296,7 +298,7 @@ In Python terms, `@Transactional` resembles a decorator that wraps the function 
 
 Look again at `deposit`. It changes Alice's card with `account.deposit(amount)` and never calls `repository.save(account)`. Yet afterwards the `accounts` table says 125.0000. Who wrote it?
 
-The archivist did, at inking time. During one transaction the archivist remembers every card he handed out, together with a copy of what the card said when he handed it over. Just before the commit he compares each card with its copy, and for every card that changed he writes the new values into the book. Hibernate calls a card it is tracking in this way a **managed** entity, and the moment of writing pending changes out is called the **flush**. (The same memory has a second effect: asking twice for one id in one job hands back the same card, without a second trip to the book.)
+The archivist did, at inking time, from the desk of lesson 09. During one transaction every card he hands out stays on his desk, together with a copy of what the card said when he handed it over. Just before the commit he compares each card with its copy, and for every card that changed he writes the new values into the book. Hibernate calls a card on the desk a **managed** entity and the comparison **dirty checking**; writing the pending changes out is the flush, the same word as the flush call in lesson 09's test.
 
 We ran Alice's deposit against the running server with Hibernate's SQL log switched on. The statements arrived in this order:
 
@@ -455,7 +457,7 @@ The transaction makes the two writes safe. The second idea is about the numbers 
 
 A `double` stores a number in binary. Most decimal fractions have no exact binary form, for the same reason that 1/3 has no exact decimal form: written in binary, 0.1 goes on forever and is cut off. So a double holds a number very close to 0.1, and the error shows as soon as you add two of them. For a physics simulation that is fine. For money it is not: a bank whose totals are off by a fraction of a cent cannot reconcile its books.
 
-The bank's rule, in the branch picture, is that money is written in the book as exact digits, never as an estimate that happens to be close. The Java type for that is **BigDecimal**: an exact decimal number, stored as a whole number of units plus a count of digits after the point, called the **scale**. 125.0000 is the whole number 1250000 with scale 4.
+The bank's rule, in the branch picture, is that money is written in the book as exact digits, never as an estimate that happens to be close. The Java type for that is **BigDecimal**: an exact decimal number, stored as a whole number of units plus a count of digits after the point, the scale you met in lesson 09. 125.0000 is the whole number 1250000 with scale 4.
 
 If you know Python, this is `decimal.Decimal` under another name.
 
@@ -518,7 +520,7 @@ The entity uses it. `Account` gains the only method that may raise a balance, so
 `IllegalArgumentException` is unchecked, so a refused deposit inside the transaction rolls back like any other failure. The web layer already refuses a zero amount before it gets this far (the next sections show how); this check is for any other caller of the service.
 
 :::trap Two equal amounts are not equals
-Ask Java whether 125.00 equals 125.0000 with `equals`, and it says false: `equals` compares the value and the scale, and 2 is not 4. `compareTo` compares the value only and returns 0 for these two.
+Lesson 09's Your turn "Same amount, equal?" already showed it: `equals` says 125.00 and 125.0000 differ, because it compares the value and the scale; `compareTo` compares the value only and returns 0.
 
 For money, always compare with `compareTo`. The course's tests do the same through AssertJ's "is equal by comparing to" check, which is why they pass whether a balance comes back with scale 2 or scale 4.
 :::

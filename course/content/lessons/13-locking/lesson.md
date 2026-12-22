@@ -41,7 +41,7 @@ Figure 13.1 is the path of a click from lesson 00. Lesson 09 parked "the version
 
 ## Many slips at once
 
-Start with a fact lesson 01 did not need. When you started Ledger's server, Tomcat took window 8080. It does not serve one slip at a time: it keeps a team of workers, and each slip that arrives is handed to a free worker, who carries it through the controller, the service and the repository while other workers carry other slips. In Java terms each worker is a **thread**, the same idea you met in your operating-systems course: an independent line of execution inside one program, sharing the program's memory and, here, its database. Tomcat keeps up to 200 such threads by default (a setting you will look up if you ever need to change it).
+Start with a fact lesson 01 did not need. When you started Ledger's server, Tomcat took window 8080. It does not serve one slip at a time: it keeps a team of workers, and each slip that arrives is handed to a free worker, who carries it through the controller, the service and the repository while other workers carry other slips. In Java terms each worker is a **thread** (lesson 04 glimpsed one in the log as `exec-1`), the same idea you met in your operating-systems course: an independent line of execution inside one program, sharing the program's memory and, here, its database. Tomcat keeps up to 200 such threads by default (a setting you will look up if you ever need to change it).
 
 In the branch picture, the back office has several officers, and two of them can be applying the bank's rules at the same moment. Usually they work on different accounts and never meet. The trouble starts when two slips about the same account arrive together.
 
@@ -93,7 +93,7 @@ Now find the read and the write in Ledger's own code. Lesson 12's `TransferServi
 
 1. **It reads.** `accounts.findById(...)` asks the database for Alice's row and gets back an account object holding 125.00.
 2. **It computes.** `from.withdraw(amount)` changes the balance in Java, inside that object: 85.00. The database has not heard about it yet.
-3. **It writes, at commit.** When the method returns, Hibernate compares the object with what it read and sends `update accounts set balance=? … where id=?` with the new number. This is the dirty checking of lessons 09 and 11.
+3. **It writes, at commit.** When the method returns, Hibernate compares the object with what it read and sends `update accounts set balance=? … where id=?` with the new number. This is lesson 11's dirty checking.
 
 The gap is between step 1 and step 3. The `update` carries a number that Java computed from an old read, and the database has no way to know that the number was computed from 125.00 while the row now says something else.
 
@@ -553,7 +553,7 @@ One more fact decides whether the lock protects anything: the database releases 
 :::
 
 :::trap `synchronized` is not a database lock
-Ask an assistant to "make transfers thread-safe" and a common first answer marks the service method `synchronized`, Java's own lock that lets one thread at a time into a method. In Ledger that looks right and is not, for two reasons. The transaction commits after the method returns (lesson 11's front door), so the Java lock is released before the ink is dry, and the next thread can read the old balance in that gap. And a Java lock lives in one running program: a second copy of the server, which any real bank runs, shares the database but not the lock. The lock belongs where the data is. When you review such an answer, look for `findByIdForUpdate` (or another `for update` read), both rows, a fixed order, and no `synchronized`.
+Ask an assistant to "make transfers thread-safe" and a common first answer marks the service method `synchronized`, Java's own lock that lets one thread at a time into a method. In Ledger that looks right and is not, for two reasons. The transaction commits after the method returns (lesson 11's door assistant commits on the way out), so the Java lock is released before the ink is dry, and the next thread can read the old balance in that gap. And a Java lock lives in one running program: a second copy of the server, which any real bank runs, shares the database but not the lock. The lock belongs where the data is. When you review such an answer, look for `findByIdForUpdate` (or another `for update` read), both rows, a fixed order, and no `synchronized`.
 :::
 
 ## Your task

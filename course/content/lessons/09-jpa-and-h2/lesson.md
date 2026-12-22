@@ -467,7 +467,7 @@ class AccountRepositoryTest {
 
 Below it are three tests: the database assigns an id on save; a balance of 100.00 comes back from the table as 100.0000; and `findByOwnerNameIgnoreCase("bOB")` finds a Bob it saved. Read the annotations as a whole, not one by one.
 
-`@DataJpaTest` makes this a **slice test**: it starts a cut-down Spring application with only the back room in it, meaning the entities, the repositories, Hibernate and a database, and no web server, controllers or services. It is quick, and it proves exactly one thing, that the archivist and the book work. It also undoes each test's changes when the test ends, so the three tests never see each other's rows; what that undoing is, a transaction rolled back, is lesson 11's subject.
+`@DataJpaTest` makes this a slice test, the same idea as lesson 04's `@WebMvcTest` aimed at the other end of the click path: it starts a cut-down Spring application with only the back room in it, meaning the entities, the repositories, Hibernate and a database, and no web server, controllers or services. It is quick, and it proves exactly one thing, that the archivist and the book work. It also undoes each test's changes when the test ends, so the three tests never see each other's rows; what that undoing is, a transaction rolled back, is lesson 11's subject.
 
 The `@Tag` is how the course's checks select this lesson's tests, and the two `@Autowired` fields are how a test receives beans; this is the one place in Ledger where field injection is normal.
 

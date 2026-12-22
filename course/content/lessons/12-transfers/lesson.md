@@ -121,7 +121,7 @@ The deposit lived in the account service because it touched one account. A trans
   }
 ```
 
-Read it in four blocks. First, two cheap checks that need no database: the amount must be positive (the Guava check from lesson 08, which throws an unchecked exception), and an account cannot pay itself. Second, fetch both cards, or fail with lesson 06's 404 exception. Third, change both cards. Fourth, write the two journal lines with one shared reference, and return a **record** (lesson 04's immutable data carrier) with everything a receipt needs.
+Read it in four blocks. First, two cheap checks that need no database: the amount must be positive (the Guava check from lesson 08, which throws an unchecked exception), and an account cannot pay itself. Second, fetch both cards, or fail with lesson 06's 404 exception. Third, change both cards. Fourth, write the two journal lines with one shared reference, and return a record (lesson 04's immutable data carrier) with everything a receipt needs.
 
 The `@Transactional` on `transfer` does for four writes what it did for two in lesson 11: the proxy at the officer's door opens one pencil session, and everything inside is inked together or rubbed out together. Both changed cards are flushed as updates at the commit, after the two journal inserts, exactly as the deposit's single card was.
 
@@ -249,7 +249,7 @@ This version is right for one request at a time. Two transfers out of Alice's ac
 
 Every transfer needs a new cheque number. Lesson 03 built the machine that makes them, `ReferenceGenerator`: when it is created it picks a random four-character prefix, and each number it hands out adds a counter, so LDG-6FEA-1 means "generator 6FEA, its first number".
 
-Lesson 03 also made it a **prototype** bean: in the picture, a temp hired fresh for each job instead of a permanent member of staff. The container builds a new generator every time one is asked for, where an ordinary (singleton) bean is built once and shared by everyone.
+Lesson 03 also made it a prototype bean: in the picture, a temp hired fresh for each job instead of a permanent member of staff. The container builds a new generator every time one is asked for, where an ordinary (singleton) bean is built once and shared by everyone.
 
 Ledger wants one generator per transfer, so every transfer's reference ends in `-1` and the prefix alone tells transfers apart. That is what this lesson's test checks: two transfers in a row, and the second reference must still end in `-1`.
 

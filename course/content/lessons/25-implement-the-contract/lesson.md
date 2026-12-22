@@ -3,12 +3,12 @@ id: "25"
 slug: "25-implement-the-contract"
 title: "Implementing the contract"
 phase: 4
-minutes: 85
+minutes: 95
+format: 3
 concepts:
-  - { name: "openapi-generator — spring generator (interfaceOnly)", url: "https://openapi-generator.tech/docs/generators/spring" }
   - { name: "Spring MVC — handler methods", url: "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods.html" }
   - { name: "Spring MVC — @RequestBody", url: "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html" }
-  - { name: "Spring MVC — validation (method validation, @Validated)", url: "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html" }
+  - { name: "openapi-generator — spring generator (interfaceOnly)", url: "https://openapi-generator.tech/docs/generators/spring" }
   - { name: "OpenAPI Specification 3.0.3 — Schema Object", url: "https://spec.openapis.org/oas/v3.0.3" }
 files:
   - "apps/ledger-api/pom.xml"
@@ -20,79 +20,109 @@ files:
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/web/ApiMapper.java"
   - "libs/api-contract/openapi/ledger-api.yaml"
 prereqs: ["24", "11", "06", "04"]
-figures: 6
+figures: 7
+deferred:
+  - { what: "the same master template printing the counter's slip pads: the generated Angular client, and the same renamed field breaking the browser's build", where: "lesson 26" }
+  - { what: "an operation under a brand-new tag, which no controller is forced to implement, and the test that compares the running server with the contract", where: "lesson 27" }
+  - { what: "the login operation and the controller that implements its printed checklist (`AuthController implements AuthApi`)", where: "lesson 29" }
 ---
 
-:::questions
-1. **The tests outlived their classes.** This lesson deletes the eight request and response records that lessons 04 to 14 built the controllers on. The controller tests from those lessons that the check reruns still pass with their assertions unchanged: 18 tests in 5 classes. How can a test survive the deletion of the types it was written against?
-2. **Valid, compiled, broken.** With the contract exactly as lesson 23 left it, every deposit request failed with `HV000030: No validator could be found for constraint 'jakarta.validation.constraints.Pattern' validating type 'java.math.BigDecimal'`. The YAML validated and the Java compiled. Which step was wrong?
-3. **Same rule, different words.** Alice tries to deposit 0.00. In lesson 22 the `400` said `amount must be at least 0.01`; after this lesson it says `must be greater than or equal to 0.01`. Nobody edited a message. Where did each one come from?
-
-*Write a guess for each before you read on. The first answer is what a test chooses to look at. The second is an annotation that compiles on any type. The third is a message that now has no author.*
-:::
-
-Lesson 24 made `ledger-contract` generate `AccountsApi` and twelve model classes on every build, and nothing uses them. Alice's 25.00 deposit still enters `ledger-app` through lesson 11's hand-written controller method and record. This lesson connects the two: `ledger-app` depends on `ledger-contract`, each controller `implements` its generated interface, the eight records are deleted in favour of the generated models, and one new class, `ApiMapper`, translates domain objects into those models. After it, the Java half of the phase's promise holds: change the contract and `javac` tells you which line of `ledger-app` disagrees.
-
-## Alice's Deposit Now Arrives as a Generated Class
-
-Start from the bytes. The deposit form sends `POST /api/accounts/1/deposits` with the body `{"amount":"25.00"}`. Spring MVC picks the handler, and for the parameter marked `@RequestBody` it reads the body with Jackson: "You can use the `@RequestBody` annotation to have the request body read and deserialized into an `Object` through an `HttpMessageConverter`." That object is now `dev.ledger.api.model.DepositRequest`, the class generated from lesson 23's schema. Because the parameter is also `@Valid`, Bean Validation runs on it before your method is called; "By default, validation errors cause a `MethodArgumentNotValidException`, which is turned into a 400 (BAD_REQUEST) response", which lesson 06's handler turns into a problem document.
-
-:::worked Alice deposits 25.00
-Follow the request through `ledger-app` at the solution tag. What type holds the money at each step, and what comes back?
-
-**Solution.** One row per hand-off (Figure 25.1 draws the same path):
-
-| Step | Code | The money is |
-|---|---|---|
-| 1 | request body | the JSON string `"25.00"` |
-| 2 | Jackson → generated `DepositRequest` | `BigDecimal 25.00` in `getAmount()` |
-| 3 | `@NotNull @Valid @DecimalMin("0.01")` on the getter | checked: passes |
-| 4 | `AccountController.deposit(1L, request)` | passed as `request.getAmount()` |
-| 5 | `AccountService.deposit(1L, 25.00)` (lesson 11) | added to Alice's 100.00; the entity's `@Version` (lesson 13) guards the update |
-| 6 | `ApiMapper.toApi(entity)` → generated `Transaction` | `amount` 25.00, `balanceAfter` 125.00, both `BigDecimal` |
-| 7 | lesson 11's `MoneySerializer` | written as the strings `"25.00"` and `"125.00"` |
-
-When we ran it against the answer key on port 8087: `HTTP/1.1 201`, `{"id":1,"accountId":1,"type":"DEPOSIT","amount":"25.00","balanceAfter":"125.00","occurredAt":"2026-12-12T17:39:30.849657Z","reference":"DEP-E304DFDF"}`. The bytes are exactly what lesson 11 produced; only the classes in steps 2 and 6 changed.
-:::
+After lesson 24, every build of the server turns Ledger's contract into Java: in the module `ledger-contract`, the print shop writes a checklist for every window clerk (`AccountsApi` and three siblings) and a Java shape for every slip (`DepositRequest`, `Account` and ten more). Nobody uses the printed Java yet. Alice's 25.00 deposit still reaches the server through the controller and the hand-made request record that lessons 04 and 11 wrote, so the contract and the server can say different things and nothing notices. This lesson connects them. Each controller signs up to its printed checklist, the hand-made records are thrown away in favour of the printed ones, and one small class translates between the bank's own objects and the printed shapes. After it, a change to the contract that the server does not follow stops the build with a compile error, in the one file that has to change.
 
 ```diagram
 {
+  "type": "map",
+  "view": "workspace",
+  "highlight": "app",
+  "builtThrough": "25",
   "figure": "25.1",
-  "caption": "Alice's deposit enters as JSON, becomes a generated `DepositRequest`, passes through hand-written domain code, and leaves as a generated `Transaction`.",
-  "look": "Look at the two generated layers at the top and bottom: of the three hand-written layers between them, only the crimson controller changed in this lesson. The contract decides the shapes at the edges; the domain in between never imports `dev.ledger.api`.",
-  "type": "stack",
+  "caption": "This lesson works in `ledger-app`, the module with the window clerks, and makes it use the Java that lesson 24 printed into `ledger-contract`.",
+  "look": "Look at the right-hand column: the contract in the middle prints `ledger-contract`, and the crimson `ledger-app` is where the clerks live. Until this lesson those two boxes never touched; the browser side on the left (dashed) is lesson 26."
+}
+```
+
+Figure 25.1 is the workspace map from lesson 07: where each part of Ledger lives on disk. The contract file sits in the middle of the workspace because both sides are printed from it. Lessons 23 and 24 built the middle and the right-hand box under it; this lesson is about the crimson box at the bottom and the line it is about to draw to the printed Java.
+
+## The checklist nobody signs
+
+Lesson 23 gave the bank a printed slip form: one master template, `libs/api-contract/openapi/ledger-api.yaml`, that says which slips exist, which fields each one has, and what the reply looks like. Lesson 24 opened a print shop beside the server. On every build it reads the template and prints Java into `ledger-contract`: for each group of slips, a checklist that names every slip a window must handle (an **interface** such as `AccountsApi`), and for each slip, a class with exactly the template's fields (`DepositRequest`, with one field, `amount`).
+
+The window clerk who actually takes Alice's deposit is still `AccountController` in `ledger-app`, written in lesson 04 and extended in lesson 11. It reads the deposit slip into its own record, `dev.ledger.account.DepositRequest`, a hand-made copy of the same form. Two copies of one form, kept equal by nobody: that is the situation lesson 23 set out to end, and it has not ended yet.
+
+You can watch it not end. In the start state of this lesson, rename the deposit's field in the contract from `amount` to `value` (in its `required` line too), then build the server:
+
+```terminal
+$ ./mvnw -pl ledger-app -am compile
+[INFO] Ledger API (parent) ................................ SUCCESS [  0.113 s]
+[INFO] Ledger Core ........................................ SUCCESS [  0.702 s]
+[INFO] Ledger App ......................................... SUCCESS [  0.268 s]
+[INFO] BUILD SUCCESS
+```
+
+Look at the module list. `ledger-contract` is not in it: `-am` builds the modules that `ledger-app` needs (lesson 07), and `ledger-app` does not need the printed Java at all, so Maven did not even print it. A full `./mvnw compile` does print it, and the print shop dutifully writes a new `getValue()` into the generated `DepositRequest.java`; the build is still green, because no class anywhere calls `getValue()` or `getAmount()` on that class. The contract now promises a field called `value`, the running server still reads `amount`, and the first person to find out would be a customer whose deposit is refused. Undo the rename before you go on (`git checkout -- libs/api-contract`).
+
+```diagram
+{
+  "figure": "25.2",
+  "type": "panels",
   "width": 520,
+  "columns": 1,
+  "caption": "Before this lesson the printed checklist and the clerk's own copy live side by side with no line between them; after it, the clerk implements the printed checklist and the hand-made copy is gone.",
+  "look": "Look at panel (a): nothing connects `AccountController` to anything printed from the contract, so no edit of the contract can ever reach it. Panel (b) adds one line, the crimson `implements`, and that line is the whole lesson.",
   "legend": [
-    { "role": "frontend", "label": "on the wire" },
-    { "role": "build", "label": "generated from the contract" },
-    { "role": "backend", "label": "hand-written Ledger code" }
+    { "role": "build", "label": "the contract (template)" },
+    { "role": "infra", "label": "printed by the build (ledger-contract)" },
+    { "role": "backend", "label": "hand-written (ledger-app)" },
+    { "line": "dashed", "label": "printed from" },
+    { "box": "dashed", "label": "deleted" }
   ],
-  "layers": [
-    { "id": "in", "label": "POST /api/accounts/1/deposits", "sub": "{\"amount\":\"25.00\"}", "role": "frontend", "mono": true },
-    { "id": "req", "label": "DepositRequest (generated)", "sub": "BigDecimal amount · @NotNull @DecimalMin(\"0.01\")", "role": "build", "mono": true },
-    { "id": "ctrl", "label": "AccountController.deposit(1L, request)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
-    { "id": "svc", "label": "AccountService.deposit(1L, 25.00)", "sub": "lesson 11, entity Transaction", "role": "backend", "mono": true },
-    { "id": "map", "label": "ApiMapper.toApi(…)", "sub": "entity → generated model", "role": "backend", "mono": true },
-    { "id": "out", "label": "Transaction (generated) → 201", "sub": "\"balanceAfter\":\"125.00\"", "role": "build", "mono": true }
-  ],
-  "arrows": [
-    { "from": "in", "to": "req", "label": "Jackson", "mono": true },
-    { "from": "req", "to": "ctrl", "label": "@Valid passes" },
-    { "from": "ctrl", "to": "svc", "label": "getAmount()", "mono": true },
-    { "from": "svc", "to": "map", "label": "entity" },
-    { "from": "map", "to": "out", "label": "MoneySerializer" }
+  "panels": [
+    { "title": "(a) the start of this lesson", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
+        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
+        { "id": "c", "label": "AccountController", "sub": "own record DepositRequest", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 170, "h": 44 }
+      ],
+      "edges": [ { "from": "y", "to": "i", "label": "lesson 24", "style": "dashed" } ] } },
+    { "title": "(b) the end of this lesson", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
+        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
+        { "id": "c", "label": "AccountController", "sub": "uses the printed classes", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 170, "h": 44 },
+        { "id": "r", "label": "old record", "sub": "deleted", "role": "backend", "dashed": true, "x": 420, "y": 104, "w": 100, "h": 44 }
+      ],
+      "edges": [ { "from": "y", "to": "i", "label": "lesson 24", "style": "dashed" }, { "from": "c", "to": "i", "label": "implements", "style": "accent" } ] } }
   ]
 }
 ```
 
-## The Controller Signs the Interface
+## Signing the checklist: `implements`
 
-`AccountsApi` already declares the path, the method, `@PathVariable`, `@RequestBody` and `@Valid` for every account operation (lesson 24). A controller that `implements` it inherits all of that: Spring MVC finds the mapping by reading the annotations on the interface method that the controller overrides. What is left in the class is the part that was always Ledger's own: calling the service, choosing the status, and mapping to API models.
+Picture the bank's head office handing each window clerk a printed checklist: "you handle these slips: a deposit, with an account number in the address and an amount on the slip; you answer each with a transaction record". The clerk signs it. From then on, every morning before the doors open, someone walks down the row of windows and checks each clerk against the checklist they signed. If head office reprinted the checklist overnight with a new line, a clerk who has not learned the new line fails the morning check, and the branch does not open. Nobody waits for a customer to discover the gap.
 
-**`apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/AccountController.java`** (the class body, imports and Javadoc left out)
+In Java the checklist is an interface, signing it is `implements`, and the morning check is the compiler. You know the rule from school Java: a class that says `implements AccountsApi` must provide a method for every abstract method the interface declares, with the same name and parameter types, or the class does not compile. Every method of the printed interfaces is abstract, with no default body to fall back on (lesson 24 configured the print shop that way; the option is called `skipDefaultInterface`, and you can look it up when you need it). So the compiler will insist that `AccountController` has a `deposit` method exactly as the contract describes it.
+
+Here is the deposit line of the printed checklist, as the print shop wrote it into `AccountsApi.java`. You saw it in lesson 24:
+
 ```java
-@RestController                                              // still a bean Spring MVC scans; no class-level path
-public class AccountController implements AccountsApi {
+// ledger-contract/target/generated-sources/…/dev/ledger/api/AccountsApi.java (printed; excerpt)
+@RequestMapping(                                            // the sorting-rack line from lesson 04
+    method = RequestMethod.POST,
+    value = AccountsApi.PATH_DEPOSIT,                       // "/api/accounts/{id}/deposits"
+    produces = { "application/json", "application/problem+json" },
+    consumes = { "application/json" }
+)
+ResponseEntity<Transaction> deposit(                        // operationId: deposit
+     @PathVariable("id") Long id,
+     @Valid @RequestBody DepositRequest depositRequest      // the printed DepositRequest
+);
+```
+
+Everything you wrote by hand on lesson 11's deposit method is already on the printed line: the verb and the path (lesson 04's sorting rack), the account number taken from the address (`@PathVariable`), the body read into an object (`@RequestBody`), and "check the slip before you call me" (`@Valid`, lesson 06). Spring MVC reads those annotations from the interface method that a controller method overrides, so the clerk no longer repeats them. What is left in the clerk's own class is the part that was always Ledger's: ask the officer to do the work, choose the reply's status, and put the answer on the reply slip.
+
+```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/AccountController.java
+@RestController                                              // still a clerk Spring hires; no path on the class
+public class AccountController implements AccountsApi {     // signs the printed checklist
 
   private final AccountService accountService;
 
@@ -100,13 +130,13 @@ public class AccountController implements AccountsApi {
     this.accountService = accountService;
   }
 
-  @Override                                                  // compile error if the contract drops listAccounts
-  public ResponseEntity<List<Account>> listAccounts() {      // Account = dev.ledger.api.model.Account
+  @Override
+  public ResponseEntity<List<Account>> listAccounts() {      // Account = the printed dev.ledger.api.model.Account
     return ResponseEntity.ok(accountService.listAccounts().stream().map(ApiMapper::toApi).toList());
   }
 
   @Override
-  public ResponseEntity<Account> getAccount(Long id) {       // no @PathVariable: it is on the interface
+  public ResponseEntity<Account> getAccount(Long id) {       // no @PathVariable here: it is on the interface
     return ResponseEntity.ok(ApiMapper.toApi(accountService.getAccount(id)));
   }
 
@@ -124,321 +154,582 @@ public class AccountController implements AccountsApi {
 }
 ```
 
-Records became JavaBeans, so lesson 11's `request.amount()` is now `request.getAmount()`. Figure 25.2 compares the deposit method before and after.
+(The package line, the imports and the class comment are left out; your task has the whole file.) Each method still returns a `ResponseEntity`, lesson 04's reply slip with its status, and `ApiMapper` is a small class you write in this lesson that copies the bank's own objects onto printed reply slips; it gets its own section below. Three things changed, and each is small.
 
-```diagram
-{
-  "figure": "25.2",
-  "caption": "Before, the controller declared its own endpoint; after, it inherits the endpoint from a generated interface and keeps only Ledger's logic.",
-  "look": "Look at what the right column lost: the path, the verb and both parameter annotations moved up into `AccountsApi`. The one line that calls the service is the same in both.",
-  "type": "compare",
-  "width": 520,
-  "legend": [
-    { "role": "backend", "label": "hand-written" },
-    { "role": "build", "label": "generated" }
-  ],
-  "left": { "title": "lesson 22", "spec": { "type": "stack", "layers": [
-    { "label": "@PostMapping(\"/{id}/deposits\")", "role": "backend", "mono": true },
-    { "label": "@Valid @RequestBody", "sub": "@PathVariable · record DepositRequest", "role": "backend", "mono": true },
-    { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
-  ] } },
-  "right": { "title": "lesson 25", "spec": { "type": "stack", "layers": [
-    { "label": "AccountsApi.deposit(…)", "sub": "path, verb, @Valid @RequestBody", "role": "build", "mono": true },
-    { "label": "@Override deposit(…)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
-    { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
-  ], "arrows": [ { "from": 1, "to": 0, "label": "inherits" } ] } },
-  "verdict": "The endpoint is declared once, in generated code; the controller only fulfils it."
-}
-```
+- **The class signs the checklist.** `implements AccountsApi` is the signature, and `@Override` on each method says "this is my answer to a line of the checklist". If a method marked `@Override` matches no line, the compiler refuses it, which is how a renamed operation becomes an error instead of an orphaned method.
+- **The mapping annotations are gone.** No `@RequestMapping("/api/accounts")` on the class, no `@PostMapping` or `@PathVariable` on the methods: they are inherited from the printed interface.
+- **The slips are the printed classes.** `DepositRequest`, `Account` and `Transaction` here are the classes in the package `dev.ledger.api.model`, printed from the template. A printed class gives its fields the classic Java getter, so lesson 11's `request.amount()` (a record's accessor) is now `request.getAmount()`.
 
-:::keyidea The interface is the teller's printed duty card
-`AccountsApi` is the card head office prints from the contract: "POST `/api/accounts/{id}/deposits`, body `DepositRequest`, answer `Transaction`". `AccountController` signs it with `implements` and does the work. When head office reprints the card, a teller who has not learned the new duty fails the morning check, compilation, before any customer walks in.
-:::
-
-:::trap A class-level @RequestMapping is not harmless any more
-The old controller had `@RequestMapping("/api/accounts")` on the class and short paths on the methods. The generated methods carry the full path, `/api/accounts/{id}/deposits`, so a leftover class-level prefix is put in front of it and every URL becomes `/api/accounts/api/accounts/…`. Delete it, and delete `@GetMapping`/`@PostMapping` on the overriding methods; the check rejects both.
-:::
-
-## A Changed Contract Stops the Build in One File
-
-Now the payoff. Rename the operation `getAccount` to `fetchAccount` in the YAML and run `./mvnw -pl ledger-app -am compile`. When we did: `AccountController.java:[22,8] … is not abstract and does not override abstract method fetchAccount(java.lang.Long) in dev.ledger.api.AccountsApi`, plus `[35,3] method does not override or implement a method from a supertype`, which is the `@Override` on the old method doing its job. `skipDefaultInterface` from lesson 24 is what makes the first error possible: every generated method is abstract, so a missing implementation cannot hide behind a default (Figure 25.3).
+The method names come from the contract too. Lesson 04 called the clerk's methods `list`, `get`, `open`; the contract's `operationId`s, chosen in lesson 23, are `listAccounts`, `getAccount`, `openAccount`, and those are the names on the printed checklist. Lesson 04 parked "generated request and response classes replacing the hand-written records" for this lesson; here they are, and the eight records lessons 04 to 14 wrote are deleted in your task.
 
 ```diagram
 {
   "figure": "25.3",
-  "caption": "A renamed operation travels from the YAML through the generated interface into a compile error in the controller, without ever reaching a running server.",
-  "look": "Look at the red column: every box in it is produced by the build. The mismatch is caught by `javac`, two steps after the YAML edit.",
-  "type": "boxes",
+  "type": "compare",
   "width": 520,
-  "height": 226,
+  "caption": "Before, the deposit method declared its own path, verb and parameter rules; after, it inherits all of them from the printed checklist and keeps only the call to the officer.",
+  "look": "Look at the bottom box of each side: the line that calls `accountService.deposit(…)` is the same on both. Everything above it moved out of your hands and into the printed interface.",
   "legend": [
-    { "role": "build", "label": "contract" },
-    { "role": "backend", "label": "Java" },
-    { "role": "failure", "label": "after renaming getAccount" },
-    { "line": "dashed", "label": "generates" }
+    { "role": "backend", "label": "hand-written" },
+    { "role": "infra", "label": "printed from the contract" }
   ],
-  "nodes": [
-    { "id": "spec", "label": "ledger-api.yaml", "sub": "operationId: getAccount", "role": "build", "mono": true, "x": 0, "y": 0, "w": 220, "h": 44 },
-    { "id": "api", "label": "AccountsApi", "sub": "generated · abstract getAccount", "role": "backend", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
-    { "id": "ctrl", "label": "AccountController", "sub": "@Override getAccount(Long id)", "role": "backend", "mono": true, "x": 0, "y": 180, "w": 220, "h": 44 },
-    { "id": "edit", "label": "operationId: fetchAccount", "role": "failure", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
-    { "id": "api2", "label": "abstract fetchAccount(Long)", "role": "failure", "mono": true, "x": 290, "y": 90, "w": 230, "h": 44 },
-    { "id": "err", "label": "javac: does not override", "sub": "abstract method fetchAccount", "role": "failure", "x": 290, "y": 180, "w": 230, "h": 44 }
-  ],
-  "edges": [
-    { "from": "spec", "to": "api", "style": "dashed" },
-    { "from": "ctrl", "to": "api", "label": "implements", "style": "accent" },
-    { "from": "spec", "to": "edit", "label": "edit", "style": "muted" },
-    { "from": "edit", "to": "api2", "style": "dashed" },
-    { "from": "api2", "to": "err", "label": "compile", "style": "muted" }
-  ]
+  "left": { "title": "lesson 11", "spec": { "type": "stack", "layers": [
+    { "label": "@PostMapping(\"/{id}/deposits\")", "role": "backend", "mono": true },
+    { "label": "@PathVariable · @RequestBody", "sub": "@Valid · own record", "role": "backend", "mono": true },
+    { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
+  ] } },
+  "right": { "title": "lesson 25", "spec": { "type": "stack", "layers": [
+    { "label": "AccountsApi.deposit(…)", "sub": "path, verb, @Valid @RequestBody", "role": "infra", "mono": true },
+    { "label": "@Override deposit(…)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
+    { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
+  ], "arrows": [ { "from": 1, "to": 0, "label": "inherits" } ] } },
+  "verdict": "The window is declared once, in printed code; the clerk only does the work."
 }
 ```
 
-:::yourturn Which file fails first?
-Make each change to `ledger-api.yaml` on its own, predict which file of `ledger-app` fails to compile (or whether anything does), then run `./mvnw -pl ledger-app -am compile`. Revert each with `git checkout -- libs/api-contract` before the next. (a) Rename the `DepositRequest` property `amount` to `value` (in `required` too). (b) Rename the `Account` property `balance` to `currentBalance`. (c) Add a required string property `memo` to `DepositRequest`.
-
----
-
-(a) `AccountController.java:[49,109] cannot find symbol`, `symbol: method getAmount()`, `location: variable request of type dev.ledger.api.model.DepositRequest`. The controller is the only class that reads a `DepositRequest`. (b) `ApiMapper.java:[26,9] cannot find symbol`, `symbol: method balance(java.math.BigDecimal)`, `location: class dev.ledger.api.model.Account`. Not the controller: only the mapper builds an `Account`. (c) Nothing: `BUILD SUCCESS`. The controller never constructs a `DepositRequest`, so a new field breaks no Java. It breaks the *requests*: `./mvnw -pl ledger-app -am test -Dgroups=lesson-11` failed all three `DepositControllerTest` tests, for example `expected: 201 but was: 400` and, on the zero-amount test, `expected: "amount" but was: "memo"`, because every body without `memo` is now invalid. Those are the outputs we got. Lesson 26 shows that TypeScript catches (c) at compile time.
+:::trap A class-level path is not harmless any more
+The old controller had `@RequestMapping("/api/accounts")` on the class and short paths on its methods. The printed methods carry the full path, `/api/accounts/{id}/deposits`, so a leftover class-level path is put in front of it and every address becomes `/api/accounts/api/accounts/…`, which answers 404. Delete the class-level `@RequestMapping` and every `@GetMapping` or `@PostMapping` on the overriding methods; the lesson's check refuses both. An assistant converting a controller for you will often keep them out of habit, so this is the first thing to look for in its answer.
 :::
 
-## Every Rule Becomes an Annotation, So Every Rule Must Make Sense in Java
+## A changed contract now stops the build
 
-Deleting the records deleted their validation (`@NotBlank`, `@DecimalMin("0.01")`). From now on the only source of those rules is the contract, and each rule reaches Java as an annotation on a generated getter. That exposed three mistakes in lesson 23's YAML, which you fix in the YAML, not in Java:
+Now repeat the experiment from the start of the lesson on the finished code. Rename the deposit's `amount` to `value` in the contract and build:
 
-| Contract before | Generated | What went wrong | Contract after |
-|---|---|---|---|
-| `Money` with `pattern: '^-?\d+\.\d{2}$'` | `@Pattern` on `BigDecimal` | `UnexpectedTypeException` on every body using Money | no `pattern` on `Money` |
-| `DepositRequest.amount`, `TransferRequest.amount`: `$ref Money` | `@NotNull` only | zero and negative amounts accepted | inline `string`/`number` with `minimum: 0.01` → `@DecimalMin("0.01")` |
-| `openingBalance`: `$ref Money` | `@NotNull` only | negative opening balance accepted | inline, `minimum: 0` → `@DecimalMin("0")` |
-| `ownerName`: `minLength: 1` | `@Size(min = 1, max = 120)` | `"   "` passes (`@NotBlank` rejected it) | add `pattern: '^.*\S.*$'` → `@Pattern` on a `String` |
-| `size`: `maximum: 100` | `@Max(100)` on the parameter | `size=5000` became a 400; lesson 14 caps it instead | no `maximum`; the controller caps |
+```terminal
+$ ./mvnw -pl ledger-app -am compile
+[ERROR] …/AccountController.java:[49,109] cannot find symbol
+[ERROR]   symbol:   method getAmount()
+[ERROR]   location: variable request of type dev.ledger.api.model.DepositRequest
+[INFO] BUILD FAILURE
+```
 
-:::worked Putting the pattern back
-On the solution, restore `pattern: '^-?\d+\.\d{2}$'` on `Money` and point `DepositRequest.amount` at `Money` again. What happens at each stage of `./mvnw -pl ledger-app -am test -Dgroups=lesson-11`?
+This time `ledger-contract` is in the build, because `ledger-app` now needs it. The print shop printed a `DepositRequest` with `getValue()` and no `getAmount()`, and line 49 of the controller, the deposit method, still asks for the amount. The morning check failed: the build stops, and the message names the file, the line and the column where the clerk's work no longer matches the checklist.
 
-**Solution.** Follow the rule from the YAML to the request:
-
-| Stage | Result |
-|---|---|
-| `generate-sources` | `DepositRequest.getAmount()` gets `@NotNull @Valid @Pattern(…)`; the `@DecimalMin` is gone |
-| `compile` | succeeds: an annotation is not checked against the type it sits on |
-| `test`, first deposit request | Bean Validation looks for a `@Pattern` validator for `BigDecimal` and finds none |
-
-When we ran it, all three `DepositControllerTest` tests failed with `UnexpectedTypeException: HV000030: No validator could be found for constraint 'jakarta.validation.constraints.Pattern' validating type 'java.math.BigDecimal'. Check configuration for 'amount'` (Figure 25.4). Revert with `git checkout -- libs/api-contract`.
-:::
+Renaming a whole operation fails the same way, at the class. When we changed `operationId: getAccount` to `fetchAccount`, the compiler reported `AccountController.java:[22,8] … is not abstract and does not override abstract method fetchAccount(java.lang.Long) in dev.ledger.api.AccountsApi` (the checklist has a line the clerk does not handle) and `[35,3] method does not override or implement a method from a supertype` (the clerk's `@Override` on `getAccount` now answers a line that no longer exists).
 
 ```diagram
 {
   "figure": "25.4",
-  "caption": "The same deposit body meets two versions of the contract: a pattern on a decimal crashes validation, a minimum becomes a proper 400.",
-  "look": "Look at the middle box of each row (contract keyword → generated annotation → what one deposit request gets): both annotations compile, and only the request in (a) discovers that Bean Validation has no `@Pattern` check for `BigDecimal`.",
   "type": "panels",
   "width": 520,
   "columns": 1,
+  "caption": "One renamed field travels from the contract through the print shop into the controller, and the compiler stops the build at the one line that disagrees.",
+  "look": "Look at the only box that changes between the panels besides the contract: the printed getter. The controller's line is identical in (a) and (b); it is the checklist under it that moved, and the crimson arrow is the compiler noticing.",
   "legend": [
-    { "role": "build", "label": "contract" },
-    { "role": "backend", "label": "generated annotation" },
-    { "role": "failure", "label": "error" },
-    { "role": "neutral", "label": "handled response" }
+    { "role": "build", "label": "the contract" },
+    { "role": "infra", "label": "printed" },
+    { "role": "backend", "label": "hand-written" },
+    { "role": "failure", "label": "compile error" }
   ],
   "panels": [
-    { "title": "(a) lesson 23's contract: `amount` → `$ref Money` with `pattern`", "spec": { "type": "boxes",
+    { "title": "(a) the contract says amount", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "pattern on Money", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
-        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 190, "y": 0, "w": 150, "h": 44 },
-        { "id": "r", "label": "HV000030", "sub": "no validator found", "role": "failure", "mono": true, "accent": true, "x": 380, "y": 0, "w": 140, "h": 44 }
+        { "id": "y", "label": "amount", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
+        { "id": "g", "label": "getAmount()", "sub": "printed DepositRequest", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
+        { "id": "c", "label": "request.getAmount()", "sub": "AccountController:49", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 180, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "a" }, { "from": "a", "to": "r" } ]
-    } },
-    { "title": "(b) lesson 25's contract: `amount` inline, `minimum: 0.01`", "spec": { "type": "boxes",
+      "edges": [ { "from": "y", "to": "g", "label": "prints" }, { "from": "c", "to": "g", "label": "calls", "style": "muted" } ] } },
+    { "title": "(b) the contract says value", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "y", "label": "minimum: 0.01", "role": "build", "mono": true, "x": 0, "y": 0, "w": 150, "h": 44 },
-        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 190, "y": 0, "w": 150, "h": 44 },
-        { "id": "r", "label": "400 problem", "sub": "only for 0.00", "role": "neutral", "x": 380, "y": 0, "w": 140, "h": 44 }
+        { "id": "y", "label": "value", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
+        { "id": "g", "label": "getValue()", "sub": "printed DepositRequest", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
+        { "id": "c", "label": "cannot find symbol", "sub": "AccountController:49", "role": "failure", "mono": true, "x": 220, "y": 104, "w": 180, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "a" }, { "from": "a", "to": "r" } ]
-    } }
+      "edges": [ { "from": "y", "to": "g", "label": "prints" }, { "from": "c", "to": "g", "label": "getAmount()?", "style": "accent" } ] } }
   ]
 }
 ```
 
-:::trap @Pattern compiling is not @Pattern working
-`@Pattern` compiles on any type, but Bean Validation only validates it on character sequences. `javac` is satisfied, the app starts, and the first request with a body fails. Only a test that sends a real request finds it, which is why the check reruns lessons 04, 06, 11, 12 and 14's controller tests. They survived the swap with their assertions unchanged (the start tag only deleted one stale `TransactionResponse` import from `DepositControllerTest`) because they assert JSON only: they never construct a request or response class, so deleting the records could not break them.
+:::keyidea Drift becomes a compile error, where the printed code meets yours
+Once a controller implements its printed interface and uses the printed slips, the contract and the server can no longer disagree quietly. A change to the contract reprints the Java, and any line of hand-written code that still follows the old form fails to compile, before a single request is served. The error lands exactly where printed code meets hand-written code, so the error's file name tells you which piece of your work must follow the contract.
 :::
 
-:::yourturn The message nobody wrote
-Explain the two messages in the third opening question. Look at lesson 22's `DepositRequest` record, at the generated `DepositRequest.getAmount()`, and at `ApiExceptionHandler`'s handling of `MethodArgumentNotValidException`.
+Undo the rename (`git checkout -- libs/api-contract`) before you continue. A note on what the compiler cannot see: an operation added under a brand-new group of slips gets a brand-new printed checklist that nobody has signed, and an unsigned interface is legal Java. Lesson 27 builds the test that catches that case.
 
----
+## Alice's deposit through the new classes
 
-`ApiExceptionHandler` copies each field error's `getDefaultMessage()` into the problem's `errors` array. In lesson 22 that message came from the record's annotation, `@DecimalMin(value = "0.01", message = "amount must be at least 0.01")`, written by a person. The generated getter carries `@DecimalMin(value = "0.01")` with no `message`, so Hibernate Validator supplies its default text, and the response we got was `{"field":"amount","message":"must be greater than or equal to 0.01"}`. The contract has no keyword for a custom message; if the wording matters, it belongs in the frontend (lesson 19's form already shows its own) or in a message bundle on the server.
+Follow one request through the finished server to see which classes are printed and which are yours. The deposit form sends `POST /api/accounts/1/deposits` with the body `{"amount":"25.00"}`.
+
+:::worked Alice deposits 25.00
+At each hand-off, which class holds the money, and who wrote that class?
+
+**Solution.** One row per hand-off; the right column says whether the class came from the print shop.
+
+| Step | What happens | The money is held in | Written by |
+|---|---|---|---|
+| 1 | the request arrives | the JSON text `"25.00"` | Alice's browser |
+| 2 | Spring MVC reads the body into the parameter marked `@RequestBody` (lesson 04) | `DepositRequest.getAmount()`, a `BigDecimal` | printed |
+| 3 | `@Valid` checks the slip against its rules (lesson 06) | same, passes | printed rules |
+| 4 | `AccountController.deposit(1L, request)` | `request.getAmount()` | you |
+| 5 | `AccountService.deposit(1L, 25.00)`: the officer adds it to Alice's 100.00 (lesson 11) | the entity `Transaction`, `balanceAfter` 125.00 | you |
+| 6 | `ApiMapper.toApi(entity)` copies it onto a reply slip | `Transaction` in `dev.ledger.api.model` | printed class, your copying |
+| 7 | lesson 11's money writer turns the reply into JSON | `"balanceAfter":"125.00"` | you |
+
+When we ran it against the answer key, the reply was `201` with `{"id":1,"accountId":1,"type":"DEPOSIT","amount":"25.00","balanceAfter":"125.00",…}`: byte for byte what lesson 11 produced. Only the classes at steps 2 and 6 changed.
 :::
 
-## The Mapper Is the Only Class That Knows Both Accounts
+```diagram
+{
+  "figure": "25.5",
+  "type": "stack",
+  "width": 520,
+  "caption": "Alice's deposit enters as a printed `DepositRequest` and leaves as a printed `Transaction`; the clerk, the officer and the mapper in between are Ledger's own code.",
+  "look": "Look at the two violet layers: they are the only places the printed classes appear. The officer in the middle (`AccountService`, in `ledger-core`) never sees a printed class at all.",
+  "legend": [
+    { "role": "frontend", "label": "on the wire" },
+    { "role": "infra", "label": "printed from the contract" },
+    { "role": "backend", "label": "hand-written Ledger code" }
+  ],
+  "layers": [
+    { "id": "in", "label": "POST /api/accounts/1/deposits", "sub": "{\"amount\":\"25.00\"}", "role": "frontend", "mono": true },
+    { "id": "req", "label": "DepositRequest (printed)", "sub": "BigDecimal amount · @NotNull @DecimalMin(\"0.01\")", "role": "infra", "mono": true },
+    { "id": "ctrl", "label": "AccountController.deposit(1L, request)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
+    { "id": "svc", "label": "AccountService.deposit(1L, 25.00)", "sub": "ledger-core · returns the entity", "role": "backend", "mono": true },
+    { "id": "map", "label": "ApiMapper.toApi(…)", "sub": "entity → printed model", "role": "backend", "mono": true },
+    { "id": "out", "label": "Transaction (printed) → 201", "sub": "\"balanceAfter\":\"125.00\"", "role": "infra", "mono": true }
+  ],
+  "arrows": [
+    { "from": "in", "to": "req", "label": "Spring reads the body" },
+    { "from": "req", "to": "ctrl", "label": "@Valid passes" },
+    { "from": "ctrl", "to": "svc", "label": "getAmount()", "mono": true },
+    { "from": "svc", "to": "map", "label": "entity" },
+    { "from": "map", "to": "out", "label": "to JSON" }
+  ]
+}
+```
 
-The entity `dev.ledger.account.Account` and the model `dev.ledger.api.model.Account` share a simple name and look alike today. They change for different reasons: the entity when the database changes, the model when the contract changes. So neither may reach the other's world. Services keep returning entities; controllers return models; `ApiMapper` is the one class that imports both (Figure 25.5).
+## Two objects called Account, and the desk that copies between them
 
-```java
-public final class ApiMapper {                                // static helpers, no state, not a bean
+Step 6 needs a word. After this lesson there are two classes called `Account` in the server, and two called `Transaction`.
+
+- **The entity** `dev.ledger.account.Account`, in `ledger-core`, is the archivist's index card for one line of the ledger book (lesson 09). It changes when the book's layout changes.
+- **The model** `dev.ledger.api.model.Account`, in `ledger-contract`, is the printed reply slip. It changes when the contract changes.
+
+Today their fields happen to match. They change for different reasons, though, so neither is allowed into the other's world: the officer keeps working with index cards and never sees a printed slip, and the clerks never hand an index card across the counter. Between them sits one desk that copies a card onto a slip, the class `ApiMapper` in `ledger-app`, which you create in your task.
+
+```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/web/ApiMapper.java (excerpt)
+public final class ApiMapper {                                // static helpers only: no state, not a Spring bean
   private ApiMapper() {}
 
-  public static Account toApi(dev.ledger.account.Account account) {   // entity in, generated model out
-    return new Account()                                      // fluent setters from the generator
+  public static Account toApi(dev.ledger.account.Account account) {   // index card in, printed slip out
+    return new Account()                                      // printed classes have chainable setters
         .id(account.getId())
         .ownerName(account.getOwnerName())
-        .balance(account.getBalance())                        // BigDecimal → BigDecimal
-        .openedAt(account.getOpenedAt());                     // Instant → Instant, thanks to typeMappings
+        .balance(account.getBalance())
+        .openedAt(account.getOpenedAt());
   }
 
   public static Transaction toApi(dev.ledger.transaction.Transaction tx) {
     return new Transaction()
         .id(tx.getId())
         .accountId(tx.getAccountId())
-        .type(TransactionType.fromValue(tx.getType().name())) // domain enum → generated enum, by name
+        .type(TransactionType.fromValue(tx.getType().name())) // the bank's enum → the printed enum, by name
         .amount(tx.getAmount())
         .balanceAfter(tx.getBalanceAfter())
         .occurredAt(tx.getOccurredAt())
         .reference(tx.getReference());
   }
-  // toApi(TransferResult) → Transfer · toApiPage(Page<Transaction>) → TransactionPage · toApi(LedgerProperties) → BankInfo
+  // three more of the same shape: transfers, a page of history, the bank's settings
 }
 ```
 
-(Excerpt of `ledger-app/src/main/java/dev/ledger/web/ApiMapper.java`; the class Javadoc and three methods are summarised in the last comment.)
-
-```diagram
-{
-  "figure": "25.5",
-  "caption": "`ApiMapper` is the seam: the domain on one side never sees a generated class, and the controllers on the other never return an entity.",
-  "look": "Look at the missing arrow between `ledger-core` and `dev.ledger.api.model`: `ledger-core` does not depend on `ledger-contract` at all, so a contract change can never break a service or an entity.",
-  "type": "boxes",
-  "width": 520,
-  "height": 170,
-  "legend": [
-    { "role": "backend", "label": "hand-written" },
-    { "role": "build", "label": "generated" },
-    { "line": "muted", "label": "imports" }
-  ],
-  "nodes": [
-    { "id": "ent", "label": "dev.ledger.account.Account", "sub": "ledger-core · JPA entity", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
-    { "id": "mod", "label": "dev.ledger.api.model.Account", "sub": "ledger-contract · generated", "role": "build", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
-    { "id": "map", "label": "ApiMapper", "sub": "ledger-app · dev.ledger.web", "role": "backend", "mono": true, "accent": true, "x": 175, "y": 116, "w": 170, "h": 44 }
-  ],
-  "edges": [
-    { "from": "map", "to": "ent", "label": "reads", "style": "muted" },
-    { "from": "map", "to": "mod", "label": "builds", "style": "muted" }
-  ]
-}
-```
-
-:::keyidea Generated models live only at the edge
-A generated class describes the wire, so it may appear only where the wire is: controller signatures and `ApiMapper`. A contract change then lands in at most those two places, which is exactly what the "Which file fails first?" runs showed: the controller for a request field, the mapper for a response field.
-:::
-
-## The Proxy You Did Not Ask For
-
-The start tag's `ContractConformanceTest` asks the application context, for each of the four interfaces, for exactly one bean, and checks that the class is a `@RestController`. It cannot simply call `bean.getClass().isAnnotationPresent(RestController.class)`. Every generated interface is annotated `@Validated` (it needs method validation for `@Min` on query parameters), and the Spring docs say: "If a controller has a class level `@Validated`, then method validation is applied through an AOP proxy."
-
-An **AOP proxy** is an object Spring places in front of a bean to run extra logic around each call, here validation, as lesson 11's `@Transactional` did for transactions. **CGLIB** is the library that builds it as a generated *subclass* of your class at runtime. Checked: `context.getBean(AccountsApi.class).getClass()` is `dev.ledger.account.AccountController$$SpringCGLIB$$0`, and `isAnnotationPresent(RestController.class)` on it is `false`, because `@RestController` is not inherited by subclasses. So the test unwraps the bean with `AopUtils.getTargetClass(controller)`, which returns the class you wrote, before checking the annotation (Figure 25.6).
+The printed classes have one convenience worth knowing when you read this: each field has a setter that returns the object itself, so `new Account().id(…).ownerName(…)` fills a slip in one chained expression. Where the entity's class name is the same as the printed one, the code spells the entity's full package name (`dev.ledger.account.Account`), because a Java file can import only one class per simple name.
 
 ```diagram
 {
   "figure": "25.6",
-  "caption": "The bean registered for `AccountsApi` is a runtime subclass of your controller, so annotations that are not inherited are visible only on the class underneath.",
-  "look": "Look at the arrow labelled `getTargetClass`: it is the only path from the bean back to the class that carries `@RestController`.",
   "type": "boxes",
   "width": 520,
-  "height": 236,
+  "caption": "`ApiMapper` is the only class that knows both the bank's index cards and the printed slips, so a change on either side lands in one known place.",
+  "look": "Look at the missing line between the two top boxes: the entity never refers to the printed model, and `ledger-core` does not even depend on `ledger-contract`, so a contract change can never break the officer or the archivist.",
   "legend": [
-    { "role": "infra", "label": "Spring runtime" },
-    { "role": "backend", "label": "your class" },
-    { "line": "muted", "label": "class relationship" }
+    { "role": "backend", "label": "hand-written" },
+    { "role": "infra", "label": "printed from the contract" },
+    { "line": "muted", "label": "imports" }
   ],
   "nodes": [
-    { "id": "ctx", "label": "getBean(AccountsApi.class)", "role": "infra", "mono": true, "x": 125, "y": 0, "w": 270, "h": 44 },
-    { "id": "proxy", "label": "AccountController$$SpringCGLIB$$0", "sub": "no @RestController", "role": "infra", "mono": true, "accent": true, "x": 125, "y": 94, "w": 270, "h": 44 },
-    { "id": "ctrl", "label": "AccountController", "sub": "@RestController", "role": "backend", "mono": true, "x": 125, "y": 188, "w": 270, "h": 44 }
+    { "id": "ent", "label": "dev.ledger.account.Account", "sub": "ledger-core · the index card", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
+    { "id": "mod", "label": "dev.ledger.api.model.Account", "sub": "ledger-contract · the printed slip", "role": "infra", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
+    { "id": "map", "label": "ApiMapper", "sub": "ledger-app · dev.ledger.web", "role": "backend", "mono": true, "accent": true, "x": 175, "y": 116, "w": 170, "h": 44 }
   ],
   "edges": [
-    { "from": "ctx", "to": "proxy", "label": "returns" },
-    { "from": "proxy", "to": "ctrl", "label": "extends · getTargetClass", "style": "muted" }
+    { "from": "map", "to": "ent", "label": "reads", "style": "muted" },
+    { "from": "map", "to": "mod", "label": "fills in", "style": "muted" }
   ]
 }
 ```
 
-:::yourturn Three questions to the bean
-Let `bean = context.getBean(AccountsApi.class)`. Predict, without running: (a) `bean instanceof AccountController` (b) `bean.getClass() == AccountController.class` (c) `AopUtils.getTargetClass(bean).isAnnotationPresent(RestController.class)`. Which of them would make a correct conformance test?
+:::keyidea Printed slips live only at the window
+A printed class describes what travels over the wire, so it appears only where the wire is: in the controllers' method signatures and in `ApiMapper`. The officer, the archivist and the entities never import `dev.ledger.api`. A contract change therefore fails in at most two kinds of place: the controller, if a field the clerk reads from a request changed, and the mapper, if a field of a reply changed.
+:::
 
+:::yourturn Which file fails first?
+On the finished code, make each change to `ledger-api.yaml` on its own, predict which file of `ledger-app` fails to compile (or whether any does), then run `./mvnw -pl ledger-app -am compile`. Revert each with `git checkout -- libs/api-contract` before the next. (a) Rename the `Account` property `balance` to `currentBalance`. (b) Rename the `TransferRequest` property `amount` to `value` (in its `required` list too). (c) Add a new required string property `memo` to `DepositRequest`.
 ---
+(a) `ApiMapper.java:[26,9] cannot find symbol`, `symbol: method balance(java.math.BigDecimal)`, `location: class dev.ledger.api.model.Account`. Not the controller: only the mapper fills in an `Account` slip, and its `.balance(…)` setter no longer exists. That is the output we got.
 
-(a) `true`: the proxy is a subclass of `AccountController`, and `instanceof` accepts subclasses. (b) `false`: the runtime class is `AccountController$$SpringCGLIB$$0`, as we printed. (c) `true`: `getTargetClass` returns `AccountController`, which carries the annotation. (c) is the test the start tag uses. (a) would also work for this one controller, but it names the class, so it cannot be written once as a loop over the four interfaces the way `ContractConformanceTest` is.
+(b) `TransferController.java`, at the line that calls `request.getAmount()`: `cannot find symbol`, `symbol: method getAmount()`, `location: variable request of type dev.ledger.api.model.TransferRequest`. It is the only class that reads a `TransferRequest`; a request field fails in the clerk that reads it. That is the output we got with the task's listing.
+
+(c) Nothing fails: `BUILD SUCCESS`. The server only receives a `DepositRequest`; no Java code in Ledger builds one, so a new field breaks no line. It breaks the requests instead. When we ran the deposit tests (`./mvnw -pl ledger-app -am test -Dgroups=lesson-11`), all three failed, for example `expected: 201 but was: 400`, because every deposit without a `memo` is now an invalid slip. The compiler protects you where your code builds or reads a printed class; lesson 26 shows that the browser's compiler catches (c), because the browser is the side that builds the request.
 :::
 
-:::tryit Send Alice's deposit three ways
-After the recipe passes, start the backend (`npx nx serve ledger-api`) and send three bodies to Alice's account: `curl -s -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":"25.00"}'`, then the same with `'{"amount":"0.00"}'`, then with `'{"amount":25.5}'`.
+## The contract now writes the rules too
 
-**Predict first.** Status and `balanceAfter` for each. Does the third, a JSON number where the contract says string, get rejected?
+Deleting the eight records deletes something easy to miss: their validation. Lesson 06 put the rules on the records by hand (`@NotBlank` on the owner's name, `@DecimalMin("0.01")` on the deposit amount). From now on the only place those rules come from is the contract. The print shop turns each rule in the template into a validation annotation on the printed getter, the same kind of annotation lesson 06 wrote by hand:
 
-**Where to look.** The response bodies (add `-i` for the status line). When we ran them: `201` with `"balanceAfter":"125.00"`; `400` `application/problem+json` with `"errors":[{"field":"amount","message":"must be greater than or equal to 0.01"}]`; and `201` with `"amount":"25.50"`, `"balanceAfter":"150.50"`. Jackson binds a number into `BigDecimal` too: the contract's `type: string` shapes the generated code, it is not a wire check. Restart the backend to get Alice back to 100.00.
+| In the contract | On the printed getter | Meaning |
+|---|---|---|
+| the field is listed under `required` | `@NotNull` | the slip must have it |
+| `minimum: 0.01` | `@DecimalMin(value = "0.01")` | at least 0.01 |
+| `minLength: 1`, `maxLength: 120` | `@Size(min = 1, max = 120)` | length between 1 and 120 |
+| `pattern: '…'` | `@Pattern(regexp = "…")` | the text must match this pattern |
+
+That is convenient, and it has a catch: the template now writes Java for you, so every rule in it must be one Java can actually check. Lesson 23's template had one that Java cannot. Its `Money` schema, which the deposit amount pointed at, carried a pattern meant to insist on two decimals, and lesson 24 printed it as `@Pattern` on the getter. But the printed getter returns a `BigDecimal`, a number, and the validation library checks `@Pattern` only on text.
+
+:::worked The rule that compiles and then fails
+On the finished code, put the pattern back on `Money` and point `DepositRequest.amount` at `Money` again (lesson 23's version). Run the deposit tests. What happens at each stage?
+
+**Solution.** Follow the rule from the template to a request:
+
+| Stage | What happens |
+|---|---|
+| print (`generate-sources`, lesson 24) | `getAmount()` is printed with `@NotNull @Valid @Pattern(…)`; the `@DecimalMin` is gone |
+| compile | succeeds: Java does not check which types an annotation's rule can apply to |
+| the first deposit request | validation looks for a way to check `@Pattern` on a `BigDecimal`, finds none, and throws |
+
+When we ran it, all three deposit tests failed with `UnexpectedTypeException: HV000030: No validator could be found for constraint 'jakarta.validation.constraints.Pattern' validating type 'java.math.BigDecimal'. Check configuration for 'amount'`. The build was green; the first real deposit was a 500. Revert with `git checkout -- libs/api-contract`.
 :::
+
+```diagram
+{
+  "figure": "25.7",
+  "type": "panels",
+  "width": 520,
+  "columns": 1,
+  "caption": "The same deposit slip meets two versions of the template: a text pattern on a number crashes validation, while a minimum becomes a proper 400 refusal.",
+  "look": "Look at the middle box of each row: both annotations compile. Only the request in (a) finds out that nothing can check a text pattern on a `BigDecimal`.",
+  "legend": [
+    { "role": "build", "label": "the contract's rule" },
+    { "role": "infra", "label": "printed annotation" },
+    { "role": "failure", "label": "error" },
+    { "role": "neutral", "label": "a normal refusal" }
+  ],
+  "panels": [
+    { "title": "(a) lesson 23's template: `amount` → `Money` with a pattern", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "pattern on Money", "role": "build", "mono": true, "x": 0, "y": 0, "w": 140, "h": 44 },
+        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "infra", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
+        { "id": "r", "label": "HV000030", "sub": "deposits fail", "role": "failure", "mono": true, "accent": true, "x": 415, "y": 0, "w": 105, "h": 44 }
+      ],
+      "edges": [ { "from": "y", "to": "a", "label": "prints" }, { "from": "a", "to": "r", "label": "use" } ] } },
+    { "title": "(b) this lesson's template: `amount` with `minimum: 0.01`", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "y", "label": "minimum: 0.01", "role": "build", "mono": true, "x": 0, "y": 0, "w": 140, "h": 44 },
+        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "infra", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
+        { "id": "r", "label": "400 problem", "sub": "only for 0.00", "role": "neutral", "x": 415, "y": 0, "w": 105, "h": 44 }
+      ],
+      "edges": [ { "from": "y", "to": "a", "label": "prints" }, { "from": "a", "to": "r", "label": "use" } ] } }
+  ]
+}
+```
+
+So the template changes in your task, in five small places, each one a rule the hand-made records used to carry or a rule Java could not apply:
+
+| Where in the contract | Change | Why |
+|---|---|---|
+| `Money` | remove the `pattern` line | a text pattern on a number crashes every request that uses it |
+| `DepositRequest.amount`, `TransferRequest.amount` | write the money type out in place, with `minimum: 0.01` | `@DecimalMin("0.01")`: zero and negative amounts are refused, as lesson 11's record did |
+| `OpenAccountRequest.openingBalance` | the same, with `minimum: 0` | no negative opening balance (lesson 06's rule) |
+| `OpenAccountRequest.ownerName` | add `pattern: '^.*\S.*$'` | at least one non-blank character; `minLength: 1` alone accepts three spaces, which `@NotBlank` refused. This pattern is on text, so it works |
+| the history's `size` parameter | remove `maximum: 100` | lesson 14 caps a large page size at 100 instead of refusing it; a printed `@Max(100)` would turn `size=5000` into a 400 |
+
+Why "write the money type out in place" instead of pointing at `Money`? Because in this version of OpenAPI anything written next to a `$ref` pointer is ignored (the specification says so in one line), and `Money` itself cannot hold `minimum: 0.01`, since a balance may be zero. Writing the money type's lines next to the rule keeps both in one place. This is the kind of detail you look up; what you own is the principle in the next box.
+
+:::trap A rule that compiles is not a rule that works
+`@Pattern` compiles on any type; validation checks it only on text. The build is green, the server starts, and the first request with that field fails with a 500. Only a test that sends a real request finds it, which is why this lesson's check reruns the controller tests of lessons 04, 06, 11, 12 and 14. When you or an assistant add a rule to the contract, ask which Java type the field becomes (lesson 24's table: money becomes `BigDecimal`, dates become `Instant`), and use only rules that apply to that type: `minimum` and `maximum` for numbers, `pattern` and lengths for text.
+:::
+
+One visible change comes with this. In lesson 22, Alice depositing 0.00 got the refusal message `amount must be at least 0.01`, which a person wrote on the record's annotation. The printed `@DecimalMin(value = "0.01")` has no message of its own, so the validation library's standard text appears instead, and lesson 06's rejection desk copies it into the problem document: `{"field":"amount","message":"must be greater than or equal to 0.01"}`. The contract has no place for a custom message. If the wording matters to customers, it belongs in the counter: lesson 19's form already shows its own message before the slip is ever sent.
+
+:::tryit With your assistant: a new rule in the contract
+**Predict first.** Suppose the bank wants to refuse deposits above 10,000.00. Ask your assistant to add that rule to Ledger's contract, then predict: which keyword should it use, on which field, and which annotation will the print shop put on which getter?
+
+**Where to look.** In the answer's YAML: `maximum: 10000` under `DepositRequest.amount`, next to `minimum: 0.01`, not on `Money` (that would limit every balance too) and never as a `pattern`. After `./mvnw -pl ledger-app -am compile`, open the printed `DepositRequest.java` under `ledger-contract/target/generated-sources` and find `@DecimalMax(value = "10000")` on `getAmount()`. Then revert, because the rule is not part of Ledger.
+:::
+
+## The test the course gives you
+
+Start lesson adds one test, `ledger-app/src/test/java/dev/ledger/ContractConformanceTest.java`. Read it before you begin; you do not edit it. For each of the four printed interfaces, it asks Spring's container (lesson 03's roster of hired staff) for every bean that implements the interface, and checks that there is exactly one and that it is a `@RestController`. The compiler already guarantees that a class which signs a checklist handles every line; this test adds that the signed clerk is actually on the roster, and that no checklist was signed twice.
+
+One line in it deserves a sentence. Before checking the annotation, the test unwraps the bean with `AopUtils.getTargetClass(controller)`. The printed interfaces carry `@Validated`, which asks Spring to check method parameters such as `size` before the call, and Spring does that by placing a wrapper object in front of the controller, the same kind of wrapper lesson 11 met for `@Transactional`. The bean the roster hands out is that wrapper, a class named like `AccountController$$SpringCGLIB$$0`, and the wrapper does not carry `@RestController`; the unwrap reaches the class you wrote. You will see names like that one in stack traces and in the debugger, and now you know what they are.
+
+At the start of the lesson the test does not even compile: it names `dev.ledger.api.AccountsApi`, and `ledger-app` cannot see `ledger-contract` yet, so the first thing `./mvnw test` reports is `package dev.ledger.api does not exist`. Adding the dependency is your task's first step.
+
+The older controller tests, from lessons 04, 06, 11, 12 and 14, run again in this lesson's check, unchanged. They survive the deletion of the records because they were written to assert JSON only: they send a request body as text and read fields out of the reply, and never name a request or response class. A test that does not depend on a class cannot be broken by replacing it, which is why the course wrote them that way.
 
 ## Your task
 
-:::recipe
-Work in `apps/ledger-api`. The start tag added `ledger-app/src/test/java/dev/ledger/ContractConformanceTest.java` (tag `lesson-25`); it fails to compile until `ledger-app` depends on `ledger-contract`.
+:::recipe Make the clerks sign the printed checklists
+Work in `practice/`, in the IDE tab's terminal. Every command runs in the server folder `apps/ledger-api`; file paths below start there unless they start with `libs/`.
 
-1. **Parent `pom.xml`**: in `<dependencyManagement>`, after `ledger-core`, add `dev.ledger:ledger-contract` with `<version>${project.version}</version>`.
-2. **`ledger-app/pom.xml`**: add `dev.ledger:ledger-contract` (no version) right after the `ledger-core` dependency.
-3. **`libs/api-contract/openapi/ledger-api.yaml`** (from the workspace root):
-   - `Money`: delete the `pattern` line.
-   - `OpenAccountRequest.ownerName`: add `pattern: '^.*\S.*$'` after `maxLength: 120`.
-   - `OpenAccountRequest.openingBalance`, `DepositRequest.amount`, `TransferRequest.amount`: replace `$ref: '#/components/schemas/Money'` with an inline schema (shown in block style, indented under the property; if you wrote the property in flow style, `amount: { $ref: … }`, expand it to block style first):
-```yaml
-          type: string
-          format: number
-          minimum: 0.01         # use minimum: 0 for openingBalance
-          example: "25.00"
-```
-   - `listTransactions` parameter `size`: delete `maximum: 100`.
-4. Create **`ledger-app/src/main/java/dev/ledger/web/ApiMapper.java`** as above, plus the three methods named in its last comment: `toApi(TransferResult r)` copies the seven fields into `new Transfer()`; `toApiPage(Page<…Transaction> page)` builds `new TransactionPage().content(…map(ApiMapper::toApi)…).page(new PageMeta().number(…).size(…).totalElements(…).totalPages(…))`; `toApi(LedgerProperties p)` builds `new BankInfo().bankName(p.bankName()).currency(p.currency()).dailyTransferLimit(p.limits().dailyTransfer())`.
-5. Rewrite the controllers: remove class-level `@RequestMapping` and every `@…Mapping`, `@PathVariable`, `@RequestParam`, `@RequestBody`, `@Valid`; add `implements` and `@Override`; return `ResponseEntity`:
-   - `AccountController implements AccountsApi`: exactly as shown above.
-   - `BankController implements BankApi`: `getBankInfo()` → `ResponseEntity.ok(ApiMapper.toApi(properties))`.
-   - `TransferController implements TransfersApi`: `transfer(TransferRequest request)` → `201` with `ApiMapper.toApi(result)`, using `request.getFromAccountId()`, `getToAccountId()`, `getAmount()`.
-   - `TransactionController implements TransactionsApi`: `listTransactions(Long id, Integer page, Integer size, Instant from, Instant to)` keeps the `PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE))` cap and returns `ResponseEntity.ok(ApiMapper.toApiPage(…))`.
-6. Delete the eight records, then fix any import the compiler reports:
-```bash
-cd ledger-app/src/main/java/dev/ledger
-git rm account/AccountResponse.java account/OpenAccountRequest.java account/DepositRequest.java \
-       bank/BankInfoResponse.java transaction/TransactionResponse.java transaction/PageResponse.java \
-       transfer/TransferRequest.java transfer/TransferResponse.java
-cd -
-```
-7. Run `./mvnw -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false`, then press **Check my work** (or `npm run check -- 25 --repo practice`).
+1. Start the lesson (Build tab → Start lesson). This adds `ledger-app/src/test/java/dev/ledger/ContractConformanceTest.java`.
+
+2. Run `./mvnw -q test -Dgroups=lesson-25` (runs only the tests tagged for this lesson). Expect `BUILD FAILURE` with `package dev.ledger.api does not exist`: `ledger-app` cannot see the printed Java yet.
+
+3. In the parent `pom.xml`, inside `<dependencyManagement>`, directly after the `ledger-core` entry, add the version entry for the printed module (the same shape lesson 07 used for `ledger-core`):
+
+   ```xml apps/ledger-api/pom.xml (inside <dependencyManagement><dependencies>)
+         <dependency>
+           <groupId>dev.ledger</groupId>
+           <artifactId>ledger-contract</artifactId>
+           <version>${project.version}</version>
+         </dependency>
+   ```
+
+4. In `ledger-app/pom.xml`, directly after the `ledger-core` dependency, add (no version; the parent supplies it):
+
+   ```xml apps/ledger-api/ledger-app/pom.xml (inside <dependencies>)
+       <!-- The printed API: interfaces our controllers implement, models that go on the wire. -->
+       <dependency>
+         <groupId>dev.ledger</groupId>
+         <artifactId>ledger-contract</artifactId>
+       </dependency>
+   ```
+
+5. Fix the five rules in `libs/api-contract/openapi/ledger-api.yaml` (the path is from the workspace root):
+   - Under `Money`, delete the line `pattern: '^-?\d+\.\d{2}$'`.
+   - Under `OpenAccountRequest`, `ownerName`, add after `maxLength: 120`: `pattern: '^.*\S.*$'` (same indentation).
+   - Under `OpenAccountRequest`, replace `openingBalance:`'s line `$ref: '#/components/schemas/Money'` with the four lines below, using `minimum: 0`. Under `DepositRequest` and under `TransferRequest`, replace `amount:`'s `$ref` line the same way, using `minimum: 0.01`. Indent the four lines exactly where the `$ref` line was. (If your file writes the property on one line, `amount: { $ref: … }`, change it to the two-level layout first.)
+
+     ```yaml libs/api-contract/openapi/ledger-api.yaml (in place of a $ref to Money)
+               type: string
+               format: number
+               minimum: 0.01         # use minimum: 0 for openingBalance
+               example: "25.00"
+     ```
+   - In the `listTransactions` operation's `size` parameter, delete the line `maximum: 100`.
+
+6. Create `ledger-app/src/main/java/dev/ledger/web/ApiMapper.java`, the desk that copies index cards onto printed slips:
+
+   ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/web/ApiMapper.java
+   package dev.ledger.web;
+
+   import dev.ledger.api.model.Account;
+   import dev.ledger.api.model.BankInfo;
+   import dev.ledger.api.model.PageMeta;
+   import dev.ledger.api.model.Transaction;
+   import dev.ledger.api.model.TransactionPage;
+   import dev.ledger.api.model.TransactionType;
+   import dev.ledger.api.model.Transfer;
+   import dev.ledger.config.LedgerProperties;
+   import dev.ledger.transfer.TransferResult;
+   import org.springframework.data.domain.Page;
+
+   /** Domain → API. The only class that knows both the entities and the printed models. */
+   public final class ApiMapper {
+
+     private ApiMapper() {}
+
+     public static Account toApi(dev.ledger.account.Account account) {
+       return new Account()
+           .id(account.getId())
+           .ownerName(account.getOwnerName())
+           .balance(account.getBalance())
+           .openedAt(account.getOpenedAt());
+     }
+
+     public static Transaction toApi(dev.ledger.transaction.Transaction tx) {
+       return new Transaction()
+           .id(tx.getId())
+           .accountId(tx.getAccountId())
+           .type(TransactionType.fromValue(tx.getType().name()))
+           .amount(tx.getAmount())
+           .balanceAfter(tx.getBalanceAfter())
+           .occurredAt(tx.getOccurredAt())
+           .reference(tx.getReference());
+     }
+
+     public static Transfer toApi(TransferResult r) {
+       return new Transfer()
+           .reference(r.reference())
+           .fromAccountId(r.fromAccountId())
+           .toAccountId(r.toAccountId())
+           .amount(r.amount())
+           .occurredAt(r.occurredAt())
+           .fromBalanceAfter(r.fromBalanceAfter())
+           .toBalanceAfter(r.toBalanceAfter());
+     }
+
+     public static TransactionPage toApiPage(Page<dev.ledger.transaction.Transaction> page) {
+       return new TransactionPage()
+           .content(page.getContent().stream().map(ApiMapper::toApi).toList())
+           .page(new PageMeta()
+               .number(page.getNumber())
+               .size(page.getSize())
+               .totalElements(page.getTotalElements())
+               .totalPages(page.getTotalPages()));
+     }
+
+     public static BankInfo toApi(LedgerProperties properties) {
+       return new BankInfo()
+           .bankName(properties.bankName())
+           .currency(properties.currency())
+           .dailyTransferLimit(properties.limits().dailyTransfer());
+     }
+   }
+   ```
+
+7. Replace `ledger-app/src/main/java/dev/ledger/account/AccountController.java` with the class shown in "Signing the checklist", and these imports under its `package dev.ledger.account;` line:
+
+   ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/account/AccountController.java (imports)
+   import dev.ledger.api.AccountsApi;
+   import dev.ledger.api.model.Account;
+   import dev.ledger.api.model.DepositRequest;
+   import dev.ledger.api.model.OpenAccountRequest;
+   import dev.ledger.api.model.Transaction;
+   import dev.ledger.web.ApiMapper;
+   import java.net.URI;
+   import java.util.List;
+   import org.springframework.http.HttpStatus;
+   import org.springframework.http.ResponseEntity;
+   import org.springframework.web.bind.annotation.RestController;
+   import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+   ```
+
+8. Replace the other three controllers' contents with these. Each signs its own printed checklist and keeps only its call to the officer:
+
+   ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/bank/BankController.java
+   package dev.ledger.bank;
+
+   import dev.ledger.api.BankApi;
+   import dev.ledger.api.model.BankInfo;
+   import dev.ledger.config.LedgerProperties;
+   import dev.ledger.web.ApiMapper;
+   import org.springframework.http.ResponseEntity;
+   import org.springframework.web.bind.annotation.RestController;
+
+   @RestController
+   public class BankController implements BankApi {
+
+     private final LedgerProperties properties;
+
+     public BankController(LedgerProperties properties) {
+       this.properties = properties;
+     }
+
+     @Override
+     public ResponseEntity<BankInfo> getBankInfo() {
+       return ResponseEntity.ok(ApiMapper.toApi(properties));
+     }
+   }
+   ```
+
+   ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/transfer/TransferController.java
+   package dev.ledger.transfer;
+
+   import dev.ledger.api.TransfersApi;
+   import dev.ledger.api.model.Transfer;
+   import dev.ledger.api.model.TransferRequest;
+   import dev.ledger.web.ApiMapper;
+   import org.springframework.http.HttpStatus;
+   import org.springframework.http.ResponseEntity;
+   import org.springframework.web.bind.annotation.RestController;
+
+   @RestController
+   public class TransferController implements TransfersApi {
+
+     private final TransferService transferService;
+
+     public TransferController(TransferService transferService) {
+       this.transferService = transferService;
+     }
+
+     @Override
+     public ResponseEntity<Transfer> transfer(TransferRequest request) {
+       TransferResult result = transferService.transfer(request.getFromAccountId(), request.getToAccountId(), request.getAmount());
+       return ResponseEntity.status(HttpStatus.CREATED).body(ApiMapper.toApi(result));
+     }
+   }
+   ```
+
+   ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/transaction/TransactionController.java
+   package dev.ledger.transaction;
+
+   import dev.ledger.api.TransactionsApi;
+   import dev.ledger.api.model.TransactionPage;
+   import dev.ledger.web.ApiMapper;
+   import java.time.Instant;
+   import org.springframework.data.domain.PageRequest;
+   import org.springframework.http.ResponseEntity;
+   import org.springframework.web.bind.annotation.RestController;
+
+   @RestController
+   public class TransactionController implements TransactionsApi {
+
+     static final int MAX_PAGE_SIZE = 100;
+
+     private final TransactionQueryService queryService;
+
+     public TransactionController(TransactionQueryService queryService) {
+       this.queryService = queryService;
+     }
+
+     @Override
+     public ResponseEntity<TransactionPage> listTransactions(Long id, Integer page, Integer size, Instant from, Instant to) {
+       // lesson 14's cap: a page size above 100 is reduced, not refused
+       PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE));
+       return ResponseEntity.ok(ApiMapper.toApiPage(queryService.history(id, from, to, pageable)));
+     }
+   }
+   ```
+
+9. Delete the eight hand-made records, which the printed models replace:
+
+   ```bash
+   cd ledger-app/src/main/java/dev/ledger
+   git rm account/AccountResponse.java account/OpenAccountRequest.java account/DepositRequest.java \
+          bank/BankInfoResponse.java transaction/TransactionResponse.java transaction/PageResponse.java \
+          transfer/TransferRequest.java transfer/TransferResponse.java
+   cd -
+   ```
+
+   If the compiler later reports an import of one of these names somewhere else, delete that import line.
+
+10. Run this lesson's test together with the earlier controller tests:
+
+    ```bash
+    ./mvnw -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false
+    ```
+
+    It runs the tests tagged for those six lessons (the last part tells Maven not to complain about modules that have none). Expect `Tests run: 28, Failures: 0, Errors: 0` for Ledger App and `BUILD SUCCESS`.
+
+11. Press **Check my work** (or, from the course folder, `npm run check -- 25`). The checks run the same tests, then read your code: the dependency, `implements` and `@Override` in all four controllers, no class-level path and no `@GetMapping`/`@PostMapping` left, none of the eight records, `ApiMapper` present, and the five contract fixes.
 :::
 
-Checked: step 7 on the answer key → `Tests run: 3, Failures: 0` in `ledger-core`, `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` in `ledger-app`, `BUILD SUCCESS`; `surefire-ran.mjs` → `31 test(s) in 10 class(es) ran`. **Check my work** runs that command, then a script that requires the dependency, `implements` and `@Override` on all four controllers, no class-level `@RequestMapping` and no `@GetMapping`/`@PostMapping`, none of the eight records, `ApiMapper`, and the five YAML fixes from the table.
+:::tryit Send Alice's deposit three ways
+After the checks pass, start the server in one terminal and send Alice's account three deposit slips from a second one:
 
-:::answers
-1. The controller tests assert JSON only: they send a request body as a string and read fields out of the response. They never name a request or response class, so swapping the records for generated models with the same JSON shape changed nothing they look at.
-2. The contract. `Money`'s `pattern` became `@Pattern` on a `BigDecimal` getter; it compiles because annotations are not type-checked against their validator, and Bean Validation has no `@Pattern` validator for `BigDecimal`, so the first request with that body throws HV000030. Every rule in the contract must be one Java can enforce; the fix is `minimum: 0.01` inline, which becomes `@DecimalMin`.
-3. The old message was written by a person on the record's `@DecimalMin(…, message = …)`. The generated `@DecimalMin(value = "0.01")` has no message, so Hibernate Validator's default appears, and lesson 06's handler copies whichever message it receives.
+```bash
+./mvnw -pl ledger-app spring-boot:run                       # first terminal: start the server
+curl -i -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":"25.00"}'
+curl -i -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":"0.00"}'
+curl -i -X POST localhost:8080/api/accounts/1/deposits -H 'Content-Type: application/json' -d '{"amount":25.5}'
+```
 
-*Once the contract writes your annotations, every rule in it must be one the generated Java can actually enforce.*
+**Predict first.** The status and the `balanceAfter` of each. The third sends a JSON number where the contract says the amount is a string: is it refused?
+
+**Where to look.** The status line and the body. When we ran them: `201` with `"balanceAfter":"125.00"`; `400` with `"errors":[{"field":"amount","message":"must be greater than or equal to 0.01"}]`; and `201` with `"amount":"25.50"`, `"balanceAfter":"150.50"`. The reader that turns JSON into a `BigDecimal` accepts a number too: the contract's `type: string` decides what Java type the print shop prints, and is not itself a check on the wire. Stop the server with Ctrl+C; the next start gives Alice her 100.00 back.
 :::
 
 ## Takeaways
 
-1. `implements AccountsApi` moves paths, verbs and parameter binding into generated code; `skipDefaultInterface` turns a renamed or missing operation into a compile error in exactly one controller.
-2. Each contract keyword becomes an annotation on a generated getter (`required` → `@NotNull`, `minimum` → `@DecimalMin`, `pattern` → `@Pattern`), so the contract may only contain rules Java can enforce, and only a test that sends a real request proves it.
-3. Keep generated models at the edge: controllers and `ApiMapper` import them, services and entities never do, so a contract change lands in the controller (request fields) or the mapper (response fields).
+1. A controller that `implements` its printed interface inherits the path, the verb and the parameter rules from the contract, and keeps only Ledger's own work: calling the service, choosing the status, filling in the reply.
+2. Once the printed classes are used, a contract change that the server does not follow is a compile error in the one file where printed code meets yours: the controller for a request field, `ApiMapper` for a reply field; the services and entities never see the printed classes.
+3. The contract now writes the validation annotations, so every rule in it must be one Java can apply to the printed type (`minimum` on money, `pattern` only on text), and only a test that sends a real request proves it.
 
 ## Suggested reading
 
-- [Spring MVC — @RequestBody](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html): how the body is deserialised and how `@Valid` turns failures into a 400.
-- [Spring MVC — validation](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html): method validation and the AOP proxy that `@Validated` creates.
-- [Spring MVC — handler methods](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods.html): the argument and return types a controller method may use, including `ResponseEntity`.
-- [openapi-generator — spring generator](https://openapi-generator.tech/docs/generators/spring): `interfaceOnly`, `skipDefaultInterface` and `useBeanValidation`, the three options this lesson relies on.
-- [OpenAPI Specification 3.0.3 — Schema Object](https://spec.openapis.org/oas/v3.0.3): `minimum`, `pattern`, `minLength`, the keywords that became annotations.
+- [Spring MVC — @RequestBody](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html): how the body becomes an object and how `@Valid` turns a bad slip into a 400; two short paragraphs.
+- [Spring MVC — handler methods](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods.html): the parameter and return types a controller method may use, including `ResponseEntity`; skim the tables to see what exists.
+- [openapi-generator — spring generator](https://openapi-generator.tech/docs/generators/spring): the print shop's option list, for lookup; `interfaceOnly`, `skipDefaultInterface` and `useBeanValidation` are the three this lesson relies on.
+- [OpenAPI Specification 3.0.3 — Schema Object](https://spec.openapis.org/oas/v3.0.3): the keywords (`minimum`, `pattern`, `minLength`) that the print shop turns into annotations; reference, not reading.
