@@ -343,7 +343,7 @@ libs/web/ui/src/lib/account-card.ts
   4:1  error  Circular dependency between "web-ui" and "web-feature-accounts" detected: web-ui -> web-feature-accounts -> web-ui
 ```
 
-`web-feature-accounts` already imports `web-ui`, because its pages draw `<ledger-account-list>`. The new import closes a loop (Figure 35.5). We swapped lesson 34's say-yes-to-everything configuration back in and got the identical error: the rule refuses cycles whatever the constraints say, and when it finds one it reports the cycle instead of the tag mismatch.
+`web-feature-accounts` already imports `web-ui`, because its pages draw `<ledger-account-list>`. The new import closes a loop (Figure 35.5). We swapped the say-yes-to-everything configuration from the start of this lesson back in and got the identical error: the rule refuses cycles whatever the constraints say, and when it finds one it reports the cycle instead of the tag mismatch.
 
 ```diagram
 {

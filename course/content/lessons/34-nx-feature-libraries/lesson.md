@@ -39,7 +39,7 @@ After lesson 33, Ledger's frontend is no longer one block. The reusable panels (
 }
 ```
 
-Figure 34.1 is the workspace map from lesson 17: where things live on disk. The crimson box is the Angular app. Lesson 33 already lifted two libraries out of it; this lesson lifts out the rest, until the box holds only what every page shares.
+Figure 34.1 is the workspace map of lessons 32 and 33: where things live on disk. The crimson box is the Angular app. Lesson 33 already lifted two libraries out of it; this lesson lifts out the rest, until the box holds only what every page shares.
 
 ## Where the pages still are
 
@@ -399,6 +399,8 @@ and the shell's table gains, as its first entry:
 ```
 
 The shape is exactly the one you just read. Everything Ledger-specific is wrong: the address is the library's name, the export name is generic, the page is a placeholder component (`WebFeatureAccounts`), and there is no guard. The generator also re-wraps the whole of `app.routes.ts` to its own line width, which is why the file looks different after it ran. The task therefore keeps the generated library and overwrites both route files with the versions above.
+
+The command also keeps lesson 33's buildable option, and lesson 33 left a question for here: when should a library have a build of its own at all? Only when something uses the built package rather than the source: publishing the library to npm, or a setup in which the app is assembled from libraries that were already built (Nx calls that incremental builds; Ledger does not use it). Lesson 33's last trap showed that Ledger's app compiles every library from source and never reads `dist/libs`. So the feature libraries are not buildable for the app's sake. They are buildable for the same reason as lesson 33's libraries, the course's test setup, and the cost is one extra target per library that builds the chain of libraries below it when asked. Without such a reason, a library is generated without its own build; that is the generator's default.
 
 :::trap The generated mount is not the finished route
 After the generator, `/web-feature-accounts` shows a placeholder page, and that entry has no `canActivate`. Left in place, it adds an unguarded address to an app in which every page except `/login` needs a card. Replace the whole table; do not add your mounts next to the generated ones.

@@ -246,7 +246,7 @@ import { Account, AccountsApi, AccountsStore, problemMessage, Transaction } from
 
 Six paths that named files became two lines that name rooms. But there is no folder called `@ledger` anywhere, not even among the downloaded packages. How does the compiler find the code?
 
-Through a **path alias**: a line in `tsconfig.base.json`, the compiler settings that every project in the workspace builds on, that says "when you see this name, read that file". You met the first one in lesson 26, for the generated client. After this lesson there are three:
+Through a path alias, which lesson 26 introduced for the generated client: a line in `tsconfig.base.json`, the compiler settings that every project in the workspace builds on, that says "when you see this name, read that file". After this lesson there are three:
 
 ```json tsconfig.base.json (the paths block)
 "paths": {
@@ -389,7 +389,7 @@ error TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under '
 
 (one such error per generated file.) Green tests and a red build: what does the build check that the tests never do?
 
-The tests, like the app's own build, compile everything from source, following the aliases from one room's door to the next; the generated client's TypeScript is simply part of the program they compile. A library's own `build` target works differently. It packages one room, on its own, from that room's folder only, into a ready-made package in the workspace's dist folder. Anything outside the room must arrive as a package that has already been built. The data-access library uses the generated client, and the client had no `build` target, so there was nothing to arrive. The house rule is: **a buildable library may only use buildable libraries.** The lint tool says the same in its own words: "Buildable libraries cannot import or export from non-buildable libraries".
+The tests, like the app's own build, compile everything from source, following the aliases from one room's door to the next; the generated client's TypeScript is simply part of the program they compile. A library's own `build` target works differently. It packages one room, on its own, from that room's folder only, into a ready-made package in the workspace's dist folder. Anything outside the room must arrive as a package that has already been built. The data-access library uses the generated client, and the client had no `build` target, so there was nothing to arrive. The house rule is: **a buildable library may only use buildable libraries.** The workspace's lint tool, a program that checks source code against rules without running it (lesson 35 introduces it properly), says the same in its own words: "Buildable libraries cannot import or export from non-buildable libraries".
 
 So the generated client becomes buildable too. It needs the same small settings files the generator wrote for the other two libraries, and one `build` target. The listings are in the task; they are copies of the data-access library's files with one folder level less in each path. The one line worth reading in the client's new target is `"dependsOn": ["generate"]`. With no caret in front, it means "this project's own generate target first": the client's sources must be generated before they can be packaged.
 

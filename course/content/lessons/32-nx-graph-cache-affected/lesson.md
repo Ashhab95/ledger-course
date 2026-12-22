@@ -39,11 +39,11 @@ After lesson 31, Ledger is a working, secured bank: Alice logs in, sees only her
 }
 ```
 
-Figure 32.1 is the third view of the standing map, the one lessons 23 to 26 used: where things live on disk. The stack view (your code on Spring Boot on Spring Framework on the JVM, Maven beside it) is still true; it describes one box of this picture, `apps/ledger-api`. Phase 6 is about the outer frame, the box labelled "Nx workspace", which nobody using the bank ever sees.
+Figure 32.1 is the third view of the standing map, the one lesson 07 introduced and lessons 23 to 27 used: where things live on disk. The stack view (your code on Spring Boot on Spring Framework on the JVM, Maven beside it) is still true; it describes one box of this picture, `apps/ledger-api`. Phase 6 is about the outer frame, the box labelled "Nx workspace", which nobody using the bank ever sees.
 
 ## One folder, four projects
 
-Open the course's top folder in your copy of Ledger and count what is in it. There is an Angular app, a Java server, a contract file and a client generated from it. Nx calls each of these a **project**, and it can list them for you:
+Open the course's top folder in your copy of Ledger and count what is in it. There is an Angular app, a Java server, a contract file and a client generated from it. Each is what lesson 17 called a project, a folder with its own `project.json`, and Nx can list them for you:
 
 ```text
 $ npx nx show projects
@@ -70,6 +70,8 @@ Picture a house under renovation, the image lesson 00 used. After you redo the k
 **Nx** is a task runner for a monorepo. It does not compile Java or TypeScript and it does not run a single test itself. It keeps the job sheets of every project, works out which jobs a request needs and in what order, and sends the right tool to do each one. Lesson 17 put it in the branch picture: if Maven is the contractor who fits out the branch, Nx is the site office that keeps the job sheets for every building on the estate and sends the right contractor when you name a building and a job.
 
 That gives Nx a place on the map. Maven stands beside the server's stack, building it and gone when it runs. Nx stands one step further out, beside everything: above Maven, above Angular's build tools and above the OpenAPI generator, because it is the one that calls them.
+
+"Angular's build tools" (the Angular builder in Figure 32.2) are the compiler, test runner and dev server from Angular's `@angular/build` package. Lesson 17's serve target named one of them as its executor, and Nx starts them that way. Maven and the generator it starts the plainest way, with `nx:run-commands`, as a shell command. Either way the pattern is the same: Nx picks the job and the tool does it.
 
 ```diagram
 {
@@ -102,6 +104,8 @@ That gives Nx a place on the map. Maven stands beside the server's stack, buildi
   ]
 }
 ```
+
+Put this together with Figure 27.7 in lesson 27 and you have the whole of how one repository holds Spring, OpenAPI and Angular. The contract sits in `libs/`, owned by neither side. When you ask Nx for the server's build or tests, it starts Maven, and Maven prints the Java side from the contract inside its own build (lesson 24). When you ask for the app's build, tests or dev server, Nx runs the generator target first (lesson 26) and then starts Angular's builder. Nx, above all three, decides which of these jobs a change needs, in which order, and which it can skip. The rest of this lesson is how it decides.
 
 ### Projects, targets and tasks
 
@@ -353,7 +357,9 @@ The renovation picture gives the rule. A room's inspection certificate stays val
 
 ### The fingerprint
 
-To answer "exactly as it was" quickly, Nx computes a **hash** of the inputs before running anything. A hash is a short fingerprint calculated from the contents of the inputs: the same contents always give the same fingerprint, and changing any byte of any input gives a different one. If you know Python's `functools.cache`, which remembers a function's result for each set of arguments it has seen, the idea is the same, with two differences: the "arguments" are file contents, and the remembered results are kept on disk, so they survive closing the terminal.
+You have met this mechanism once already. Lesson 26 pictured it, for the one generate target, as the print shop's drawer labelled with a fingerprint of the order. The inspection certificate is the same mechanism seen across the whole house: one certificate per task, valid while that task's inputs are unchanged.
+
+To answer "exactly as it was" quickly, Nx computes the hash of the inputs, lesson 26's fingerprint, before running anything. A hash is a short fingerprint calculated from the contents of the inputs: the same contents always give the same fingerprint, and changing any byte of any input gives a different one. If you know Python's `functools.cache`, which remembers a function's result for each set of arguments it has seen, the idea is the same, with two differences: the "arguments" are file contents, and the remembered results are kept on disk, so they survive closing the terminal.
 
 The Nx docs list what goes into the fingerprint: "Project source files and files from project dependencies", "Relevant workspace configuration", "Versions of external dependencies", "Runtime values, such as the operating system and CPU architecture" and "Command-line arguments passed to the task". A task opts in with three keys on its target:
 
@@ -361,7 +367,7 @@ The Nx docs list what goes into the fingerprint: "Project source files and files
 - **`"inputs"`** lists the files and values that make up the fingerprint.
 - **`"outputs"`** names the folders the task writes and Nx should store, so they can be put back later.
 
-You saw these three keys once, in lesson 26, on the generator's target. Here they go on the server's targets. This is the `test` target of `apps/ledger-api/project.json` after this lesson:
+These are the three keys lesson 26 put on the generator's target, with the same meanings. Here they go on the server's targets. This is the `test` target of `apps/ledger-api/project.json` after this lesson:
 
 ```json apps/ledger-api/project.json (the test target)
 "test": {
@@ -696,7 +702,7 @@ Work in `practice/`, the top folder of the workspace; every command below runs t
    }
    ```
 
-   The commands are the ones you had; what is new is the arrow to the contract and the three caching keys on `validate`, `build` and `test`. `validate` writes nothing worth keeping, so its `outputs` list is empty. `serve` and `clean` stay uncached, and `build` gets no `dependsOn` of its own: it takes `^build` from `nx.json`.
+   The commands are the ones you had; what is new is the arrow to the contract and the three caching keys on `validate`, `build` and `test`. `validate` writes nothing worth keeping, so its `outputs` list is empty. `serve` and `clean` stay uncached, and `build` gets no `dependsOn` of its own: it takes `^build` from `nx.json`. The other top lines are the ones the file already had; `tags` stays empty until lesson 35.
 
 5. Check the graph:
 
