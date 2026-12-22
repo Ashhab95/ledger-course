@@ -1,11 +1,11 @@
 [
   {
     "level": 1,
-    "text": "Work bottom-up: V3 migration → Transaction/TransactionType/TransactionRepository → Money → Account.deposit → AccountService (third constructor parameter, @Transactional deposit with Spring's import) → DepositRequest/TransactionResponse → controller endpoint → MoneySerializer. The build is red at the start on purpose: the course-owned AccountServiceTest and AccountServiceNormalisationTest already call a three-argument AccountService constructor, so ledger-core does not compile until yours has one. Do not edit those tests."
+    "text": "Work from the book upwards, as the recipe does: the V3 migration, then the transaction package (TransactionType, Transaction, TransactionRepository), then Money, then Account.deposit, then AccountService (third constructor parameter and the @Transactional deposit), then the two records, the controller method and MoneySerializer. The build is red at the start on purpose: two course-owned tests already call a three-argument AccountService constructor. Do not edit any test."
   },
   {
     "level": 2,
-    "text": "If compilation fails with 'package dev.ledger.transaction does not exist', create the transaction package first. If it fails with 'constructor AccountService … cannot be applied to given types', give AccountService the constructor (AccountRepository repository, TransactionRepository transactions, Clock clock): 'required' is what your class has, 'found' is what the tests pass. If DepositControllerTest fails with expected \"25.00\" but was 25.0, the serializer is not in the @WebMvcTest context: it must be annotated @JacksonComponent (org.springframework.boot.jackson.JacksonComponent), not registered from a @Configuration class. If DepositServiceTest's rollback test fails, check that @Transactional is org.springframework.transaction.annotation.Transactional and sits on the public deposit method."
+    "text": "Read the first error only. 'package dev.ledger.transaction does not exist': create the transaction package. 'constructor AccountService … cannot be applied to given types': give AccountService the constructor (AccountRepository repository, TransactionRepository transactions, Clock clock); 'required' is what your class has, 'found' is what the test passes. DepositControllerTest says expected \"25.00\" but was 25.0: the serializer is missing from the controller test, so it must be annotated @JacksonComponent, not registered from a @Configuration class. The rollback test keeps failing: check that @Transactional is org.springframework.transaction.annotation.Transactional and sits on the public deposit method that the controller calls."
   },
   {
     "level": 3,

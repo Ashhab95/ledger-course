@@ -41,3 +41,21 @@
 **Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.
 
 **Figure pass (2026-12-12).** Figure 12.3: the Look paragraph speaks of "one getObject() arrow per transfer" but the arrows said "transfer 1/2"; they are now `getObject()` with step badges 1 and 2. Figure 12.4: the legend listed a red "error response" swatch that no element used (the error codes are side notes); replaced by an accent entry for the gate that raises the 422. Captions of 12.2/12.3 put code in backticks. 12.2 and 12.5 (sequence diagrams) and 12.1/12.6 inspected in both themes and kept. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Ideas, in order.** (1) A transfer is two journal lines with one cheque number (double entry; TRANSFER_OUT/IN; the reference). (2) One pencil session for four writes: `TransferService.transfer`, and propagation `REQUIRED` (picks up lesson 11's deferral; ties back to lesson 11's `depositTwice` experiment). (3) The rule belongs to the account: invariant, `Account.withdraw`, unchecked `InsufficientFundsException`, refused transfer sends only the two selects; trap → lesson 13. (4) A fresh reference generator per transfer: prototype-in-singleton, `ObjectProvider`. (5) 400 vs 404 vs 422, the two handlers, rules in the domain / status codes at the edge, the controller. (6) The lost reply and idempotency keys (concept only).
+
+**Pictures.** Pencil/ink session (11–12 planned mapping); the cheque and its stub for double entry (fits inside the bank picture); lesson 03's temp (prototype) and, new, **a phone line to the manager, "send me a new temp" = `ObjectProvider`** (proposed for pictures.md); lesson 06's standard rejection slip = ProblemDetail; slip refused at the window (400) vs cheque bounced by the officer (422).
+
+**Modelled on.** Spilcă, *Spring Start Here*, ch. 13 (the transfer example: one service method, both accounts, rollback on a runtime exception) and ch. 5 (bean scopes, prototype into singleton). Own words.
+
+**Run / verified this session.** Task done from the text alone in `.course-state/rewrite/wt-12` (from lesson-12-start; full files written from the lesson's listings; `TransferService` assembled from the frame + the two excerpts exactly as step 6 says; the result differs from the answer key in comments only): `./mvnw test` → 41 tests, 0 failures, BUILD SUCCESS; `npm run check -- 12 --repo …` → 2/2; worktree removed. All other outputs (SQL counts, curl replies, `LDG-2103-2` failure, `LDG-6FEA`/`LDG-D7F6` prefixes) reused from the 2026-12-12 notes; the answer key has not changed. Validator 0 errors, 0 warnings (3,670 prose words, 7 figures); render-check ✔.
+
+**Unverified / reasoned.** Your turns "Move the check", "Classify them", "Where does the change go?", "The retry" are reasoned from the code. Idempotency keys: concept only.
+
+**Deferral ledger.** concurrency/locking → 13; Angular transfer form and showing a 422 → 20; the contract → 23; ownership → 31; after-commit notification → 38.
+
+**No longer has a home.** The definition box for idempotency key (now inline bold term); the separate Guava/record explanation paragraph (one clause each now). quiz.json and hints.json unchanged: re-read against the new text, all five questions test ideas the lesson teaches (propagation is now taught here, not parked).
+
+**Split.** Not recommended (~3,700 words, four ideas that all hang on one transfer).

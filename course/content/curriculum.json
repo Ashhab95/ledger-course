@@ -103,7 +103,8 @@
         "42",
         "45",
         "46",
-        "47"
+        "47",
+        "48"
       ]
     }
   ],
@@ -300,6 +301,10 @@
     "47": {
       "slug": "47-security-across-services",
       "title": "Security across services: token relay, and every microservice checks the token itself"
+    },
+    "48": {
+      "slug": "48-one-feature-through-the-whole-workspace",
+      "title": "One feature through the whole workspace: a transfer memo from the contract to the browser"
     },
     "49": {
       "slug": "49-the-pom-properly",

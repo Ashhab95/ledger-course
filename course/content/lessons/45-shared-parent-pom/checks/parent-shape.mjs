@@ -52,7 +52,8 @@ const apiOwn = api.replace(/<parent>[\s\S]*?<\/parent>/, '');
 !/maven-enforcer-plugin/.test(apiOwn) ? ok('…nor the enforcer execution') : bad('delete the maven-enforcer-plugin execution from apps/ledger-api/pom.xml — it is inherited');
 !/<module>[^<]*platform/.test(api) && !/<module>[^<]*ledger-parent/.test(xml(p('pom.xml'))) ? ok('ledger-parent is not a module of the services\' reactor (nor of the workspace aggregator)') : bad('do not add ledger-parent as a <module>: it is built and published on its own');
 
-// 4. Settings: a POM cannot say where its own parent lives.
+// 4. Settings: WHERE the repository lives is a fact about the machine, so it is declared in settings, not in the POM
+//    (a <repository> in the POM would also be consulted for the parent on Maven 3.9, and would hard-code the location).
 for (const [file, url] of [['apps/ledger-api/.mvn/settings.xml', 'file:../../platform/repo'], ['.mvn/settings.xml', 'file:platform/repo']]) {
   const s = xml(p(file));
   s.includes(`<url>${url}</url>`) && /<activeProfile>/.test(s) ? ok(`${file}: repository ${url} in an active profile`) : bad(`${file} must declare a repository with <url>${url}</url> inside a profile listed under <activeProfiles>`);
