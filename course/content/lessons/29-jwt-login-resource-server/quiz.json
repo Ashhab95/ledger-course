@@ -1,57 +1,57 @@
 [
   {
     "id": "29-q1",
-    "question": "Anyone can Base64url-decode the payload of Alice's token. Why can nobody change `sub` from `alice` to `bob` and use it?",
+    "question": "Anyone who holds Alice's token can decode its payload and read `\"sub\":\"alice\"`. Why can nobody change it to `\"sub\":\"bob\"` and use it?",
+    "multiple": false,
     "options": [
-      { "text": "The third part is an HMAC-SHA256 of the first two keyed with the server's secret; the decoder recomputes it and rejects the mismatch", "correct": true, "explanation": "Observed: the edited token got 401 with error_description \"… Signed JWT rejected: Invalid signature\"." },
-      { "text": "The payload is encrypted, so editing it produces garbage", "correct": false, "explanation": "A JWS is signed, not encrypted: the payload decoded to plain JSON with no key." },
-      { "text": "The server looks the token up in a session table and sees it was issued for alice", "correct": false, "explanation": "There is no session table; the server is stateless and the token survived a restart." },
-      { "text": "The server checks that sub matches a row in users", "correct": false, "explanation": "The resource server never reads users; a correctly signed token for the non-existent mallory got 200." }
-    ],
-    "multiple": false
+      { "text": "The third piece is an HMAC of the header and payload made with the server's secret; the server recomputes it, and an edited payload no longer matches.", "correct": true, "explanation": "We edited sub to bob and sent it: 401, \"Signed JWT rejected: Invalid signature\". Making a matching signature needs the secret." },
+      { "text": "The payload is encrypted, so an edit produces garbage the server cannot parse.", "correct": false, "explanation": "Nothing is encrypted: the worked example decoded the payload with no key. Signed is not encrypted." },
+      { "text": "The server looks the user up in the users table on every request and compares the names.", "correct": false, "explanation": "The resource server never consults the users table; that is what makes the check fast. We even got 200 for a hand-signed token about mallory, who does not exist." },
+      { "text": "The token's kid header names Alice, so the server notices the mismatch.", "correct": false, "explanation": "kid identifies the key, not the user. The check that fails is the signature." }
+    ]
   },
   {
     "id": "29-q2",
-    "question": "Why does `GET /api/accounts` with a bearer token take about 4 ms when the same call with Basic credentials took about 80 ms in lesson 28?",
+    "question": "In lesson 28 every request with Alice's password took about 80 ms. Now her login takes about 80 ms and each later request with the token about 4 ms. Where did the slow work go?",
+    "multiple": false,
     "options": [
-      { "text": "BCrypt runs once, at POST /api/auth/login; each later request only needs an HMAC check and a timestamp comparison", "correct": true, "explanation": "Login took about 82 ms; bearer requests 4.1–4.7 ms in our runs." },
-      { "text": "The token caches the account list", "correct": false, "explanation": "The payload holds iss, sub, iat, exp and roles only; the accounts are still read from H2." },
-      { "text": "BCrypt's cost factor drops to 4 after login", "correct": false, "explanation": "The stored hash keeps cost 10; it is simply not consulted after login." },
-      { "text": "The resource server skips authentication for GET requests", "correct": false, "explanation": "Every request is authenticated; an unsigned or tampered token gets 401." }
-    ],
-    "multiple": false
+      { "text": "Into the login: BCrypt runs once there, and every later request is checked with one HMAC and a comparison of times.", "correct": true, "explanation": "The AuthenticationManager behind the login is the same checker as lesson 28's; the bearer filter only recomputes a stamp." },
+      { "text": "The server caches Alice's password after the first request.", "correct": false, "explanation": "The server keeps no memory of Alice at all (stateless). The token carries what it needs." },
+      { "text": "The token makes BCrypt faster because it contains the salt.", "correct": false, "explanation": "BCrypt does not run for token requests. The token contains no password data of any kind." },
+      { "text": "Nowhere: the 4 ms figure is the network only, the check happens later in the service.", "correct": false, "explanation": "The check happens in the filter chain, before any controller or service, and it is genuinely microseconds of work." }
+    ]
   },
   {
     "id": "29-q3",
-    "question": "A token's `exp` was 30 seconds ago. What does the server answer, and why?",
+    "question": "Alice presses Log out in the browser (lesson 30), but a copy of her token was saved in a log file earlier. What can still be done with the copy, and what would stop it at once?",
+    "multiple": false,
     "options": [
-      { "text": "200, because the default JwtTimestampValidator allows 60 seconds of clock skew", "correct": true, "explanation": "Observed: exp−30 s → 200, exp−120 s → 401 \"Jwt expired at …\". The docs: \"By default, Resource Server configures a clock skew of 60 seconds.\"" },
-      { "text": "401 immediately, exp is exact", "correct": false, "explanation": "The validator tolerates clock differences between machines, as RFC 7519 allows." },
-      { "text": "200 until the server restarts", "correct": false, "explanation": "Restarting changes nothing; the decision depends only on the clock and the claim." },
-      { "text": "A new token is issued automatically", "correct": false, "explanation": "Ledger has no refresh mechanism; the client must log in again." }
-    ],
-    "multiple": false
+      { "text": "It keeps working until its exp plus 60 seconds of clock skew; changing the server's secret stops it at once, along with every other token.", "correct": true, "explanation": "Nothing on the server lists valid tokens, so nothing can be deleted. A new secret makes every old signature wrong: we got 401 Invalid signature after restarting with another secret." },
+      { "text": "Nothing: logging out deletes the token on the server.", "correct": false, "explanation": "The server never stored the token. Logging out only removes the browser's copy." },
+      { "text": "Restarting the server invalidates all tokens.", "correct": false, "explanation": "We restarted with the same secret and the old token still got 200. Only the secret matters." },
+      { "text": "Deleting Alice's row in the users table stops the token immediately.", "correct": false, "explanation": "The resource server never reads the users table, so the token stays valid until it expires." }
+    ]
   },
   {
     "id": "29-q4",
-    "question": "What does changing `ledger.security.jwt-secret` (for example through LEDGER_SECURITY_JWT_SECRET) do to tokens issued before the change?",
+    "question": "A request comes back 401 with `WWW-Authenticate: Bearer resource_metadata=\"…\"` and no `error=` part. What is the most likely cause?",
+    "multiple": false,
     "options": [
-      { "text": "They all fail with 401 Invalid signature, because the decoder now recomputes signatures with the new key", "correct": true, "explanation": "Observed after restarting with a different secret. It is the only way to invalidate every outstanding token at once." },
-      { "text": "Nothing, because tokens are verified against the users table", "correct": false, "explanation": "The users table is consulted only at login." },
-      { "text": "They keep working until exp, then fail", "correct": false, "explanation": "The signature check runs before the expiry check and fails at once." },
-      { "text": "The server refuses to start", "correct": false, "explanation": "It starts as long as the new secret is at least 32 bytes; shorter secrets fail JwtConfig's check." }
-    ],
-    "multiple": false
+      { "text": "No bearer token reached the server: the client did not send an Authorization: Bearer header (or sent Basic credentials, which nothing reads any more).", "correct": true, "explanation": "With a token present but bad, the challenge carries error=\"invalid_token\" and a description naming the failed check." },
+      { "text": "The token expired.", "correct": false, "explanation": "An expired token gets error=\"invalid_token\" with \"Jwt expired at …\" in the description." },
+      { "text": "Alice is not allowed to see this resource.", "correct": false, "explanation": "That would be a 403 from a rule about a known user, and Ledger has no such rule until lesson 31." },
+      { "text": "The secret was changed.", "correct": false, "explanation": "A token signed with another secret gets error=\"invalid_token\" with \"Invalid signature\"." }
+    ]
   },
   {
     "id": "29-q5",
-    "question": "Why does Alice's real token carry `\"roles\":[\"ADMIN\",\"USER\",\"FACTOR_PASSWORD\"]` when her row says `USER,ADMIN`?",
+    "question": "The contract now has `security: - bearerAuth: []` at the top and `security: []` on login and /api/bank. What would happen if someone removed `security: []` from /api/bank in the contract only?",
+    "multiple": false,
     "options": [
-      { "text": "Spring Security 7 adds a FACTOR_PASSWORD authority on password login, and TokenService copies every authority, stripping only ROLE_", "correct": true, "explanation": "Lesson 28's trace showed FactorGrantedAuthority [authority=FACTOR_PASSWORD]. Nothing reads roles yet; lesson 31 maps it back to authorities." },
-      { "text": "The contract declares FACTOR_PASSWORD as a role", "correct": false, "explanation": "The contract describes the login request and response, not the token's claims." },
-      { "text": "The V6 migration inserted it", "correct": false, "explanation": "users.roles for alice is 'USER,ADMIN'." },
-      { "text": "NimbusJwtEncoder adds it to every token", "correct": false, "explanation": "The encoder signs the claims it is given; it adds kid and typ to the header only." }
-    ],
-    "multiple": false
+      { "text": "Nothing changes at runtime: GET /api/bank stays public because the filter chain's permit list decides; Swagger UI and the generated client would just describe it wrongly as needing a token.", "correct": true, "explanation": "The contract's security lines describe; Spring's SecurityConfig enforces. When the two disagree, the chain wins and the documentation is wrong." },
+      { "text": "GET /api/bank immediately starts answering 401 to anonymous callers.", "correct": false, "explanation": "No filter reads the contract. The permit list in SecurityConfig still says permitAll for /api/bank." },
+      { "text": "The build fails, because the contract and SecurityConfig disagree.", "correct": false, "explanation": "Nothing compares them. That is why keeping them in step is a review task." },
+      { "text": "The generated Spring interface adds a check for a token to getBankInfo.", "correct": false, "explanation": "The generator does not produce security checks from these lines; enforcement stays in the filter chain." }
+    ]
   }
 ]

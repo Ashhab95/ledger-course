@@ -1,57 +1,57 @@
 [
   {
     "id": "28-q1",
-    "question": "An anonymous `GET /api/accounts` gets `401` with `WWW-Authenticate: Basic realm=\"Realm\", charset=\"UTF-8\"`. Which component writes that response?",
+    "question": "Bob is logged in and asks to move money out of Alice's account. In lesson 31 the server will refuse him. Which status should that refusal carry, and which of the two questions failed?",
+    "multiple": false,
     "options": [
-      { "text": "BasicAuthenticationEntryPoint, called by ExceptionTranslationFilter after AuthorizationFilter refuses the anonymous request", "correct": true, "explanation": "AuthorizationFilter throws; ExceptionTranslationFilter sees an unauthenticated user and starts authentication, which means calling the entry point that httpBasic registered." },
-      { "text": "AccountController, which checks the SecurityContext before listing accounts", "correct": false, "explanation": "The controller never runs for a refused request; the chain answers before DispatcherServlet." },
-      { "text": "BasicAuthenticationFilter, because the Authorization header is missing", "correct": false, "explanation": "With no header, BasicAuthenticationFilter does nothing (\"Did not process authentication request since failed to find username and password\") and passes the request on." },
-      { "text": "Tomcat, before any Spring code runs", "correct": false, "explanation": "Tomcat only runs the DelegatingFilterProxy; the 401 is Spring Security's decision." }
-    ],
-    "multiple": false
+      { "text": "403: authentication succeeded (the server knows it is Bob), authorization failed (Bob may not touch this account).", "correct": true, "explanation": "403 means \"I know who you are, and the answer is no\". Logging in again would change nothing, which is exactly what 403 tells the client." },
+      { "text": "401: Bob is not allowed, and 401 Unauthorized is the code for not allowed.", "correct": false, "explanation": "The name of 401 is a historical accident. 401 means \"I do not know who you are; prove it\", and the server does know it is Bob." },
+      { "text": "404: the account does not exist for Bob.", "correct": false, "explanation": "The account exists. (Some APIs do hide other people's resources behind 404; lesson 31 discusses that choice. It is not what either of this lesson's two questions answers.)" },
+      { "text": "401, because the filter chain runs before the controller and only knows how to answer 401.", "correct": false, "explanation": "The chain can answer both: ExceptionTranslationFilter sends an anonymous caller to the entry point (401) and a known, refused user to access denied (403)." }
+    ]
   },
   {
     "id": "28-q2",
-    "question": "You delete `.httpBasic(withDefaults())` from SecurityConfig. What do the anonymous request and `curl -u alice:password` now get?",
+    "question": "With the security starter added and no configuration of your own, what does the server do?",
+    "multiple": false,
     "options": [
-      { "text": "403 and 403", "correct": true, "explanation": "Observed: with no entry point every refusal is 403, and with no BasicAuthenticationFilter Alice's header is never read, so she is anonymousUser too." },
-      { "text": "401 and 200", "correct": false, "explanation": "That is the behaviour WITH httpBasic. Both the entry point and the filter that reads the header come from that one line." },
-      { "text": "403 and 200", "correct": false, "explanation": "Nothing reads the Basic header any more, so Alice is not authenticated." },
-      { "text": "200 and 200, because without httpBasic the endpoints are public", "correct": false, "explanation": "anyRequest().authenticated() still applies; removing an authentication mechanism never opens a door." }
-    ],
-    "multiple": false
+      { "text": "It locks every path, including /api/bank, behind one user called `user` whose random password is printed in the log at start-up.", "correct": true, "explanation": "\"If Spring Security is on the classpath, then web applications are secured by default.\" We saw `Using generated security password: …` and a 401 for /api/bank." },
+      { "text": "Nothing changes until you write a SecurityFilterChain bean; the starter only makes the classes available.", "correct": false, "explanation": "Starters come with auto-configuration (lesson 05). The security part of the kit is fitted, and strict, as soon as the starter is present." },
+      { "text": "It protects only POST requests; GET requests stay public.", "correct": false, "explanation": "GET /api/bank and GET /api/accounts both got 401 without credentials. POSTs were also refused, even with the right password, by the CSRF defence." },
+      { "text": "It reads Alice and Bob from the database and asks for their passwords.", "correct": false, "explanation": "The kit knows nothing of Ledger's tables. Its one user comes from its own in-memory user list until you declare a UserDetailsService." }
+    ]
   },
   {
     "id": "28-q3",
-    "question": "What does the stored value `{bcrypt}$2a$10$gbqBViaYk6cp7M6GE/hh7uQUJfDBTSk.GpbHk0q2oJ6XpysfzaSZ.` contain?",
+    "question": "Someone deletes `.httpBasic(withDefaults())` from SecurityConfig and restarts. What do an anonymous `GET /api/accounts` and `curl -u alice:password` now get?",
+    "multiple": false,
     "options": [
-      { "text": "An encoder id for DelegatingPasswordEncoder, then a BCrypt hash with version 2a, cost 10, a random salt and the hash", "correct": true, "explanation": "The docs' format is {id}encodedPassword; the id picks the algorithm, and the BCrypt string carries its own cost and salt." },
-      { "text": "Alice's password encrypted with a key Spring keeps in memory", "correct": false, "explanation": "A hash is one-way; there is no key and no way to decrypt it. Checking means hashing the typed password with the same salt and comparing." },
-      { "text": "A Base64 encoding of alice:password", "correct": false, "explanation": "That is the Basic Authorization header (YWxpY2U6cGFzc3dvcmQ=), which is sent, never stored." },
-      { "text": "A hash whose 10 means it expires after 10 days", "correct": false, "explanation": "10 is the cost: 2^10 rounds of key expansion, which is why one check takes about 80 ms here." }
-    ],
-    "multiple": false
+      { "text": "Both get 403: nothing reads the Basic header any more, so Alice arrives as anonymousUser, and with no entry point the chain can only say no.", "correct": true, "explanation": "That line did two jobs, reading credentials and asking for them. We ran it: both requests got 403." },
+      { "text": "Anonymous gets 401, Alice gets 200: the rule list is unchanged.", "correct": false, "explanation": "The rule list still requires a known user, but no filter can establish one from a Basic header now, and the 401 needs the entry point that httpBasic registered." },
+      { "text": "Both get 200, because without an authentication mechanism Spring Security switches itself off.", "correct": false, "explanation": "The chain is still there; it just cannot identify anyone, so `anyRequest().authenticated()` refuses everyone." },
+      { "text": "The server refuses to start because a chain must have an authentication mechanism.", "correct": false, "explanation": "It starts. That is what makes this mistake easy to ship: nothing fails until a request arrives." }
+    ]
   },
   {
     "id": "28-q4",
-    "question": "Why do a wrong password for alice and a login as the non-existent mallory return identical 401 responses?",
+    "question": "Why does Ledger store `{bcrypt}$2a$10$…` in the users table rather than the password, and why is BCrypt deliberately slow (about 80 ms per check here)?",
+    "multiple": false,
     "options": [
-      { "text": "JpaUserDetailsService throws UsernameNotFoundException and DaoAuthenticationProvider reports it as Bad credentials, so clients cannot learn which usernames exist", "correct": true, "explanation": "The log keeps the difference (\"Failed to find user 'mallory'\" vs \"password does not match stored value\"); the response does not." },
-      { "text": "Because the server does not check usernames at all", "correct": false, "explanation": "It does: findByUsername runs, and the log records that mallory was not found." },
-      { "text": "Because both requests are rejected by AuthorizationFilter before authentication", "correct": false, "explanation": "Both are rejected by BasicAuthenticationFilter's authentication attempt, which fails with Bad credentials." },
-      { "text": "Because JpaUserDetailsService returns null for unknown users", "correct": false, "explanation": "Returning null would violate the contract; DaoAuthenticationProvider would throw \"UserDetailsService returned null, which is an interface contract violation\"." }
-    ],
-    "multiple": false
+      { "text": "A hash can confirm a typed password but cannot be turned back into one; slowness costs an honest user one check and an attacker with a copied table one check per guess.", "correct": true, "explanation": "At 80 ms a core tries 12.5 guesses a second; 10 million common passwords on 8 cores take about 28 hours per user, and the salt makes the work start again for the next user." },
+      { "text": "The hash is an encrypted password that the server decrypts with a key at login.", "correct": false, "explanation": "There is no key and no way back. The server hashes the typed password with the stored salt and compares the two hashes." },
+      { "text": "BCrypt is slow because Ledger's database is slow; on a real database it would be instant.", "correct": false, "explanation": "The time is spent computing the hash (we measured about 3 ms for requests that run no BCrypt). The work factor, 10, sets it on purpose." },
+      { "text": "Storing the hash saves space: the password column can be shorter.", "correct": false, "explanation": "The stored value is 68 characters, longer than most passwords. The reason is that a copied table must not reveal any password." }
+    ]
   },
   {
     "id": "28-q5",
-    "question": "Why does `AccountControllerTest` (a `@WebMvcTest` slice) need both `@Import(SecurityConfig.class)` and `@WithMockUser` after this lesson?",
+    "question": "An assistant suggests simplifying JpaUserDetailsService by returning `null` when no user is found, instead of throwing UsernameNotFoundException. What is wrong with that?",
+    "multiple": false,
     "options": [
-      { "text": "Slices do not load @Configuration classes, so the real chain must be imported, and the chain then requires an authenticated user, which @WithMockUser provides", "correct": true, "explanation": "Without @WithMockUser all four tests got 401; without the import Boot's default chain would apply, CSRF included." },
-      { "text": "@WithMockUser creates alice in the database for the test", "correct": false, "explanation": "The mock user (\"user\", ROLE_USER) does not have to exist; nothing is written to the database." },
-      { "text": "@Import(SecurityConfig.class) turns security off in tests", "correct": false, "explanation": "It turns Ledger's real rules ON inside the slice, which is the point: the tests exercise the same chain production uses." },
-      { "text": "Because plain spring-security-test cannot be added to a Maven project", "correct": false, "explanation": "It can, but in Boot 4 it alone leaves slices without an HttpSecurity bean; spring-boot-starter-security-test supplies the missing auto-configuration." }
-    ],
-    "multiple": false
+      { "text": "It breaks the interface's promise: Spring then fails with a different error than for a wrong password, which tells an attacker which usernames exist.", "correct": true, "explanation": "With the exception, Spring reports `Bad credentials` for both cases (and even spends the same BCrypt time on an unknown name). With null it fails with `UserDetailsService returned null, which is an interface contract violation`." },
+      { "text": "Nothing: Spring treats null and the exception the same way.", "correct": false, "explanation": "It does not. The exception is part of the contract of UserDetailsService; null is a contract violation that Spring reports as such." },
+      { "text": "The code would not compile, because the method is declared to throw.", "correct": false, "explanation": "It compiles: a method that declares an exception may still return normally. The problem shows up only at runtime." },
+      { "text": "The user would be logged in as anonymousUser instead.", "correct": false, "explanation": "The anonymous identity is given only to requests that carry no credentials at all. A request with credentials that fail is refused." }
+    ]
   }
 ]

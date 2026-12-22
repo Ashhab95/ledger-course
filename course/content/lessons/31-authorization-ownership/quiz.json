@@ -1,56 +1,56 @@
 [
   {
     "id": "31-q1",
-    "question": "Bob (token sub = bob) requests `GET /api/accounts/1`, which is Alice's account. What does Ledger answer, and why?",
+    "question": "Bob (card subject `bob`) requests `GET /api/accounts/1`, which is Alice's account. What does Ledger answer, and why?",
     "options": [
-      { "text": "404 account-not-found, identical to a non-existent id, so the response does not confirm that account 1 exists", "correct": true, "explanation": "getAccount uses findByIdAndOwnerUserId(id, ownerId): a foreign account is simply not found. Checked: the bodies for 1 and 999 differ only in the id." },
-      { "text": "403 forbidden, because Bob is authenticated but not the owner", "correct": false, "explanation": "A 403 would tell Bob the account exists. Ledger reserves 403 for debiting an account you do not own." },
-      { "text": "401, so that lesson 30's interceptor sends Bob to the login page", "correct": false, "explanation": "Bob's token is valid; a 401 would make his browser throw it away." },
-      { "text": "200 with the balance hidden", "correct": false, "explanation": "No partial views exist; the row is never selected for Bob." }
+      { "text": "404, the same reply as for an id that does not exist, because the owner-scoped lookup finds no row; a 403 would confirm that account 1 exists", "correct": true, "explanation": "The service asks for 'account 1 AND owner bob' in one query. The worked example showed the 404 bodies for 1 and 999 identical apart from the number." },
+      { "text": "403, because Bob is known but the account is not his", "correct": false, "explanation": "That is Ledger's answer for moving money OUT of an account you do not own, where existence is already revealed. For reads, a 403 would let Bob map which accounts exist." },
+      { "text": "401, because Bob's card does not cover account 1", "correct": false, "explanation": "401 means 'I do not know who you are'. Bob's card is valid; a 401 would make lesson 30's interceptor log him out." },
+      { "text": "200 with Alice's account, because the card is valid", "correct": false, "explanation": "That was lesson 30's behaviour, and the reason for this lesson." }
     ],
     "multiple": false
   },
   {
     "id": "31-q2",
-    "question": "Why does `V7__accounts_owner_user.sql` add `owner_user_id` as nullable, backfill it, and only then `SET NOT NULL`?",
+    "question": "Why does the ownership check live in the service rather than in the security filter chain or the controller?",
     "options": [
-      { "text": "The table already has rows; adding a NOT NULL column without a default fails on them, and SET NOT NULL fails while any row is still null", "correct": true, "explanation": "Checked in H2: ADD COLUMN … NOT NULL → \"NULL not allowed for column owner_user_id\"; SET NOT NULL before the UPDATEs → \"Column owner_user_id contains null values\"." },
-      { "text": "Flyway forbids NOT NULL in ALTER TABLE statements", "correct": false, "explanation": "Flyway runs whatever SQL you give it; the final statement of V7 is exactly such an ALTER." },
-      { "text": "To make the migration faster on large tables", "correct": false, "explanation": "The order is about correctness on existing data, not speed." },
-      { "text": "Because Hibernate validates the schema after each statement", "correct": false, "explanation": "Hibernate validates once, at startup, after all migrations have run." }
+      { "text": "The service is the one layer that has both facts, the caller's name passed down and the account from the repository, and every way into an account passes through it", "correct": true, "explanation": "The filter knows Bob but has never seen an account; each controller would have to repeat the check, and a new endpoint could forget it (Figure 31.3)." },
+      { "text": "Because Spring Security cannot run code before a controller", "correct": false, "explanation": "It can: the filter chain runs before every controller. It simply does not know who owns account 1." },
+      { "text": "Because the controller cannot read the caller's name", "correct": false, "explanation": "It can, through CurrentUser; it passes the name down precisely so the service can decide." },
+      { "text": "Because the database refuses to return other people's rows by itself", "correct": false, "explanation": "The database returns whatever it is asked for; the owner condition in the query is the service's decision, written as a query." }
     ],
     "multiple": false
   },
   {
     "id": "31-q3",
-    "question": "Without the custom `JwtAuthenticationConverter`, Alice (roles claim `[\"ADMIN\",\"USER\",\"FACTOR_PASSWORD\"]`) calls `GET /api/admin/accounts`. What happens?",
+    "question": "Why does `V7__accounts_owner_user.sql` add `owner_user_id` allowing empty values, fill it in, and only then forbid empty values?",
     "options": [
-      { "text": "403: the default converter reads the scope/scp claim with a SCOPE_ prefix, so Alice has no ROLE_ADMIN and hasRole('ADMIN') fails", "correct": true, "explanation": "Resource Server coerces scopes into authorities prefixed SCOPE_. Ledger's tokens carry roles, not scope, so the role check has nothing to match." },
-      { "text": "200: Spring reads the roles claim automatically", "correct": false, "explanation": "Only scope and scp are read by default; the claim name must be configured with setAuthoritiesClaimName(\"roles\")." },
-      { "text": "401: the token is rejected because it has no scope claim", "correct": false, "explanation": "The token is still valid; authentication succeeds and only authorization fails." },
-      { "text": "500: hasRole throws when there are no authorities", "correct": false, "explanation": "A failed expression is an ordinary denial: AccessDeniedException, answered as a 403 problem." }
+      { "text": "The table already holds rows; a column that forbids empty values from the start fails on them, so the rule can only be added after every row has an owner", "correct": true, "explanation": "H2 answered the one-step version with NULL not allowed for column \"owner_user_id\"." },
+      { "text": "Flyway runs at most one statement per migration", "correct": false, "explanation": "A migration file may hold many statements; V7 has five." },
+      { "text": "To keep the column optional for accounts opened later", "correct": false, "explanation": "After V7 every account needs an owner; inserting one without fails." },
+      { "text": "Because a foreign key cannot be declared on a column that forbids empty values", "correct": false, "explanation": "The final column is both NOT NULL and a foreign key to users(id)." }
     ],
     "multiple": false
   },
   {
     "id": "31-q4",
-    "question": "With plain `@EnableMethodSecurity`, `AdminAccountsControllerTest` got 404 for `/api/admin/accounts` while the full application served it. What explains the difference?",
+    "question": "Bob's own account page suddenly sends him to the login form. Which room refused him, and what should you check first?",
     "options": [
-      { "text": "The @WebMvcTest slice does not load AopAutoConfiguration (spring.aop.proxy-target-class defaults to true), so the controller, which implements AdminApi, got a JDK interface proxy that MVC did not map", "correct": true, "explanation": "Checked: the slice's auto-configuration list has no AOP entry, Boot's metadata gives proxy-target-class default true, and proxyTargetClass = true made all 3 slice tests pass." },
-      { "text": "@PreAuthorize returns 404 instead of 403 when the role is missing", "correct": false, "explanation": "The admin test (which has the role) got 404 too, and a denial is a 403." },
-      { "text": "The slice did not import SecurityConfig", "correct": false, "explanation": "It does, with @Import(SecurityConfig.class); the anonymous test still got its 401 from that chain." },
-      { "text": "The generated AdminApi interface was missing in the test classpath", "correct": false, "explanation": "The test compiled and the anonymous request reached the filter chain; the interface was there." }
+      { "text": "The guard at the door answered 401 and lesson 30's interceptor logged him out: check whether his card expired or the server's signing secret changed", "correct": true, "explanation": "Only a 401 triggers the logout, and a 401 is produced before any controller or service runs (Figure 31.7)." },
+      { "text": "The officer answered 403 because the account is not his", "correct": false, "explanation": "A 403 does not log anyone out; the page would show the message." },
+      { "text": "The owner-scoped query answered 404", "correct": false, "explanation": "A 404 is shown as 'not found' and leaves Bob logged in." },
+      { "text": "The route guard checked his card's stamp and rejected it", "correct": false, "explanation": "The route guard only asks whether a card exists; only the server checks the stamp." }
     ],
     "multiple": false
   },
   {
     "id": "31-q5",
-    "question": "Bob transfers 40.00 from Alice's account 1 to his account 2. Which status and why?",
+    "question": "Bob transfers 40.00 from Alice's account 1 to his own account 2. What does he get, and why is that status chosen here?",
     "options": [
-      { "text": "403 forbidden: both accounts exist, and money may only leave an account the caller owns", "correct": true, "explanation": "Checked: 403 with detail \"Account 1 does not belong to bob\". The destination may belong to anyone." },
-      { "text": "404, to hide that account 1 exists", "correct": false, "explanation": "A transfer already reveals existence (2 → 1 succeeds, 2 → 999 is a 404), so Ledger gives the honest 403 for the source." },
-      { "text": "201, because the money ends up in Bob's own account", "correct": false, "explanation": "Ownership is checked on the source, not the destination." },
-      { "text": "409, because both rows are locked", "correct": false, "explanation": "Locking (lesson 13) serialises concurrent transfers; it is not a refusal." }
+      { "text": "403: the transfer endpoint already reveals which accounts exist, because a destination must exist, so an honest 'exists, not yours' costs nothing", "correct": true, "explanation": "Bob can already learn that account 1 exists by paying it one cent; the 403 body says \"Account 1 does not belong to bob\"." },
+      { "text": "404, to hide that account 1 exists", "correct": false, "explanation": "It would hide nothing, since a transfer to account 1 succeeds, and it would be a lie about the bank." },
+      { "text": "422, because the bank's rules refuse it", "correct": false, "explanation": "422 is for a valid request the rules refuse, such as insufficient funds; here the problem is who is asking." },
+      { "text": "201: the destination is his, so the transfer is allowed", "correct": false, "explanation": "Only the source is checked against the caller; money may only leave an account its owner sends from." }
     ],
     "multiple": false
   }
