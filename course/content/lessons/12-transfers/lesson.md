@@ -22,7 +22,7 @@ files:
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/transfer/TransferRequest.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/transfer/TransferResponse.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/web/ApiExceptionHandler.java"
-prereqs: ["03", "06", "11"]
+prereqs: ["03", "06", "11", "50"]
 figures: 7
 deferred:
   - { what: "two transfers from Alice's account at the same moment: the lost update, and locking the account line", where: "lesson 13" }
@@ -32,7 +32,7 @@ deferred:
   - { what: "telling the notifications service about a transfer only once it has committed", where: "lesson 38" }
 ---
 
-After lesson 11, money can come into Ledger: a deposit changes a balance and writes a journal line in one transaction, every amount is an exact `BigDecimal`, and every reply carries money as a string. Money cannot yet move between accounts. This lesson adds that, the request `POST /api/transfers`, and with it the first time the bank can say no. The example for the whole lesson is one request: Alice, who has 125.00 after lesson 11's deposit, sends Bob, who has 50.00, the sum of 40.00. Afterwards Alice has 85.00, Bob has 90.00, and two new journal lines carry the same reference. Then Bob tries to send Alice 500.00, and the bank refuses.
+After lessons 11 and 50, money can come into Ledger: a deposit changes a balance and writes a journal line in one transaction, every amount is an exact `BigDecimal`, and every reply carries money as a string. Money cannot yet move between accounts. This lesson adds that, the request `POST /api/transfers`, and with it the first time the bank can say no. The example for the whole lesson is one request: Alice, who has 125.00 after lesson 50's deposit, sends Bob, who has 50.00, the sum of 40.00. Afterwards Alice has 85.00, Bob has 90.00, and two new journal lines carry the same reference. Then Bob tries to send Alice 500.00, and the bank refuses.
 
 ```diagram
 {
@@ -46,7 +46,7 @@ After lesson 11, money can come into Ledger: a deposit changes a balance and wri
 }
 ```
 
-Figure 12.1 is the same click path as lesson 11. A transfer reuses almost every piece lesson 11 built: the journal, the `Money` rules, the string format on the wire and, above all, the transaction. What is new comes in four parts, each a section: the transfer as a pair of journal lines; one transaction around writes to two accounts; a rule that can refuse; and a fresh reference for each transfer. Two shorter sections then follow a refusal out to the HTTP reply and look at a reply that never arrives.
+Figure 12.1 is the same click path as lessons 11 and 50. A transfer reuses almost every piece those two lessons built: the journal, the `Money` rules, the string format on the wire and, above all, the transaction. What is new comes in four parts, each a section: the transfer as a pair of journal lines; one transaction around writes to two accounts; a rule that can refuse; and a fresh reference for each transfer. Two shorter sections then follow a refusal out to the HTTP reply and look at a reply that never arrives.
 
 ## A transfer is two journal lines with one cheque number
 
@@ -449,7 +449,7 @@ The controller is lesson 04's pattern again, in its own small class in `ledger-a
 A transfer gets its own path, `/api/transfers`, instead of being a verb on an account, because it is a new thing the bank creates, with its own reference, which is also why the answer is 201.
 
 :::tryit Send money, then too much
-When your task is done, start the server with lesson 07's run command, as in lesson 11's Try it, and deposit 25.00 into Alice's account the same way. Then send these three requests, copied as given; the first two print the status line, as lesson 01's requests did:
+When your task is done, start the server with lesson 07's run command, as in lesson 50's Try it, and deposit 25.00 into Alice's account the same way. Then send these three requests, copied as given; the first two print the status line, as lesson 01's requests did:
 
 ```bash
 curl -s -i -X POST localhost:8080/api/transfers -H 'Content-Type: application/json' -d '{"fromAccountId":1,"toAccountId":2,"amount":"40.00"}'
@@ -470,7 +470,7 @@ Content-Type: application/problem+json
 {"detail":"Account 2 is short by 410.0000","instance":"/api/transfers","status":422,"title":"Insufficient funds","type":"https://ledger.dev/problems/insufficient-funds","accountId":2,"shortfall":"410.00"}
 ```
 
-and the third came back 400 with two errors, one for the amount and one for the missing receiver. Notice the 422's two amounts: the `detail` sentence was built from the stored four-decimal value, while the `shortfall` field went through lesson 11's `MoneySerializer`.
+and the third came back 400 with two errors, one for the amount and one for the missing receiver. Notice the 422's two amounts: the `detail` sentence was built from the stored four-decimal value, while the `shortfall` field went through lesson 50's `MoneySerializer`.
 :::
 
 :::yourturn Classify them

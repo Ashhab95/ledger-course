@@ -24,7 +24,7 @@ deferred:
   - { what: "the fields of Spring's JSON error body, and replacing the empty 404 with a described one", where: "lesson 06" }
   - { what: "refusing an incomplete request (an account with no owner) before the officer sees it", where: "lesson 06" }
   - { what: "`<scope>test</scope>`: what a test-only dependency is", where: "lesson 08" }
-  - { what: "money as a JSON string (`\"100.00\"`) instead of a JSON number", where: "lesson 11" }
+  - { what: "money as a JSON string (`\"100.00\"`) instead of a JSON number", where: "lesson 50" }
   - { what: "the controller for transfers", where: "lesson 12" }
   - { what: "the browser side calling these endpoints", where: "lesson 17" }
   - { what: "generated request and response classes replacing the hand-written records", where: "lesson 25" }
@@ -313,7 +313,7 @@ Turning an object into text like this is called **serialisation**; the opposite 
 }
 ```
 
-Two details of Alice's JSON are worth one sentence each. The balance came out as 100.00, a JSON number that kept its two decimals; lesson 11 changes money on the wire to a string, "100.00", for reasons that belong there. The time came out as the standard ISO-8601 text form of a moment in time, which every browser can read.
+Two details of Alice's JSON are worth one sentence each. The balance came out as 100.00, a JSON number that kept its two decimals; lesson 50 changes money on the wire to a string, "100.00", for reasons that belong there. The time came out as the standard ISO-8601 text form of a moment in time, which every browser can read.
 
 :::tryit With your assistant: Jackson 2 versus Jackson 3
 **Predict first.** Ask an assistant to "write a Spring Boot test that turns an AccountResponse into a JSON string". The answer will almost certainly use Jackson's main class, traditionally called `ObjectMapper`. Before reading it, decide: does an example written for Spring Boot 3 work unchanged in a Spring Boot 4 project?

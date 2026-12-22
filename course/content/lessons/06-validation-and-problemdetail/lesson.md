@@ -161,7 +161,7 @@ Three annotations carry the rules. Each one states a single rule about the field
 | `@NotNull` | the value must be present | a missing or `null` balance |
 | `@DecimalMin` | a number must be at least the given value | `-5`, `-0.01` |
 
-The `message` part of each annotation is the sentence the refusal will carry for that field; you choose it. The bound of `@DecimalMin` is written as the text `"0.00"` rather than as a number so that it is exact, which matters for money (lesson 11 says why). Those three are enough for Ledger today; the standard has a dozen more of the same kind, such as a maximum, a pattern, a size, and you look them up when you need one.
+The `message` part of each annotation is the sentence the refusal will carry for that field; you choose it. The bound of `@DecimalMin` is written as the text `"0.00"` rather than as a number so that it is exact, which matters for money (lesson 50 says why). Those three are enough for Ledger today; the standard has a dozen more of the same kind, such as a maximum, a pattern, a size, and you look them up when you need one.
 
 Lesson 01 told you what an annotation is: a label that does nothing by itself and waits for some other code to read it. That is still true here, and it is the trap of this section. The three labels on the record check nothing until something asks for the record to be checked. The something is one more annotation, **`@Valid`**, placed on the controller's parameter:
 

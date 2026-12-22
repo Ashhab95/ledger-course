@@ -29,7 +29,7 @@ deferred:
   - { what: "`-Dgroups=lesson-03` and `@Tag`: running only the tests tagged for one lesson", where: "lesson 07" }
   - { what: "controllers: the first bean that answers HTTP requests", where: "lesson 04" }
   - { what: "`Account` as a database row, and the repository backed by a real database", where: "lesson 09" }
-  - { what: "`BigDecimal` and money in detail", where: "lesson 11" }
+  - { what: "`BigDecimal` and money in detail", where: "lesson 50" }
   - { what: "`ObjectProvider`: asking for a fresh prototype on every use", where: "lesson 12" }
   - { what: "`@MockitoBean` and scripting a stand-in's answers with `when(…).thenReturn(…)`", where: "lesson 04" }
 ---
@@ -333,7 +333,7 @@ public class Account {
 }
 ```
 
-Treat it as given. The balance is a `BigDecimal`, Java's exact decimal number, because money must never be a rounded estimate; lesson 11 is about that. The empty `protected` constructor and the comment about JPA are for lesson 09's database.
+Treat it as given. The balance is a `BigDecimal`, Java's exact decimal number, because money must never be a rounded estimate; lesson 50 is about that. The empty `protected` constructor and the comment about JPA are for lesson 09's database.
 
 ### How the manager matches a need to a bean
 

@@ -24,7 +24,7 @@ figures: 8
 deferred:
   - { what: "who owns the table's shape: versioned migration files instead of `ddl-auto`", where: "lesson 10" }
   - { what: "what a transaction is, and what \"each test is rolled back\" really means", where: "lesson 11" }
-  - { what: "why money is a `BigDecimal` and a `NUMERIC(19,4)` column, never a `double`, and why it travels as a JSON string", where: "lesson 11" }
+  - { what: "why money is a `BigDecimal` and a `NUMERIC(19,4)` column, never a `double`, and why it travels as a JSON string", where: "lesson 50" }
   - { what: "how a proxy wraps each call (the repository and, later, transactions)", where: "lesson 11" }
   - { what: "the version column and locking on the `accounts` row", where: "lesson 13" }
   - { what: "queries a method name cannot express (`@Query`) and reading a long history page by page", where: "lesson 14" }
@@ -298,7 +298,7 @@ The annotations all come from the package `jakarta.persistence`, which is JPA's.
 
 The id is the job the map's counter did in lesson 03, now done by the database. It means a brand-new account has no id until it is saved, and `save` returns it with the number the database chose.
 
-The balance column is an exact decimal with 19 digits, 4 of them after the point, so 100.00 is stored as 100.0000. Why money is a `BigDecimal` and an exact decimal column, never a `double`, is lesson 11's subject; for today, a `double` cannot hold most decimal fractions exactly, and a bank's balances must be exact. A field without a column label would still be stored, under a name Hibernate derives; Ledger writes them all out so that the table can be read off the class.
+The balance column is an exact decimal with 19 digits, 4 of them after the point, so 100.00 is stored as 100.0000. Why money is a `BigDecimal` and an exact decimal column, never a `double`, is lesson 50's subject; for today, a `double` cannot hold most decimal fractions exactly, and a bank's balances must be exact. A field without a column label would still be stored, under a name Hibernate derives; Ledger writes them all out so that the table can be read off the class.
 
 The last part, the `protected` constructor with no arguments, is there for Hibernate. When it reads a row it first makes an empty `Account` and then fills its fields from the columns, so the class must offer a way to make an empty one. `protected` keeps the rest of Ledger from using it.
 
@@ -649,7 +649,7 @@ Then stop the server with Ctrl+C, start it again, and list the accounts once mor
 [… {"id":3,"ownerName":"Carol","balance":25.0000,…}]     ← the GET right after
 ```
 
-The POST answered from the object it had just saved, still with the two decimals it was sent; the GET read the row back from the exact-decimal column. After the restart, Carol was gone and Alice and Bob were back as 1 and 2: mem means the book is a whiteboard. Lesson 11 makes the two answers agree by sending money as text, and lesson 41 gives the book a file.
+The POST answered from the object it had just saved, still with the two decimals it was sent; the GET read the row back from the exact-decimal column. After the restart, Carol was gone and Alice and Bob were back as 1 and 2: mem means the book is a whiteboard. Lesson 50 makes the two answers agree by sending money as text, and lesson 41 gives the book a file.
 :::
 
 ## Your task

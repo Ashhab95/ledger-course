@@ -26,7 +26,7 @@ figures: 8
 deferred:
   - { what: "`<optional>true</optional>` on the configuration processor: a dependency needed to build this module and not passed on", where: "lesson 08" }
   - { what: "a Boot default your own bean replaces in Ledger (the error handling of `ProblemDetail`)", where: "lesson 06" }
-  - { what: "money values with an exact number of decimals everywhere", where: "lesson 11" }
+  - { what: "money values with an exact number of decimals everywhere", where: "lesson 50" }
   - { what: "a `prod` profile and settings files outside the jar for the packaged application", where: "lesson 41" }
   - { what: "the demo accounts moving out of Java into database migrations (and the demo-data switch disappearing)", where: "lesson 10" }
 ---
@@ -382,7 +382,7 @@ The four answers were exactly the last column. In every start the currency staye
 ```
 
 :::trap A YAML number is not a decimal amount
-The YAML line daily-transfer: 5000.00 looks like money, but YAML reads it as a floating-point number, and a float does not remember how many zeros were typed. It reaches the record as 5000.0, and that is what `GET /api/bank` prints. The same setting given as text keeps its two decimals: an environment variable is always text, and `LEDGER_LIMITS_DAILYTRANSFER=750.00` came back as 750.00 on the builder's run. Put quotes around money in YAML ("5000.00") when the decimals matter. Lesson 11 settles how Ledger writes money everywhere.
+The YAML line daily-transfer: 5000.00 looks like money, but YAML reads it as a floating-point number, and a float does not remember how many zeros were typed. It reaches the record as 5000.0, and that is what `GET /api/bank` prints. The same setting given as text keeps its two decimals: an environment variable is always text, and `LEDGER_LIMITS_DAILYTRANSFER=750.00` came back as 750.00 on the builder's run. Put quotes around money in YAML ("5000.00") when the decimals matter. Lesson 50 settles how Ledger writes money everywhere.
 :::
 
 :::yourturn The currency from the environment
