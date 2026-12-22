@@ -4,10 +4,26 @@
     "question": "Inside the @Transactional deposit method, account.deposit(amount) runs BEFORE transactions.save(entry). Suppose the save throws a RuntimeException. What does the accounts row hold afterwards, and why?",
     "multiple": false,
     "options": [
-      { "text": "The old balance: the new value lived only on the managed Account card, the update is sent at the flush just before commit, and the proxy rolled back instead of committing.", "correct": true, "explanation": "Correct. The SQL log shows the select and, on the failure path, no update at all; the debug log shows 'Initiating transaction rollback'. In the picture: the officer rubbed out every pencilled line." },
-      { "text": "The new balance, because Hibernate writes each change to the database the moment the entity's method runs.", "correct": false, "explanation": "Hibernate does not write on every change. It compares managed cards with their copies at the flush, which happens at commit." },
-      { "text": "The new balance, followed by a second update that Spring sends to undo it.", "correct": false, "explanation": "Spring never writes undo statements. A rollback is the database discarding the transaction's pencil, and here no update had even been sent." },
-      { "text": "It depends on whether the controller catches the exception afterwards.", "correct": false, "explanation": "The decision is made in the proxy, as the exception passes out of deposit. Whatever the controller does later cannot undo a rollback that already happened." }
+      {
+        "text": "The old balance: the new value lived only on the managed Account card, the update is sent at the flush just before commit, and the proxy rolled back instead of committing.",
+        "correct": true,
+        "explanation": "Correct. In the test's log, Frank's failed deposit shows the select and then 'Initiating transaction rollback', with no update at all. In the picture: the officer rubbed out every pencilled line."
+      },
+      {
+        "text": "The new balance, because Hibernate writes each change to the database the moment the entity's method runs.",
+        "correct": false,
+        "explanation": "Hibernate does not write on every change. It compares managed cards with their copies at the flush, which happens at commit."
+      },
+      {
+        "text": "The new balance, followed by a second update that Spring sends to undo it.",
+        "correct": false,
+        "explanation": "Spring never writes undo statements. A rollback is the database discarding the transaction's pencil, and here no update had even been sent."
+      },
+      {
+        "text": "It depends on whether the caller catches the exception afterwards.",
+        "correct": false,
+        "explanation": "The decision is made in the proxy, as the exception passes out of deposit. Whatever the caller does later cannot undo a rollback that already happened."
+      }
     ]
   },
   {
@@ -15,43 +31,107 @@
     "question": "Who actually begins and commits the transaction around AccountService.deposit?",
     "multiple": false,
     "options": [
-      { "text": "A proxy that Spring generates at start-up and injects wherever AccountService is asked for; it begins, calls your method, and commits or rolls back on the way out.", "correct": true, "explanation": "Correct. The injected object's class was dev.ledger.account.AccountService$$SpringCGLIB$$0, a class nobody wrote. In the picture it is the assistant the manager posts at the officer's door." },
-      { "text": "The deposit method itself: the @Transactional annotation adds begin and commit lines to its body when it is compiled.", "correct": false, "explanation": "An annotation adds no code to the method. It is a label the container reads when it builds the bean; the wrapping lives in the proxy." },
-      { "text": "The controller, because it is the first Spring class the request reaches.", "correct": false, "explanation": "The controller knows nothing about transactions. It calls the service, and the object it calls happens to be the proxy." },
-      { "text": "The database, which starts a transaction automatically for every HTTP request.", "correct": false, "explanation": "The database provides transactions but does not know where a job begins or ends. Without the proxy, each repository call would be its own tiny transaction." }
+      {
+        "text": "A proxy that Spring generates at start-up and injects wherever AccountService is asked for; it begins, calls your method, and commits or rolls back on the way out.",
+        "correct": true,
+        "explanation": "Correct. The injected object's class was dev.ledger.account.AccountService$$SpringCGLIB$$0, a class nobody wrote. In the picture it is the assistant the manager posts at the officer's door."
+      },
+      {
+        "text": "The deposit method itself: the @Transactional annotation adds begin and commit lines to its body when it is compiled.",
+        "correct": false,
+        "explanation": "An annotation adds no code to the method. It is a label the container reads when it builds the bean; the wrapping lives in the proxy."
+      },
+      {
+        "text": "The caller (this lesson's test, later the controller), because it is the code that asked for the deposit.",
+        "correct": false,
+        "explanation": "The caller knows nothing about transactions. It calls the service, and the object it calls happens to be the proxy."
+      },
+      {
+        "text": "The database, which starts a transaction automatically for every service method.",
+        "correct": false,
+        "explanation": "The database provides transactions but does not know where a job begins or ends. Without the proxy, each repository call would be its own tiny transaction."
+      }
     ]
   },
   {
     "id": "11-q3",
-    "question": "A colleague adds an unannotated method to AccountService, public void depositTwice(Long id, BigDecimal a) { deposit(id, a); deposit(id, a); }, and calls it from a controller. What happens?",
+    "question": "A colleague adds an unannotated method to AccountService, public void depositTwice(Long id, BigDecimal a) { deposit(id, a); deposit(id, a); }, and a test calls it through the injected AccountService. What happens?",
     "multiple": false,
     "options": [
-      { "text": "The two calls go to this, past the proxy, so no transaction is opened: the balance change is never flushed while each journal line is saved on its own. Our run left the account at 100.0000 with two lines claiming 125.0000.", "correct": true, "explanation": "Correct, and run. Spring's documentation: self-invocation 'does not lead to an actual transaction at runtime even if the invoked method is marked with @Transactional'. Fix: annotate depositTwice itself, or call deposit from another bean." },
-      { "text": "Both deposits run in one transaction, because the outer method calls them one after the other.", "correct": false, "explanation": "There is no outer transaction: depositTwice has no annotation, and the inner calls never cross the proxy to start one." },
-      { "text": "Spring refuses to start, because a @Transactional method may not be called from its own class.", "correct": false, "explanation": "Nothing checks this. The code compiles and runs, which is why self-invocation is a classic silent bug." },
-      { "text": "Each deposit gets its own complete transaction, so the result is correct, just slower.", "correct": false, "explanation": "That would be true if each call crossed the proxy. Calls on this never do, so neither inner call gets a transaction at all." }
+      {
+        "text": "The two calls go to this, past the proxy, so no transaction is opened: the balance change is never flushed while each journal line is saved on its own. Our run left the account at 100.0000 with two lines claiming 125.0000.",
+        "correct": true,
+        "explanation": "Correct, and run. Spring's documentation: self-invocation 'does not lead to an actual transaction at runtime even if the invoked method is marked with @Transactional'. Fix: annotate depositTwice itself, or call deposit from another bean."
+      },
+      {
+        "text": "Both deposits run in one transaction, because the outer method calls them one after the other.",
+        "correct": false,
+        "explanation": "There is no outer transaction: depositTwice has no annotation, and the inner calls never cross the proxy to start one."
+      },
+      {
+        "text": "Spring refuses to start, because a @Transactional method may not be called from its own class.",
+        "correct": false,
+        "explanation": "Nothing checks this. The code compiles and runs, which is why self-invocation is a classic silent bug."
+      },
+      {
+        "text": "Each deposit gets its own complete transaction, so the result is correct, just slower.",
+        "correct": false,
+        "explanation": "That would be true if each call crossed the proxy. Calls on this never do, so neither inner call gets a transaction at all."
+      }
     ]
   },
   {
     "id": "11-q4",
-    "question": "Why does Ledger build money with new BigDecimal(\"25.00\") and compare it with compareTo, never with a double or with equals?",
+    "question": "AccountService.deposit changes Alice's card with account.deposit(amount) and never calls repository.save(account). Why does the accounts table still end up at 125.0000?",
     "multiple": false,
     "options": [
-      { "text": "A double stores most decimal fractions inexactly (0.1 + 0.2 is 0.30000000000000004), a BigDecimal built from a double copies that error, and equals also compares the scale, so 125.00 and 125.0000 are not equal by equals.", "correct": true, "explanation": "Correct. BigDecimal from text is exact; compareTo compares values only and returns 0 for 125.00 and 125.0000." },
-      { "text": "BigDecimal is faster than double for arithmetic.", "correct": false, "explanation": "It is slower. Ledger pays that cost on purpose because money must be exact." },
-      { "text": "equals on BigDecimal always returns false, so only compareTo works.", "correct": false, "explanation": "equals returns true when value AND scale match (125.00 and 125.00). It is the wrong question for money, not a broken method." },
-      { "text": "The database column cannot store numbers that came from a double.", "correct": false, "explanation": "The column would store whatever it is given; the problem is that a double's value is already slightly wrong before it gets there." }
+      {
+        "text": "The card is managed: the archivist kept a copy of it, and at commit dirty checking finds that it changed and flushes an update.",
+        "correct": true,
+        "explanation": "Correct. The log shows the update after 'Initiating transaction commit', last of all, although the Java line that changed the balance came first."
+      },
+      {
+        "text": "Account.deposit sends an update statement itself, the moment it changes the field.",
+        "correct": false,
+        "explanation": "An entity is a plain Java object; changing its field sends nothing. The log shows no update until the commit begins."
+      },
+      {
+        "text": "transactions.save(entry) saves every entity in the application, including the account.",
+        "correct": false,
+        "explanation": "save inserts the journal line only. The account's update comes from the flush at commit, which writes every changed managed card."
+      },
+      {
+        "text": "It does not: without repository.save(account) the balance is lost, and the test passes by accident.",
+        "correct": false,
+        "explanation": "The test reloads Dana's account in a new transaction and finds 25.00, so the update really reached the database. It was written at the flush."
+      }
     ]
   },
   {
     "id": "11-q5",
-    "question": "Why does Ledger send money to the browser as a JSON string (\"125.00\") instead of a JSON number (125.00)?",
+    "question": "Lesson 09's @DataJpaTest left no rows behind between test methods, although each test inserted accounts. How?",
     "multiple": false,
     "options": [
-      { "text": "JavaScript reads every JSON number into a double, which cannot hold most decimal fractions exactly; a string is copied character by character, so the browser shows exactly the digits the server computed.", "correct": true, "explanation": "Correct. The browser displays money and sends it back; arithmetic on money happens only on the server, in BigDecimal." },
-      { "text": "JSON has no way to write a number with digits after the decimal point.", "correct": false, "explanation": "125.00 is valid JSON. The problem is what the receiving language does with it." },
-      { "text": "Jackson cannot write a BigDecimal without a custom serializer.", "correct": false, "explanation": "It can, as a JSON number: that is exactly the default MoneySerializer replaces." },
-      { "text": "Strings are shorter than numbers on the wire.", "correct": false, "explanation": "\"125.00\" is two characters longer than 125.00. The reason is exactness, not size." }
+      {
+        "text": "Each test method runs inside one transaction that is rolled back when the method ends, so every row it wrote was pencil and is rubbed out.",
+        "correct": true,
+        "explanation": "Correct. It is the same rollback a failed deposit gets, used on purpose so every test starts from the same book."
+      },
+      {
+        "text": "Flyway drops and recreates every table after each test method.",
+        "correct": false,
+        "explanation": "Flyway builds the schema once when the application context starts. It does not run between test methods."
+      },
+      {
+        "text": "Hibernate deletes the rows it inserted with delete statements at the end of each test.",
+        "correct": false,
+        "explanation": "No delete is sent. A rollback is the database discarding uncommitted changes, not a set of undo statements."
+      },
+      {
+        "text": "The rows were never inserted, because a slice test does not talk to a database.",
+        "correct": false,
+        "explanation": "@DataJpaTest uses a real (in-memory) database and sends real inserts; they are simply never committed."
+      }
     ]
   }
 ]

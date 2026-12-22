@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Work from the inside out, as the recipe does: the Money class first (it is all the ledger-core test needs), then switch Account and AccountService to it, then the two records, the controller method and MoneySerializer in ledger-app. Lesson 11's DepositServiceTest must stay green; do not edit any test."
+  },
+  {
+    "level": 2,
+    "text": "Read the first failure only. 'cannot find symbol … variable Money' in MoneyTest: create dev.ledger.money.Money in ledger-core. DepositControllerTest gets 'expected: 201 but was: 404' for POST /api/accounts/1/deposits: the controller method with @PostMapping(\"/{id}/deposits\") is missing. 'expected \"25.00\" but was 25.0' (or MoneyWireFormatTest sees a number): the serializer is missing, or it is registered from a @Configuration class, which the controller test's slice skips; annotate MoneySerializer with @JacksonComponent. The check reports that Account or AccountService does not use Money: Account needs Money.normalize in the constructor and Money.add in deposit, and the service's journal line needs Money.normalize(amount)."
+  },
+  {
+    "level": 3,
+    "text": "The serializer and the controller method, complete:\n\n@JacksonComponent\npublic class MoneySerializer extends ValueSerializer<BigDecimal> {\n  @Override\n  public void serialize(BigDecimal value, JsonGenerator generator, SerializationContext context) {\n    generator.writeString(Money.format(value));\n  }\n}\n\nImports for the serializer: org.springframework.boot.jackson.JacksonComponent, tools.jackson.core.JsonGenerator, tools.jackson.databind.SerializationContext, tools.jackson.databind.ValueSerializer, dev.ledger.money.Money, java.math.BigDecimal.\n\n@PostMapping(\"/{id}/deposits\")\npublic ResponseEntity<TransactionResponse> deposit(@PathVariable Long id, @Valid @RequestBody DepositRequest request) {\n  Transaction entry = accountService.deposit(id, request.amount());\n  return ResponseEntity.status(HttpStatus.CREATED).body(TransactionResponse.from(entry));\n}"
+  }
+]

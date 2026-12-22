@@ -1,0 +1,137 @@
+[
+  {
+    "id": "50-q1",
+    "question": "Why does Ledger build money with new BigDecimal(\"25.00\") and compare it with compareTo, never with a double or with equals?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "A double stores most decimal fractions inexactly (0.1 + 0.2 is 0.30000000000000004), a BigDecimal built from a double copies that error, and equals also compares the scale, so 125.00 and 125.0000 are not equal by equals.",
+        "correct": true,
+        "explanation": "Correct. BigDecimal from text is exact; compareTo compares values only and returns 0 for 125.00 and 125.0000."
+      },
+      {
+        "text": "BigDecimal is faster than double for arithmetic.",
+        "correct": false,
+        "explanation": "It is slower. Ledger pays that cost on purpose because money must be exact."
+      },
+      {
+        "text": "equals on BigDecimal always returns false, so only compareTo works.",
+        "correct": false,
+        "explanation": "equals returns true when value AND scale match (125.00 and 125.00). It is the wrong question for money, not a broken method."
+      },
+      {
+        "text": "The database column cannot store numbers that came from a double.",
+        "correct": false,
+        "explanation": "The column would store whatever it is given; the problem is that a double's value is already slightly wrong before it gets there."
+      }
+    ]
+  },
+  {
+    "id": "50-q2",
+    "question": "What does Money.normalize return for 0.00015 and for 0.00025, and why are they the same?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "0.0002 for both: each is an exact half at four decimals, and HALF_EVEN sends an exact half to the even neighbour, which is 0.0002 in both cases.",
+        "correct": true,
+        "explanation": "Correct, and MoneyTest asserts both. One rounds up and the other down, so over many roundings the errors cancel instead of drifting upwards."
+      },
+      {
+        "text": "0.0002 and 0.0003: an exact half always rounds up.",
+        "correct": false,
+        "explanation": "That is HALF_UP, the rule from school. Ledger's Money uses HALF_EVEN."
+      },
+      {
+        "text": "0.0001 and 0.0002: the extra digit is simply cut off.",
+        "correct": false,
+        "explanation": "Cutting off is rounding towards zero (DOWN). setScale with HALF_EVEN looks at the dropped digit and treats an exact half specially."
+      },
+      {
+        "text": "0.00015 and 0.00025 unchanged: normalize only pads, it never rounds.",
+        "correct": false,
+        "explanation": "normalize calls setScale(4, HALF_EVEN), which pads shorter amounts and rounds longer ones."
+      }
+    ]
+  },
+  {
+    "id": "50-q3",
+    "question": "Lesson 11's DepositServiceTest passed before Money existed, when balances and amounts had mixed numbers of decimals. Why?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "It compares amounts with AssertJ's isEqualByComparingTo, which uses compareTo and ignores the scale, and BigDecimal.add had already computed the right value.",
+        "correct": true,
+        "explanation": "Correct. Lesson 11's arithmetic was exact; what it lacked was one agreed scale and rounding rule, which is what Money adds without changing the test's outcome."
+      },
+      {
+        "text": "The test was wrong, and lesson 50's start state fixes it.",
+        "correct": false,
+        "explanation": "DepositServiceTest is unchanged; the lesson 50 checks run it again together with the new tests, and it still passes."
+      },
+      {
+        "text": "The database rounded the amounts to two decimals before the test read them back.",
+        "correct": false,
+        "explanation": "The columns are NUMERIC(19,4): they keep four decimals, not two. The test passes because it compares values, not scales."
+      },
+      {
+        "text": "Java's BigDecimal always uses four decimals by default.",
+        "correct": false,
+        "explanation": "A BigDecimal keeps the scale it was built with: new BigDecimal(\"15.00\") has scale 2. Four decimals everywhere is Ledger's rule, enforced by Money."
+      }
+    ]
+  },
+  {
+    "id": "50-q4",
+    "question": "Why does Ledger send money to the browser as a JSON string (\"125.00\") instead of a JSON number (125.00)?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "JavaScript reads every JSON number into a double, which cannot hold most decimal fractions exactly; a string is copied character by character, so the browser shows exactly the digits the server computed.",
+        "correct": true,
+        "explanation": "Correct. The browser displays money and sends it back; arithmetic on money happens only on the server, in BigDecimal."
+      },
+      {
+        "text": "JSON has no way to write a number with digits after the decimal point.",
+        "correct": false,
+        "explanation": "125.00 is valid JSON. The problem is what the receiving language does with it."
+      },
+      {
+        "text": "Jackson cannot write a BigDecimal without a custom serializer.",
+        "correct": false,
+        "explanation": "It can, as a JSON number: that is exactly the default MoneySerializer replaces."
+      },
+      {
+        "text": "Strings are shorter than numbers on the wire.",
+        "correct": false,
+        "explanation": "\"125.00\" is two characters longer than 125.00. The reason is exactness, not size."
+      }
+    ]
+  },
+  {
+    "id": "50-q5",
+    "question": "An assistant registers the money serializer from a @Configuration class instead of marking it @JacksonComponent. The running server writes \"25.00\" correctly. What happens to DepositControllerTest, and why?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "It fails with expected \"25.00\" but was 25.0: it is a @WebMvcTest slice, which loads @JacksonComponent classes but skips @Configuration classes, so in the test Jackson writes its default JSON number.",
+        "correct": true,
+        "explanation": "Correct, and run: the full-application MoneyWireFormatTest passed while the slice test failed. With @JacksonComponent both see the same JSON."
+      },
+      {
+        "text": "It passes, because every test starts the whole application.",
+        "correct": false,
+        "explanation": "Only @SpringBootTest starts the whole application. @WebMvcTest builds the web layer only, and its list of beans does not include @Configuration classes."
+      },
+      {
+        "text": "The project no longer compiles, because @Configuration cannot be used in ledger-app.",
+        "correct": false,
+        "explanation": "It compiles and the running server works. The difference only shows in which beans a test slice builds."
+      },
+      {
+        "text": "It fails with a 404, because the endpoint is not loaded in the slice.",
+        "correct": false,
+        "explanation": "The slice does load AccountController, so the path answers. What is missing is the serializer, so the money comes back as a number."
+      }
+    ]
+  }
+]

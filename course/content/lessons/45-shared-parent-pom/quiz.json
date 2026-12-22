@@ -1,56 +1,56 @@
 [
   {
     "id": "45-q1",
-    "question": "`apps/ledger-api/pom.xml` declares `<parent>` `dev.ledger-platform:ledger-parent:1.1.0` with an empty `<relativePath/>`. Where does Maven 3.9 look for that POM?",
+    "question": "`apps/ledger-api/pom.xml` names its parent `dev.ledger-platform:ledger-parent:1.1.0` with an empty `<relativePath/>`. The parent's source is in the same workspace, in `platform/ledger-parent/`. Where does Maven get the parent's POM from?",
     "options": [
-      { "text": "In the local repository first, then in the remote repositories the build knows about (here the ledger-platform repository from the settings profile)", "correct": true, "explanation": "The POM reference: with an empty relativePath, Maven 3 skips the file system and searches the repositories; lesson 42's rule then applies, local first, remote on a miss." },
-      { "text": "In ../pom.xml first, then in the repositories", "correct": false, "explanation": "That is what happens when the element is missing altogether. An empty element switches the file lookup off." },
-      { "text": "In platform/ledger-parent/pom.xml, because the reactor knows where the source is", "correct": false, "explanation": "The parent is not a module of any reactor and nothing points at its source folder; Maven only sees the published POM in platform/repo." },
-      { "text": "Only in Maven Central, because parents always come from Central", "correct": false, "explanation": "Any remote repository the build declares is searched. Without the settings profile Central would be the only one, and the build would fail with Non-resolvable parent POM." }
+      { "text": "From your shelf (~/.m2/repository) if it is already there, otherwise from the ledger-platform repository that the settings file declares (platform/repo)", "correct": true, "explanation": "An empty relativePath means 'never look on disk'. The search is the one lesson 42 gave for any part: the shelf first, then each remote repository the build knows about, and the settings profile is what makes the build know about ledger-platform." },
+      { "text": "From platform/ledger-parent/pom.xml, because it is in the same workspace", "correct": false, "explanation": "Nothing points Maven at the source folder, and that is the point: the server must build on what was published, exactly as a service in another git repository would." },
+      { "text": "From ../pom.xml first, then from the repositories", "correct": false, "explanation": "That is what happens when the relativePath element is missing altogether (lesson 49). The empty element switches the disk lookup off." },
+      { "text": "Only from Maven Central, because parents always come from Central", "correct": false, "explanation": "Central is only the repository Maven knows by default. Without the settings profile it would be the only one, and the build would fail with Non-resolvable parent POM, naming the mirror it searched." }
     ],
     "multiple": false
   },
   {
     "id": "45-q2",
-    "question": "You add `<commons-lang3.version>3.19.0</commons-lang3.version>` to `ledger-core/pom.xml` only. Which commons-lang3 version ends up inside the jar that `ledger-app` builds?",
+    "question": "Your build is green on your laptop. A new teammate clones the workspace and every build fails with `Non-resolvable parent POM … ledger-parent … in ledger-central-mirror`. What is the most likely cause?",
     "options": [
-      { "text": "3.20.0: ledger-app's own effective POM, inherited from ledger-api, still manages commons-lang3 at Boot's version", "correct": true, "explanation": "ledger-core is a dependency of ledger-app, not its parent. dependency:tree showed 3.19.0 under ledger-core and 3.20.0 under ledger-app." },
-      { "text": "3.19.0: ledger-app gets commons-lang3 through ledger-core, so ledger-core's choice travels with it", "correct": false, "explanation": "Transitive versions are managed by the consuming project's dependencyManagement, and management beats the path (lesson 08)." },
-      { "text": "Both, because Maven keeps one copy per module", "correct": false, "explanation": "A classpath holds one version of an artifact; the consuming project decides which." },
-      { "text": "The build fails because two modules disagree", "correct": false, "explanation": "Maven does not compare versions across modules; each module resolves its own tree without complaint." }
+      { "text": "The repository declaration for ledger-platform is missing or not active in the settings their build uses; your build only worked because your shelf already held the parent", "correct": true, "explanation": "The error names the only repository that was searched, the Central mirror. A cached parent hides a missing declaration until a machine with an empty shelf asks: the trap 'a cached parent is not a resolvable parent'." },
+      { "text": "Their Java version is too old for the enforcer rule", "correct": false, "explanation": "The enforcer runs in the validate phase, after Maven has read the plan. This error happens earlier: without its parent, Maven cannot assemble the plan at all." },
+      { "text": "The parent's source folder is missing from their clone", "correct": false, "explanation": "The source folder is never consulted. Even if it were present, Maven would look in the repositories only." },
+      { "text": "They need to run ./mvnw install in platform/ledger-parent first", "correct": false, "explanation": "Installing would hide the problem on their machine too, and Ledger never installs. The fix is to declare the repository where the build can see it." }
     ],
     "multiple": false
   },
   {
     "id": "45-q3",
-    "question": "The platform team released ledger-parent 1.1.0. Which commands, run in `apps/ledger-api`, show the update and adopt it?",
+    "question": "You add `<commons-lang3.version>3.19.0</commons-lang3.version>` to `ledger-core/pom.xml` only. Which commons-lang3 edition ends up in the runnable jar that `ledger-app` builds?",
     "options": [
-      { "text": "`./mvnw -N versions:display-parent-updates`, then `./mvnw -N versions:update-parent`", "correct": true, "explanation": "The first prints `ledger-parent ... 1.0.0 -> 1.1.0`; the second rewrites the <parent> version. -N keeps them on the reactor POM, the only one whose parent is ledger-parent." },
-      { "text": "`./mvnw versions:set -DnewVersion=1.1.0`", "correct": false, "explanation": "versions:set changes the project's OWN version (and its children's parent references), not the version of the parent it inherits from." },
-      { "text": "`./mvnw -U validate`", "correct": false, "explanation": "-U re-checks snapshots and missing releases; it never edits a POM, so the service keeps naming 1.0.0." },
-      { "text": "`./mvnw versions:display-property-updates`", "correct": false, "explanation": "That goal lists properties linked to dependency or plugin versions with newer releases; the parent version is not one of them." }
+      { "text": "3.20.0: ledger-app's own plan, inherited from ledger-api, still takes the edition from Spring Boot's list", "correct": true, "explanation": "ledger-core is a dependency of ledger-app, not its parent. The tree showed 3.19.0 under ledger-core and 3.20.0 under ledger-app. To change what ships, set the property in a POM ledger-app inherits from, or in ledger-app." },
+      { "text": "3.19.0: ledger-app gets commons-lang3 through ledger-core, so ledger-core's choice travels with it", "correct": false, "explanation": "The consuming project's own list of editions applies to everything in its tree, and the list beats whatever a dependency asked for (lesson 08)." },
+      { "text": "Both, one copy per module", "correct": false, "explanation": "A classpath holds one edition of each artifact, and the project being built decides which." },
+      { "text": "The build fails because two modules disagree", "correct": false, "explanation": "Maven does not compare editions across modules; each module resolves its own tree without complaint, which is why the trap is easy to fall into." }
     ],
     "multiple": false
   },
   {
     "id": "45-q4",
-    "question": "ledger-parent 1.3.0 is published and your machine has built against it. The platform team changes the parent and deploys it again as 1.3.0. What happens on your machine?",
+    "question": "The platform team wants to add an enforcer rule to ledger-parent, which is published as 1.1.0 and used by the server. What is the right sequence?",
     "options": [
-      { "text": "Nothing changes, even with -U: the cached release is never re-checked, while a fresh machine gets the new content", "correct": true, "explanation": "We ran it: java.version stayed 21 from ledger-parent:1.3.0 with and without -U, while platform/repo held 25. One version, two contents: the change should have been 1.3.1 or 1.4.0." },
-      { "text": "The next build downloads the new 1.3.0 automatically", "correct": false, "explanation": "Only SNAPSHOT versions are re-checked (by updatePolicy). A release in the local repository is final." },
-      { "text": "The deploy fails, because a release cannot be deployed twice", "correct": false, "explanation": "A file: repository refuses nothing; the second deploy said BUILD SUCCESS. Repository managers usually reject it, but deploy:deploy itself does not check." },
-      { "text": "The build fails with Non-resolvable parent POM", "correct": false, "explanation": "The version exists, in the cache and in the repository; nothing is unresolvable." }
+      { "text": "Set the parent's version to a new one (for example 1.2.0), add the rule, deploy it; then the server's team checks the effective POM difference and adopts it with versions:update-parent", "correct": true, "explanation": "A published edition never changes. Publishing 1.2.0 affects no service until a service changes its one parent version line, and the effective POM before and after shows exactly what the bump brings." },
+      { "text": "Add the rule to the 1.1.0 source and deploy 1.1.0 again; every service picks it up on its next build", "correct": false, "explanation": "Machines that already fetched 1.1.0 keep their copy forever, even with -U, while fresh machines get the new one: one edition number, two plans. The parent-shape check also fails, because the published POM must equal the source." },
+      { "text": "Change the server's <parent> version to 1.2.0 first, then publish 1.2.0", "correct": false, "explanation": "Until 1.2.0 is in the repository, the server's build stops with Non-resolvable parent POM ... 1.2.0 (absent): nothing can be built." },
+      { "text": "Run ./mvnw -U validate in the server so it notices the change", "correct": false, "explanation": "-U re-checks drafts and remembered misses; it never edits a POM and never re-fetches a release already on the shelf." }
     ],
     "multiple": false
   },
   {
     "id": "45-q5",
-    "question": "Why does a service that already inherits another vendor's parent not get Java 21 and the enforcer rule from Ledger's platform through a BOM?",
+    "question": "Why does Ledger's server name a released parent (1.1.0) and never a draft such as 1.2.0-SNAPSHOT in anything that is merged or shipped?",
     "options": [
-      { "text": "A BOM is imported into dependencyManagement and contributes dependency versions only; properties, plugin versions and executions are not dependency management", "correct": true, "explanation": "import replaces the entry with the BOM's dependencyManagement list. Build conventions travel only by inheritance, and a POM has one parent." },
-      { "text": "A project may import at most one BOM", "correct": false, "explanation": "Any number of BOMs can be imported; Ledger imports guava-bom next to Boot's inherited one." },
-      { "text": "BOMs cannot be published to a repository", "correct": false, "explanation": "A BOM is an ordinary pom-packaged artefact, published like the parent." },
-      { "text": "It does get them, as long as the BOM is declared before the vendor's parent", "correct": false, "explanation": "Order decides between two imported BOMs managing the same artifact; it cannot make a BOM carry plugin configuration." }
+      { "text": "A SNAPSHOT name means 'the newest draft', and each machine checks for a newer draft only once a day unless told otherwise, so the same commit can build from different plans on different machines and days", "correct": true, "explanation": "In our run, a colleague's third draft (Java 23) sat in the warehouse while the server kept building on the draft it had checked earlier (Java 25) until -U was passed." },
+      { "text": "Maven cannot resolve a SNAPSHOT parent at all", "correct": false, "explanation": "It can; the scratch run resolved 1.2.0-SNAPSHOT from the warehouse. The problem is that the name does not pin one content." },
+      { "text": "A SNAPSHOT parent cannot contain plugin configuration", "correct": false, "explanation": "A draft can contain anything a release can; only the promise about change differs." },
+      { "text": "Because versions:update-parent refuses SNAPSHOT versions", "correct": false, "explanation": "That is not the reason the lesson gives, and drafts are legitimate for a short experiment on a branch. The rule is about reproducible builds." }
     ],
     "multiple": false
   }
