@@ -449,7 +449,7 @@ public class DepositRequest {
 }
 ```
 
-It is a plain Java class, of the kind lesson 11's record replaced with one line. Two things in it came from the contract, and they are the ones to look at: the type of the field, and the annotations on the getter.
+It is a plain Java class, of the kind lesson 50's record replaced with one line. Two things in it came from the contract, and they are the ones to look at: the type of the field, and the annotations on the getter.
 
 ```diagram
 {

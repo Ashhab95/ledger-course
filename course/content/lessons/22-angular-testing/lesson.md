@@ -443,7 +443,7 @@ it('posts the amount as a money string and updates the store', async () => {
 });
 ```
 
-Its checks are the lesson-19 rules, seen from outside: what left the counter (`"25.00"` as a string, lesson 11's rule for money on the wire, which lesson 19 applied), and, after the receipt, what changed (the store and the success line).
+Its checks are the lesson-19 rules, seen from outside: what left the counter (`"25.00"` as a string, lesson 50's rule for money on the wire, which lesson 19 applied), and, after the receipt, what changed (the store and the success line).
 
 :::tryit Break the URL, keep the test
 **Predict first.** In `accounts-api.ts`, change the deposit path from `/deposits` to `/deposit` (one letter). Which of the two deposit-form tests fail, and what does the first failure say? Would a test that replaced `AccountsApi` with a fake have noticed?

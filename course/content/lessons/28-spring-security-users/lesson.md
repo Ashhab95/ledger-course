@@ -817,7 +817,7 @@ Work in `practice/` with the IDE's terminal. Paths below are relative to `practi
 8. Run the tests this lesson touches:
 
    ```bash
-   ./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-12,lesson-14
+   ./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-50,lesson-12,lesson-14
    ```
 
    This runs this lesson's tests and the older tests whose classes it changed. A passing run prints nothing (the builder's run, made verbose, reported 3 tests in ledger-core and 40 in ledger-app, none failing).

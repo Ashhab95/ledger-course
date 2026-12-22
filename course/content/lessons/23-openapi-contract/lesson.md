@@ -112,13 +112,13 @@ Every check ended green, and the first one to notice is Alice. Lesson 17's Your 
 **But why not write a test that compares them?** You could, and teams do. But a test that compares two copies is a third copy of the same knowledge, and it only covers the fields someone remembered to list. The fix that scales is to stop having copies.
 
 :::yourturn Who notices first?
-Today, before anything is generated, a teammate renames the one field of the server's deposit body, lesson 11's record, from amount to `value`, and changes nothing else. (a) Does the server still compile? (b) What happens when Alice submits the deposit form? (c) Which of the existing tests would catch it?
+Today, before anything is generated, a teammate renames the one field of the server's deposit body, lesson 50's record, from amount to `value`, and changes nothing else. (a) Does the server still compile? (b) What happens when Alice submits the deposit form? (c) Which of the existing tests would catch it?
 ---
 (a) Not at first. The controller calls `request.amount()`, so it stops compiling; the teammate changes that call to `request.value()`, and then everything compiles.
 
-(b) The form still sends an `amount`. Jackson finds no `value` in the body, so the record's field is left empty (null), and the not-null rule from lesson 11 turns the request into a 400 rejection slip. Alice sees a validation message under the form instead of a new balance.
+(b) The form still sends an `amount`. Jackson finds no `value` in the body, so the record's field is left empty (null), and the not-null rule from lesson 50 turns the request into a 400 rejection slip. Alice sees a validation message under the form instead of a new balance.
 
-(c) On the server, lesson 11's `DepositControllerTest` posts `{"amount":"25.00"}` and would now get a 400, so it fails, but only when someone runs it. On the browser side, none: the lesson-19 spec answers with a fake response and never talks to the server. The only checks that see both sides are ones that send a real request across the network.
+(c) On the server, lesson 50's `DepositControllerTest` posts `{"amount":"25.00"}` and would now get a 400, so it fails, but only when someone runs it. On the browser side, none: the lesson-19 spec answers with a fake response and never talks to the server. The only checks that see both sides are ones that send a real request across the network.
 :::
 
 ## The bank's printed slip form
@@ -421,7 +421,7 @@ $ curl -s -X POST localhost:8080/api/transfers -H 'Content-Type: application/jso
 (Alice had 125.00 at that moment, after a 25.00 deposit; 500.00 − 125.00 = 375.00.)
 
 :::yourturn Write the deposit operation
-Lesson 11's deposit is a POST to the path `/api/accounts/{id}/deposits`. Its body is a DepositRequest. It answers 201 with the new ledger line (a Transaction), 400 for an invalid body, and 404 for an unknown account. It belongs to the Accounts group, and its method should be called deposit.
+Lesson 50's deposit is a POST to the path `/api/accounts/{id}/deposits`. Its body is a DepositRequest. It answers 201 with the new ledger line (a Transaction), 400 for an invalid body, and 404 for an unknown account. It belongs to the Accounts group, and its method should be called deposit.
 
 Write the whole path entry, copying the shape of the account path and pointing at schemas and replies by `$ref`. Two things you have not seen yet. The method is written `post:`. A request body is described under `requestBody`, with the same nesting as a reply (content, then the media type, then the schema) and one extra line saying the body is required.
 ---
@@ -459,7 +459,7 @@ This is step 1 of the task: it goes into the file exactly like this. The two sch
 
 ## Money is a string, and the contract says so
 
-Lesson 11 decided that money travels as a JSON string with two decimals, `"100.00"`, never as a JSON number, and parked "money in the contract file" for today. Here is the reason again in one line: a browser reads every JSON number as a binary floating-point value, which cannot hold most decimal amounts exactly. In the browser's JavaScript, `150.50 + 0.1 + 0.2` is `150.79999999999998`. A string keeps the exact digits, and only the server's `BigDecimal` does arithmetic on them.
+Lesson 50 decided that money travels as a JSON string with two decimals, `"100.00"`, never as a JSON number, and parked "money in the contract file" for today. Here is the reason again in one line: a browser reads every JSON number as a binary floating-point value, which cannot hold most decimal amounts exactly. In the browser's JavaScript, `150.50 + 0.1 + 0.2` is `150.79999999999998`. A string keeps the exact digits, and only the server's `BigDecimal` does arithmetic on them.
 
 The contract writes that decision once, as a shared schema, and every money field points at it:
 
@@ -522,12 +522,12 @@ Figure 23.6 shows what one schema becomes on each side. It looks ahead to lesson
 ```
 
 :::trap The contract describes the wire; it does not police it
-`type: string` tells the generators what to produce and tells every client what to send. It does not make the server refuse a JSON number. Send the deposit with `{"amount":25.5}`, a number without quotes, and today's server answers `201` anyway, because Jackson reads both `"25.00"` and `25.5` into a `BigDecimal` (lesson 11's record says so in its comment). Back to the branch: the printed form shows where the amount goes, but a customer can still hand in a slip written on the back of an envelope, and this clerk accepts it. Which rules of the contract the server actually enforces is lesson 25's subject.
+`type: string` tells the generators what to produce and tells every client what to send. It does not make the server refuse a JSON number. Send the deposit with `{"amount":25.5}`, a number without quotes, and today's server answers `201` anyway, because Jackson reads both `"25.00"` and `25.5` into a `BigDecimal` (lesson 50's record says so in its comment). Back to the branch: the printed form shows where the amount goes, but a customer can still hand in a slip written on the back of an envelope, and this clerk accepts it. Which rules of the contract the server actually enforces is lesson 25's subject.
 :::
 
 ### Writing the schemas from the code
 
-The deposit's body is lesson 11's record `DepositRequest(BigDecimal amount)`, with its one field required. Turned into a schema with the patterns above, it is short:
+The deposit's body is lesson 50's record `DepositRequest(BigDecimal amount)`, with its one field required. Turned into a schema with the patterns above, it is short:
 
 ```yaml
     DepositRequest:
@@ -685,7 +685,7 @@ For each edit, say whether the validator passes, and whether the lesson's shape 
 
 ## Your task
 
-The start of this lesson brings the contract file with the bank and account paths and every shared component: the account id, the three error replies, Money, Account, the problem schema and the rest. You complete the file and add two small JSON files. Everything you need is on this page; the schemas are written from the records of lessons 11, 12 and 14.
+The start of this lesson brings the contract file with the bank and account paths and every shared component: the account id, the three error replies, Money, Account, the problem schema and the rest. You complete the file and add two small JSON files. Everything you need is on this page; the schemas are written from the records of lessons 50, 12 and 14.
 
 :::recipe
 1. **Start the lesson, then open the contract.** Open the Build tab and press Start lesson in its Task tab; this brings the first part of the contract into your copy of Ledger. Then, in the IDE, open `libs/api-contract/openapi/ledger-api.yaml` and find the comment line that begins `# ---- Everything below this line is written in lesson 23`. Replace that whole line with your deposit operation from the Your turn "Write the deposit operation" (its solution is the exact text). Indent it by two spaces, like the account path above it, so it is one more entry under paths.

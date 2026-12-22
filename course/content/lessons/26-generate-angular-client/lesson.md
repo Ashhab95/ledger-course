@@ -128,7 +128,7 @@ export interface Account {
 }
 ```
 
-Each side gets the type its language can honour. Java has `BigDecimal`, so money becomes exact decimal arithmetic on the server. JavaScript has no decimal type, and lesson 11 decided money never travels as a floating-point number, so on the counter it stays the string `"100.00"`. Validation rules such as `minimum: 0.01` leave no trace in TypeScript at all: an interface describes shape, not values. The counter's courtesy checks remain lesson 19's form validators, and the binding check remains the clerk's.
+Each side gets the type its language can honour. Java has `BigDecimal`, so money becomes exact decimal arithmetic on the server. JavaScript has no decimal type, and lesson 50 decided money never travels as a floating-point number, so on the counter it stays the string `"100.00"`. Validation rules such as `minimum: 0.01` leave no trace in TypeScript at all: an interface describes shape, not values. The counter's courtesy checks remain lesson 19's form validators, and the binding check remains the clerk's.
 
 The generator also writes one Angular service per group of slips: `AccountsService`, `BankService`, `TransactionsService` and `TransfersService`. Each is an injectable service (lesson 16) that wraps `HttpClient` (lesson 17) and knows every path, verb and body of its group, so no Ledger file needs to spell an address again. Its deposit method, in short:
 
