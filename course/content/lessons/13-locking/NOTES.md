@@ -48,3 +48,30 @@
 **Follow-up (2026-12-12, same day).** All figures re-laid out at width 468 (x/w scaled by 0.89): at 520 they rendered 536px wide and failed render-check against the 530/487px columns. Render-check (course server on :4300) now passes in both themes; the "render-check pending" note above is superseded. Validator re-run after its update for the new directives: 0 errors.
 
 **Figure pass (2026-12-12).** Figure 13.3 re-laid out as a square (T1 and row B on top, row A and T2 below) in both panels: the two "waits" arrows of (a) no longer cross and the four arrows visibly close a loop, while (b) shows the same square with the loop open; the dashed arrows are now labelled "waits" (the accent "waits" in (a) was otherwise indistinguishable from a solid "holds"). One sentence added to the Look paragraph naming the loop. This resolves the earlier NOTES remark that the crossing was inherent. 13.2 side titles in backticks. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Ideas, in order.** (1) Many slips at once: Tomcat's worker threads (default max 200, verified from spring-boot-tomcat 4.1.2 metadata `server.tomcat.threads.max`), so two transfers on one account really overlap. (2) The lost update: two officers, one page; read / compute / write-at-commit located in `TransferService`; trace table; isolation level as a JARGON box (lookup). (3) The race test's real runs against lesson-12 code (table reused from the 2026-12-12 notes). (4) Two cures: detect (version stamp, `@Version`, compared to compare-and-swap from COMP 310 L09 §9.5.3) versus prevent (page-in-use marker, `select … for update`, `@Lock(PESSIMISTIC_WRITE)`, washroom key from L09 §9.3); Ledger uses both. (5) Deadlock and one global lock order (smaller id first). (6) The lock timeout (scaled table) and lock lifetime = transaction; trap on `synchronized`.
+
+**Carried example.** Alice 125.00 / Bob 50.00 (lesson 11's end state); T1 = Alice → Bob 40.00 (lesson 12's transfer), T2 = Bob → Alice 15.00 (the same 15.00 that lesson 14's history shows). Correct end 100.00 / 75.00. The traces with these numbers are reasoned from the mechanism (the version stamp value "3" is illustrative); every measured number comes from the race test's Race A / Race B.
+
+**Pictures (pictures.md mappings for 13).** Two officers reading the same page and each writing back their own total = lost update; a version stamp on the page = optimistic locking; a "page in use" marker, second officer waits = pessimistic locking. Added inside the explanation (not new picture elements): the professor's washroom key for the row lock, and compare-and-swap as the bridge for optimistic locking. Deadlock stays in the branch (two officers each holding one page).
+
+**Modelled on.** COMP 310 Prof-Notes Lecture 09 (§9.2 race conditions: the whiteboard tally, the shared-account interleaving table, "count the interleavings"; §9.3 washroom key; §9.4.4 deadlock at a doorway; §9.5.3 compare-and-swap). Sequencing of optimistic vs pessimistic after the race follows Walls, *Spring in Action*, the persistence chapters, in spirit only; no text used.
+
+**Run for this rewrite (scratch worktree `.course-state/rewrite/wt-13` from lesson-13-start, removed afterwards).**
+- After task steps 3–4 only (V4 + `@Version`): `Tests run: 2, Failures: 0, Errors: 1`, `java.util.concurrent.ExecutionException: org.springframework.orm.ObjectOptimisticLockingFailureException: Unexpected row count (expected row count 1 but was 0) [update accounts set balance=?,opened_at=?,owner_name=?,version=? where id=? and version=?] for entity [dev.ledger.account.Account with id '6']`. Quoted in the lesson (step 5 of the task).
+- Full task followed from the text (files compared byte-for-byte with lesson-13-solution: identical). Test green twice; `-q` still prints the tests' own log (banner, `ReferenceGenerator ready` from `pool-3-thread-1..8`), so step 9 says so.
+- Try-it experiment (sender-first `findByIdForUpdate`): 25 `WARN … Deadlock detected. The current transaction was rolled back.` lines; `Tests run: 2, Failures: 0, Errors: 1`; first cause `org.springframework.dao.CannotAcquireLockException`, deeper `Transaction 2 has been chosen as a deadlock victim`; version test passed. Ordered version restored afterwards.
+- `npm run check -- 13 --repo <worktree>`: 2/2 passed.
+- validate-content: 0 errors; remaining density warnings are in the trap box, a Your-turn solution and the git commands of the Try-it. terms-first-use reviewed. render-check: ✔ 7 figures, both themes, both target viewports, IDE open/closed, 640/1600 columns.
+
+**Unverified / reasoned.** The `synchronized` trap (Java lock released before the proxy commits; not shared across server instances) is reasoned from lesson 11's proxy behaviour, not run. "H2 locks each row as it updates it until commit" as the cause of deadlock victims at lesson-12 code is still our reading (said so in the text). Your-turn solutions reasoned, arithmetic checked.
+
+**Deferral ledger.** Parked: `@Query("select a from Account a where a.id = :id")` and `@Param` → lesson 14 (lesson 14 picks it up in its JPQL section). Marked lookup, not deferred: other isolation levels, Tomcat thread settings, how the race test starts its threads (`ExecutorService`), retrying after an optimistic failure. Nothing parked for lesson 13 by the pilot.
+
+**No longer has a home.** The old opening three questions and answers panel (format 3 drops them). The `@Transactional` isolation attribute is now only a suggested-reading link. The Spring Data "@Query and named parameters" link moved to lesson 14.
+
+**Split?** No: three big ideas (the race, two cures, ordering/deadlock), ~5,000 prose words.
+
+**Deferrals picked up (added after the first commit).** Lesson 09 parked "the version column and locking on the accounts row" and lesson 11 parked "isolation (`ISOLATION_DEFAULT` in the log) … and two deposits into the same account at the same moment"; both are now named explicitly in the lead-in under Figure 13.1, the isolation-level JARGON box and the lost-update definition.

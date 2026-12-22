@@ -1,137 +1,57 @@
 [
   {
     "id": "13-q1",
-    "question": "Accounts A and B both hold 1000.00. With no pessimistic lock and no @Version, 20 transfers A→B of 10.00 and 20 transfers B→A of 7.00 run concurrently, each in its own @Transactional call. Which outcome is possible?",
+    "question": "Alice has 125.00. Using lesson 12's code (no locks, no version stamp), T1 (Alice sends Bob 40.00) and T2 (Bob sends Alice 15.00) both read Alice's row before either writes, and T2 commits last. What does Alice's row hold at the end?",
     "multiple": false,
     "options": [
-      {
-        "text": "The total of A and B ends up at something other than 2000.00, for example 1993.00 or 2017.00.",
-        "correct": true,
-        "explanation": "Correct, and observed in the lesson's runs against lesson 12's code (totals from 1980.00 to 2017.00). Two transactions read the same committed balance and the later UPDATE overwrites the earlier one (a lost update), so money is destroyed or created depending on which write wins."
-      },
-      {
-        "text": "Always exactly 2000.00, because every transfer is @Transactional.",
-        "correct": false,
-        "explanation": "@Transactional makes each transfer all-or-nothing; it does not stop two transactions from reading the same value and overwriting each other."
-      },
-      {
-        "text": "H2 rejects the second UPDATE because READ_COMMITTED forbids two writers.",
-        "correct": false,
-        "explanation": "READ_COMMITTED only guarantees you never read uncommitted data. A read-modify-write in application code can still lose an update at that level."
-      },
-      {
-        "text": "Every concurrent transfer fails with a 422.",
-        "correct": false,
-        "explanation": "422 means insufficient funds; with 1000.00 on each side no transfer comes close to that."
-      }
+      { "text": "140.00: T2 computed 125.00 + 15.00 from its stale read and its write erased T1's withdrawal.", "correct": true, "explanation": "Correct. This is the lost update: the later write carries a number computed from the old 125.00, and the database cannot tell. T1 still credited Bob, so 40.00 now exists twice." },
+      { "text": "100.00, because each transfer is @Transactional.", "correct": false, "explanation": "@Transactional makes each transfer all-or-nothing. It does not stop two transactions from reading the same balance and overwriting each other; 100.00 needs one transfer to read the other's result." },
+      { "text": "85.00, because the first commit always wins.", "correct": false, "explanation": "85.00 is what happens when T1 writes last. Here T2 writes last, and the last write wins." },
+      { "text": "The database rejects T2's write, so Alice keeps 85.00 and T2 fails.", "correct": false, "explanation": "That is what a version stamp would do. Lesson 12's update has no 'and version=?' condition, so the database accepts it." }
     ]
   },
   {
     "id": "13-q2",
-    "question": "Both transfers use SELECT … FOR UPDATE, but each locks its 'from' account first and its 'to' account second. T1 is A→B and T2 is B→A, starting at the same moment. What happens, and what does the lesson change?",
+    "question": "H2's default isolation level is READ_COMMITTED. Why does that not prevent the lost update?",
     "multiple": false,
     "options": [
-      {
-        "text": "T1 holds A and waits for B while T2 holds B and waits for A: a deadlock, which H2 resolves by rolling one back (CannotAcquireLockException). Locking the lower id first makes both start with A, so one simply waits.",
-        "correct": true,
-        "explanation": "Correct. The experiment produced 'Deadlock detected. The current transaction was rolled back.' A global lock order makes a waiting cycle impossible."
-      },
-      {
-        "text": "Nothing goes wrong: FOR UPDATE locks are re-entrant across transactions.",
-        "correct": false,
-        "explanation": "Re-entrancy applies within one transaction. Two different transactions block each other on the same row, which is the whole point of the lock."
-      },
-      {
-        "text": "Both transfers succeed but one reads a stale balance; the fix is @Version.",
-        "correct": false,
-        "explanation": "With FOR UPDATE no stale read is possible; the problem is that neither transaction can proceed at all."
-      },
-      {
-        "text": "H2 waits forever, so the fix is a larger LOCK_TIMEOUT.",
-        "correct": false,
-        "explanation": "H2 detects the cycle and aborts a victim. A longer timeout cannot fix a cycle: neither lock will ever be released by waiting."
-      }
+      { "text": "It only guarantees you never see another transaction's uncommitted (pencil) work; two transactions can still read the same committed value and each write over it.", "correct": true, "explanation": "Correct. The race lives between a read and a later write, and READ_COMMITTED says nothing about that gap." },
+      { "text": "READ_COMMITTED is a stricter level that does prevent it; the bug is elsewhere.", "correct": false, "explanation": "The race test against lesson 12's code showed wrong balances under exactly this level." },
+      { "text": "Because H2 ignores isolation levels entirely.", "correct": false, "explanation": "H2 applies it: its start-up log prints 'Isolation level: READ_COMMITTED'. The level simply does not cover this case." },
+      { "text": "Because the transfer reads with findById, which runs outside any transaction.", "correct": false, "explanation": "The reads run inside transfer()'s transaction. Being inside a transaction is not the same as holding a lock on what you read." }
     ]
   },
   {
     "id": "13-q3",
-    "question": "Transfers already take PESSIMISTIC_WRITE locks. What does the @Version column on Account add?",
+    "question": "Both transfers lock with select … for update, but each locks the sender's row first. T1 is Alice → Bob and T2 is Bob → Alice, starting together. What happens, and what does Ledger change?",
     "multiple": false,
     "options": [
-      {
-        "text": "A tripwire for stale writes: Hibernate increments version on every update and adds 'and version=?' to the WHERE clause, so any code path that updates an account from an outdated copy fails instead of silently overwriting.",
-        "correct": true,
-        "explanation": "Correct. Under the transfer's locks it never fires; it protects against future code that forgets to lock. The race test also checks version increases by exactly 2 after two transfers."
-      },
-      {
-        "text": "It is what makes Hibernate issue SELECT … FOR UPDATE.",
-        "correct": false,
-        "explanation": "FOR UPDATE comes from @Lock(LockModeType.PESSIMISTIC_WRITE) on the query method; @Version is the optimistic mechanism."
-      },
-      {
-        "text": "@Lock refuses to work on entities without a version attribute.",
-        "correct": false,
-        "explanation": "The JPA spec says pessimistic locking may be applied to entities without a version attribute (losing only correct interaction with optimistic locking)."
-      },
-      {
-        "text": "It keeps a history of previous balances.",
-        "correct": false,
-        "explanation": "version is a single counter that is overwritten; the history of balances lives in the transactions table."
-      }
+      { "text": "T1 holds Alice and waits for Bob while T2 holds Bob and waits for Alice: a deadlock, which H2 breaks by rolling one back. Locking the smaller id first makes both start with Alice, so one simply queues behind the other.", "correct": true, "explanation": "Correct. With one global order no transaction ever holds a higher id while waiting for a lower one, so no cycle can form." },
+      { "text": "Nothing goes wrong: the two row locks are on different rows.", "correct": false, "explanation": "Each transfer needs both rows. Holding one and waiting for the other, in opposite orders, is exactly the cycle." },
+      { "text": "Both succeed, but one reads a stale balance.", "correct": false, "explanation": "With for update a waiting transaction reads only after the other commits, so nothing stale is read. The problem is that neither can proceed." },
+      { "text": "H2 waits forever, so the fix is a longer LOCK_TIMEOUT.", "correct": false, "explanation": "H2 detects the cycle and picks a victim ('Deadlock detected'). No amount of waiting breaks a cycle; only the order fixes it." }
     ]
   },
   {
     "id": "13-q4",
-    "question": "Why does Ledger append ;LOCK_TIMEOUT=10000 to both H2 URLs?",
+    "question": "Transfers already read both accounts with findByIdForUpdate. What does the @Version field on Account still add?",
     "multiple": false,
     "options": [
-      {
-        "text": "H2 gives up on a lock wait after 1 second by default; 10 seconds is headroom so a transfer queued behind a slow one (busy CI machine, paused debugger) waits instead of failing.",
-        "correct": true,
-        "explanation": "Correct. The lesson's check notes that on a fast laptop the race test also passed with the default; the setting is insurance."
-      },
-      {
-        "text": "It makes each transfer complete faster.",
-        "correct": false,
-        "explanation": "A timeout limits how long a transaction may WAIT; it does not speed anything up."
-      },
-      {
-        "text": "Without it H2 cannot detect deadlocks.",
-        "correct": false,
-        "explanation": "Deadlock detection is separate: H2 reported 'Deadlock detected' in the experiment with the timeout set."
-      },
-      {
-        "text": "Flyway requires a lock timeout to apply migrations.",
-        "correct": false,
-        "explanation": "Flyway is unaffected; the setting matters for application transactions that wait on row locks."
-      }
+      { "text": "A check on every account write, not only on the transfer path: any future code that changes an account without locking fails loudly instead of silently overwriting.", "correct": true, "explanation": "Correct. Under the locks the stamp never fires; it is the second line of defence for callers that forgot to lock." },
+      { "text": "It is what makes Hibernate send select … for update.", "correct": false, "explanation": "The for update comes from @Lock(LockModeType.PESSIMISTIC_WRITE) on the repository method; @Version is the optimistic mechanism." },
+      { "text": "It keeps a history of the account's earlier balances.", "correct": false, "explanation": "version is one counter that is overwritten on each write; the history lives in the ledger rows of the transactions table." },
+      { "text": "Nothing: with locks in place it could be removed.", "correct": false, "explanation": "The race test also checks that the version goes up by exactly 2 after two transfers, and the stamp protects paths that do not lock." }
     ]
   },
   {
     "id": "13-q5",
-    "question": "Scale time so that one method call (~1 ns) takes one second. Roughly how long does one whole transfer transaction (measured at ~0.2 ms) take on that scale?",
+    "question": "An assistant proposes making TransferService.transfer synchronized instead of using row locks. Why is that not a fix in Ledger?",
     "multiple": false,
     "options": [
-      {
-        "text": "About two to three days.",
-        "correct": true,
-        "explanation": "Correct. 0.2 ms / 1 ns = 200,000, and 200,000 s ≈ 2.3 days (the measured 207 µs gives ≈ 2.4 days). Waiting for one lock holder is a long holiday from a method's point of view."
-      },
-      {
-        "text": "About three minutes.",
-        "correct": false,
-        "explanation": "Three minutes is 180 s, which corresponds to only 180 ns, a handful of memory accesses, not a database transaction."
-      },
-      {
-        "text": "About two hours.",
-        "correct": false,
-        "explanation": "Two hours is 7,200 s ≈ 7.2 µs scaled back: still far shorter than a transaction with six SQL statements and a commit."
-      },
-      {
-        "text": "About six years.",
-        "correct": false,
-        "explanation": "Six years ≈ 1.9 × 10^8 s ≈ 0.19 s real time, closer to H2's 1-second default lock timeout (≈ 32 years) than to one transfer."
-      }
+      { "text": "The transaction commits after the method returns, so the Java lock is released before the write is final, and a second copy of the server would not share the Java lock at all.", "correct": true, "explanation": "Correct. The lock must live where the data is, in the database, and last until commit, which is what select … for update inside the @Transactional method gives." },
+      { "text": "synchronized does not compile on a method annotated @Transactional.", "correct": false, "explanation": "It compiles. It just protects the wrong stretch of time and only one running program." },
+      { "text": "It is a fix, but slower than row locks.", "correct": false, "explanation": "It is not a fix: between the method returning and the commit, another thread can still read the old balance." },
+      { "text": "Because Tomcat runs every request on the same thread anyway.", "correct": false, "explanation": "Tomcat hands each request to its own thread (up to 200 by default), which is why transfers can collide at all." }
     ]
   }
 ]

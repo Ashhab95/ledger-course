@@ -1,12 +1,28 @@
 [
   {
     "id": "06-q1",
-    "question": "A client sends `POST /api/accounts` with `{\"ownerName\":\"   \",\"openingBalance\":10.00}` to the finished lesson-06 code. Which statement describes what happens?",
+    "question": "A client sends `POST /api/accounts` with `{\"ownerName\":\"   \",\"openingBalance\":10.00}` to Ledger after this lesson. What happens?",
     "options": [
-      { "text": "open() runs, calls the service, and the service rejects the blank name", "correct": false, "explanation": "The service never sees this request. Validation happens before the controller method is invoked." },
-      { "text": "Spring validates the record while resolving open()'s arguments, @NotBlank fails, MethodArgumentNotValidException is thrown, and open() never runs", "correct": true, "explanation": "@Valid on the @RequestBody parameter triggers Bean Validation during argument resolution. The advice's handleMethodArgumentNotValid turns the exception into a 400 problem with errors[0].field = \"ownerName\"." },
-      { "text": "Jackson refuses to parse a string that contains only spaces, so the client gets a malformed-JSON error", "correct": false, "explanation": "\"   \" is valid JSON and Jackson binds it happily. Rejecting it is the job of @NotBlank, which checks for at least one non-whitespace character." },
-      { "text": "The OpenAccountRequest constructor throws because the record validates itself", "correct": false, "explanation": "Constraint annotations are inert metadata. Nothing checks them unless a validator is invoked, which is what @Valid arranges." }
+      {
+        "text": "open() runs, calls the service, and the service rejects the blank name",
+        "correct": false,
+        "explanation": "The service never sees this request. Validation happens before the controller method is invoked."
+      },
+      {
+        "text": "Spring checks the record while it prepares the call to open(), @NotBlank fails, Spring throws MethodArgumentNotValidException, and open() never runs",
+        "correct": true,
+        "explanation": "@Valid on the parameter makes Spring check the record's rules after Jackson builds it and before the controller method is called. The advice's overridden method turns the exception into a 400 problem document whose errors list names ownerName."
+      },
+      {
+        "text": "Jackson refuses to parse a string that contains only spaces, so the client gets a malformed-JSON error",
+        "correct": false,
+        "explanation": "\"   \" is valid JSON and Jackson binds it happily. Rejecting it is the job of @NotBlank, which checks for at least one non-whitespace character."
+      },
+      {
+        "text": "The OpenAccountRequest constructor throws because the record validates itself",
+        "correct": false,
+        "explanation": "An annotation is a label that does nothing on its own (lesson 01). Nothing checks the rules unless something asks, which is what @Valid does."
+      }
     ],
     "multiple": false
   },
@@ -14,10 +30,26 @@
     "id": "06-q2",
     "question": "A teammate deletes `@Valid` from `open(@Valid @RequestBody OpenAccountRequest request)` but leaves every constraint on the record and the validation starter in the POM. What does the blank-owner request now return?",
     "options": [
-      { "text": "400 with the same validation problem document", "correct": false, "explanation": "Nothing triggers validation any more. The constraints are still there but no one reads them for this parameter." },
-      { "text": "201 Created: the account is opened with a blank owner", "correct": true, "explanation": "Without @Valid (or @Validated) on the parameter, Spring MVC does not validate the body, so the request reaches open() and the account is saved. This is exactly what the problem-shape check guards against." },
-      { "text": "500 Internal Server Error", "correct": false, "explanation": "No exception is thrown anywhere; the request succeeds." },
-      { "text": "The application fails to start because the constraints are no longer used", "correct": false, "explanation": "Unused constraint annotations are legal and silent." }
+      {
+        "text": "400 with the same validation problem document",
+        "correct": false,
+        "explanation": "Nothing triggers validation any more. The constraints are still there but no one reads them for this parameter."
+      },
+      {
+        "text": "201 Created: the account is opened with a blank owner",
+        "correct": true,
+        "explanation": "Without @Valid (or @Validated) on the parameter, Spring MVC does not validate the body, so the request reaches open() and the account is saved. This is exactly what the problem-shape check guards against."
+      },
+      {
+        "text": "500 Internal Server Error",
+        "correct": false,
+        "explanation": "No exception is thrown anywhere; the request succeeds."
+      },
+      {
+        "text": "The application fails to start because the constraints are no longer used",
+        "correct": false,
+        "explanation": "Unused constraint annotations are legal and silent."
+      }
     ],
     "multiple": false
   },
@@ -25,32 +57,80 @@
     "id": "06-q3",
     "question": "Suppose `openingBalance` had only `@DecimalMin(\"0.00\")` (no `@NotNull`) and a client omitted the field entirely. What would validation do?",
     "options": [
-      { "text": "Reject it, because null is below 0.00", "correct": false, "explanation": "Jakarta Validation does not compare null against the bound. Each constraint other than @NotNull/@NotBlank-style ones treats null as valid." },
-      { "text": "Accept it: the @DecimalMin javadoc says \"null elements are considered valid\", so the request reaches open() with a null amount", "correct": true, "explanation": "That is why the answer key pairs @NotNull with @DecimalMin: one rule for \"present\", one for \"large enough\"." },
-      { "text": "Throw a NullPointerException inside Hibernate Validator", "correct": false, "explanation": "Validators are written to handle null; the spec defines null as valid for @DecimalMin." },
-      { "text": "Fill in 0.00 as a default value", "correct": false, "explanation": "Bean Validation only checks values; it never changes them." }
+      {
+        "text": "Reject it, because null is below 0.00",
+        "correct": false,
+        "explanation": "Jakarta Validation does not compare null against the bound. Each constraint other than @NotNull/@NotBlank-style ones treats null as valid."
+      },
+      {
+        "text": "Accept it: the @DecimalMin javadoc says \"null elements are considered valid\", so the request reaches open() with a null amount",
+        "correct": true,
+        "explanation": "That is why the answer key pairs @NotNull with @DecimalMin: one rule for \"present\", one for \"large enough\"."
+      },
+      {
+        "text": "Throw a NullPointerException inside Hibernate Validator",
+        "correct": false,
+        "explanation": "Validators are written to handle null; the spec defines null as valid for @DecimalMin."
+      },
+      {
+        "text": "Fill in 0.00 as a default value",
+        "correct": false,
+        "explanation": "Bean Validation only checks values; it never changes them."
+      }
     ],
     "multiple": false
   },
   {
     "id": "06-q4",
-    "question": "Ledger sets `spring.mvc.problemdetails.enabled: true` and also defines `ApiExceptionHandler extends ResponseEntityExceptionHandler`. What does the property change in the running app?",
+    "question": "Ledger sets `spring.mvc.problemdetails.enabled: true` and also has `ApiExceptionHandler`. What does the setting change while the advice exists?",
     "options": [
-      { "text": "It is what activates ApiExceptionHandler; without it the advice is ignored", "correct": false, "explanation": "@RestControllerAdvice beans are picked up regardless of this property." },
-      { "text": "It registers Boot's own ResponseEntityExceptionHandler, but that bean is @ConditionalOnMissingBean and backs off because ApiExceptionHandler exists, so nothing visible changes", "correct": true, "explanation": "Checked with --debug: problemDetailsExceptionHandler did not match because a ResponseEntityExceptionHandler bean named apiExceptionHandler was found. The switch is a safety net if the advice is removed." },
-      { "text": "It is required for controllers to return ProblemDetail objects", "correct": false, "explanation": "Any @ExceptionHandler or handler method can return ProblemDetail in Spring Framework 6+; Spring MVC renders it as application/problem+json without any Boot property." },
-      { "text": "It switches the media type from application/json to application/problem+json for every response", "correct": false, "explanation": "Successful responses stay application/json. The problem media type is used only when a ProblemDetail is rendered." }
+      {
+        "text": "It is what switches ApiExceptionHandler on; without it the advice is ignored",
+        "correct": false,
+        "explanation": "A class marked @RestControllerAdvice is used whether or not the setting is there."
+      },
+      {
+        "text": "Nothing visible: it asks Spring Boot to fit its own ready-made rejection desk, and Spring Boot skips it because the application already has one",
+        "correct": true,
+        "explanation": "This is lesson 05's \"head office fits a standard part only if you did not bring your own\". Delete the advice and Spring Boot's desk appears, which keeps Spring's own refusals on the standard slip."
+      },
+      {
+        "text": "It is required before any code can return a ProblemDetail",
+        "correct": false,
+        "explanation": "Any handler method can return a ProblemDetail; Spring writes it as application/problem+json without any setting."
+      },
+      {
+        "text": "It makes every response, including successful ones, use application/problem+json",
+        "correct": false,
+        "explanation": "Successful answers stay application/json. The problem content type is used only for a problem document."
+      }
     ],
     "multiple": false
   },
   {
     "id": "06-q5",
-    "question": "`handleAccountNotFound` calls `problem.setProperty(\"accountId\", 42L)`. Why does the JSON show `\"accountId\":42` at the top level instead of inside a `\"properties\"` object?",
+    "question": "A new rule arrives: an account may not be opened with an owner name longer than 100 characters. Where does the check belong?",
     "options": [
-      { "text": "Spring registers ProblemDetailJacksonMixin with its Jackson converter, which unwraps the properties map into top-level fields", "correct": true, "explanation": "The ProblemDetail javadoc says that with Jackson present the properties render as top-level key-value pairs, otherwise as a \"properties\" sub-map. In Boot 4 the Jackson 3 converter, JacksonJsonHttpMessageConverter, registers the same mixin." },
-      { "text": "RFC 9457 forbids nested objects in problem documents", "correct": false, "explanation": "The RFC allows extension members of any JSON type; Ledger's errors member is itself an array of objects." },
-      { "text": "Because accountId is a Long; non-primitive values would be nested", "correct": false, "explanation": "The value type is irrelevant. The errors list is unwrapped to the top level too." },
-      { "text": "Boot 4 removed the properties map from ProblemDetail", "correct": false, "explanation": "The map still exists in Spring Framework 7.0; setProperty writes into it. Only its JSON rendering is flattened." }
+      {
+        "text": "As an annotation on OpenAccountRequest's ownerName, relying on the @Valid that is already on open()",
+        "correct": true,
+        "explanation": "The rule can be checked from the slip alone, so it belongs on the form. The existing validation handler already turns any failed rule into the 400 slip with an errors list; no new handler is needed."
+      },
+      {
+        "text": "As an if statement at the top of AccountController.open that returns a 400",
+        "correct": false,
+        "explanation": "That scatters slip rules across controller methods and produces a refusal in its own private layout, the problem this lesson removes."
+      },
+      {
+        "text": "In AccountService, because the service holds the bank's rules",
+        "correct": false,
+        "explanation": "The service is for rules that need the bank's data, such as \"enough money\". A length limit needs only the slip, so the window refuses it before the service is involved."
+      },
+      {
+        "text": "As a new @ExceptionHandler method in ApiExceptionHandler",
+        "correct": false,
+        "explanation": "The desk writes slips for refusals; it does not decide them. A failed annotation already reaches the desk through the existing validation handler."
+      }
     ],
     "multiple": false
   }

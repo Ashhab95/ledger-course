@@ -44,3 +44,27 @@
 **Kit features.** Figure 10.5 is fine as a timeline; a `sequence` version of 10.2/10.3 (Flyway ↔ history table) could come later. Render-check pending (no server on 4300; figures rendered through the kit into a static page and screenshotted in both palettes: no clipping or overlap).
 
 **Figure pass (2026-12-12).** Figure 10.2: "2 · seed demo accounts" wrapped onto two lines; history rows are now "version N" with the description as a `sub` line, aligned with their files. Figure 10.5 caption puts code in backticks. Other figures inspected in both themes and left as they were; a `sequence` version of 10.2/10.3 was considered but the snapshot/match layout already shows the one missing history row, which is the point. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.
+
+---
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Idea list, in order.** (1) Who decides the shape of the book: schema vs rows; lesson 09's create-drop; the changes coming in lessons 11, 13, 14 and the four copies every change must reach. (2) Why changing the shape by hand fails (the ALTER typed on one laptop; production never gets it; no record of which database had what) — the same problem lesson 02 solved for builds. (3) What a migration is: numbered alteration orders, versioned migrations, the schema as a replayed history; V1 and V2; the file name as a table; Django/Alembic comparison. (4) Flyway: a library at startup, the starter, `db/migration`, the history table and checksum, the first-start log read against Figure 10.3. (5) Each start runs only what the log lacks: the four steps, the three-starts worked example, Try it on a file database, the out-of-order V1_5 Your turn. (6) Never edit an applied migration: the checksum worked example, fix forward, the repair trap, widening owner_name as V3. (7) Hibernate becomes the inspector: the ddl-auto table, why `validate` is written out (Boot docs quote), the order Flyway → Hibernate (timeline), the DOUBLE PRECISION worked example, the flyway-core trap. (8) Seed data is a migration too: DemoDataLoader and its switch go, V2 seeds every database, the second Bob and the course's change to lesson 09's test.
+
+**Pictures.** pictures.md's planned mapping: numbered alteration orders for the book's layout, each carried out once, in order, logged, never rewritten = Flyway migrations; the log at the front of the book = `flyway_schema_history`. The archivist (Hibernate) checks the cards fit the book before opening = `validate`. No new picture.
+
+**Map.** Figure 10.1 click-path, highlight `database`, builtThrough 10. No map change needed.
+
+**Books modelled on.** Walls, *Spring in Action*, ch. 3 (schema initialisation, then a migration tool) for the order "who creates the schema → why scripts → a migration tool at startup"; Spilcă, *Spring Start Here*, ch. 12–14 for keeping the persistence story inside the running app. The "process in someone's head → files that travel with the code" argument mirrors how *Maven by Example* motivates a build tool (lesson 02). Own words throughout.
+
+**Run for this rewrite.** Task done from the text alone in a scratch worktree of `lesson-10-start` (`.course-state/rewrite/wt-10`, removed afterwards): `npm run check -- 10 --repo …/wt-10` → 3/3 passed. All quoted outputs (first-start log, three starts against a file, checksum mismatch, V1_5 out-of-order message, V3 widening, DOUBLE PRECISION validation, flyway-core missing table, IncorrectResultSize, timeline timings, start-state error) are reused from the verified runs recorded above; the answer key did not change.
+
+**Unverified.** As before: `repair` semantics from the Flyway docs; the Try it's `target/ledger-demo` path not re-run. Django migrations named as a comparison from general knowledge.
+
+**Deferral ledger.** V3 (the transactions table) → lesson 11; a database file for good, with a Spring profile → lesson 41. Repeatable migrations, baseline, `{vendor}` folders, `outOfOrder`, `ignoreMigrationPatterns` and `repair` are treated as lookup (named once, not taught), not parked.
+
+**Lost its home.** The Alembic `alembic_version` comparison; the "each pending migration runs in its own transaction" remark; the `{vendor}` location mention; the bean names `flywayInitializer` / `entityManagerFactory` in prose (kept only as "Hibernate's part waits for Flyway's"). quiz.json and hints.json kept: they already match the new text and test nothing parked.
+
+**Validation.** validate-content: 0 errors, 0 warnings (3,407 prose words, 8 figures). render-check ✔. terms-first-use reviewed.
+
+**Split?** No: one big idea (migrations) with its consequences; below the usual length.

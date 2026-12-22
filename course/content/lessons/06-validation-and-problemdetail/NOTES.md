@@ -39,3 +39,29 @@
 - Unverified: the 422 choice for lesson 12 is taken from the curriculum, not checked here.
 
 **Figure pass (2026-12-12).** Figure 6.4 upgraded from boxes to a `sequence` diagram (Client, Dispatcher, Controller, Service, Advice): the old drawing sent the dashed "throws" arrow straight from the service to the handler, contradicting the Look paragraph's "the DispatcherServlet hands it to ApiExceptionHandler"; the sequence shows the exception passing back through the controller and the servlet, with step badges 1–6 equal to the stages of the worked example that follows, and a "no try/catch" note on the controller. Figure 6.3: `accountId` was filled red (the legend's "problem document" colour) although it is a member; now neutral like the other members, accent kept. Backticks in 6.2/6.3 captions and Look paragraphs. Render-check ✔ (6 figures); validator 0 errors, 0 warnings.
+
+---
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Ideas, in order.** (1) What Ledger does with a bad slip today: run three bad requests against lesson 05's server (Try-it), Figure 6.2, and the split "badly filled slip / slip about a missing account / unreadable JSON" with who can tell and where on the map. (2) Refusing an incomplete slip at the window: the need (scattered `if`s), the printed-form picture, Bean Validation (Pydantic comparison), the three annotations as a table, `@Valid` (annotation = passive label, from lesson 01), the starter; a step table of what Spring does before `open()`; where the picture stops fitting (the check runs in Spring before the clerk's code). (3) Saying "no such account" by throwing: lesson 04's `Optional` branch, the officer's note, `AccountNotFoundException`, unchecked vs checked (Python has only unchecked), `getAccount`, the one-line controller, and why an unhandled exception would be a 500. (4) One standard rejection slip: picks up lesson 01's deferral (the four fields of Spring Boot's fallback error body), then RFC 9457 fields, `application/problem+json`, extension members, `about:blank`, `ProblemDetail`. (5) One desk writes every rejection slip: controller advice, the listing read in three parts (class line; Ledger's own handler; the override, whose signature and last line are called boilerplate), sequence figure, worked trace, key idea, two-doors compare, Spring's own refusals. (6) The switch that changes nothing today, via lesson 05's "head office fits a standard part only if you did not bring your own"; worked example "taking the desk away".
+
+**Pictures.** From `_shared/pictures.md` row 06: the clerk refuses an incomplete slip at the window (Bean Validation), the bank's one standard rejection slip (ProblemDetail). Refinements: the slip form "with the rules printed on it" (the record's annotations); the officer's "note" handed back (an exception). **Proposed addition to pictures.md (not edited):** "the one desk at the front that writes every rejection slip" = the `@RestControllerAdvice`. The lesson says where the window picture stops fitting.
+
+**Book modelled on (sequencing only, nothing quoted).** Walls, *Spring in Action*, the validation section of the web chapter (declare rules on the model, `@Valid` on the parameter, then error handling); Spilcă, *Spring Start Here*, ch. 10 "Implementing REST services" (exceptions and a controller advice after the happy path).
+
+**What was run (2026-12-22, scratch worktree `.course-state/rewrite/wt-06`, port 18060, removed afterwards).**
+- lesson-06-start: `./mvnw test` → testCompile failure, `symbol: class AccountNotFoundException`, `symbol: method getAccount(long)`; `spring-boot:run` also stops at testCompile (confirmed: the plugin's run goal compiles tests first). Server started with `-Dmaven.test.skip=true`: blank/-5 → 201 `{"id":3,"ownerName":"   ","balance":-5,…}`; `/42` → 404 `Content-Length: 0`; truncated JSON → 400 `{"timestamp":…,"status":400,"error":"Bad Request","path":"/api/accounts"}`; `/` → 404 fallback body.
+- After following the recipe from the text: blank/-5 → 400 problem with both errors (this run: openingBalance first); `/42` → 404 problem with `accountId`; truncated JSON → `{"detail":"Failed to read request",…,"title":"Bad Request"}`; `/` → `{"detail":"No static resource .","instance":"/","status":404,"title":"Not Found"}`; Your-turn bodies (a)–(d); DELETE 405 with `Allow: GET, POST`; `/abc` 400; 0.00 → 201.
+- `npm run check -- 06 --repo <wt-06>` → 2/2 passed.
+- "Advice deleted, switch on" rows reused from the 2026-12-12 notes above (captured then from a rebuilt jar; the answer key is unchanged).
+
+**Unverified.** None load-bearing. "FastAPI answers validation failures with 422" is FastAPI's documented default, not run here.
+
+**Deferral ledger (frontmatter `deferred`).** 422 for refusals on the bank's rules → lesson 12; showing the server's rejection slip in the Angular form → lesson 19; the contract declaring every error as a problem document → lesson 23; the 403 slip for an account that is not yours → lesson 31. Picked up here: lesson 01's "the fields of Spring's JSON error body". `-pl` in the lesson-05 run command is marked "lesson 07 explains -pl".
+
+**From the old lesson, no longer here.** The Jackson mixin that flattens `setProperty` extras to top level (lookup; old quiz Q5 replaced); the `--debug` conditions-report line for the switch (the mechanism is told through lesson 05's picture instead); the `:::docs` quotes; the "Read the whole letter" try-it (folded into the opening Try-it and recipe step 12).
+
+**Validation.** validate-content 0 errors / 0 warnings, 4,723 prose words, 7 figures; terms-first-use reviewed; render-check ✔ (2560×1440 and 1512×982, IDE open/closed, both themes, 640/1600 columns).
+
+**Split?** No. Three ideas (refuse at the window; refuse by throwing; one slip from one desk) plus a short coda on the setting.
