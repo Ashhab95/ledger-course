@@ -19,7 +19,7 @@ deferred:
   - { what: "`install` used for real: handing a module to builds outside this one, and cleaning up afterwards", where: "lesson 42" }
 ---
 
-Since lesson 17 you have known how Nx runs a job: each project has a `project.json`, a list of named jobs called targets, and `npx nx test ledger-api` reads the job sheet called `test` and starts the tool it names, a `./mvnw` command in the server's folder. Lesson 35 then ran a job that is on no sheet at all: `lint`, on six projects whose `project.json` files never mention it. This lesson explains where such jobs come from. They are worked out by a **plugin** that reads the files your tools already have. You then point the same mechanism at Maven, with Nx's official but experimental Maven plugin, and read what it works out from Ledger's POMs: lesson 07's modules appear in Nx's project graph, with more than a hundred jobs nobody wrote. Ledger's behaviour does not change, and you will not run any of those new jobs, for a reason lesson 07 already gave you.
+Since lesson 17 you have known how Nx runs a job: each project has a `project.json`, a list of named jobs called targets, and `npx nx test ledger-api` reads the server's sheet, finds the job called `test` and starts the tool it names, a `./mvnw` command in the server's folder. Lessons 33 to 35 then ran a job that is on no sheet at all: `lint`, on six projects whose `project.json` files never mention it. This lesson explains where such jobs come from. They are worked out by a **plugin** that reads the files your tools already have. You then point the same mechanism at Maven, with Nx's official but experimental Maven plugin, and read what it works out from Ledger's POMs: lesson 07's modules appear in Nx's project graph, with more than a hundred jobs nobody wrote. Ledger's behaviour does not change, and you will not run any of those new jobs, for a reason lesson 07 already gave you.
 
 ```diagram
 {
@@ -106,9 +106,11 @@ Commit first. Delete `libs/web/ui/eslint.config.mjs` and run `npx nx show projec
 (c) Removing `@nx/eslint/plugin` from `nx.json` (every inferred `lint` would disappear at once), or a project with no code ESLint reads.
 :::
 
+That also closes the loose end of lessons 33 and 34, where a lint run with `--fix` filled in each new library's package list. The target was this inferred `lint`, which runs ESLint. The work was done by the rule lesson 35 met in its trap, `@nx/dependency-checks`, which the generator switched on in each library's own ESLint config: it compares the packages the library's code imports with the list in the library's package file, and the fix option lets ESLint write the missing entries in. The list (its field is called peer dependencies) matters only to someone installing the built package; inside the workspace it is a record of what the library uses, kept honest by the rule.
+
 ## Three layers, and the job sheet you wrote wins
 
-A target can now come from three places: a plugin, the shared defaults in `nx.json` that lesson 32 used to make tests cacheable (`targetDefaults`), and the project's own `project.json`. When two of them describe the same target, which one counts? The Nx docs fix the order:
+A target can now come from three places: a plugin, the shared defaults in `nx.json` that lesson 32 used to make every build build its dependencies first (`targetDefaults`), and the project's own `project.json`. When two of them describe the same target, which one counts? The Nx docs fix the order:
 
 :::docs https://nx.dev/docs/features/run-tasks
 "Nx merges task configuration from three sources, from lowest to highest precedence: Task configuration inferred by plugins registered in nx.json. targetDefaults in nx.json. The project's own configuration in package.json or project.json."
@@ -142,7 +144,7 @@ So the surveyor's list is the bottom layer, the office's house defaults go on to
 
 ## A surveyor for Maven needs a front door
 
-Nx sees the server as one project, `ledger-api`, with five hand-written targets that each run a `./mvnw` command (lesson 17). It does not see lesson 07's three modules, and lesson 32 had to draw the server's arrow to the contract by hand. A surveyor that can read POMs would change that.
+Nx sees the server as one project, `ledger-api`, with five hand-written targets that each run a `./mvnw` command (lessons 17 and 32). It does not see lesson 07's three modules, and lesson 32 had to draw the server's arrow to the contract by hand. A surveyor that can read POMs would change that.
 
 Nx has one: **`@nx/maven`**. Its documentation opens with a warning worth taking at face value:
 
@@ -183,7 +185,7 @@ The new root POM does only the first. Here it is, as the answer key has it befor
 </project>
 ```
 
-The opening lines are lesson 49's standard opening of every POM. The coordinates name the file (lesson 02). `<packaging>pom</packaging>` says "this project produces no jar, only a plan", which every POM with a module list must say (lesson 07). And the module list has one entry: the server's folder. There is no `<parent>`, so nothing inherits from this file, and `apps/ledger-api/pom.xml` keeps building on Spring Boot's parent exactly as before.
+The opening lines are lesson 49's standard opening of every POM. The coordinates name the file (lesson 02). `<packaging>pom</packaging>` says "this project produces no jar, only a plan", the same line the server's outer POM carries (lesson 49). And the module list has one entry: the server's folder. There is no `<parent>`, so nothing inherits from this file, and `apps/ledger-api/pom.xml` keeps building on Spring Boot's parent exactly as before.
 
 ```diagram
 {
@@ -343,7 +345,7 @@ An Nx arrow means "needs that one first". A module needs its parent's plan, and 
 
 ## Every phase becomes a job, and the chain runs through install
 
-Now look inside one of the new projects. `npx nx show project dev.ledger:ledger-app --json` lists **105 targets**, every one of them run by the same executor, `@nx/maven:maven`. Lesson 17 called the executor "the tool a target starts"; this one starts Maven with a phase or a goal. The 105 are, roughly:
+Now look inside one of the new projects. `npx nx show project dev.ledger:ledger-app --json` lists **105 targets**, every one of them run by the same executor, `@nx/maven:maven`. Lesson 17 called the executor the tool that does a target's job; this one starts Maven with a phase or a goal. The 105 are, roughly:
 
 - one target per lifecycle phase, from `mvn-validate` through `mvn-compile`, `mvn-test` and `mvn-package` to `mvn-install` and `mvn-deploy` (lesson 02's phases, plus the ones lesson 49 named);
 - one per plugin goal booked in the plan, such as `mvn-surefire:test@default-test` or `mvn-spring-boot:run` (lesson 49's bookings);

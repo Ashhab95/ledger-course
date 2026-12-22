@@ -14,7 +14,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - Backend check commands run **reactor-wide** from `apps/ledger-api` (`./mvnw -q -B test -Dgroups=lesson-NN -Dsurefire.failIfNoSpecifiedTests=false`) followed by `node $LEDGER_ROOT/scripts/surefire-ran.mjs . 1`, which fails if no test with that tag actually ran (`-Dgroups` passes vacuously otherwise).
 - Angular check commands run **workspace-wide** (`npx nx run-many -t test`), so specs keep working after they move into libraries. Lesson-specific specs are named `*.lesson-NN.spec.ts`.
 - Controller tests assert **JSON only** (never construct DTO classes) so they survive the contract-first swap in L25.
-- Money travels as a **JSON string** (`"100.00"`), decided in L11 and declared `type: string, format: number` in the contract (L23) so both generators produce `BigDecimal` / `string`.
+- Money travels as a **JSON string** (`"100.00"`), decided in L50 (split from L11) and declared `type: string, format: number` in the contract (L23) so both generators produce `BigDecimal` / `string`.
 
 ---
 
@@ -125,13 +125,22 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - **Checks:** `FlywayMigrationTest`: versions 1 and 2 are applied (not a count), `accounts` columns `id, owner_name, balance NUMERIC(19,4), opened_at`, two seeded rows · `ddl-auto` is `validate` · `DemoDataLoader` removed.
 - **Prereqs:** L09.
 
-### L11 · Deposits, `@Transactional`, and money on the wire
-- **Concepts:** ACID in one method, `@Transactional` via proxies (self-invocation, public methods, rollback on `RuntimeException`, `rollbackFor`), propagation, read-only, the ledger (balance + transaction rows atomically), **`BigDecimal`** scale/rounding (`HALF_EVEN`), **money as a JSON string** via a `@JacksonComponent` `ValueSerializer<BigDecimal>` (Boot 4 / Jackson 3; `@JsonComponent` in Boot 3) — which web slices pick up too, `@MockitoBean` to force a failure.
-  Docs: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html · https://docs.spring.io/spring-boot/reference/features/json.html · https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html
-- **Step:** `Transaction` entity + `V3__create_transactions.sql`, `TransactionRepository`, `Money` helper, `AccountService.deposit(id, amount)` `@Transactional`, `POST /api/accounts/{id}/deposits` → 201 `TransactionResponse`, `DepositRequest` with `@DecimalMin("0.01")`, `MoneySerializer` (`@JacksonComponent`).
-- **Files:** [ledger-core] `dev/ledger/transaction/{Transaction,TransactionType,TransactionRepository}.java`, `dev/ledger/money/Money.java`, `AccountService.java`, `db/migration/V3__create_transactions.sql` · [ledger-app] `dev/ledger/account/{DepositRequest,TransactionResponse}.java`, `AccountController.java`, `dev/ledger/config/MoneySerializer.java`.
-- **Checks:** `DepositServiceTest` (`@SpringBootTest`): balance up + one `DEPOSIT` row with `balance_after`; with `@MockitoBean TransactionRepository` throwing on save, balance unchanged (rollback) · `DepositControllerTest`: 201, 400 for `0.00`, `balance` serialised as a JSON **string** `"125.00"` · `MoneyWireFormatTest` (`@JsonTest`): `BigDecimal` → `"100.00"`, `"25.00"` → `BigDecimal`.
+### L11 · A deposit is two writes: the journal, a transaction, `@Transactional` and the proxy
+*(Split on 2026-12-22: exact money, the serializer and the endpoint moved to L50, which is read right after this lesson.)*
+- **Concepts:** the journal (one row per balance change, never updated), ACID in one method, `@Transactional` via proxies (self-invocation, public methods, rollback on `RuntimeException`, `rollbackFor`), propagation, read-only, dirty checking, `@MockitoBean` to force a failure.
+  Docs: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html
+- **Step:** `Transaction` entity + `V3__create_transactions.sql`, `TransactionType`, `TransactionRepository`, `Account.deposit(amount)` (plain `BigDecimal.add`), `AccountService.deposit(id, amount)` `@Transactional`. No HTTP endpoint yet: the lesson is proved by a service test.
+- **Files:** [ledger-core] `dev/ledger/transaction/{Transaction,TransactionType,TransactionRepository}.java`, `dev/ledger/account/{Account,AccountService}.java`, `db/migration/V3__create_transactions.sql`.
+- **Checks:** `junit-lesson-11` = `DepositServiceTest` (`@SpringBootTest`): balance up + one `DEPOSIT` row with `balance_after`; zero rejected; with `@MockitoBean TransactionRepository` throwing on save, balance unchanged (rollback) · `journal-shape`.
 - **Prereqs:** L10.
+
+### L50 · Exact money: `BigDecimal`, `NUMERIC(19,4)`, money as a JSON string, and the deposit endpoint (read right after L11)
+- **Concepts:** why a `double` cannot count cents; **`BigDecimal`** scale and rounding (`HALF_EVEN`), one helper that owns the rule, `NUMERIC(19,4)` in the column vs two decimals on the screen; **money as a JSON string** via a `@JacksonComponent` `ValueSerializer<BigDecimal>` (Boot 4 / Jackson 3; `@JsonComponent` in Boot 3) — which web slices pick up too; a validated request record.
+  Docs: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html · https://docs.spring.io/spring-boot/reference/features/json.html
+- **Step:** `Money` helper; `Account` and `AccountService` switch their arithmetic to it (two edits to lesson 11's own lines); `MoneySerializer` (`@JacksonComponent`); `DepositRequest` with `@DecimalMin("0.01")`, `TransactionResponse`, `POST /api/accounts/{id}/deposits` → 201.
+- **Files:** [ledger-core] `dev/ledger/money/Money.java`, `dev/ledger/account/{Account,AccountService}.java` · [ledger-app] `dev/ledger/account/{DepositRequest,TransactionResponse,AccountController}.java`, `dev/ledger/config/MoneySerializer.java`.
+- **Checks:** `junit-lesson-50` = `MoneyTest` (scale 4, half-even ties, plain two-decimal format), `DepositControllerTest` (201, 400 for `0.00`, `balance` as the JSON **string** `"125.00"`), `MoneyWireFormatTest` (`@JsonTest`), plus lesson 11's `DepositServiceTest` · `money-shape`.
+- **Prereqs:** L11.
 
 ### L12 · Transfers
 - **Concepts:** a multi-account business operation in one transaction, invariants (no negative balance), domain exceptions → **422** (`InsufficientFundsException`) and 400 (`SameAccountTransferException`), double-entry rows (`TRANSFER_OUT` + `TRANSFER_IN` sharing a `reference`), service vs controller responsibilities, idempotency keys (concept).
@@ -139,7 +148,7 @@ A "check file" is a test the start tag already contains (JUnit `@Tag("lesson-NN"
 - **Step:** `TransferService.transfer(from, to, amount)` (`@Transactional`, writes both rows, uses `ReferenceGenerator`), exceptions, `POST /api/transfers` → 201 `TransferResponse`, handler mappings.
 - **Files:** [ledger-core] `dev/ledger/transfer/{TransferService,TransferResult,InsufficientFundsException,SameAccountTransferException}.java` · [ledger-app] `dev/ledger/transfer/{TransferController,TransferRequest,TransferResponse}.java`, `ApiExceptionHandler.java`.
 - **Checks:** `TransferServiceTest`: balances move, two rows written with the same reference; insufficient funds leaves both unchanged · `TransferControllerTest`: 201, 422 problem with `type` ending `/insufficient-funds`, 400 for same account.
-- **Prereqs:** L11.
+- **Prereqs:** L11, L50.
 
 ### L13 · Locking: making transfers safe under concurrency
 - **Concepts:** lost updates and races, isolation levels, **optimistic locking** (`@Version`, `OptimisticLockingFailureException`) vs **pessimistic locking** (`@Lock(PESSIMISTIC_WRITE)`, `SELECT … FOR UPDATE`), deadlocks and consistent lock ordering, `LOCK_TIMEOUT`, testing concurrency with an `ExecutorService`. Scaled analogy: a lock wait vs a method call.

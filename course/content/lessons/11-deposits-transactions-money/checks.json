@@ -2,16 +2,16 @@
   "checks": [
     {
       "id": "junit-lesson-11",
-      "title": "DepositServiceTest (atomic deposit + rollback), DepositControllerTest, MoneyWireFormatTest pass",
+      "title": "DepositServiceTest passes: a deposit raises the balance AND writes one ledger row; zero or less is rejected before anything is written; when the ledger write fails, the balance update is rolled back with it",
       "cwd": "apps/ledger-api",
-      "cmd": "./mvnw -q -B test -Dgroups=lesson-11 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1",
+      "cmd": "./mvnw -q -B test -Dgroups=lesson-11 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 3",
       "timeoutSec": 900
     },
     {
-      "id": "money-shape",
-      "title": "Transaction entity + V3 migration, @Transactional service, Money helper, BigDecimal-as-string @JacksonComponent serializer, validated DepositRequest",
+      "id": "journal-shape",
+      "title": "Transaction entity (STRING enum, balance_after) + TransactionType + TransactionRepository, V3 migration with a foreign key to accounts, Spring's @Transactional on AccountService.deposit, Account.deposit(BigDecimal)",
       "cwd": "apps/ledger-api",
-      "cmd": "node \"$LESSON_DIR/checks/money-shape.mjs\" \"$PWD\"",
+      "cmd": "node \"$LESSON_DIR/checks/journal-shape.mjs\" \"$PWD\"",
       "timeoutSec": 60
     }
   ]

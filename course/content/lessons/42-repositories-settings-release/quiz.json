@@ -1,56 +1,136 @@
 [
   {
     "id": "42-q1",
-    "question": "`apps/ledger-api/.mvn/maven.config` contains the lines `--no-transfer-progress`, `-s`, `.mvn/settings.xml`. You run `../mvnw -B help:effective-settings` from `apps/ledger-api/ledger-app`. What happens?",
+    "question": "Ledger's `.mvn/settings.xml` declares a mirror with `<mirrorOf>central</mirrorOf>`. No POM was changed. What does the mirror do?",
     "options": [
-      { "text": "Maven fails: the specified user settings file `…/ledger-app/.mvn/settings.xml` does not exist", "correct": true, "explanation": "The wrapper still finds maven.config, but the relative path in it is resolved against the directory Maven was started in, which is ledger-app. We saw exactly this error." },
-      { "text": "It works: maven.config paths are relative to the .mvn folder that contains them", "correct": false, "explanation": "That would be convenient, but the value is just a command-line argument; relative paths on a command line resolve against the current directory." },
-      { "text": "It works but without the mirror, because Maven falls back to ~/.m2/settings.xml", "correct": false, "explanation": "There is no fallback: a missing -s file is a fatal error before the build starts." },
-      { "text": "It works: Maven 3.9 reads .mvn/settings.xml by itself", "correct": false, "explanation": "Project settings in .mvn/settings.xml are a Maven 4 feature. On 3.9 the file is read only because -s names it." }
-    ],
-    "multiple": false
-  },
-  {
-    "id": "42-q2",
-    "question": "Ledger's settings declare a mirror with `<mirrorOf>central</mirrorOf>`. Which statement is true?",
-    "options": [
-      { "text": "Every request Maven would send to the repository with id central goes to the mirror's URL instead; no POM changes", "correct": true, "explanation": "A mirror is matched by repository id and replaces that repository's URL for this build." },
-      { "text": "Maven asks central first and the mirror only when central fails", "correct": false, "explanation": "A mirror is a replacement, not a fallback: central's own URL is no longer contacted." },
-      { "text": "Two mirrors of central are tried in turn, first one first", "correct": false, "explanation": "The mirror guide: Maven \"will not aggregate the mirrors but simply picks the first match\". The second is never used." },
-      { "text": "mirrorOf takes the URL of the repository being mirrored", "correct": false, "explanation": "It takes a repository id (or a pattern such as *, external:*, repo1,repo2)." }
+      {
+        "text": "Every request Maven would send to the repository with id central goes to the mirror's URL instead",
+        "correct": true,
+        "explanation": "A mirror stands in for a repository id. Companies point it at their own repository manager; Ledger points it at Central's own address, so the mechanism is real and the detour is not."
+      },
+      {
+        "text": "It copies the whole of Maven Central onto the local shelf",
+        "correct": false,
+        "explanation": "Nothing is copied in advance; the shelf is still filled jar by jar on a miss."
+      },
+      {
+        "text": "It adds a second repository that Maven tries after Central fails",
+        "correct": false,
+        "explanation": "A mirror replaces; it does not add. And with two mirrors of the same id, Maven picks the first match."
+      },
+      {
+        "text": "It changes the coordinates of every dependency to the company's groupId",
+        "correct": false,
+        "explanation": "Coordinates come from the POMs, which are untouched."
+      }
     ],
     "multiple": false
   },
   {
     "id": "42-q3",
-    "question": "After `versions:set -DnewVersion=1.1.0-SNAPSHOT`, you run `./mvnw -DskipTests deploy -DaltDeploymentRepository=local::file:target/staging-repo` twice. What is in `target/staging-repo/dev/ledger/ledger-app/1.1.0-SNAPSHOT/`?",
+    "question": "`.mvn/maven.config` contains `-s .mvn/settings.xml` on ONE line. What happens?",
     "options": [
-      { "text": "Two timestamped jars, `ledger-app-1.1.0-<timestamp>-1.jar` and `…-2.jar`, their POMs, and a maven-metadata.xml pointing at build 2", "correct": true, "explanation": "Each SNAPSHOT deploy stores a new uniquely named file; the metadata resolves the name 1.1.0-SNAPSHOT to the newest." },
-      { "text": "One `ledger-app-1.1.0-SNAPSHOT.jar`, overwritten by the second deploy", "correct": false, "explanation": "That is how the local repository names an installed SNAPSHOT, not how deploy stores one in a remote repository." },
-      { "text": "Nothing: SNAPSHOT versions cannot be deployed", "correct": false, "explanation": "They can; the deploy plugin even supports a separate snapshotRepository for them." },
-      { "text": "The second deploy fails because the version already exists", "correct": false, "explanation": "Neither SNAPSHOTs nor (in a file repository) releases are refused; only repository managers enforce release immutability." }
+      {
+        "text": "Maven reads the line as one argument and fails: the user settings file ' .mvn/settings.xml' (with a leading space) does not exist",
+        "correct": true,
+        "explanation": "Maven 3.9 treats each line as a single argument, so -s and its value must be on separate lines. The real error shows the space in the path."
+      },
+      {
+        "text": "It works the same as two lines",
+        "correct": false,
+        "explanation": "Observed: 'The specified user settings file does not exist: …/apps/ledger-api/ .mvn/settings.xml'."
+      },
+      {
+        "text": "Maven ignores the line silently and uses ~/.m2/settings.xml",
+        "correct": false,
+        "explanation": "It stops with an error, at once."
+      },
+      {
+        "text": "The wrapper splits it correctly because it is a shell script",
+        "correct": false,
+        "explanation": "The wrapper passes the lines to Maven unchanged."
+      }
     ],
     "multiple": false
   },
   {
     "id": "42-q4",
-    "question": "Why does Ledger's parent POM set `<maven.install.skip>true</maven.install.skip>`?",
+    "question": "Ledger's parent POM sets `maven.install.skip` to true. Why is that needed for a deploy?",
     "options": [
-      { "text": "deploy runs every earlier phase, including install, and an installed ledger-core in ~/.m2 can later be resolved instead of your current source", "correct": true, "explanation": "That stale copy is the trap lesson 07 warned about (and why lesson 43 says this course never installs). With the property, install logs \"Skipping artifact installation\"; only resolver index files appear in ~/.m2." },
-      { "text": "Because deploy fails if the artifact already exists in ~/.m2", "correct": false, "explanation": "deploy does not look at the local repository's copy of your own artifacts." },
-      { "text": "To make the build faster by skipping tests", "correct": false, "explanation": "Tests are skipped by -DskipTests; maven.install.skip only affects the install plugin." },
-      { "text": "It also stops deploy from writing anything into ~/.m2", "correct": false, "explanation": "deploy still writes maven-metadata-local.xml and resolver-status.properties there, 24 small files and no jar." }
+      {
+        "text": "Asking for deploy runs every earlier phase, including install, which would put Ledger's jars on your shelf where a later -pl build could pick up a stale copy",
+        "correct": true,
+        "explanation": "With the switch, the install step logs 'Skipping artifact installation' and writes no jar; only small index files remain in ~/.m2/repository/dev/ledger."
+      },
+      {
+        "text": "deploy cannot run at all while install is enabled",
+        "correct": false,
+        "explanation": "It can; the first version of the course's check did exactly that and installed jars by accident."
+      },
+      {
+        "text": "install uploads to Maven Central",
+        "correct": false,
+        "explanation": "install copies to your own local repository; deploy uploads to a remote one."
+      },
+      {
+        "text": "It makes the build faster by skipping the tests",
+        "correct": false,
+        "explanation": "Tests are skipped by -DskipTests; the switch only affects the install step."
+      }
     ],
     "multiple": false
   },
   {
     "id": "42-q5",
-    "question": "Where should the password for a company repository with id `corp-releases` go?",
+    "question": "After two deploys of `1.1.0-SNAPSHOT` and one of `1.0.0` into the folder warehouse, which files hold ledger-app?",
     "options": [
-      { "text": "In a `<server>` with id `corp-releases` in your own ~/.m2/settings.xml", "correct": true, "explanation": "The server id matches the repository or mirror id; the user settings file stays on your machine and out of git." },
-      { "text": "In apps/ledger-api/.mvn/settings.xml so the whole team has it", "correct": false, "explanation": "That file is committed; the lesson's check fails on a <password> there. Maven 4 even ignores credentials in project settings." },
-      { "text": "In the parent POM's <distributionManagement>", "correct": false, "explanation": "The POM says where to deploy, never with which credentials." },
-      { "text": "In .mvn/maven.config as -Dpassword=…", "correct": false, "explanation": "Also committed, and the deploy plugin does not read a password property." }
+      {
+        "text": "1.0.0/ledger-app-1.0.0.jar once, and in 1.1.0-SNAPSHOT/ two timestamped jars (…-1.jar and …-2.jar) with an index pointing at the newest; no file named ledger-app-1.1.0-SNAPSHOT.jar",
+        "correct": true,
+        "explanation": "A SNAPSHOT is a name the index turns into the newest timestamped build; a release is one file written once."
+      },
+      {
+        "text": "ledger-app-1.0.0.jar and ledger-app-1.1.0-SNAPSHOT.jar, the second overwritten by the second deploy",
+        "correct": false,
+        "explanation": "Each SNAPSHOT deploy gets its own file name with the time and a build number."
+      },
+      {
+        "text": "Only the newest jar: deploy deletes older versions",
+        "correct": false,
+        "explanation": "Nothing is deleted; the 1.0.0 folder is untouched."
+      },
+      {
+        "text": "Nothing: deploy needs a server, not a folder",
+        "correct": false,
+        "explanation": "A file: URL is a valid repository URL, which is how the rehearsal works."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "42-q6",
+    "question": "A colleague's service depends on `ledger-core` `1.1.0-SNAPSHOT`. You deploy a fix at 10:00; their build at 11:00 still uses the old code. What is going on, and what is the everyday fix?",
+    "options": [
+      {
+        "text": "Maven re-checks a SNAPSHOT against the remote repository at most once a day by default and uses the shelf copy in between; -U forces the check now",
+        "correct": true,
+        "explanation": "The settings reference gives the update policy's default as daily. Releases never need re-checking, which is why reproducible builds depend on releases."
+      },
+      {
+        "text": "The deploy failed silently",
+        "correct": false,
+        "explanation": "The warehouse has the fix; the colleague's shelf has not asked for it yet."
+      },
+      {
+        "text": "SNAPSHOTs are never downloaded again once on the shelf",
+        "correct": false,
+        "explanation": "They are, once the update interval has passed, or with -U."
+      },
+      {
+        "text": "They must delete ~/.m2 entirely",
+        "correct": false,
+        "explanation": "Never needed: -U makes Maven ask again."
+      }
     ],
     "multiple": false
   }

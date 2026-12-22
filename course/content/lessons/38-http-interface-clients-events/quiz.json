@@ -1,57 +1,137 @@
 [
   {
     "id": "38-q1",
-    "question": "`TransferService.transfer` calls `events.publishEvent(new TransferCompletedEvent(…))` inside its `@Transactional` method. When does `TransferNotifier.onTransferCompleted`, annotated `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`, run?",
+    "question": "TransferNotifier calls the notifications office while nothing is listening on port 3001. What does the printed client do, and what does the notifier do with it?",
+    "multiple": false,
     "options": [
-      { "text": "After the transaction has committed, on the same request thread, before the HTTP response is written", "correct": true, "explanation": "The event is held by the transaction and delivered once the commit succeeds. Delivery is synchronous, on the caller's thread, so both POSTs finish before the controller writes the 201." },
-      { "text": "Immediately inside publishEvent, before the commit", "correct": false, "explanation": "That is what a plain @EventListener does. A transactional listener is bound to a phase of the publishing transaction; AFTER_COMMIT is the default." },
-      { "text": "On a background thread, after the 201 has been sent", "correct": false, "explanation": "Nothing in Ledger makes it asynchronous. Spring's default multicaster delivers events synchronously in the caller thread; the user waits for both calls (Figure 38.6)." },
-      { "text": "Never, because the listener lives in ledger-app and the publisher in ledger-core", "correct": false, "explanation": "Modules are a build-time split; at runtime both beans live in one ApplicationContext, which delivers the event to every listener for its type." }
-    ],
-    "multiple": false
+      {
+        "text": "The client throws a ResourceAccessException at once; the notifier catches it as RestClientException and logs one WARN line.",
+        "correct": true,
+        "explanation": "Correct. A refused connection is one row of the failure table: the office is closed. Every failed trip ends in a subclass of RestClientException, which send() catches. In the real run the transfer still answered 201 in 0.008 s."
+      },
+      {
+        "text": "The client returns null and the notifier ignores it.",
+        "correct": false,
+        "explanation": "RestClient does not hide failures behind null; a failed trip always throws. The catch in send() is where the bank decides what that means."
+      },
+      {
+        "text": "The client waits for the read timeout of 2 s before failing.",
+        "correct": false,
+        "explanation": "A refused connection fails immediately. The timeouts bound the other case: an office that accepts the connection but never answers (read timeout) or a machine that drops packets (connect timeout)."
+      },
+      {
+        "text": "The transfer is rolled back, because the call failed.",
+        "correct": false,
+        "explanation": "The listener runs after the commit: the money has already moved and nothing can roll it back. Even without the catch, Spring logs the listener's exception and still writes the 201 (Worked example)."
+      }
+    ]
   },
   {
     "id": "38-q2",
-    "question": "Why does `NotificationsClientConfig` build the client as `new ApiClient(builder.build())` from the injected `RestClient.Builder` instead of calling `new ApiClient()`?",
+    "question": "Why is the notifications client built with `new ApiClient(builder.build())` from the injected RestClient.Builder, rather than `new ApiClient()`?",
+    "multiple": false,
     "options": [
-      { "text": "The auto-configured builder carries the application's JsonMapper (with MoneySerializer), the spring.http.clients timeouts and the MockRestServiceServer hook", "correct": true, "explanation": "Only the application's mapper writes BigDecimal money as \"40.00\"; the timeouts and the test hook also arrive only through Boot's builder." },
-      { "text": "The no-argument constructor does not compile with useSpringBoot4=true", "correct": false, "explanation": "It compiles; the generated ApiClient has both constructors. The problem is what it sends, not whether it builds." },
-      { "text": "RestClient.Builder is a singleton, so sharing it saves memory", "correct": false, "explanation": "Boot's RestClient.Builder is a prototype bean: each injection point gets its own pre-configured copy, precisely because builders are stateful." },
-      { "text": "Without the builder the base URL could not be set", "correct": false, "explanation": "setBasePath works on any ApiClient. The base URL comes from LedgerProperties either way." }
-    ],
-    "multiple": false
+      {
+        "text": "Boot's builder carries the application's JSON mapper with MoneySerializer, the configured timeouts and the test fake; the no-argument constructor has none of them.",
+        "correct": true,
+        "explanation": "Correct. With the generator's own mapper, Alice's amount came out as the number 40.0000, which lesson 37's office refuses with 400. The no-argument client would also ignore the 1 s and 2 s timeouts and walk past MockRestServiceServer."
+      },
+      {
+        "text": "new ApiClient() does not compile with Spring Boot 4.",
+        "correct": false,
+        "explanation": "It compiles, which is what makes it a trap: the mistake only shows on the wire, as a number where the contract wants a string."
+      },
+      {
+        "text": "The builder makes the client faster.",
+        "correct": false,
+        "explanation": "Speed is not the point. What matters is what the client inherits: the bank's money format, its timeouts and its test hooks."
+      },
+      {
+        "text": "Only the builder knows the office's address.",
+        "correct": false,
+        "explanation": "The address comes from LedgerProperties (ledger.notifications.base-url) through setBasePath, whichever way the client is built."
+      }
+    ]
   },
   {
     "id": "38-q3",
-    "question": "In the solution, a broken notifications service answers 500 to both calls. What does the user's transfer request return, and what happens to the second notification?",
+    "question": "A teammate proposes calling `notificationsApi.createNotification(…)` directly at the end of `TransferService.transfer`, which is @Transactional, without any try/catch. The office is closed. What happens to Alice's transfer?",
+    "multiple": false,
     "options": [
-      { "text": "201 with moved balances; the second notification is still attempted because each call has its own try/catch", "correct": true, "explanation": "The money has committed before the listener runs. Each send catches RestClientException and logs a WARN, so the first failure does not stop the second call." },
-      { "text": "500, and the transfer is rolled back", "correct": false, "explanation": "The transaction has already committed when an AFTER_COMMIT listener runs; nothing can roll it back from there." },
-      { "text": "201, but the second notification is skipped", "correct": false, "explanation": "That is what happened when the builder removed the catch: Spring logged the exception, the 201 survived, and the listener ended after the first failure. With the per-call catch both calls are made." },
-      { "text": "502 Bad Gateway, forwarded from the notifications service", "correct": false, "explanation": "Spring does not forward the neighbour's status. The listener catches the RestClientResponseException and the transfer's own result, 201, is returned." }
-    ],
-    "multiple": false
+      {
+        "text": "It is rolled back: the client's exception passes out through the transaction proxy, which rubs out the whole job.",
+        "correct": true,
+        "explanation": "Correct. Lesson 11's rule: an unchecked exception leaving a @Transactional method rolls everything back. A closed office would cancel Alice's transfer, exactly the coupling lesson 37 split the office off to avoid. Calling after the commit, from a listener, removes this."
+      },
+      {
+        "text": "It succeeds, and the notification is retried after the commit.",
+        "correct": false,
+        "explanation": "Nothing retries it. The call is inside the transaction, so its failure becomes the transaction's failure."
+      },
+      {
+        "text": "It succeeds, because HTTP calls are never part of a database transaction.",
+        "correct": false,
+        "explanation": "The HTTP call is indeed not part of the database's work, but its exception is: it leaves the transactional method, and that triggers the rollback."
+      },
+      {
+        "text": "It waits until the office reopens, holding the account lines locked.",
+        "correct": false,
+        "explanation": "A refused connection fails at once; there is no waiting for the office. (Locks held during a slow or hung call are a separate problem of the same design, Figure 38.5 row a.)"
+      }
+    ]
   },
   {
     "id": "38-q4",
-    "question": "The course test `aRolledBackTransferNotifiesNobody` sends 500.00 from an account holding 10.00 and expects zero notifications. Why does it not, on its own, prove that the listener is bound to AFTER_COMMIT?",
+    "question": "TransferService publishes a TransferCompletedEvent inside its transaction. TransferNotifier listens with `@TransactionalEventListener(phase = AFTER_COMMIT)`. What happens when the transaction rolls back after the event was published?",
+    "multiple": false,
     "options": [
-      { "text": "withdraw throws InsufficientFundsException before the publishEvent line, so no event is published at all", "correct": true, "explanation": "No event, no listener call, whichever listener type is used. That is why the check also reads the source for @TransactionalEventListener and forbids a plain @EventListener." },
-      { "text": "MockRestServiceServer cannot count requests that never happen", "correct": false, "explanation": "ExpectedCount.never() does exactly that: verify() fails if any request arrives." },
-      { "text": "The test runs without a transaction, so the listener is skipped", "correct": false, "explanation": "The transfer goes through TransferService's @Transactional method as in production. (Without a transaction a transactional listener is skipped unless fallbackExecution is true, but that is not the case here.)" },
-      { "text": "422 responses are never logged", "correct": false, "explanation": "Logging is irrelevant; the test counts HTTP requests to the fake service." }
-    ],
-    "multiple": false
+      {
+        "text": "The listener is never called: the event is discarded with the rolled-back changes.",
+        "correct": true,
+        "explanation": "Correct. An after-commit listener is bound to the commit; no commit, no call (Figure 38.6c). The slip goes in the bin with the pencil."
+      },
+      {
+        "text": "The listener is called immediately, inside publishEvent.",
+        "correct": false,
+        "explanation": "That is what a plain @EventListener does: by default listeners receive events synchronously, inside the publish call. The transactional listener is held back."
+      },
+      {
+        "text": "The listener is called after the rollback, with a flag saying it failed.",
+        "correct": false,
+        "explanation": "That would be the AFTER_ROLLBACK phase, a different listener. AFTER_COMMIT means only after a commit."
+      },
+      {
+        "text": "Spring retries the transaction and then calls the listener.",
+        "correct": false,
+        "explanation": "Spring does not retry transactions on its own. The rolled-back transfer simply did not happen, and nobody is told about it."
+      }
+    ]
   },
   {
     "id": "38-q5",
-    "question": "Why does the second `openapi-generator-maven-plugin` execution in `ledger-contract/pom.xml` set its own `<output>` folder and `<id>`?",
+    "question": "With both programs running, Alice sends 40.00. When does her browser receive the 201?",
+    "multiple": false,
     "options": [
-      { "text": "So the two executions never write into each other's folder, and because execution ids must be unique within a plugin", "correct": true, "explanation": "The java generator writes a whole project skeleton; in a shared folder files at the same path would be overwritten. Maven validation rejects two executions with the same id." },
-      { "text": "Because the java generator cannot run in the generate-sources phase", "correct": false, "explanation": "Both executions run in generate-sources; that is why every compile regenerates both." },
-      { "text": "So Nx can cache the second contract separately", "correct": false, "explanation": "Nx learns about the second contract through implicitDependencies in apps/ledger-api/project.json, not through Maven output folders." },
-      { "text": "Because generated sources must be committed and need a separate git path", "correct": false, "explanation": "Generated sources are never committed in Ledger; they live under target/ and are regenerated on every build." }
-    ],
-    "multiple": false
+      {
+        "text": "After the commit and after both notifications have been sent, because the listener runs on the request's own thread.",
+        "correct": true,
+        "explanation": "Correct. 'After the commit' means after the money moved, not after the reply. Figure 38.8 shows the 201 below both POSTs; a hung office could add up to 2 × read-timeout = 4 s."
+      },
+      {
+        "text": "Before the notifications are sent, because they run on a background thread.",
+        "correct": false,
+        "explanation": "Nothing in Ledger moves the listener to another thread. It runs synchronously, on the Tomcat thread handling Alice's request (exec-8 in the log)."
+      },
+      {
+        "text": "Before the commit, as soon as the service returns.",
+        "correct": false,
+        "explanation": "The door assistant commits when transfer() returns, and the after-commit listener runs then; the controller writes the reply only after that."
+      },
+      {
+        "text": "Only if both notifications succeed.",
+        "correct": false,
+        "explanation": "Failures are caught and logged; Alice gets her 201 either way. The office's state never decides the transfer's outcome."
+      }
+    ]
   }
 ]

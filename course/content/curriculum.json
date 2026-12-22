@@ -27,6 +27,7 @@
         "09",
         "10",
         "11",
+        "50",
         "12",
         "13",
         "14"
@@ -156,7 +157,7 @@
     },
     "11": {
       "slug": "11-deposits-transactions-money",
-      "title": "Deposits, @Transactional, and money on the wire"
+      "title": "A deposit is two writes: the journal, a transaction, @Transactional and the proxy"
     },
     "12": {
       "slug": "12-transfers",
@@ -309,6 +310,10 @@
     "49": {
       "slug": "49-the-pom-properly",
       "title": "The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases"
+    },
+    "50": {
+      "slug": "50-exact-money-and-the-deposit-endpoint",
+      "title": "Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint"
     }
   }
 }

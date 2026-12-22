@@ -1,6 +1,6 @@
 {
   "checks": [
-    { "id": "junit-lesson-28", "title": "SecurityBaselineTest (anonymous 401 + WWW-Authenticate, Basic alice 200, public /api/bank and Swagger UI) and JpaUserDetailsServiceTest pass; the earlier controller slices still pass under @WithMockUser", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 8", "timeoutSec": 900 },
+    { "id": "junit-lesson-28", "title": "SecurityBaselineTest (anonymous 401 + WWW-Authenticate, Basic alice 200, public /api/bank and Swagger UI) and JpaUserDetailsServiceTest pass; the earlier controller slices still pass under @WithMockUser", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-28,lesson-04,lesson-05,lesson-06,lesson-11,lesson-50,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 8", "timeoutSec": 900 },
     { "id": "security-shape", "title": "Security starter + spring-security-test, V6 users migration with BCrypt hashes and roles, User/UserRepository in ledger-core, JpaUserDetailsService + SecurityConfig (lambda DSL, stateless, CSRF off, permit list, 401 entry point, delegating PasswordEncoder) in ledger-app", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/security-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
   ]
 }
