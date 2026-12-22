@@ -26,7 +26,7 @@ deferred:
   - { what: "money in the contract file, `type: string, format: number`", where: "lesson 23" }
 ---
 
-After lesson 11, Ledger can take a deposit, but only from the inside. the service's deposit method raises a balance and writes a journal line in one transaction, and a test proves it; no customer can reach it, because there is no HTTP endpoint for it. Two more things were left open. The arithmetic is a bare addition, with no agreed rule for how many decimals an amount keeps or how it is rounded. And if a balance were sent to a browser today, it would leave the server as a JSON number, which a browser cannot hold exactly. This lesson closes all three: one money rule in one class, money on the wire as text, and the endpoint `POST /api/accounts/1/deposits` through which Alice pays in her 25.00.
+After lesson 11, Ledger can take a deposit, but only from the inside. The service's deposit method raises a balance and writes a journal line in one transaction, and a test proves it; no customer can reach it, because there is no HTTP endpoint for it. Two more things were left open. The arithmetic is a bare addition, with no agreed rule for how many decimals an amount keeps or how it is rounded. And if a balance were sent to a browser today, it would leave the server as a JSON number, which a browser cannot hold exactly. This lesson closes all three: one money rule in one class, money on the wire as text, and the endpoint `POST /api/accounts/1/deposits` through which Alice pays in her 25.00.
 
 ```diagram
 {
@@ -50,7 +50,7 @@ Figure 50.1 is lesson 00's click path. Lesson 11 worked at the officer's desk (t
 
 ## A double cannot count cents
 
-Lesson 09 gave Alice's balance the Java type `BigDecimal`, not `double`, and lesson 11's deposit added to it. Neither lesson said why a `double`, the number type every Java and Python program reaches for first, is not allowed near money; lesson 09 parked the question, and lesson 03 before it. Here is the answer. Here is the reason, run in jshell, the interactive Java prompt that comes with the JDK:
+Lesson 09 gave Alice's balance the Java type `BigDecimal`, not `double`, and lesson 11's deposit added to it. Neither lesson said why a `double`, the number type every Java and Python program reaches for first, is not allowed near money; lesson 09 parked the question, and lesson 03 before it. Here is the answer, run in jshell, the interactive Java prompt that comes with the JDK:
 
 | Expression | Result |
 |---|---|
@@ -336,7 +336,7 @@ Spring Boot 4 uses Jackson 3, and most examples on the web, and much of what an 
 :::yourturn What the browser does with it
 Two deposit replies arrive in the Angular app, one with the amount "0.10" and one with "0.20", both as JSON strings. (a) What does JavaScript give for the first amount `+` the second? (b) What would it have been if the server had sent JSON numbers? (c) So how should the browser add money?
 ---
-(a) `"0.100.20"`: `+` on two strings joins them. (b) `0.30000000000000004`: both values would have become doubles. (c) It should not. The server is the only place that does arithmetic on money, in `BigDecimal`; the browser displays the strings it receives. When a later lesson shows a balance, it is a figure the server computed. (Both results are standard JavaScript behaviour; we did not run them in a browser.)
+(a) `"0.100.20"`: `+` on two strings joins them. (b) `0.30000000000000004`: both values would have become doubles. (c) It should not. The server is the only place that does arithmetic on money, in `BigDecimal`; the browser displays the strings it receives. When a later lesson shows a balance, it is a figure the server computed. (Lesson 16 adds one total that exists only on screen, and shows how to add it in whole cents so it stays exact; it is never sent back or used for a decision.) (Both results are standard JavaScript behaviour; we did not run them in a browser.)
 :::
 
 ## The deposit endpoint

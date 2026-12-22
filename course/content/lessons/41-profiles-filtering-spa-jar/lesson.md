@@ -42,7 +42,7 @@ Ledger runs, and lesson 40 proved it runs as a whole. But it runs only on a deve
   "builtThrough": "41",
   "figure": "41.1",
   "caption": "This lesson is about ledger-app, the module that becomes the runnable jar: it will now also carry what apps/ledger-web builds.",
-  "look": "Look at the space between apps/ledger-web and ledger-app: no arrow joins them. Nothing in the workspace says yet that the server ships the pages, and that missing arrow is this lesson's subject (Figure 41.8 draws it)."
+  "look": "Look at the arrow from apps/ledger-web into the server, `built pages copied in`: it is this lesson's subject, and until now nothing joined the two. The copy really lands in the crimson `ledger-app`; the map ends the arrow at the server's folder only so that it does not cross the contract. Figure 41.8 draws the path in detail."
 }
 ```
 
@@ -88,12 +88,13 @@ So the plan is a copy: before the jar is packed, put the seven files into `targe
   "look": "Look at what disappears on the right: the dev-server box and its proxy. The browser's address does not care; it still sends every request to one door.",
   "legend": [
     { "role": "frontend", "label": "browser and pages" },
+    { "role": "build", "label": "development tooling" },
     { "role": "backend", "label": "server processes" }
   ],
   "left": { "title": "(a) development: three doors behind one", "spec": { "type": "boxes",
     "nodes": [
       { "id": "br", "label": "Browser", "role": "frontend", "x": 60, "y": 0, "w": 120, "h": 40 },
-      { "id": "dev", "label": "dev server :4200", "sub": "pages + proxy", "role": "frontend", "x": 45, "y": 90, "w": 150, "h": 44 },
+      { "id": "dev", "label": "dev server :4200", "sub": "pages + proxy", "role": "build", "x": 45, "y": 90, "w": 150, "h": 44 },
       { "id": "api", "label": "Spring :8080", "role": "backend", "x": 0, "y": 190, "w": 110, "h": 40 },
       { "id": "ex", "label": "Express :3001", "role": "backend", "x": 130, "y": 190, "w": 110, "h": 40 }
     ],
@@ -432,7 +433,7 @@ Lesson 17's site office can. Nx already knows how to build `ledger-web`, and a t
     },
 ```
 
-Lesson 32's `^build` would mean "the build of the projects I depend on", and `ledger-api` does not depend on `ledger-web` in the project graph: no Java file imports a TypeScript one. So the dependency names the project directly, in the long form `{ "projects": [...], "target": "build" }`. That is the missing arrow of Figure 41.1. `ledger-web`'s build brings its own earlier tasks with it (generating the two Angular clients, lessons 26 and 39), so one command runs four tasks in order:
+Lesson 32's `^build` would mean "the build of the projects I depend on", and `ledger-api` does not depend on `ledger-web` in the project graph: no Java file imports a TypeScript one. So the dependency names the project directly, in the long form `{ "projects": [...], "target": "build" }`. That is the new arrow of Figure 41.1. `ledger-web`'s build brings its own earlier tasks with it (generating the two Angular clients, lessons 26 and 39), so one command runs four tasks in order:
 
 ```terminal
 $ npx nx run ledger-api:package-prod --output-style=static
@@ -558,16 +559,16 @@ Ask an assistant: "My Spring Boot module should ship an Angular build from `../.
   "figure": "41.8",
   "type": "boxes",
   "width": 520,
-  "caption": "The arrow Figure 41.1 was missing: the Angular build now flows into ledger-app, and the jar it produces is the only door the browser uses.",
+  "caption": "The new arrow of Figure 41.1, in detail: the Angular build now flows into ledger-app, and the jar it produces is the only door the browser uses.",
   "look": "Look at the crimson arrow from apps/ledger-web: it carries files, not code. No Java imports TypeScript; the build copies the finished pages across.",
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "role": "backend", "label": "server" },
-    { "role": "build", "label": "build output" }
+    { "role": "infra", "label": "build output (files)" }
   ],
   "nodes": [
     { "id": "web", "label": "apps/ledger-web", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 140, "h": 40 },
-    { "id": "dist", "label": "dist/…/browser", "sub": "7 files", "role": "build", "mono": true, "x": 0, "y": 110, "w": 140, "h": 44 },
+    { "id": "dist", "label": "dist/…/browser", "sub": "7 files", "role": "infra", "mono": true, "x": 0, "y": 110, "w": 140, "h": 44 },
     { "id": "app", "label": "ledger-app", "sub": "-Pprod package", "role": "backend", "mono": true, "x": 230, "y": 110, "w": 110, "h": 44 },
     { "id": "jar", "label": "the jar", "sub": "pages, API", "role": "backend", "x": 420, "y": 110, "w": 100, "h": 44 }
   ],

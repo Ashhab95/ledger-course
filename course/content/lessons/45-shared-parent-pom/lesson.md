@@ -38,15 +38,15 @@ After lesson 42, Ledger 1.0.0 is released and the code has moved on to `1.1.0-SN
 {
   "type": "map",
   "view": "stack",
-  "highlight": "maven",
+  "highlight": "platform-parent",
   "builtThrough": "45",
   "figure": "45.1",
-  "caption": "This lesson stays in the box beside the stack: the plan Maven reads now has a second author, a company parent fetched from a repository like any jar.",
-  "look": "Look at the stack itself: no layer changes, and the running server behaves exactly as before. Everything in this lesson changes who writes the plan, and nothing about what the plan says."
+  "caption": "This lesson adds a box under Maven, beside the stack: the plan Maven reads now has a second author, a shared parent POM fetched from a repository like any jar.",
+  "look": "Look at the crimson box under Maven and the arrow into it, `inherits`: the server's POM takes the company's rules from it. The stack itself does not change, and the running server behaves exactly as before. Everything in this lesson changes who writes the plan, and nothing about what the plan says."
 }
 ```
 
-Figure 45.1 is the stack of lessons 00, 02 and 42. Nothing in the running program changes; the effective POM, the plan Maven really builds from, will turn out to be the same one with a few lines moved. What changes is where those lines are written, who owns them, and how a change to them reaches the server.
+Figure 45.1 is the stack of lessons 00, 02 and 42, with one new box under Maven: the shared parent POM, in crimson. Nothing in the running program changes; the effective POM, the plan Maven really builds from, will turn out to be the same one with a few lines moved. What changes is where those lines are written, who owns them, and how a change to them reaches the server.
 
 ## Two services, one set of rules
 

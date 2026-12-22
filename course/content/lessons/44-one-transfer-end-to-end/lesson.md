@@ -44,7 +44,7 @@ After lesson 39, Ledger is a working bank. Alice logs in, sends Bob 40.00, sees 
   "builtThrough": "44",
   "figure": "44.1",
   "caption": "The path of one click, with every part built: this is the map lesson 00 promised, now solid from the browser to the database and across to the notifications service.",
-  "look": "Look at what is missing compared with lesson 00's version: nothing is dashed any more. Every box on this map is code in your practice folder, and each stage below points at the lesson that built it."
+  "look": "Look at what is missing compared with lesson 00's version: nothing is dashed any more. One box has joined it, the dev server, the forwarding desk of lessons 17 and 39 that sends `/api` to the server and `/notify` to the office. Every box on this map is code or configuration in your practice folder, and each stage below points at the lesson that built it."
 }
 ```
 

@@ -44,12 +44,12 @@ Ledger is complete as a program. Alice can log in, send 40.00 to Bob, see her ba
   "highlight": "browser",
   "builtThrough": "40",
   "figure": "40.1",
-  "caption": "An end-to-end test stands where Alice stands, at the browser, and everything to its right is the real thing.",
-  "look": "Look at the crimson box: it is the only place the test touches. Every arrow to its right, through Angular, the security check, the controller, the service, the database and the notifications service, is exercised for real, which no earlier test of the course did."
+  "caption": "An end-to-end test stands where Alice stands, at the browser, and everything below it is the real thing.",
+  "look": "Look at the crimson box: it is the only place the test touches. Every arrow below it, through Angular, the dev server, the security check, the controller, the service, the database and the notifications service, is exercised for real, which no earlier test of the course did."
 }
 ```
 
-Figure 40.1 is the click path from lesson 00. In lesson 22 the crimson box was Angular, and the test cut it off from everything to its right. This lesson's test does the opposite: it takes Alice's place at the browser and lets every box behind it do its real work. Phase 8 is about shipping Ledger; before it is packed into one file (lesson 41) and given a release number (lesson 42), this lesson makes sure the assembled bank works as a whole.
+Figure 40.1 is the click path from lesson 00. In lesson 22 the crimson box was Angular, and the test cut it off from everything else on the path. This lesson's test does the opposite: it takes Alice's place at the browser and lets every box behind it do its real work. Phase 8 is about shipping Ledger; before it is packed into one file (lesson 41) and given a release number (lesson 42), this lesson makes sure the assembled bank works as a whole.
 
 ## Every test so far used a stand-in
 
@@ -223,7 +223,11 @@ webServer: [
 ],
 ```
 
-Read each entry as one sentence. The first: "in the workspace folder, start the notifications service on port 13001, and wait until `/health` answers". The second: "in the server folder, start Spring with Maven on port 18080, tell it where the notifications service is, and wait until `/api/bank` answers"; `/api/bank` is the one endpoint lesson 28 left open to everyone, so it answers without a token. The third: "start the Angular dev server in its `e2e` configuration and wait until the page answers". The Maven command is lesson 07's `spring-boot:run` with output made quiet, and the two `--…` values after it are Spring settings passed on the command line, which lesson 05 showed outrank the settings file. The other fields (`cwd` is the folder to start in, `env` adds an environment variable, `name` labels the process's output, `timeout` is how long to wait) are lookup; the whole file is given in your task.
+Read each entry as one sentence. The first: "in the workspace folder, start the notifications service on port 13001, and wait until `/health` answers". The second: "in the server folder, start Spring with Maven on port 18080, tell it where the notifications service is, and wait until `/api/bank` answers"; `/api/bank` is the one endpoint lesson 28 left open to everyone, so it answers without a token. The third: "start the Angular dev server in its `e2e` configuration and wait until the page answers".
+
+The Maven command is lesson 07's `spring-boot:run` with output made quiet, and the two `--…` values after it are Spring settings passed on the command line, which lesson 05 showed outrank the settings file.
+
+The other fields (`cwd` is the folder to start in, `env` adds an environment variable, `name` labels the process's output, `timeout` is how long to wait) are lookup; the whole file is given in your task.
 
 The Spring entry also explains why the tests can check exact balances. Spring starts with lesson 09's in-memory database, the ledger book on a whiteboard, and lesson 10's migrations write Alice's 100.00 and Bob's 50.00 onto it at every start. Every run of the suite therefore begins in the same bank, and when the run ends the whiteboard is wiped.
 
@@ -572,7 +576,7 @@ The test is correct, but it is not independent: its starting state is test 3's t
 :::
 
 :::yourturn A failure in the middle
-Suppose test 3 fails at `toHaveCount(1)`: the notification never appears. (a) What happens to tests 4 and 5? (b) Where do you see the page as it was when the test failed? (c) Using Figure 40.1, list the boxes the fault could be in, and the first two things you would check.
+Suppose test 3 fails at `toHaveCount(1)`, its check, after the balance, that the account page's notifications panel (lesson 39) lists exactly one entry: the notification never appears. (a) What happens to tests 4 and 5? (b) Where do you see the page as it was when the test failed? (c) Using Figure 40.1, list the boxes the fault could be in, and the first two things you would check.
 ---
 (a) Both are skipped, because the file runs in serial mode: the report shows one failed, two skipped, two passed. (b) In the trace. The configuration's `trace: 'retain-on-failure'` records every test and keeps the record only for the ones that failed; the failure prints the path of a `trace.zip` under `dist/.playwright/apps/ledger-web-e2e/test-output/`, and `npx playwright show-trace <file>` opens it with a snapshot of the page around every action, the network requests and the browser console. (c) The balance assertion before it passed, so Angular, security, the controller, the service and the database worked. What is left is the notifications path: Spring's after-commit call to Express (lesson 38), Express itself, the dev server's `/notify` rule in `proxy.e2e.conf.json`, and the panel (lesson 39). First look at the trace's network tab for the panel's `GET /notify/notifications`: an HTML answer points at the proxy file (lesson 39's row (a)), an error status at Express. Then read the `[notifications]` lines in the run's output to see whether Spring's two `POST /notifications` arrived at all.
 :::
