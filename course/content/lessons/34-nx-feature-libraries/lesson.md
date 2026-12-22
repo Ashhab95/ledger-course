@@ -3,12 +3,13 @@ id: "34"
 slug: "34-nx-feature-libraries"
 title: "Libraries and generators II: feature libraries and the thin shell"
 phase: 6
-minutes: 75
+minutes: 90
+format: 3
 concepts:
-  - { name: "Nx — Angular generators (library --routing --lazy --parent)", url: "https://nx.dev/docs/technologies/angular/generators" }
-  - { name: "Angular — Route loading strategies (loadChildren)", url: "https://angular.dev/guide/routing/loading-strategies" }
-  - { name: "Angular — Route guards", url: "https://angular.dev/guide/routing/route-guards" }
   - { name: "Nx — Project dependency rules (feature libraries)", url: "https://nx.dev/docs/kb/project-dependency-rules" }
+  - { name: "Angular — Route loading strategies (loadChildren)", url: "https://angular.dev/guide/routing/loading-strategies" }
+  - { name: "Angular — Route guards (CanActivate, CanMatch)", url: "https://angular.dev/guide/routing/route-guards" }
+  - { name: "Nx — Angular generators (library --routing --lazy --parent)", url: "https://nx.dev/docs/technologies/angular/generators" }
 files:
   - "libs/web/feature-accounts/src/lib/lib.routes.ts"
   - "libs/web/feature-accounts/src/index.ts"
@@ -17,36 +18,68 @@ files:
   - "apps/ledger-web/src/app/app.routes.ts"
   - "tsconfig.base.json"
 prereqs: ["33", "18", "30"]
-figures: 5
+figures: 6
+deferred:
+  - { what: "house rules about which library may import which (tags and the lint rule), including the rule that refuses a static import of a lazy library", where: "lesson 35" }
+  - { what: "where the `lint` target that fills in each library's package.json comes from, although no project.json declares it", where: "lesson 36" }
+  - { what: "who serves the built chunks in production, when there is no dev server", where: "lesson 41" }
 ---
 
-:::questions
-1. **A hundred kilobytes lighter.** At lesson 33 the browser had to download 404.51 kB of JavaScript and CSS before drawing anything. After this lesson the same app needs 303.10 kB up front, and no code was deleted. Where did the other 101 kB go, and when does the browser fetch it?
-2. **An arrow of a new kind.** `nx graph` now prints `ledger-web -> web-feature-accounts(dynamic)`, though no file in the app has an `import … from '@ledger/web/feature-accounts'` at the top. What makes that arrow, and what does "dynamic" mean?
-3. **Eighty-one lines.** `apps/ledger-web/src/app` held 766 lines of non-test TypeScript at lesson 31; now it holds 81. Yet `/accounts/2` still shows account #2, and an anonymous visit to `/transfer` still lands on `/login?returnUrl=%2Ftransfer`. Which of those 81 lines still know those URLs?
-
-*Guess first. The first answer is three files the router asks for later; the second, a function call that looks like an import; the third, one routing table.*
-:::
-
-Lesson 33 cut the reusable parts of the frontend into `web-ui` and `web-data-access`, but the pages stayed behind: `AccountsPage`, `AccountDetailPage`, `DepositForm`, `TransactionsPage`, `TransferForm` and `LoginPage` still live in `apps/ledger-web`, and the routing table from lesson 18 still names each of them. The app is still the biggest box in the graph. This lesson moves the pages into two **feature libraries**, `libs/web/feature-accounts` and `libs/web/feature-auth`, each owning its pages and its routes. What remains of the app is a **shell**: the top bar, the providers, and one table that says which feature owns which URL and who may enter. Every page works as before; the bundle and the graph change shape (Figure 34.1).
+After lesson 33, Ledger's frontend is no longer one block. The reusable panels (Alice's account card, the account list, the money pipe) live in a library called `web-ui`, and the runners and stores that talk to the server live in `web-data-access`. The pages themselves did not move. The accounts list, the account detail page, the deposit form, the history page, the transfer form and the login page all still sit inside the app, and the app's route table still names every one of them. This lesson gives the pages rooms of their own: two **feature libraries**, one for everything Alice does with her accounts and one for logging in. What stays behind in the app is a thin frame and a single table that says which room answers which address. Ledger looks and behaves exactly as before. What changes is how much the browser downloads before the first page appears, and how many tests a change to one page sets off.
 
 ```diagram
 {
+  "type": "map",
+  "view": "workspace",
+  "highlight": "web",
+  "builtThrough": "34",
   "figure": "34.1",
+  "caption": "This lesson works inside the Angular app's folder: its pages leave it for libraries of their own, and the app keeps only its frame.",
+  "look": "Look at the crimson box, apps/ledger-web. Nothing outside it changes in this lesson: the server, the contract and the generated client are exactly as lesson 33 left them."
+}
+```
+
+Figure 34.1 is the workspace map from lesson 17: where things live on disk. The crimson box is the Angular app. Lesson 33 already lifted two libraries out of it; this lesson lifts out the rest, until the box holds only what every page shares.
+
+## Where the pages still are
+
+Start with what lesson 33 built, in its own picture. A library is a room with a door. The room holds code; the door, the library's `src/index.ts`, lets out only what is put there for others, and every other project must come in through it. Nx can see every door that is used, and from those visits it draws the project graph that `affected` walks (lesson 32).
+
+Now look at what is still in the app's folder, `apps/ledger-web/src/app`, at the start of this lesson:
+
+| Folder | What is in it | Which address shows it |
+|---|---|---|
+| `accounts/` | `AccountsPage`, `AccountDetailPage`, `DepositForm` | `/accounts`, `/accounts/2` |
+| `transactions/` | `TransactionsPage` | `/accounts/2/transactions` |
+| `transfers/` | `TransferForm` | `/transfer` |
+| `auth/` | `LoginPage` | `/login` |
+| (top level) | `App`, `app.config.ts`, `app.routes.ts`, `NotFoundPage` | every page |
+
+Six pages, and one route table (lesson 18) that imports or lazily loads each of them by file path. The app is still the biggest box in the graph, and it has two problems that the libraries of lesson 33 could not touch.
+
+The first is the tests. Nx decides per project. An edit to `deposit-form.ts` changes the project `ledger-web`, so every test of `ledger-web` is affected: the deposit form's tests, but also the login page's and the transfer form's, which have nothing to do with deposits.
+
+The second is the download. Lesson 18 made three pages lazy, one at a time, with `loadComponent`. The accounts list and the login page are not, so their code sits in the initial bundle, the files the browser must fetch before it can draw anything. A visitor who only ever logs in still downloads the accounts list.
+
+Both problems have the same cause: the pages are not in rooms of their own. Figure 34.2 shows the graph before and after this lesson.
+
+```diagram
+{
+  "figure": "34.2",
   "caption": "The pages leave the app for two feature libraries, and the app reaches them only through arrows of a new kind.",
-  "look": "Look at the two dashed arrows in (b): the shell no longer imports any page. It names the feature libraries inside import() calls, and Nx records those arrows as dynamic.",
+  "look": "Look at the two dashed arrows in (b): the app no longer imports any page. It names the two feature libraries only inside load-it-later calls, and Nx records those arrows as dynamic.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [
     { "role": "frontend", "label": "Angular projects" },
-    { "line": "primary", "label": "static import" },
-    { "line": "dashed", "label": "dynamic import()" }
+    { "line": "primary", "label": "ordinary import" },
+    { "line": "dashed", "label": "load-later import()" }
   ],
   "panels": [
     { "title": "(a) lesson 33: the pages are in the app", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "web", "label": "ledger-web", "sub": "6 pages + routes + shell", "role": "frontend", "mono": true, "x": 150, "y": 10, "w": 200, "h": 44 },
+        { "id": "web", "label": "ledger-web", "sub": "6 pages + routes + frame", "role": "frontend", "mono": true, "x": 150, "y": 10, "w": 200, "h": 44 },
         { "id": "ui", "label": "web-ui", "role": "frontend", "mono": true, "x": 60, "y": 110, "w": 150, "h": 40 },
         { "id": "da", "label": "web-data-access", "role": "frontend", "mono": true, "x": 290, "y": 110, "w": 150, "h": 40 }
       ],
@@ -78,97 +111,46 @@ Lesson 33 cut the reusable parts of the frontend into `web-ui` and `web-data-acc
 }
 ```
 
-## A page that only one URL needs should not ship with the app
+## What a feature library is
 
-By lesson 33 three routes were lazy with `loadComponent` (lesson 18's technique), which "lazily load[s] the JavaScript for a component at the point at which that route would become active". The other pages, `AccountsPage` and `LoginPage`, were plain `component:` entries, so their code and everything only they import sat in `main.js`. Lazy loading by component works, but it is decided page by page in the app's routing table, and the app still has to import, by path, every page it lazy-loads.
+Lesson 33 named the kinds of library the Nx docs describe and built two of them. A ui library holds panels that draw what they are given and know nothing about the server. A data-access library holds the code that fetches and keeps state. The third kind is the one this lesson builds. The Nx docs describe it like this:
 
-Angular's second lazy tool works one level up. **`loadChildren`** "lazily loads child routes during route matching": instead of one component, the router fetches a whole array of routes, and with it every page those routes name. The loader returns "a Promise that resolves to an Angular component or a set of routes". The bundler turns each dynamic `import()` target into "separate JavaScript \"chunks\" that the router requests only when the user visits the corresponding route". Point `loadChildren` at a library's `index.ts` and the library becomes one chunk.
-
-:::keyidea A feature library brings its own map
-Before, the head office kept a floor plan of every room in every branch. Now each branch department hands over its own floor plan, and head office keeps only the address book: "accounts is on the second floor, ask them for the rest". A feature library exports its routes; the shell mounts them under a prefix and never names a page.
+:::docs https://nx.dev/docs/kb/project-dependency-rules
+"A feature library contains a set of files that configure a business use case or a page in an application." … "Feature libraries are almost always app-specific and are often lazy-loaded."
 :::
+
+In the counter's terms: a ui library is a box of reusable panels, a data-access library is the back-office runners, and a **feature library** is a whole desk, the page Alice actually stands at, built from those panels and served by those runners. The deposit form is a desk. It uses the money pipe from `web-ui` and `AccountsStore` from `web-data-access`, and it belongs to exactly one app.
+
+Ledger gets two feature libraries:
+
+- **`web-feature-accounts`** holds every desk that is about Alice's accounts: the list, the detail page, the deposit form, the history page and the transfer form. The transfer form joins them because sending money is one more thing you do with an account, and one room for all five is simpler than two tiny rooms.
+- **`web-feature-auth`** holds the login page, the one desk anyone may visit without a card.
+
+Moving a desk into a room is the easy half. The interesting half is the door. A ui library's door lets out panels, because other projects put those panels in their templates. What should a feature library's door let out? Nobody puts the deposit form inside another page. The only thing the rest of the app needs from the accounts room is to know **which addresses it answers**. That is the next idea.
+
+## Lesson 18 parked `loadChildren`; here it is
+
+Recall lesson 18's lazy detail page. Its route used `loadComponent` with an `import(...)` written as a function call, JavaScript's way of saying "load this file later, when this line runs". The build saw that call and put the detail page into a separate file, a lazy chunk, which the router downloaded the first time someone visited `/accounts/2`. Lesson 18 parked the bigger version of the same idea for today.
+
+That bigger version is **`loadChildren`**. Where `loadComponent` fetches one page, `loadChildren` fetches a whole list of routes, and with it every page those routes name. Angular's docs put it in one sentence:
 
 :::docs https://angular.dev/guide/routing/loading-strategies
-"Lazily loading routes can significantly improve the load speed of your Angular application by removing large portions of JavaScript from the initial bundle." … "In general, eager loading is recommended for primary landing page(s) while other pages would be lazy-loaded."
+"The loadChildren property lazily loads child routes during route matching."
 :::
 
-That second sentence matters below: Ledger's landing page is `/accounts`, and this lesson makes it lazy.
+In the lobby-signage picture from lesson 18, the app's route table was one big directory listing every desk in the building. With `loadChildren`, the lobby directory says only "Accounts: second floor"; the accounts room keeps its own small directory of its desks, and the router fetches that directory the first time someone heads for the second floor. Point `loadChildren` at a feature library, and the whole library becomes one lazy chunk.
 
-## The generator mounts the library for you, almost
+So the answer to the question about the door is: a feature library lets out its **routes**, a list of addresses and the pages behind them, and nothing else.
 
-The feature libraries come from lesson 33's generator with three more flags. From the lesson-34 start state:
-
-```text
-$ npx nx g @nx/angular:library libs/web/feature-accounts --name=web-feature-accounts \
-    --importPath=@ledger/web/feature-accounts --buildable --prefix=ledger \
-    --routing --lazy --parent=apps/ledger-web/src/app/app.routes.ts --dry-run
-CREATE libs/web/feature-accounts/project.json
-…                                                    (the same files as in lesson 33)
-CREATE libs/web/feature-accounts/src/index.ts
-CREATE libs/web/feature-accounts/src/lib/lib.routes.ts
-UPDATE tsconfig.base.json
-CREATE libs/web/feature-accounts/src/lib/web-feature-accounts/web-feature-accounts.ts
-…
-UPDATE apps/ledger-web/src/app/app.routes.ts
-CREATE libs/web/feature-accounts/eslint.config.mjs
-
-NOTE: The "dryRun" flag means no changes were made.
-```
-
-**`--routing`** adds a route file, `lib.routes.ts`. **`--lazy`** makes the parent load it lazily; for a standalone library it produces a plain `Route[]`, no NgModule. **`--parent`** names the routing file that should mount it. There is no `UPDATE package.json` this time (ng-packagr is installed since lesson 33) and no `--unitTestRunner`: `nx.json`'s generator defaults already say `vitest-angular`. The generator writes, verbatim:
-
-```ts
-// libs/web/feature-accounts/src/lib/lib.routes.ts (generated)
-export const webFeatureAccountsRoutes: Route[] = [{ path: '', component: WebFeatureAccounts }];
-```
-
-and inserts as the first entry of `app.routes.ts`:
-
-```ts
-{ path: 'web-feature-accounts', loadChildren: () => import('@ledger/web/feature-accounts').then((m) => m.webFeatureAccountsRoutes) },
-```
-
-It also reformats the whole file with Prettier. The shape is right; the path, the export name and the guard are not Ledger's. Keep the idea, delete the placeholder component, and rewrite both files by hand (Figure 34.4 shows the result).
-
-:::trap The generated mount is not the finished route
-After the generator, `/web-feature-accounts` shows a placeholder and `/accounts` still uses the old pages. The generated entry has no `canActivate`, so leaving it in would add an unguarded URL to an app where every page but `/login` requires a login. Delete it when you write the real mounts.
+:::keyidea A feature library's door lets out routes, not pages
+A ui library exports components, because other projects place them in templates. A feature library exports only its routes. The app's shell mounts those routes under an address with `loadChildren` and never names a page, so no project can import `AccountsPage` at all, and the whole library arrives in the browser as one chunk the first time one of its addresses is visited.
 :::
 
-## Each feature owns its pages and its routes
+## The room's own directory: `lib.routes.ts`
 
-Move the pages with `git mv`. Into `libs/web/feature-accounts/src/lib/`: `accounts-page.{ts,html}`, `account-detail-page.{ts,html}`, `deposit-form.{ts,html,css}` with your own lesson-22 `deposit-form.spec.ts`, `transactions-page.{ts,html,css}` and `transfer-form.{ts,html,css}`. Into `libs/web/feature-auth/src/lib/`: `login-page.{ts,html,css}`. Inside a library, imports become relative again (`'./deposit-form'`); `@ledger/web/ui` and `@ledger/web/data-access` stay. The transfer form joins the accounts feature because it is one more thing you do with your accounts, and one chunk for both is simpler than two tiny ones. Figure 34.2 shows what moved.
+Each feature library has one route file. Here is the accounts room's, as the answer key has it:
 
-```diagram
-{
-  "figure": "34.2",
-  "caption": "Every page folder leaves the app; what stays is the code all pages share and the one table that maps URLs to features.",
-  "look": "Look at the crimson file on the right: app.routes.ts is the only file that still mentions accounts or transfer, and it names libraries, not pages.",
-  "type": "compare",
-  "width": 520,
-  "legend": [ { "role": "frontend", "label": "shell code" }, { "role": "neutral", "label": "moves to a feature library" } ],
-  "left": { "title": "app/ at lesson 33", "spec": { "type": "stack",
-    "layers": [
-      { "label": "accounts/", "sub": "page, detail, deposit form", "role": "neutral", "mono": true },
-      { "label": "transactions/ · transfers/", "sub": "history page, transfer form", "role": "neutral", "mono": true },
-      { "label": "auth/login-page.*", "role": "neutral", "mono": true },
-      { "label": "app.* · app.config.ts", "role": "frontend", "mono": true },
-      { "label": "app.routes.ts", "sub": "names 6 pages", "role": "frontend", "mono": true },
-      { "label": "not-found-page.ts", "role": "frontend", "mono": true }
-    ]
-  } },
-  "right": { "title": "app/ at lesson 34", "spec": { "type": "stack",
-    "layers": [
-      { "label": "app.* · app.config.ts", "sub": "top bar, providers", "role": "frontend", "mono": true },
-      { "label": "app.routes.ts", "sub": "mounts 2 features", "role": "frontend", "mono": true, "accent": true },
-      { "label": "not-found-page.ts", "role": "frontend", "mono": true }
-    ]
-  } },
-  "verdict": "766 lines of non-test TypeScript at lesson 31, 81 now."
-}
-```
- The route file of `feature-accounts`:
-
-```ts
+```ts libs/web/feature-accounts/src/lib/lib.routes.ts
 import { Route } from '@angular/router';
 import { AccountDetailPage } from './account-detail-page';
 import { AccountsPage } from './accounts-page';
@@ -190,30 +172,42 @@ export const accountsRoutes: Route[] = [
 export const transferRoutes: Route[] = [{ path: '', component: TransferForm, title: 'Transfer · Ledger' }];
 ```
 
-`feature-auth`'s file is one line of routes: `export const authRoutes: Route[] = [{ path: '', component: LoginPage, title: 'Log in · Ledger' }];`. Each feature's `src/index.ts` exports only its routes:
+Three things in it are worth owning.
 
-```ts
+The paths are **relative**. The room does not know where it will be mounted. `''` means "the address the shell mounted me at, with nothing after it", and `':id'` means "one more segment, which is the account id". Mounted at `accounts`, those become `/accounts` and `/accounts/2`. This is the same `:id` you met in lesson 18; only the `accounts/` in front has moved out.
+
+The pages are plain `component:` entries, not `loadComponent`. Inside the room there is no point in splitting further: the whole library is already one chunk, fetched once.
+
+There are **two** exported lists. `accountsRoutes` answers everything under `/accounts`; `transferRoutes` answers `/transfer`. One room can serve two addresses in the lobby directory, and both lead into the same chunk.
+
+The login room's file is one line of routes: `export const authRoutes: Route[] = [{ path: '', component: LoginPage, title: 'Log in · Ledger' }];`.
+
+The door itself, each library's `src/index.ts`, is a single export:
+
+```ts libs/web/feature-accounts/src/index.ts
 // The public API of a feature library is its ROUTES. The shell lazy-loads them; nobody imports the pages directly.
 export * from './lib/lib.routes';
 ```
 
-:::keyidea A feature's door lets out URLs, not components
-A ui library's door lets out components to be placed in templates; a feature library's door lets out only routes. No project can import `AccountsPage` any more, because nothing exports it, so the only way in is a URL the shell mounts.
-:::
+`feature-auth`'s `index.ts` is the same line. The pages are inside the room and nothing lets them out.
 
-:::yourturn Where does each URL go?
-With `accountsRoutes` mounted at `accounts` and `transferRoutes` at `transfer`, which component draws (a) `/accounts`, (b) `/accounts/2/transactions`, (c) `/transfer`, (d) `/accounts/2/edit`?
-
+:::yourturn Where does each address go?
+With `accountsRoutes` mounted at `accounts` and `transferRoutes` at `transfer`, which page draws (a) `/accounts`, (b) `/accounts/2/transactions`, (c) `/transfer`, (d) `/accounts/2/edit`?
 ---
+(a) `AccountsPage`. The mount uses up `accounts`, and `''` matches the empty rest.
 
-(a) `AccountsPage`: the mount consumes `accounts`, and `''` matches the empty rest. (b) `TransactionsPage`: `:id/transactions` matches `2/transactions` with `id = '2'`, bound to the page's `id` input by lesson 18's `withComponentInputBinding()`. (c) `TransferForm`, through the second export. (d) `NotFoundPage`: no child of `accounts` matches `2/edit`, so the router backs out of the mount and the shell's `**` wildcard takes the URL. We checked it with a throwaway spec on the real routes: the routed element was `ledger-not-found-page`.
+(b) `TransactionsPage`. `:id/transactions` matches `2/transactions` with `id = '2'`, and lesson 18's input binding hands `'2'` to the page's `id` input, as before.
+
+(c) `TransferForm`, through the second exported list.
+
+(d) `NotFoundPage`. No route in the accounts room matches `2/edit`, so the router gives up on the `accounts` mount and goes on down the shell's table to the `**` wildcard (lesson 18's "the order is the rule"). We checked it with a throwaway test on the real routes: the page drawn was `ledger-not-found-page`.
 :::
 
-## The shell keeps one table: which feature owns which URL
+## The shell keeps only the lobby directory
 
-The whole of `apps/ledger-web/src/app/app.routes.ts` at the solution:
+What remains of the app is called the **shell**: the frame every page shares (the top bar with Alice's name and the logout button, the `<router-outlet />` that lesson 18 called the open space where the current desk is brought forward), the app-wide providers in `app.config.ts`, the not-found page, and one route table. Here is that table, whole:
 
-```ts
+```ts apps/ledger-web/src/app/app.routes.ts
 import { Routes } from '@angular/router';
 import { authGuard } from '@ledger/web/data-access';
 import { NotFoundPage } from './not-found-page';
@@ -244,38 +238,23 @@ export const appRoutes: Routes = [
 ];
 ```
 
-**`import('@ledger/web/feature-accounts')`** is a **dynamic import**: a function call that returns a Promise of the module, evaluated only when the arrow function runs, which the router does when a URL under `accounts` is first matched. The bundler sees the call, resolves the alias through `tsconfig.base.json` as in lesson 33, and makes that module and everything only it needs a separate chunk. Nx sees the same call and records the arrow as **dynamic**, which answers question 2. `.then((m) => m.accountsRoutes)` picks the named export; Angular's docs also show a default-export form, `loadChildren: () => import('./admin/admin.routes')`, and the Nx generator writes the named form used here. `authGuard` now comes from `@ledger/web/data-access`, where lesson 33 put it. Figure 34.3 follows one navigation through it, and Figure 34.4 is the resulting route tree.
+Read the `loadChildren` line as one unit, the way lesson 18 read its `loadComponent` line: "the accounts room's directory, fetched when first needed".
+
+Inside it, the `import(...)` call is the load-later call. Its argument is the library's alias from lesson 33, which leads to the library's door, its `index.ts`. The `.then(...)` that follows picks one named export, `accountsRoutes`, out of what arrived. Nothing more is needed to read it.
+
+Two facts about this table matter beyond today.
+
+The first is about the build and the graph. The build sees each load-later call and makes the library, with everything only it uses, into a separate chunk. Nx sees the same call while it draws the project graph and records the arrow from `ledger-web` to the library as **dynamic** rather than static: real, so `affected` follows it, but "loaded later". Those are the dashed arrows of Figure 34.2. It also explains why no page is imported at the top of this file: an ordinary import of anything from a feature library would pull the whole library into the initial bundle, the same mistake lesson 18's trap showed for one page.
+
+The second is about the guard. Lesson 30 hung `authGuard` on every route except `/login`: the lobby signage that will not show a desk to someone without a card. Now there is one `canActivate: [authGuard]` per mount, and it covers every address in that room. A child route cannot be shown unless its parent may be shown, so `/accounts`, `/accounts/2` and `/accounts/2/transactions` are all guarded by the one line on `accounts`. The course's lesson-30 test, run against this table, still sends an anonymous visit to `/transfer` to `/login?returnUrl=%2Ftransfer`.
+
+Figure 34.3 draws the table as a tree.
 
 ```diagram
 {
   "figure": "34.3",
-  "caption": "The first visit to /accounts/2 after login: matching the accounts prefix makes the router fetch the feature's routes, and only then can it match :id.",
-  "look": "Look at message 2, the only download in the figure: it fetches the whole feature at once, so a later click to /accounts/2/transactions downloads nothing.",
-  "type": "sequence",
-  "width": 520,
-  "legend": [ { "role": "frontend", "label": "Angular in the browser" }, { "role": "infra", "label": "server of static files" }, { "line": "dashed", "label": "return" } ],
-  "actors": [
-    { "id": "router", "label": "Router", "role": "frontend" },
-    { "id": "host", "label": "file server", "sub": "dev server or dist", "role": "infra" },
-    { "id": "page", "label": "AccountDetailPage", "role": "frontend", "mono": true }
-  ],
-  "messages": [
-    { "from": "router", "to": "router", "label": "match 'accounts'", "mono": true, "step": 1 },
-    { "from": "router", "to": "host", "label": "GET feature chunk", "step": 2, "style": "accent" },
-    { "from": "host", "to": "router", "label": "accountsRoutes", "style": "dashed", "mono": true },
-    { "from": "router", "to": "router", "label": "match ':id'", "mono": true, "step": 3 },
-    { "from": "router", "to": "page", "label": "create, id = '2'", "mono": true, "step": 4 }
-  ],
-  "notes": [ { "over": "router", "after": 4, "text": "authGuard on the mount also runs; its order relative to step 2 was not measured" } ]
-}
-```
-
-
-```diagram
-{
-  "figure": "34.4",
   "caption": "The shell's table has five entries; every page-level route lives one level down, inside the library that owns it.",
-  "look": "Look at the crimson mount: one canActivate on accounts guards all three of its children, which is why the feature's own route file contains no guard at all.",
+  "look": "Look at the crimson mount: one guard on accounts covers all three of its children, which is why the feature's own route file contains no guard at all.",
   "type": "tree",
   "direction": "right",
   "width": 520,
@@ -301,36 +280,146 @@ export const appRoutes: Routes = [
 }
 ```
 
-:::trap A guard on the mount is not proof that the chunk was never downloaded
-It is tempting to say `canActivate` keeps strangers from downloading the accounts code. The docs do not say that. `loadChildren` "lazily loads child routes during route matching", and `canActivate` decides whether a matched route may activate; the guard that acts during matching is `canMatch`. What is verified is behaviour: lesson 30's guard spec, run against these real routes, sends anonymous `/transfer` to `/login?returnUrl=%2Ftransfer`. Whether the chunk was fetched first, we did not measure. The code is not a secret either way; the server's checks from lessons 28–31 protect the money.
-:::
+Now follow one navigation through it, step by step. Alice is logged in and opens `/accounts/2` for the first time since the page loaded.
 
-:::worked What is left in the app
-List the files in `apps/ledger-web/src/app` after the move, and count the non-test TypeScript.
-
-**Solution.** `git ls-tree` at the solution:
-
-| File | Role | Still there because |
+| Step | What the router does | What travels |
 |---|---|---|
-| `app.ts`, `app.html`, `app.css` | top bar, `<router-outlet>`, logout | every page shares them |
-| `app.config.ts` | `provideRouter`, `provideHttpClient(withInterceptors([authInterceptor]))`, `provideApi('')` | providers are app-wide |
-| `app.routes.ts` | the table above | the shell decides who owns which URL |
-| `not-found-page.ts` | the `**` page | it belongs to no feature |
-| `app.routes.lesson-18.spec.ts`, `auth-guard.lesson-30.spec.ts` | course specs | they drive the real `appRoutes` |
+| 1 | reads the shell's table top to bottom; `accounts` matches the first segment | nothing yet |
+| 2 | the accounts mount has `loadChildren`, so it runs the load-later call | the browser fetches the accounts chunk |
+| 3 | the chunk arrives; the router now holds `accountsRoutes` and matches `2` against `:id` | nothing |
+| 4 | asks `authGuard` whether the mount may be shown; Alice has a card, so yes | nothing |
+| 5 | creates `AccountDetailPage` with `id = '2'` in the outlet | the page's own request for account 2, as in lesson 18 |
 
-`find apps/ledger-web/src/app -name '*.ts' ! -name '*.spec.ts' | xargs wc -l` printed `81 total`; the same files at lesson 31 add up to 766 lines. The two lines in `app.routes.ts` that mention `accounts` and `transfer` are what answers question 3: the URLs live in the table, the pages in the library.
+```diagram
+{
+  "figure": "34.4",
+  "caption": "The first visit to /accounts/2: matching the accounts prefix makes the router fetch the feature's routes, and only then can it match :id.",
+  "look": "Look at message 2, the only download in the figure: it fetches the whole room at once, so a later click to /accounts/2/transactions downloads nothing.",
+  "type": "sequence",
+  "width": 520,
+  "legend": [ { "role": "frontend", "label": "Angular in the browser" }, { "role": "infra", "label": "server of static files" }, { "line": "dashed", "label": "return" } ],
+  "actors": [
+    { "id": "router", "label": "Router", "role": "frontend" },
+    { "id": "host", "label": "file server", "sub": "dev server or dist", "role": "infra" },
+    { "id": "page", "label": "AccountDetailPage", "role": "frontend", "mono": true }
+  ],
+  "messages": [
+    { "from": "router", "to": "router", "label": "match 'accounts'", "mono": true, "step": 1 },
+    { "from": "router", "to": "host", "label": "GET feature chunk", "step": 2, "style": "accent" },
+    { "from": "host", "to": "router", "label": "accountsRoutes", "style": "dashed", "mono": true },
+    { "from": "router", "to": "router", "label": "match ':id', ask authGuard", "mono": true, "step": 3 },
+    { "from": "router", "to": "page", "label": "create, id = '2'", "mono": true, "step": 4 }
+  ]
+}
+```
+
+Look at the order of steps 2 and 4 in the table: the chunk is fetched **before** the guard is asked. The router cannot know what `2` means inside the accounts room until it has the room's directory, so it fetches the directory while matching, and asks `canActivate` only once it knows which route it would show. That is the next section.
+
+## Which guard runs when: `canActivate` and `canMatch`
+
+Lesson 30 parked one question for this lesson: with a whole room loaded lazily, does the guard on its mount keep a stranger from downloading the room?
+
+With `canActivate`, it does not. We tested it on a two-route table in a throwaway router test: an `act` route with `canActivate` and a `match` route with Angular's other guard kind, `canMatch`, both guarded by a function that always says "go to `/login`" and both pointing `loadChildren` at a loader that records when it runs.
+
+```terminal
+loads:    [ "act" ]
+urlAct:   "/login"
+urlMatch: "/login"
+```
+
+Both visits ended at `/login`, so both guards refused. But the `act` loader ran and the `match` loader never did. A `canActivate` guard decides whether a route that has already been matched may be **shown**; the room's directory had to be fetched to do the matching. A **`canMatch`** guard is asked earlier, while the router is still deciding whether this route matches at all; Angular's guide says it "determines whether a route can be matched during path matching". When it says no, the router treats the route as if it were not there, and the loader is never called.
+
+| Guard | Asked when | Refusal means | Lazy room fetched for a stranger? |
+|---|---|---|---|
+| `canActivate` | after matching, before showing | "you may not see this desk" | yes (observed) |
+| `canMatch` | during matching | "this route does not exist for you" | no (observed) |
+
+```diagram
+{
+  "figure": "34.5",
+  "caption": "Both guards turn a stranger away, but only canMatch does it before the room's directory is fetched.",
+  "look": "Look at the crimson step on the left: the room is downloaded and then the stranger is turned away. The right-hand column has no such step at all; the loader never runs.",
+  "type": "compare",
+  "width": 520,
+  "legend": [ { "role": "frontend", "label": "router step" }, { "role": "infra", "label": "download" } ],
+  "left": { "title": "canActivate on the mount", "spec": { "type": "stack",
+    "layers": [
+      { "label": "match 'accounts'", "role": "frontend", "mono": true },
+      { "label": "fetch the room", "sub": "loader runs", "role": "infra", "accent": true },
+      { "label": "canActivate: no", "role": "frontend", "mono": true },
+      { "label": "go to /login", "role": "frontend", "mono": true }
+    ]
+  } },
+  "right": { "title": "canMatch on the mount", "spec": { "type": "stack",
+    "layers": [
+      { "label": "canMatch: no", "role": "frontend", "mono": true },
+      { "label": "route treated as absent", "role": "frontend" },
+      { "label": "go to /login", "role": "frontend", "mono": true }
+    ]
+  } },
+  "verdict": "Same redirect; only the left side downloads the room."
+}
+```
+
+Ledger keeps `canActivate`, deliberately. The code in the accounts chunk is not a secret: it is the same JavaScript every logged-in customer downloads, and the money is protected behind the glass, by the server's guard and the officer's ownership check (lessons 28 to 31). The signage is a courtesy. If a stranger's download ever mattered (a large admin area, say), `canMatch` on the mount is the tool, and its exact signature is lookup.
+
+:::trap A guard on the mount is not proof that the room was never downloaded
+It is tempting to read `canActivate: [authGuard]` as "strangers never get the accounts code". The router fetches a lazy room while matching, and `canActivate` is asked after matching, so the chunk arrives first and the redirect to `/login` follows. If an assistant tells you a `canActivate` guard "prevents lazy loading", it has confused it with `canMatch`. Either way, the guard that protects money is on the server.
 :::
 
-## The bundle and the graph follow the new shape
+## The generator writes a first draft
 
-Build the app and compare the chunk lists (Figure 34.5).
+You do not create a feature library by hand. Lesson 33's generator creates it. This time the task adds three options at the end of the command, and together they say one thing: give the library a route file meant for `loadChildren`, and mount it in the shell's table. Treat the whole command as lesson 33's boilerplate plus that one request; you copy it from the task, and the options' exact meanings are lookup.
 
-```text
-$ npx nx build ledger-web --output-style=static   (lesson 33)
+Run against the lesson's start state, the generator prints the same list of files as in lesson 33 plus two lines that matter today:
+
+```terminal
+CREATE libs/web/feature-accounts/src/lib/lib.routes.ts
+UPDATE apps/ledger-web/src/app/app.routes.ts
+```
+
+Read what it wrote before trusting it. The route file holds a placeholder:
+
+```ts libs/web/feature-accounts/src/lib/lib.routes.ts (generated)
+export const webFeatureAccountsRoutes: Route[] = [
+  { path: '', component: WebFeatureAccounts },
+];
+```
+
+and the shell's table gains, as its first entry:
+
+```ts apps/ledger-web/src/app/app.routes.ts (generated entry)
+{
+  path: 'web-feature-accounts',
+  loadChildren: () =>
+    import('@ledger/web/feature-accounts').then(
+      (m) => m.webFeatureAccountsRoutes,
+    ),
+},
+```
+
+The shape is exactly the one you just read. Everything Ledger-specific is wrong: the address is the library's name, the export name is generic, the page is a placeholder component (`WebFeatureAccounts`), and there is no guard. The generator also re-wraps the whole of `app.routes.ts` to its own line width, which is why the file looks different after it ran. The task therefore keeps the generated library and overwrites both route files with the versions above.
+
+:::trap The generated mount is not the finished route
+After the generator, `/web-feature-accounts` shows a placeholder page, and that entry has no `canActivate`. Left in place, it adds an unguarded address to an app in which every page except `/login` needs a card. Replace the whole table; do not add your mounts next to the generated ones.
+:::
+
+:::tryit With your assistant: moving a page into a room
+**Predict first.** "Move this page into the accounts feature library" is a reasonable job to hand an assistant. Before you read its change, write down the three places where a plausible answer could quietly undo this lesson.
+
+**Where to look.** Three things in what comes back. The feature's `index.ts` still exports only its routes. Nothing in `apps/ledger-web` imports from `@ledger/web/feature-accounts` except inside a `loadChildren` call. And the mount in `app.routes.ts` still carries its guard. An answer that "fixes" a compile error by exporting the page from `index.ts` has opened the door this lesson closed.
+:::
+
+## What the move changed: the download, the graph and the tests
+
+Here is the build of the app before and after, as printed by `npx nx build ledger-web`. File names carry a hash that changes with every build.
+
+```terminal
+$ npx nx build ledger-web            (lesson 33)
 Initial total     404.51 kB | 108.46 kB transfer
 Lazy chunk files  transfer-form 6.44 kB · account-detail-page 5.15 kB · transactions-page 3.69 kB
 
-$ npx nx build ledger-web --output-style=static   (lesson 34)
+$ npx nx build ledger-web            (lesson 34)
 main-RJLQLFHJ.js    | main          | 302.59 kB |  83.73 kB
 styles-OKSQ5VK5.css | styles        | 511 bytes | 511 bytes
                     | Initial total | 303.10 kB |  84.24 kB
@@ -339,11 +428,11 @@ chunk-D33HdFHe.js   | index         |  24.17 kB |   6.24 kB
 chunk-0Bi9wMqY.js   | index         |   4.48 kB |   1.81 kB
 ```
 
-The two chunks named `index` are the two libraries' `index.ts` files: 24.17 kB for `feature-accounts` and 4.48 kB for `feature-auth`. The unnamed 84.08 kB chunk is code both features share and the shell does not need, so the bundler split it out once instead of copying it into each. The hashes in the file names change with every build.
+The two chunks named `index` are the two libraries, named after their `index.ts` door: 24.17 kB for the accounts room and 4.48 kB for the login room. The unnamed 84.08 kB chunk is code both rooms use and the shell does not, so the build split it out once instead of copying it into each. The initial download shrank by 101.41 kB, and no code was deleted.
 
 ```diagram
 {
-  "figure": "34.5",
+  "figure": "34.6",
   "caption": "Moving AccountsPage, LoginPage and the forms out of the app takes 101 kB out of the download the browser needs before the first page.",
   "look": "Look at the crimson box on the right: the shared 84 kB chunk did not exist at lesson 33, when that code sat inside the initial bundle on the left.",
   "type": "compare",
@@ -365,89 +454,140 @@ The two chunks named `index` are the two libraries' `index.ts` files: 24.17 kB f
       { "label": "index (feature-auth)", "sub": "4.48 kB", "role": "neutral", "mono": true }
     ]
   } },
-  "verdict": "Same code; the lazy files arrive when a URL needs them."
+  "verdict": "Same code; the lazy files arrive when an address needs them."
 }
 ```
 
-The honest cost is the landing page. `/accounts` is where a logged-in user arrives, and Angular recommends eager loading for "primary landing page(s)". Ledger now needs the shell, the shared chunk and the accounts chunk before Alice sees her cards: one extra round trip on first load, traded for a smaller first download and a feature that owns its own URLs. For a bank app behind a login page, where the first page anyone sees is `/login` (4.48 kB), that trade is reasonable; for a public landing page it might not be.
+There is an honest cost. Angular's guide says: "In general, eager loading is recommended for primary landing page(s) while other pages would be lazy-loaded." Ledger's landing page for a logged-in user is `/accounts`, and it is now lazy: before Alice sees her cards, the browser fetches the shell, then the shared chunk and the accounts chunk. That is one extra round trip on the first visit, traded for a smaller first download and a page that owns its addresses. For a bank behind a login page, where the first page anyone sees is `/login` (the 4.48 kB room), the trade is reasonable. For a public landing page it might not be.
 
-The project graph changed the same way. `nx graph --file` at the solution prints `ledger-web -> api-client(static), web-data-access(static), web-feature-auth(dynamic), web-feature-accounts(dynamic)`, `web-feature-accounts -> web-ui, web-data-access, api-client (static)` and `web-feature-auth -> api-client, web-data-access (static)`. The app still imports data-access statically, for the interceptor, the guard and the `AuthStore` in the top bar, and the client for `provideApi('')`.
+The project graph changed the same way. `npx nx graph --file=graph.json` at the solution records these arrows out of the app:
 
-:::worked The card edit, one more time
-Lesson 32 and 33's experiment again: the `title` on the Low-balance badge in `libs/web/ui/src/lib/account-card.html`. Which test tasks are selected now, and how many of the 63 tests do they hold?
+```terminal
+ledger-web -> api-client (static), web-data-access (static), web-feature-auth (dynamic), web-feature-accounts (dynamic)
+web-feature-accounts -> web-ui, web-data-access, api-client (static)
+web-feature-auth -> api-client, web-data-access (static)
+```
 
-**Solution.** `npx nx show projects --affected -t test --files=libs/web/ui/src/lib/account-card.html` printed `["web-feature-accounts","ledger-web","web-ui"]`.
+The shell still imports `web-data-access` the ordinary way, for the guard, the clip that attaches Alice's card (lesson 30) and the `AuthStore` that puts her name in the top bar. And the app's folder went from 766 lines of non-test TypeScript at lesson 31 to 81.
 
-| Project | Tests | Selected? | Why |
+:::worked Which tests does one edit set off now?
+Lessons 32 and 33 ran the same experiment: add a `title` to the Low-balance badge in `libs/web/ui/src/lib/account-card.html`. Which projects' tests are affected now, and how many of the 63 tests do they hold?
+
+**Solution.** Nx walks the arrows backwards from the changed project (lesson 32): who imports `web-ui`, and who imports those? `npx nx show projects --affected -t test --files=libs/web/ui/src/lib/account-card.html` printed `["web-feature-accounts","ledger-web","web-ui"]`.
+
+| Project | Tests | Affected? | Why |
 |---|---|---|---|
 | `web-ui` | 11 | yes | owns the file |
 | `web-feature-accounts` | 23 | yes | imports `@ledger/web/ui` |
 | `ledger-web` | 8 | yes | depends on the feature (dynamic arrows count) |
-| `web-data-access` | 17 | no | no arrow to `web-ui` |
+| `web-data-access` | 17 | no | has no arrow to `web-ui` |
 | `web-feature-auth` | 4 | no | the login page never shows a card |
 
-42 tests selected, against 63 at lesson 32 and 46 at lesson 33. In a workspace this small the saving is a few seconds; the run took 3.2 s. The structure is what scales: an edit to `login-page.ts` selects only `web-feature-auth` and `ledger-web`.
+42 tests, against 63 at lesson 32 and 46 at lesson 33. In a workspace this small the saving is a few seconds. The shape is what scales: an edit to the login page now sets off only `web-feature-auth` and `ledger-web`.
 :::
 
-:::yourturn Predict the selection
-At the solution, predict `nx show projects --affected -t test --files=<file> --json` for (a) `libs/web/feature-accounts/src/lib/deposit-form.ts`, (b) `libs/web/feature-auth/src/lib/login-page.ts`, (c) `apps/ledger-web/src/app/app.routes.ts`.
-
+:::yourturn Predict the affected projects
+At the solution, predict what `npx nx show projects --affected -t test --files=<file>` prints for (a) `libs/web/feature-accounts/src/lib/deposit-form.ts`, (b) `libs/web/feature-auth/src/lib/login-page.ts`, (c) `apps/ledger-web/src/app/app.routes.ts`.
 ---
+(a) `["web-feature-accounts","ledger-web"]`: the feature owns the file, and the shell has a (dynamic) arrow to the feature.
 
-(a) `["web-feature-accounts","ledger-web"]`: the feature owns the file and the shell depends on the feature. (b) `["web-feature-auth","ledger-web"]`. (c) `["ledger-web"]`: nothing depends on the app. These are the outputs we got.
+(b) `["web-feature-auth","ledger-web"]`, for the same reason.
+
+(c) `["ledger-web"]`: nothing imports the app.
+
+These are the outputs we got.
 :::
 
 :::yourturn The forbidden shortcut
-A teammate wants the top bar to show the account count and writes, in `apps/ledger-web/src/app/app.ts`, `import { AccountsPage } from '@ledger/web/feature-accounts';`. (a) Does it compile? (b) If the feature exported `AccountsPage` and it did compile, what would happen to the 24.17 kB chunk? (c) Where should the count come from instead?
-
+A teammate wants the top bar to show how many accounts Alice has, and writes in `apps/ledger-web/src/app/app.ts`: `import { AccountsPage } from '@ledger/web/feature-accounts';`. (a) Does it compile? (b) If the feature did export `AccountsPage` and it compiled, what would happen to the 24.17 kB chunk? (c) Where should the count come from?
 ---
+(a) No. The feature's door exports only `accountsRoutes` and `transferRoutes`; `AccountsPage` is not something that module offers, and TypeScript says so.
 
-(a) No: the feature's `index.ts` exports only `accountsRoutes` and `transferRoutes`, so `AccountsPage` is not a member of the module. (b) A static import of the library from the shell would pull its code into `main.js`, and the lazy chunk would shrink to nothing or disappear; Nx would also record a static arrow next to the dynamic one. This is why the lesson-18 course spec stopped importing `AccountDetailPage` in this lesson and recognises the page by its selector instead. (c) From `AccountsStore` in `@ledger/web/data-access`, which the shell may import: state belongs to data-access, pages to features.
+(b) An ordinary import from the shell would pull the library into the initial bundle, and its lazy chunk would shrink to almost nothing, the same quiet failure as lesson 18's trap. Nx would also add a static arrow next to the dynamic one. This is why the course's lesson-18 test stopped importing the detail page in this lesson and recognises it by its selector instead.
+
+(c) From `AccountsStore` in `@ledger/web/data-access`, which the shell may import. Counts are state, and state lives in data-access; pages live in features. Lesson 35 turns "the shell may not import a lazy feature the ordinary way" into a rule the tools enforce.
 :::
 
-:::tryit Watch the chunks arrive
-Run the backend (`npx nx serve ledger-api`) and the app (`npx nx serve ledger-web`), open the browser's developer tools on the Network tab filtered to JS, and log in as Alice.
+:::tryit Watch the rooms arrive
+Run the backend and the app (lesson 17's task, step 9: `npx nx serve ledger-api` and `npx nx serve ledger-web`), open the browser's developer tools on the Network tab filtered to JS, and open the app logged out.
 
-**Predict first.** Which requests appear when the login page loads, and which ones when you land on `/accounts` after logging in?
+**Predict first.** Which room's code arrives with the login page? Then log in as Alice and land on `/accounts`: what arrives now? Click to an account and back: does anything new arrive? Finally, log out and type `/accounts` into the address bar: does the accounts room's code arrive before you are sent to `/login`?
 
-**Where to look.** The JS rows of the Network tab. The dev server names chunks differently from the production build, but you should see the login feature's chunk arrive with the login page and the accounts feature's code arrive only when `/accounts` is first matched. Click to an account and back: nothing new is downloaded, because the whole feature is one chunk.
+**Where to look.** The JS rows of the Network tab. The dev server names its files differently from the production build, so look for new rows rather than names. The login room's code arrives with the login page; the accounts room's code arrives the first time `/accounts` is matched; moving between accounts pages fetches nothing new, because the whole room is one chunk. For the last question, the router test above says yes: `canActivate` is asked after the room's directory has been fetched. We did not watch this one in a browser, so this is your measurement to make.
 :::
 
 ## Your task
 
-:::recipe
-1. **See the failure:** `npm run check -- 34 --repo practice`: the feature libraries are missing and the moved course specs in `libs/web/feature-*` belong to no project.
-2. **Generate** (commit first):
-   `npx nx g @nx/angular:library libs/web/feature-accounts --name=web-feature-accounts --importPath=@ledger/web/feature-accounts --buildable --prefix=ledger --routing --lazy --parent=apps/ledger-web/src/app/app.routes.ts`
-   `npx nx g @nx/angular:library libs/web/feature-auth --name=web-feature-auth --importPath=@ledger/web/feature-auth --buildable --prefix=ledger --routing --lazy --parent=apps/ledger-web/src/app/app.routes.ts`
-   Delete the placeholder folders `src/lib/web-feature-accounts/` and `src/lib/web-feature-auth/`.
-3. **Move** the pages with `git mv` as listed, including your `deposit-form.spec.ts`; make imports inside each library relative.
-4. **Routes:** write both `lib.routes.ts` files as listed; each `index.ts` exports only `./lib/lib.routes`.
-5. **Shell:** replace `apps/ledger-web/src/app/app.routes.ts` with the table above (delete the generated `web-feature-*` entries).
-6. **Lint:** `npx nx run-many -t lint -p web-feature-accounts web-feature-auth --fix` (fills `peerDependencies`).
-7. **Run:** `npx nx run-many -t test --exclude=ledger-api` (63 tests in five projects), then `npx nx build ledger-web --output-style=static` and look for the two `index` chunks.
-8. Press **Check my work**.
-:::
+:::recipe Move the pages into two feature libraries and mount them lazily
+Work in `practice/` from the course folder's IDE terminal (lesson 00). Every command runs in `practice/` itself.
 
-Checked at `lesson-34-solution`: web-data-access 17, web-ui 11, web-feature-auth 4, web-feature-accounts 23, ledger-web 8 tests pass (63); `nx build ledger-web` prints the chunk list above.
+1. Start the lesson: Build tab → Task → **Start lesson**. It moves the course's page tests into the two new library folders. Then commit, so that the generators' changes are easy to see afterwards:
 
-:::answers
-1. Into three lazy chunks: 24.17 kB for `feature-accounts`, 4.48 kB for `feature-auth`, and an 84.08 kB chunk both share. The router asks for them when a URL under `/login`, `/accounts` or `/transfer` is first matched.
-2. The `import('@ledger/web/feature-accounts')` call inside `loadChildren`. It is a dynamic import, evaluated when the router needs the routes; the bundler makes it a chunk, and Nx records it as a dynamic dependency.
-3. `app.routes.ts`: two entries mount `accountsRoutes` at `accounts` and `transferRoutes` at `transfer`, each with `canActivate: [authGuard]`. The feature library knows `:id`; the shell knows `accounts` and who may enter.
+   ```bash
+   git add -A && git commit -m "before lesson 34"
+   ```
 
-*The shell owns the addresses, the features own the rooms behind them.*
+2. Generate the two feature libraries (two commands; each creates a library, its alias and a placeholder mount):
+
+   ```bash
+   npx nx g @nx/angular:library libs/web/feature-accounts --name=web-feature-accounts --importPath=@ledger/web/feature-accounts --buildable --prefix=ledger --routing --lazy --parent=apps/ledger-web/src/app/app.routes.ts
+   npx nx g @nx/angular:library libs/web/feature-auth --name=web-feature-auth --importPath=@ledger/web/feature-auth --buildable --prefix=ledger --routing --lazy --parent=apps/ledger-web/src/app/app.routes.ts
+   ```
+
+3. Delete the two placeholder components (removes the generated page each library starts with):
+
+   ```bash
+   rm -r libs/web/feature-accounts/src/lib/web-feature-accounts libs/web/feature-auth/src/lib/web-feature-auth
+   ```
+
+4. Move the pages into their rooms, with git so their history follows them. The files need no edits: pages that import each other were already in the same folder, and everything else they import comes through the `@ledger/web/ui` and `@ledger/web/data-access` aliases.
+
+   ```bash
+   git mv apps/ledger-web/src/app/accounts/* libs/web/feature-accounts/src/lib/
+   git mv apps/ledger-web/src/app/transactions/* libs/web/feature-accounts/src/lib/
+   git mv apps/ledger-web/src/app/transfers/* libs/web/feature-accounts/src/lib/
+   git mv apps/ledger-web/src/app/auth/login-page.* libs/web/feature-auth/src/lib/
+   rmdir apps/ledger-web/src/app/accounts apps/ledger-web/src/app/transactions apps/ledger-web/src/app/transfers apps/ledger-web/src/app/auth
+   ```
+
+   Your own `deposit-form.spec.ts` from lesson 22 moves with the deposit form, as it should.
+
+5. Replace `libs/web/feature-accounts/src/lib/lib.routes.ts` with the listing under "The room's own directory". Replace `libs/web/feature-auth/src/lib/lib.routes.ts` with:
+
+   ```ts libs/web/feature-auth/src/lib/lib.routes.ts
+   import { Route } from '@angular/router';
+   import { LoginPage } from './login-page';
+
+   /** Mounted by the shell at /login (unguarded). */
+   export const authRoutes: Route[] = [{ path: '', component: LoginPage, title: 'Log in · Ledger' }];
+   ```
+
+6. Make each library's door let out only its routes: in both libraries, replace the whole of `src/index.ts` with the two-line listing shown after the route file.
+
+7. Replace the whole of `apps/ledger-web/src/app/app.routes.ts` with the shell's table under "The shell keeps only the lobby directory". This removes the generated `web-feature-*` entries.
+
+8. Let the lint step fill in the new libraries' `package.json` files (it lists what each library imports, as in lesson 33):
+
+   ```bash
+   npx nx run-many -t lint -p web-feature-accounts web-feature-auth --fix
+   ```
+
+9. Run the web tests: `npx nx run-many -t test --exclude=ledger-api`. Expect 63 tests in five projects, all passing: 17 in `web-data-access`, 11 in `web-ui`, 4 in `web-feature-auth`, 23 in `web-feature-accounts`, 8 in `ledger-web`.
+
+10. Build the app: `npx nx build ledger-web`. Expect two lazy chunks named `index` in the output. If you see chunks named `account-detail-page` or `transfer-form` instead, an old `loadComponent` entry survived in `app.routes.ts`.
+
+11. Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 34`). The checks read the library layout, the route files and the shell's table, look for the dynamic arrows in the project graph, run every web test, and build the app and both libraries.
 :::
 
 ## Takeaways
 
-1. A feature library holds the container pages for one use case and exports only its routes; `--routing --lazy --parent` generates the route file and a first mount that you then rewrite.
-2. `loadChildren: () => import('@ledger/web/feature-…').then((m) => m.…Routes)` makes each feature one lazy chunk and a dynamic arrow in the Nx graph; a guard on the mount covers every child.
-3. The app becomes a shell of providers, top bar and one route table; the price is a lazy landing page, which Angular's docs advise against for public front pages.
+1. A feature library is a room for whole pages of one use case; its door, `index.ts`, lets out only its routes, so nothing can import a page and the shell names rooms, never pages.
+2. `loadChildren` with a load-later `import()` of the library's alias makes each room one lazy chunk and a dynamic arrow in the Nx graph; the room's own route paths are relative to where the shell mounts them, and one guard on the mount covers them all.
+3. `canActivate` is asked after the room has been fetched and `canMatch` before; Ledger keeps `canActivate` because the server, not the signage, protects the money, and accepts a lazy landing page as the price of a smaller first download.
 
 ## Suggested reading
 
-- [Angular — Route loading strategies](https://angular.dev/guide/routing/loading-strategies): `loadComponent` and `loadChildren`, chunks, and the eager-landing-page advice.
-- [Angular — Route guards](https://angular.dev/guide/routing/route-guards): `canActivate`, `canActivateChild` and `canMatch`, and which one runs during matching.
-- [Nx — Angular generators](https://nx.dev/docs/technologies/angular/generators): `--routing`, `--lazy`, `--parent` on the `library` generator.
-- [Nx — Project dependency rules](https://nx.dev/docs/kb/project-dependency-rules): feature libraries as container components, "often lazy-loaded" in the docs' own description of the type, and the `feature-*` naming.
+- [Nx — Project dependency rules](https://nx.dev/docs/kb/project-dependency-rules): the four kinds of library, with the feature library described as "almost always app-specific and … often lazy-loaded"; lesson 35 turns its table of who may use whom into rules.
+- [Angular — Route loading strategies](https://angular.dev/guide/routing/loading-strategies): `loadComponent` and `loadChildren` side by side, the chunks they produce, and the advice about eager landing pages.
+- [Angular — Route guards](https://angular.dev/guide/routing/route-guards): the four guard kinds; read the `CanActivate` and `CanMatch` sections and compare them with the table in this lesson.
+- [Nx — Angular generators](https://nx.dev/docs/technologies/angular/generators): the `library` generator's options, including the three routing ones this lesson used; lookup, for the day you need a different shape.

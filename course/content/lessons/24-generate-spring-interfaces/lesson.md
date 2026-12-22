@@ -427,7 +427,7 @@ After the task, open the printed deposit class in the IDE and add a comment line
 
 ## Reading what came out: one model class
 
-Lesson 23 said that reading code an assistant or a tool produces is a skill to own. Here is the class the press made from your three-line `DepositRequest` schema, with the routine parts (the standard equality and printing methods, and the comments) cut and the short methods put on one line:
+Reading code that a tool or an assistant produced, and judging it, is a skill this course asks you to own. Here is the class the press made from your three-line `DepositRequest` schema, with the routine parts (the standard equality and printing methods, and the comments) cut and the short methods put on one line:
 
 ```java ledger-contract/target/generated-sources/…/dev/ledger/api/model/DepositRequest.java (excerpt)
 public class DepositRequest {
@@ -494,7 +494,7 @@ For each word of the contract that touches `amount`, which line of `DepositReque
 | `pattern` on `Money` | `@Pattern(regexp = "^-?\\d+\\.\\d{2}$")` |
 | the property name `amount` | `@JsonProperty("amount")`, `getAmount`, `setAmount`, `amount(…)` |
 
-The validation annotations are the ones lesson 06 taught you to write by hand; now the contract chooses them. That is what "the contract decides the rules at the window" means from lesson 25 on, and it has a price. `@Pattern` is a rule for text, and here it sits on a number type. The compiler does not mind, and all sixteen files compiled. What happens when the first deposit arrives is lesson 25's opening question.
+The validation annotations are the ones lesson 06 taught you to write by hand; now the contract chooses them. That is the sense in which, from lesson 25 on, the contract decides the rules at the window, and it has a price. `@Pattern` is a rule for text, and here it sits on a number type. The compiler does not mind, and all sixteen files compiled. What happens when the first deposit arrives is lesson 25's opening question.
 :::
 
 :::yourturn Predict the annotations

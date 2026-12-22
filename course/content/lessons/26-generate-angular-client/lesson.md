@@ -84,7 +84,7 @@ The print run on the left uses the same generator program as lesson 23's `valida
 
 ## What the counter's slip pads look like
 
-Start with what comes out. For every object schema in the contract, the TypeScript generator writes one TypeScript **interface**: a description of an object's shape (field names and their types) that exists only while TypeScript checks your code and is erased when it compiles to JavaScript. Here is the printed `Account`, next to what Maven printed from the same schema:
+Start with what comes out. For every object schema in the contract, the TypeScript generator writes one TypeScript interface, the kind lesson 15 wrote by hand for `Account`: a description of an object's shape (field names and their types) that exists only while TypeScript checks your code and is erased when it compiles to JavaScript. Here is the printed `Account`, next to what Maven printed from the same schema:
 
 ```ts
 // libs/api-client/src/generated/model/account.ts (printed; the header comment is left out)

@@ -41,7 +41,7 @@ After lesson 24, every build of the server turns Ledger's contract into Java: in
 }
 ```
 
-Figure 25.1 is the workspace map from lesson 07: where each part of Ledger lives on disk. The contract file sits in the middle of the workspace because both sides are printed from it. Lessons 23 and 24 built the middle and the right-hand box under it; this lesson is about the crimson box at the bottom and the line it is about to draw to the printed Java.
+Figure 25.1 is the workspace map from lesson 07: where each part of Ledger lives on disk. The contract file sits in the middle of the workspace because both sides are printed from it. Lessons 23 and 24 built the middle and the right-hand box under it; this lesson is about the crimson `ledger-app` below that, and the `implements` line that joins it to the printed Java.
 
 ## The checklist nobody signs
 
@@ -274,7 +274,7 @@ When we ran it against the answer key, the reply was `201` with `{"id":1,"accoun
   "type": "stack",
   "width": 520,
   "caption": "Alice's deposit enters as a printed `DepositRequest` and leaves as a printed `Transaction`; the clerk, the officer and the mapper in between are Ledger's own code.",
-  "look": "Look at the two violet layers: they are the only places the printed classes appear. The officer in the middle (`AccountService`, in `ledger-core`) never sees a printed class at all.",
+  "look": "Look at the two grey layers: they are the only places the printed classes appear. The officer in the middle (`AccountService`, in `ledger-core`) never sees a printed class at all.",
   "legend": [
     { "role": "frontend", "label": "on the wire" },
     { "role": "infra", "label": "printed from the contract" },
@@ -449,7 +449,7 @@ Why "write the money type out in place" instead of pointing at `Money`? Because 
 `@Pattern` compiles on any type; validation checks it only on text. The build is green, the server starts, and the first request with that field fails with a 500. Only a test that sends a real request finds it, which is why this lesson's check reruns the controller tests of lessons 04, 06, 11, 12 and 14. When you or an assistant add a rule to the contract, ask which Java type the field becomes (lesson 24's table: money becomes `BigDecimal`, dates become `Instant`), and use only rules that apply to that type: `minimum` and `maximum` for numbers, `pattern` and lengths for text.
 :::
 
-One visible change comes with this. In lesson 22, Alice depositing 0.00 got the refusal message `amount must be at least 0.01`, which a person wrote on the record's annotation. The printed `@DecimalMin(value = "0.01")` has no message of its own, so the validation library's standard text appears instead, and lesson 06's rejection desk copies it into the problem document: `{"field":"amount","message":"must be greater than or equal to 0.01"}`. The contract has no place for a custom message. If the wording matters to customers, it belongs in the counter: lesson 19's form already shows its own message before the slip is ever sent.
+One visible change comes with this. Since lesson 11, Alice depositing 0.00 got the refusal message `amount must be at least 0.01` (lesson 19 showed it with curl), which a person wrote on the record's annotation. The printed `@DecimalMin(value = "0.01")` has no message of its own, so the validation library's standard text appears instead, and lesson 06's rejection desk copies it into the problem document: `{"field":"amount","message":"must be greater than or equal to 0.01"}`. The contract has no place for a custom message. If the wording matters to customers, it belongs in the counter: lesson 19's form already shows its own message before the slip is ever sent.
 
 :::tryit With your assistant: a new rule in the contract
 **Predict first.** Suppose the bank wants to refuse deposits above 10,000.00. Ask your assistant to add that rule to Ledger's contract, then predict: which keyword should it use, on which field, and which annotation will the print shop put on which getter?

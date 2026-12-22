@@ -214,7 +214,9 @@ Read Figure 23.3 as a table of who does what, one lesson per row:
 | 26 | a TypeScript client, generated; the Angular app uses it instead of its own interfaces | `libs/api-client` | Nx, through a target |
 | 27 | a browsable page of the API, and a check that the running server still matches | inside the server | springdoc |
 
-Notice that the contract does not belong to the server or to the browser. It sits in `libs/`, the workspace's folder for things that are not applications, because both applications depend on it. That is also why two different build tools read it. Maven builds the Java side, as it has since lesson 01. Nx looks after the workspace as a whole and runs the frontend's tools, as it has since lesson 15. Each of them gets one generator, and neither needs to know about the other: they meet only at the file.
+Notice that the contract does not belong to the server or to the browser. It sits in `libs/`, the workspace's folder for things that are not applications, because both applications depend on it. That is also why two different build tools read it. Maven builds the Java side, as it has since lesson 01. Nx looks after the workspace as a whole and runs the frontend's tools, as it has since lesson 15. Each of them gets one generator, and neither needs to know about the other: they meet only at the file. (Nx can also start Maven, as lesson 17's `nx serve ledger-api` showed: the site office sends the contractor. But the Java print run will be booked inside Maven's own build, so it happens however Maven was started.)
+
+All of this lives in one folder under one git repository. That is what lets a contract change and the code on both sides that follows it go in as a single commit. A repository that holds several projects side by side like this is usually called a monorepo; lesson 32 explains why it needs a tool like Nx, and for now the picture is Figure 23.3.
 
 ## Reading a piece of the contract
 
