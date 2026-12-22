@@ -21,7 +21,7 @@
 | Repository | the filing clerk: reads and writes rows | 09 |
 | Database (H2) | where balances and the ledger lines live; migrations keep its shape | 09, 10 |
 | After the money moved: notification | Ledger tells a second service; the browser shows it | 37, 38, 39, 44 |
-| Account overview | Ledger asks two services and composes one answer | 46 (rates service), 47 (who may call whom) |
+| Account overview | Ledger asks two services and composes one answer | 46 (rates service), 51 (composition), 47 (who may call whom) |
 | One change through every hop | a memo on a transfer, from contract to database to browser | 48 (planned) |
 **Beside the path — the tools that build and check it (not part of the running program):**
 | Tool | One plain sentence | Lessons |

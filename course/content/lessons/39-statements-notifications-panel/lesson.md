@@ -30,7 +30,7 @@ files:
 prereqs: ["38", "37", "34", "26", "21", "17"]
 figures: 9
 deferred:
-  - { what: "the browser talking to ONE backend that forwards or composes the others (no second door in the counter's address book)", where: "lesson 46" }
+  - { what: "the browser talking to ONE backend that forwards or composes the others (no second door in the counter's address book)", where: "lesson 51" }
   - { what: "the office across the street checking Alice's card, and the statement download carrying it", where: "lesson 47" }
   - { what: "one id that follows a single click through the counter, the branch and the office, in all three logs", where: "lesson 44" }
   - { what: "the production build, where no dev server exists and Spring serves the counter itself", where: "lesson 41" }
@@ -672,7 +672,7 @@ Two gaps are worth naming, because you will be asked about both.
 
 **The office has no guard.** The branch has checked Alice's card since lesson 29, and since lesson 31 the officer compares the name on the card with the owner of the account. Lesson 31 parked "the same ownership question in the notifications service, which checks no card at all yet"; here is where it bites. The office checks nothing. Bob, logged in or not, can open `/notify/notifications?accountId=1` and read Alice's notices, and the statement link, being a plain anchor, carries no card even when Alice clicks it (lesson 30's clip only clips slips that leave through `HttpClient`). Lesson 47 gives the office its own guard, who checks the same stamp, and moves the statement download onto `HttpClient` so the card goes with it.
 
-**The second door exists only in development.** The desk is part of the dev server, and lesson 17 warned that the dev server is not part of the app. In lesson 41 Spring serves the counter's pages itself and there is no desk at all, so `/notify` would lead nowhere. Lesson 46 settles it the way real systems do: the browser talks to one backend, which forwards to or combines the services behind it, so the counter never learns that a second building exists.
+**The second door exists only in development.** The desk is part of the dev server, and lesson 17 warned that the dev server is not part of the app. In lesson 41 Spring serves the counter's pages itself and there is no desk at all, so `/notify` would lead nowhere. Lesson 51 settles it the way real systems do: the browser talks to one backend, which forwards to or combines the services behind it, so the counter never learns that a second building exists.
 
 One more thing is missing that you will feel the first time something goes wrong across both buildings: the branch's log and the office's log have nothing in common, so you cannot tell which office line belongs to which click. That is lesson 44.
 

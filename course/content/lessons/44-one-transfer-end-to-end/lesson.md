@@ -31,7 +31,7 @@ figures: 8
 deferred:
   - { what: "a mystery shopper: a test that drives the real browser through the whole transfer", where: "lesson 40" }
   - { what: "the shipping container that also carries the counter (one packaged jar, no dev server)", where: "lesson 41" }
-  - { what: "keeping the id when work moves to other threads (a front desk that sends several runners at once)", where: "lesson 46" }
+  - { what: "keeping the id when work moves to other threads (a front desk that sends several runners at once)", where: "lesson 51" }
   - { what: "the office's own guard, and Alice's card passed along to it", where: "lesson 47" }
 ---
 
@@ -573,7 +573,7 @@ Neither the printed `NotificationsApi` nor the messenger's own code had to chang
 :::yourturn Send the messenger off on his own
 Someone proposes putting `@Async` on the messenger's method, a Spring annotation that hands the method to a separate pool of workers, so the browser no longer waits for the office (Figure 44.5). Do not build it; reason it through. (a) What happens to the 201's timing? (b) What does the office log for the two notices? (c) What would restore the relay?
 ---
-(a) The 201 is written as soon as the job has been handed to the pool, so the office no longer sits inside the browser's wait. (b) Lines with a fresh UUID each, stamped by the office itself: the pool worker's pocket is empty (Figure 44.8), so the interceptor sends no header, and the two notices no longer match the click. Logback's manual warns about exactly this: "a child thread does not automatically inherit a copy of the mapped diagnostic context of its parent". (c) Copy the pocket across when the job changes hands: read the whole map on the slip's worker and set it on the pool worker. Lesson 46 meets this for real, when a front desk sends several runners at once. (This answer is reasoning from the docs; the course did not build or run the @Async version.)
+(a) The 201 is written as soon as the job has been handed to the pool, so the office no longer sits inside the browser's wait. (b) Lines with a fresh UUID each, stamped by the office itself: the pool worker's pocket is empty (Figure 44.8), so the interceptor sends no header, and the two notices no longer match the click. Logback's manual warns about exactly this: "a child thread does not automatically inherit a copy of the mapped diagnostic context of its parent". (c) Copy the pocket across when the job changes hands: read the whole map on the slip's worker and set it on the pool worker. Lesson 51 meets this for real, when a front desk sends several runners at once. (This answer is reasoning from the docs; the course did not build or run the @Async version.)
 :::
 
 ## The office writes the number in its day-book

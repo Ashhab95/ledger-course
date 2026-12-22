@@ -37,7 +37,7 @@ deferred:
   - { what: "Spring calling the notifications service after a transfer commits, through a Java client generated from this contract", where: "lesson 38" }
   - { what: "the statements route, and the Angular app reading notifications through the dev-server proxy", where: "lesson 39" }
   - { what: "one id that follows a single click through all three programs and their logs", where: "lesson 44" }
-  - { what: "a front desk that calls several services and composes one answer", where: "lesson 46" }
+  - { what: "a front desk that calls several services and composes one answer", where: "lesson 51" }
   - { what: "a guard at this office's door: checking Alice's token in the notifications service", where: "lesson 47" }
 ---
 
@@ -120,7 +120,7 @@ The handler's own work is under 1% of the request. The rest is two programs talk
 A microservice runs as its own program, keeps its own data, and is reached only through its contract over the network. Split a job off when it must change, fail or restart independently of the rest; keep it inside when it needs to share a transaction or when one team owns both. Ledger splits notifications off so that a broken or closed message office can never stop money from moving.
 :::
 
-Ledger also splits it off because this course wants you to see a second service, written in a second language, and the problems that come with one. A real bank of Ledger's size might well keep notifications as a table. Lesson 46 adds a third service and a front desk that talks to several at once; by then the reasons and costs above will have shown up in practice.
+Ledger also splits it off because this course wants you to see a second service, written in a second language, and the problems that come with one. A real bank of Ledger's size might well keep notifications as a table. Lesson 46 adds a third service and lesson 51 a front desk that talks to several at once; by then the reasons and costs above will have shown up in practice.
 
 ## What Node is
 

@@ -27,7 +27,7 @@ figures: 8
 deferred:
   - { what: "the Angular app reading the notifications through a second generated client", where: "lesson 39" }
   - { what: "passing one request id along with the messenger, so one click can be traced through both offices' logs", where: "lesson 44" }
-  - { what: "a front desk that sends several messengers at once, in parallel, and composes one reply", where: "lesson 46" }
+  - { what: "a front desk that sends several messengers at once, in parallel, and composes one reply", where: "lesson 51" }
   - { what: "passing Alice's token along with each call, and a guard at the office's door who checks it", where: "lesson 47" }
 ---
 
@@ -646,7 +646,7 @@ So the 201 survived without the `catch`: Spring itself does not let an after-com
 }
 ```
 
-A closed office costs almost nothing: a refused connection fails at once, and in the real run with the office stopped the transfer answered 201 in 0.008 s. A hung office is the expensive case, and the two timeouts are what bound it. The alternative, handing the slips to a queue or an "outbox" table that another thread or program empties later, makes Alice wait for nothing at all; Ledger does not build it, and lesson 46 sends several messengers at once, in parallel, which is a smaller step in the same direction.
+A closed office costs almost nothing: a refused connection fails at once, and in the real run with the office stopped the transfer answered 201 in 0.008 s. A hung office is the expensive case, and the two timeouts are what bound it. The alternative, handing the slips to a queue or an "outbox" table that another thread or program empties later, makes Alice wait for nothing at all; Ledger does not build it, and lesson 51 sends several messengers at once, in parallel, which is a smaller step in the same direction.
 
 :::yourturn The price of a hanging neighbour
 With `connect-timeout: 1s` and `read-timeout: 2s`, how long can the notifications step add to one transfer's response in the worst case (a) when the office accepts connections and never answers, (b) when its machine silently drops every packet? (c) What does Alice see in each case?

@@ -20,7 +20,7 @@ Picture family (pictures.md row 48): "one new service request carried through ev
 | 5 | Service | `TransferService.transfer(from, to, amount, memo, username)` | `normaliseMemo`: blank → `null`, else `strip()` — decided ONCE |
 | 6 | Entity + DB | `Transaction.memo`, `V8__add_transaction_memo.sql` | both ledger rows (`TRANSFER_OUT`, `TRANSFER_IN`) store it; `VARCHAR(140)`, nullable |
 | 7 | Event | `TransferCompletedEvent(…, memo)` | published inside the transaction, delivered after commit (lesson 38) |
-| 8 | Receipt | `TransferResult(…, memo)` → `ApiMapper.toApi` → `Transfer.memo` | the 201 body; absent when null (`non_null`, lesson 46) |
+| 8 | Receipt | `TransferResult(…, memo)` → `ApiMapper.toApi` → `Transfer.memo` | the 201 body; absent when null (`non_null`, lesson 51) |
 | 9 | Notifier | `TransferNotifier` | `.memo(event.memo())` on both `NewNotification`s — own field, message text unchanged |
 | 10 | Second contract | `notifications-api.yaml` → generated Java client | `NewNotification.memo` |
 | 11 | Express | `routes/notifications.ts` | `parseNewNotification` validates (optional; if present a 1–140 string) and NAMES it — otherwise dropped |
@@ -68,7 +68,7 @@ At the start tag: `Lesson 48 — 0/6 checks passed`; Express `Tests 7 failed | 3
 - `README.md` — section "One feature through every tier: the transfer memo" (the eight-step table).
 
 ## Real outputs
-- Backend: `./mvnw -q -B test -Dgroups=lesson-48,lesson-12,lesson-13,lesson-38,lesson-44,lesson-46,lesson-47` → `Checked: 44 test(s) in 9 class(es) ran in this invocation.` With only 48+12+13: `19 test(s) in 4 class(es)`. Flyway log line: `Successfully validated 8 migrations` / `Current version of schema "public": 8`.
+- Backend: `./mvnw -q -B test -Dgroups=lesson-48,lesson-12,lesson-13,lesson-38,lesson-44,lesson-46,lesson-47` (before the split; the check now adds lesson-51) → `Checked: 44 test(s) in 9 class(es) ran in this invocation.` With only 48+12+13: `19 test(s) in 4 class(es)`. Flyway log line: `Successfully validated 8 migrations` / `Current version of schema "public": 8`.
 - Express: `Test Files 5 passed (5)` / `Tests 37 passed (37)`.
 - Web feature library: `Test Files 10 passed (10)` / `Tests 47 passed (47)`.
 - e2e: `7 passed (21.6s)` (five from lesson 40 + two new), warm; the first cold run after regenerating both contracts hit `Error: Timed out waiting 180000ms from config.webServer` on a loaded machine and passed on the second run — worth one line in the task ("a cold first run can time out; run it again").
@@ -121,7 +121,7 @@ Honest notes: (a) `ledger-api → dev.ledger:ledger-app` closes a cycle with the
 - Which layer? "The receipt shows `rent` but the history shows nothing" (→ `ApiMapper.toApi(Transaction)` or the entity/column); "the panel shows it, the overview does not" (→ `OverviewMapper`); "Bob's notification has it, the statement does not" (→ `statements.ts`); "141 characters: the browser stops me, curl gets 400, and what if I POST straight to :3001?" (→ Express's own check: 400).
 - Break it and read the error: revert step 5 only and read the compiler list; delete the Express line that names `memo` and watch the e2e test fail at the panel while the receipt and history pass.
 
-## Try-it material on the running app (four processes, as in lesson 46/47)
+## Try-it material on the running app (four processes, as in lesson 51/47)
 - curl with a token: `POST /api/transfers` with `"memo":"rent"` → 201 body ends `…,"toBalanceAfter":"…","memo":"rent"}`; without → no `memo` key. NOT RUN by hand with curl against dev ports in this build (other agents were using the machine); the same requests are what `TransferMemoTest` and the e2e suite send. The writer should run them before quoting bodies.
 - Statement: `GET /notify/statements/1?month=<this month>` → the line ends `You sent 12.50 to account 2  (memo: rent)` (format asserted by the Express spec).
 

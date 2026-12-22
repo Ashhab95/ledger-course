@@ -29,7 +29,7 @@
       { "text": "A 401, and the counter sends her to the login page.", "correct": false, "explanation": "The front desk's own guard accepted her card on the request thread. The offices' 401s go to the front desk's code, which turns each failure into 'no answer'." },
       { "text": "A 200 whose `unavailable` names both RATES and NOTIFICATIONS, with both parts missing; the front desk logs two WARN lines with 401.", "correct": true, "explanation": "Correct, and that is what our run printed. The interceptor on the pool's workers found no note, sent no card, and both offices refused." },
       { "text": "A complete overview: the interceptor reads the card from the HTTP request, not from the security context.", "correct": false, "explanation": "The interceptor reads the security context of the current thread; on a pool worker that is empty unless it is carried over. With parallel=false the overview is complete, because then the calls run on the request's thread." },
-      { "text": "A 500, because the security context is null.", "correct": false, "explanation": "An empty context is not an error; the interceptor simply adds no header. The failures happen at the offices and are handled by lesson 46's policy." }
+      { "text": "A 500, because the security context is null.", "correct": false, "explanation": "An empty context is not an error; the interceptor simply adds no header. The failures happen at the offices and are handled by lesson 51's policy." }
     ]
   },
   {

@@ -450,7 +450,7 @@ In the browser on `http://localhost:8080`, logged in as `alice`, a transfer of 4
 
 Read the figure as the course in one picture. Lesson 01's two POMs grew into lesson 07's reactor with lesson 08's managed dependencies. Lessons 09 to 14 gave Alice and Bob rows, transactions and a lock, so the 40.00 transfer cannot lose money. Lessons 23 to 27 generate both sides from one contract; 28 to 31 put a stamped card on every `/api` call. The Angular side grew from lesson 15's first component to lesson 34's feature libraries, fenced by lesson 35 and cached by lesson 32. Lessons 37 to 39 and 44 added notifications and the correlation id, lesson 40 the mystery shopper, lesson 41 the one-door jar, and this lesson a version that means something.
 
-Three lessons follow, each about what changes when Ledger is one of several services. Lesson 45 moves the company rules out of Ledger's parent POM into a parent of its own, released to a warehouse with edition numbers. Lesson 46 adds a second back office, a rates service, behind a front desk that composes their answers. Lesson 47 makes every one of those services check Alice's card itself.
+Four lessons follow, each about what changes when Ledger is one of several services. Lesson 45 moves the company rules out of Ledger's parent POM into a parent of its own, released to a warehouse with edition numbers. Lesson 46 adds a second back office, a rates service with a contract of its own, and lesson 51 puts a front desk in front of the offices that composes their answers. Lesson 47 makes every one of those services check Alice's card itself.
 
 :::tryit Watch a SNAPSHOT move
 After your task, in `apps/ledger-api`, run the deploy command twice, a minute apart.

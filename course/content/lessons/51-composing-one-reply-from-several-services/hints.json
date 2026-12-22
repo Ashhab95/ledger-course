@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "Three pieces, on top of lesson 46's code. (A) The presentation contract gets GET /api/accounts/{id}/overview with four schemas of its own; a controller implements the generated OverviewApi; AccountOverviewService asks the rates client and the notifications client in parallel, carries the correlation id onto the pool threads, and leaves out (and names in `unavailable`) what a failed service would have provided; OverviewMapper is the only class that sees both kinds of model. (B) The Angular component uses only OverviewService. (C) Playwright starts the rates service as a fourth program."
+  },
+  {
+    "level": 2,
+    "text": "Order that keeps things compiling: ledger-api.yaml (tag, path, the four schemas) together with the overview package (controller, mapper, service), because lesson 27's drift test fails on a contract path no controller answers → LedgerProperties (Overview) and application.yaml (spring.jackson.default-property-inclusion: non_null, ledger.overview.parallel) → `./mvnw -q -B test -Dgroups=lesson-51,lesson-46,lesson-38,lesson-41,lesson-44 -Dsurefire.failIfNoSpecifiedTests=false` in apps/ledger-api → Angular component, template, account page, package.json → Playwright config and page object → the DELAY_MS knob. If AccountOverviewTest fails on X-Request-Id, the MDC is not copied onto the runner thread; if it fails on `convertedBalances` being present, set it to null explicitly and check the non_null setting."
+  },
+  {
+    "level": 3,
+    "text": "Common failures. A rate printed as \"0.50\": the presentation contract's `rate` must be a plain `type: string` (no format: number), and the mapper writes rate.getRate().toPlainString(). The calls are not parallel (about twice as slow): every supplyAsync must come before the first join(). Lint complains about peerDependencies: add \"@ledger/api-client\": \"0.0.1\" to libs/web/feature-accounts/package.json. The e2e check fails on 43.80: the rates entry must be in playwright.config.mts and ledger-api must get --ledger.rates.base-url=http://localhost:18081. The shape check fails on a downstream model in a controller: only OverviewMapper may import dev.ledger.rates.model or dev.ledger.notifications.model. Run the checks with `npm run check -- 51`."
+  }
+]

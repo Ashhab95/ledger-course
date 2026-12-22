@@ -1,18 +1,16 @@
 ---
 id: "46"
 slug: "46-presentation-service-over-microservices"
-title: "A presentation service over several microservices: three contracts, generated clients, one composed answer"
+title: "A second microservice: its own contract, a generated server on its side and a generated client on the caller's"
 phase: 8
-minutes: 120
+minutes: 80
 format: 3
 concepts:
-  - { name: "microservices.io — API Composition", url: "https://microservices.io/patterns/data/api-composition.html" }
-  - { name: "microservices.io — Backends for Frontends (API gateway variant)", url: "https://microservices.io/patterns/apigateway.html" }
-  - { name: "Spring Framework — RestClient", url: "https://docs.spring.io/spring-framework/reference/integration/rest-clients.html" }
-  - { name: "Spring Boot — Task Execution and Scheduling", url: "https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html" }
-  - { name: "Java — CompletableFuture", url: "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html" }
-  - { name: "OpenAPI Generator — java generator (restclient library)", url: "https://openapi-generator.tech/docs/generators/java" }
+  - { name: "microservices.io — Microservice architecture", url: "https://microservices.io/patterns/microservices.html" }
   - { name: "OpenAPI Generator — spring generator", url: "https://openapi-generator.tech/docs/generators/spring" }
+  - { name: "OpenAPI Generator — java generator (restclient library)", url: "https://openapi-generator.tech/docs/generators/java" }
+  - { name: "Spring Framework — RestClient", url: "https://docs.spring.io/spring-framework/reference/integration/rest-clients.html" }
+  - { name: "Spring Boot — Testing REST clients (@RestClientTest)", url: "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.autoconfigured-rest-client" }
 files:
   - "libs/rates-contract/openapi/rates-api.yaml"
   - "libs/rates-contract/project.json"
@@ -28,140 +26,56 @@ files:
   - "apps/rates-service/src/main/java/dev/rates/RequestIdFilter.java"
   - "apps/rates-service/src/main/resources/application.yaml"
   - "apps/ledger-api/ledger-contract/pom.xml"
-  - "libs/api-contract/openapi/ledger-api.yaml"
   - "apps/ledger-api/ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java"
   - "apps/ledger-api/ledger-app/src/main/resources/application.yaml"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/notifications/NotificationsClientConfig.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/notifications/NotifyGatewayController.java"
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/rates/RatesClientConfig.java"
-  - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewController.java"
-  - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java"
-  - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/OverviewMapper.java"
   - "apps/ledger-api/project.json"
-  - "libs/web/feature-accounts/src/lib/account-overview.ts"
-  - "libs/web/feature-accounts/src/lib/account-overview.html"
-  - "libs/web/feature-accounts/src/lib/account-detail-page.ts"
-  - "libs/web/feature-accounts/src/lib/account-detail-page.html"
-  - "libs/web/feature-accounts/package.json"
-  - "apps/ledger-web-e2e/playwright.config.mts"
-  - "apps/ledger-web-e2e/src/pages/account.page.ts"
-  - "apps/notifications/src/app.ts"
   - "eslint.config.mjs"
   - "README.md"
-prereqs: ["45", "44", "41", "40", "39", "38", "37", "35", "31", "26", "25", "24", "23"]
-figures: 7
+prereqs: ["45", "44", "38", "37", "35", "25", "24", "23"]
+figures: 4
 deferred:
-  - { what: "passing Alice's token along with each runner, and a guard at every office (the rates service and the notifications service) that checks the same stamp", where: "lesson 47" }
+  - { what: "the first call to the rates client: Ledger's server answering one browser request by asking the rates office and the notifications office and composing one reply (the presentation service)", where: "lesson 51" }
+  - { what: "what the caller does when the rates office is slow or closed (timeouts in practice, partial answers)", where: "lesson 51" }
+  - { what: "the rates service as a fourth process in the end-to-end run", where: "lesson 51" }
+  - { what: "a guard at the rates office: today it answers anyone who reaches window 8081", where: "lesson 47" }
 ---
 
-After lesson 45, Ledger is three running programs and two contracts. The Spring server answers the browser on 8080, the Express notifications office across the street answers on 3001, and the shared parent POM keeps the Java rules in one place. Alice's account page shows her balance in Canadian dollars and, in lesson 39's panel, her notices. This lesson adds a fourth program, a small **rates service** on port 8081 that knows what a Canadian dollar is worth in US dollars, euros and pounds, with a contract of its own. Then it makes the Spring server do something it has never done: answer one request from the browser, `GET /api/accounts/1/overview`, by asking the rates service and the notifications service at the same time, combining their replies with its own data, and still answering when one of them is closed. Afterwards Alice's page shows her balance in four currencies and her recent activity, and the browser made one request for all of it.
+After lesson 45, Ledger is three running programs and two contracts. The Spring server answers the browser on 8080, the Express notifications office across the street answers on 3001, and the shared parent POM keeps the company's Java rules in one place. This lesson adds a fourth program: a small **rates service** on port 8081 that knows what one Canadian dollar is worth in US dollars, euros and pounds. It is a second Spring Boot application, with its own build and its own contract, and it shares no Java code with Ledger. Ledger's server gets a client printed from that contract, ready to ask for a rate table. Nothing asks yet: Alice's page looks exactly as it did, and lesson 51 makes the first call, to show her balance in other currencies.
 
 ```diagram
 {
   "type": "map",
-  "view": "workspace",
-  "highlight": "api",
+  "view": "services",
+  "highlight": "rates-contract",
   "builtThrough": "46",
   "figure": "46.1",
-  "caption": "This lesson is about apps/ledger-api, which becomes the one backend the browser talks to and starts calling other services on the browser's behalf.",
-  "look": "Look at what the map does not show yet: there is no box for the rates service or its contract. The standing map predates them; Figure 46.2 draws them in."
+  "caption": "This lesson adds the rates service and its contract, which generates code into two programs: the service that answers and the Spring server that will ask.",
+  "look": "Look at the two dashed lines leaving the crimson contract: one goes to apps/rates-service, one to apps/ledger-api, and no line joins those two programs except the \"asks\" arrow. That arrow is wired in this lesson and first used in lesson 51."
 }
 ```
 
-Figure 46.1 is the workspace map from lessons 23 and 37, with the Spring server highlighted. Its job changes in this lesson, and the map has no part yet for the new service, so the next figure draws the arrangement this lesson builds.
+Figure 46.1 is the services map of lessons 37 and 38: one box per running program, one violet box per contract, a solid arrow for each call and a dashed line for each piece of code generated from a contract. Lesson 37 put the notifications office and its contract on it; this lesson does the same for a second office.
 
-```diagram
-{
-  "figure": "46.2",
-  "type": "boxes",
-  "width": 520,
-  "caption": "After this lesson the browser talks to one backend, and that backend calls two smaller services, each through a client printed from that service's own contract.",
-  "look": "Look at the browser's single arrow: it never reaches port 8081 or 3001. Everything to the right of ledger-api is invisible to Alice's page.",
-  "legend": [
-    { "role": "frontend", "label": "browser" },
-    { "role": "backend", "label": "services" },
-    { "role": "infra", "label": "data" },
-    { "box": "accent", "label": "new in this lesson" }
-  ],
-  "nodes": [
-    { "id": "web", "label": "Alice's browser", "sub": "Angular, :4200", "role": "frontend", "x": 0, "y": 100, "w": 110, "h": 48 },
-    { "id": "api", "label": "ledger-api", "sub": ":8080, presentation", "role": "backend", "mono": true, "x": 200, "y": 100, "w": 130, "h": 48 },
-    { "id": "db", "label": "ledger book", "sub": "H2", "role": "infra", "x": 200, "y": 220, "w": 130, "h": 40 },
-    { "id": "rates", "label": "rates-service", "sub": ":8081", "role": "backend", "mono": true, "accent": true, "x": 400, "y": 30, "w": 120, "h": 48 },
-    { "id": "notif", "label": "notifications", "sub": ":3001", "role": "backend", "mono": true, "x": 400, "y": 170, "w": 120, "h": 48 }
-  ],
-  "edges": [
-    { "from": "web", "to": "api", "label": "1 request" },
-    { "from": "api", "to": "db", "label": "account", "style": "muted" },
-    { "from": "api", "to": "rates", "label": "rates" },
-    { "from": "api", "to": "notif", "label": "activity" }
-  ]
-}
-```
+## Why a second service at all
 
-## The front desk and its back offices
+Start with the screen that lesson 51 will build. Alice wants her account page to show her balance in Canadian dollars and the same balance in three other currencies. Someone has to know the exchange rates. The obvious place is Ledger itself: one more table in the ledger book, one more repository, one more line on the account page.
 
-Start with the screen Alice wants. Her account page should show, in one panel, her balance in Canadian dollars, the same balance in three other currencies, and her latest activity. Three different programs own those three facts. Ledger's database owns the balance. The rates service, new in this lesson, owns the exchange rates. The notifications office of lesson 37 owns the activity.
+That works, and for a bank of Ledger's size it might be the right call. A separate service costs something real: another process to start, another contract to keep, and calls that can fail where a method call cannot (lesson 38's table of what can go wrong over HTTP). Teams pay that cost when the job has a different owner and a different rhythm. A rates team that publishes a new table every hour should not wait for the bank's next release, and the bank should not stop working because the rates feed is down. The reason to split is organisational first; this course builds the rates service small, with a fixed table, so that you can see the mechanics without the organisation.
 
-The obvious design is to let the browser ask each of them. Lesson 39 did exactly that for the notices panel, with a second door, `/notify`, that leads to the office across the street. Do it a third time and the counter knows three addresses, holds three sets of printed slip pads, and has to decide by itself what to show when one office is closed. Every new service adds another door, another pad, another failure to handle in the browser, and each of those is code running on Alice's machine, which lesson 19 reminded you the bank does not control.
+Lesson 37 gave the word for such a program. A **microservice** is a small program that does one job, owns that job's data, is built and run on its own, and is reached by other programs only over HTTP, through its contract. The notifications office has been one since lesson 37. The rates service is the second, and the first written in Java, which is where lesson 45's shared parent pays off.
 
-Picture instead a **front desk**. Alice hands one slip to the desk: "my account, with everything". The desk sends runners to the back offices that hold the pieces, at the same time, collects their replies, staples the pieces together into one reply in the bank's own layout, and hands that back. If the rates office does not answer, the desk does not make Alice wait forever or tear up her request; it hands back what it has, with a note: "rates unavailable right now". Alice deals with one desk and one form. The back offices can move, split or change their own forms, and Alice never notices, because only the desk deals with them.
+In the bank-branch picture, the rates service is a second back office, with its own building and its own window, 8081. The browser never walks up to it. Only Ledger's server will send a runner across, and the reason for that arrangement (one door for the browser, many offices behind it) is the subject of lesson 51. Here the question is narrower: how two Java services agree on what a rate table looks like without sharing a line of code.
 
-That front desk is what this lesson turns `ledger-api` into. Two terms first, each with its plain meaning:
-
-- A **microservice** is a small program that does one job, owns that job's data, is built and run on its own, and is reached by other programs only over HTTP, through its contract. The notifications office has been one since lesson 37; the rates service is the second.
-- The **presentation service** is the backend the browser talks to. It owns a contract shaped for the screens, and it answers some requests by calling microservices behind it and composing their answers.
-
-The microservices.io catalogue calls the move **API composition**: an "API composer" asks each service that owns a piece of the data, then joins the results in memory.
-
-You will also hear **backend for frontend** (BFF) for a presentation service built for one particular frontend; for this course they are the same thing.
-
-:::keyidea One door for the browser, many offices behind it
-The browser talks to one backend, through one contract shaped for its screens. That backend, the presentation service, calls the services that own each piece of data, through their own contracts, and composes one answer. Everything behind the presentation service can change without the browser noticing, as long as the presentation contract stays the same.
+:::keyidea Two services share a contract, never code
+The rates service and Ledger's server are built separately and depend on nothing of each other's. The only thing they share is one YAML file, the rates contract. Each side prints its own Java from it, so they agree on every field by construction, and either side can be rebuilt, released or moved without the other's code changing.
 :::
-
-```diagram
-{
-  "figure": "46.3",
-  "type": "compare",
-  "width": 520,
-  "caption": "Without a front desk the browser holds a door and a contract for every service; with one, it holds a single door and a single contract, and the desk deals with the offices.",
-  "look": "Look at the number of arrows leaving the browser on each side: three on the left, one on the right. Each arrow on the left is a contract the browser must follow and a failure it must handle itself.",
-  "legend": [
-    { "role": "frontend", "label": "browser" },
-    { "role": "backend", "label": "services" }
-  ],
-  "left": { "title": "the browser asks everyone", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "b", "label": "browser", "role": "frontend", "x": 0, "y": 60, "w": 80, "h": 40 },
-      { "id": "l", "label": "ledger", "role": "backend", "x": 150, "y": 0, "w": 80, "h": 34 },
-      { "id": "r", "label": "rates", "role": "backend", "x": 150, "y": 63, "w": 80, "h": 34 },
-      { "id": "n", "label": "notifications", "role": "backend", "x": 150, "y": 126, "w": 80, "h": 34 }
-    ],
-    "edges": [ { "from": "b", "to": "l" }, { "from": "b", "to": "r", "style": "accent" }, { "from": "b", "to": "n" } ] } },
-  "right": { "title": "a front desk asks for it", "spec": { "type": "boxes",
-    "nodes": [
-      { "id": "b", "label": "browser", "role": "frontend", "x": 0, "y": 63, "w": 80, "h": 34 },
-      { "id": "l", "label": "ledger-api", "role": "backend", "accent": true, "x": 110, "y": 63, "w": 70, "h": 34 },
-      { "id": "r", "label": "rates", "role": "backend", "x": 200, "y": 20, "w": 70, "h": 34 },
-      { "id": "n", "label": "notif.", "role": "backend", "x": 200, "y": 106, "w": 70, "h": 34 }
-    ],
-    "edges": [ { "from": "b", "to": "l" }, { "from": "l", "to": "r", "style": "muted" }, { "from": "l", "to": "n", "style": "muted" } ] } },
-  "verdict": "The browser depends on one contract; the desk depends on the others."
-}
-```
-
-**But why not one big program?** Ledger could simply grow a rates table of its own. Splitting a job into its own service costs something real: another process to run, another contract, calls that can fail where a method call cannot (lesson 38's table). Teams pay that cost when the job has a different owner, a different release rhythm or different scaling needs: a rates team that publishes new tables every hour should not have to wait for the bank's release, and the bank should not stop working because the rates feed is down. This course builds the rates service small, with a fixed table, so that you can see the mechanics; the reason to split in real life is always organisational first.
-
-### Forwarding is not composing
-
-Lesson 39 parked "the browser talking to ONE backend that forwards or composes the others", and lesson 41 already built the first half. In the packaged jar, `NotifyGatewayController` answers `/notify/**` by passing the request on to the notifications office unchanged and copying the reply back: a **gateway** that forwards. The browser has one door, but it still speaks the office's own contract through it, and the panel still uses the office's printed slip pad.
-
-The overview is the second half: the presentation service **composes**. The browser asks a question in the presentation contract's words, and the reply is a new object, shaped for the screen, that no single office could have produced. Both live in `ledger-api` after this lesson, side by side, and that is honest about how real systems grow: the notices panel was built the forwarding way, and moving it to the composing way would mean serving its data through the presentation contract and deleting the browser's notifications client. This lesson leaves the panel as it is and builds the overview the composing way, so you can compare the two in one codebase.
 
 ## The rates office, a second Spring Boot service
 
-The new back office is a complete Spring Boot application of its own, in `apps/rates-service`. It shares no Java code with Ledger, has its own coordinates (`dev.rates:rates-service:1.0.0-SNAPSHOT`), its own port, 8081, and its own data: a table in its settings file.
+The new back office is a complete Spring Boot application in `apps/rates-service`. It has its own coordinates (`dev.rates:rates-service:1.0.0-SNAPSHOT`), its own port and its own data: a table in its settings file.
 
 ```yaml apps/rates-service/src/main/resources/application.yaml (excerpt)
 server:
@@ -177,7 +91,7 @@ rates:
     GBP: 0.5700
 ```
 
-Read the table as: one Canadian dollar buys 0.73 US dollars, 0.67 euros, 0.57 pounds. These are round teaching numbers, not today's market.
+Read the table as: one Canadian dollar buys 0.73 US dollars, 0.67 euros or 0.57 pounds. These are round teaching numbers, not today's market. The `rates.*` block is bound to a record, `RatesProperties`, by lesson 05's settings binder, so the controller reads it as ordinary Java.
 
 Its POM is where lesson 45 pays off. Lesson 45 parked "a second Java service that inherits the same platform parent"; here it is:
 
@@ -198,16 +112,47 @@ Its POM is where lesson 45 pays off. Lesson 45 parked "a second Java service tha
   <version>1.0.0-SNAPSHOT</version>
 ```
 
-Java 21, the generator version, the enforcer rules, "never install": all arrive from `ledger-parent:1.1.0`, and none is written here. The service is not a module of Ledger's reactor either. It is built on its own, so, as lesson 45 found, it carries its own `.mvn` folder, with a settings file that tells Maven where the platform warehouse is. It has no wrapper script of its own; its commands borrow Ledger's, `../ledger-api/mvnw`, which works because the wrapper reads its own folder for which Maven to use and the folder it was started in for the rest.
+Java 21, the generator's version, the enforcer rules and "never install" all arrive from `ledger-parent:1.1.0`, and none of them is written here. That is the whole point of lesson 45: the second service did not copy the first one's build section, so the two cannot drift apart.
 
-The rest of the POM lists four starters (web, validation, and two for tests) and one execution of the OpenAPI generator, which the next section is about. Nothing in it names a `dev.ledger` artifact, and that absence is a rule: two services share contracts, never code. Even the twenty-line correlation-id filter of lesson 44 exists twice, once in each service, because a shared library would tie the two builds together again.
+The service is not a module of Ledger's reactor either (lesson 07's word for a build made of several modules). It is built on its own, so, as lesson 45 found, it carries its own `.mvn` folder, whose settings file tells Maven where the platform warehouse is. It has no wrapper script of its own; its commands borrow Ledger's, `../ledger-api/mvnw`. That works because the wrapper reads its own folder to decide which Maven to run, and the folder it was started in for everything else.
+
+The rest of the POM lists four starters (web, validation, and two for tests) and one execution of the OpenAPI generator, which the next section is about. Nothing in it names a `dev.ledger` artifact, and that absence is the rule of the key concept above, enforced by Maven: since no Ledger jar is on the rates service's classpath, an `import dev.ledger.…` there cannot compile. Even the twenty-line correlation-id filter of lesson 44 exists twice, once in each service, because a shared library would tie the two builds together again.
+
+```diagram
+{
+  "figure": "46.2",
+  "type": "boxes",
+  "width": 520,
+  "caption": "Both Java services build on the same published parent and print code from the same contract, and neither depends on the other.",
+  "look": "Look at the space between the two green boxes: there is no arrow. Everything the services have in common arrives from above (the parent's rules) or from below (the contract), never from each other.",
+  "legend": [
+    { "role": "build", "label": "parent POM and contract" },
+    { "role": "backend", "label": "a Spring service" },
+    { "line": "dashed", "label": "code generated from the contract" },
+    { "box": "accent", "label": "new in this lesson" }
+  ],
+  "nodes": [
+    { "id": "parent", "label": "ledger-parent 1.1.0", "sub": "from platform/repo · the company's rules", "role": "build", "mono": true, "x": 140, "y": 0, "w": 240, "h": 46 },
+    { "id": "api", "label": "apps/ledger-api", "sub": "a reactor of three modules · :8080", "role": "backend", "mono": true, "x": 0, "y": 120, "w": 210, "h": 48 },
+    { "id": "rates", "label": "apps/rates-service", "sub": "one project, built on its own · :8081", "role": "backend", "mono": true, "accent": true, "x": 310, "y": 120, "w": 210, "h": 48 },
+    { "id": "yaml", "label": "rates-api.yaml", "sub": "libs/rates-contract", "role": "build", "mono": true, "x": 160, "y": 240, "w": 200, "h": 44 }
+  ],
+  "edges": [
+    { "from": "api", "to": "parent", "label": "inherits" },
+    { "from": "rates", "to": "parent", "label": "inherits" },
+    { "from": "yaml", "to": "api", "label": "a client", "style": "dashed" },
+    { "from": "yaml", "to": "rates", "label": "a server", "style": "dashed" }
+  ],
+  "notes": [ { "x": 222, "y": 150, "text": "no dependency" } ]
+}
+```
 
 :::tryit Ask the rates office directly
-With the task done, start the service on its own (`npx nx serve rates-service`), then ask it for a table the way the presentation service will.
+With the task done, start the service on its own (`npx nx serve rates-service`), then ask it for a table the way Ledger's server will.
 
 **Predict first.** What does `curl -si "localhost:8081/rates?base=CAD" -H "X-Request-Id: r-1"` print as status, as one header, and as the rate for USD: a number or a string? And what do `base=JPY` and `base=cad` answer?
 
-**Where to look.** The first line, the `X-Request-Id` header and the body. Ours: `HTTP/1.1 200`, `X-Request-Id: r-1` (the service's own copy of lesson 44's filter echoes it), and `{"base":"CAD","asOf":"2026-12-01T00:00:00Z","rates":[{"currency":"EUR","rate":"0.6700"},{"currency":"GBP","rate":"0.5700"},{"currency":"USD","rate":"0.7300"}]}`: rates are strings with four decimals, for lesson 50's reason (decimals never travel as JSON numbers). `base=JPY` answers 404, `{"detail":"No rate table for base currency JPY",…}`; `base=cad` answers 400, `{"detail":"getRates.base: must match \"^[A-Z]{3}$\"",…}`, both on the bank's standard rejection slip (lesson 06).
+**Where to look.** The first line, the `X-Request-Id` header and the body. Ours: `HTTP/1.1 200`, `X-Request-Id: r-1` (the service's own copy of lesson 44's filter echoes it), and `{"base":"CAD","asOf":"2026-12-01T00:00:00Z","rates":[{"currency":"EUR","rate":"0.6700"},{"currency":"GBP","rate":"0.5700"},{"currency":"USD","rate":"0.7300"}]}`. Rates are strings with four decimals, for lesson 50's reason: decimals never travel as JSON numbers. `base=JPY` answers 404, `{"detail":"No rate table for base currency JPY",…}`; `base=cad` answers 400, `{"detail":"getRates.base: must match \"^[A-Z]{3}$\"",…}`, both on the bank's standard rejection slip (lesson 06). The service's terminal shows one line per request with the id in brackets: `[r-1] dev.rates.RequestIdFilter : GET /rates?base=CAD -> 200`.
 :::
 
 ## One contract per service, one pad of slips per contract
@@ -246,46 +191,48 @@ paths:
           example: "0.7300"
 ```
 
-Everything in it is lesson 23's vocabulary: an operation with an id, a required query parameter with a pattern, a schema per JSON shape, `$ref` to point at a shape. The whole file is given in Your task.
+Everything in it is lesson 23's vocabulary: an operation with an id, a required query parameter with a pattern, a schema per JSON shape, and `$ref` to point at a shape. The whole file is given in Your task.
 
-Ledger now has three contracts, and the rule for who owns which is simple: **a contract belongs to the service that implements it**. The rates team writes `rates-api.yaml`; Ledger's team writes `ledger-api.yaml`; the notifications team wrote `notifications-api.yaml` in lesson 37. A service that only calls another service never edits that service's contract; it prints a client from it.
+Ledger now has three contracts, and the rule for who owns which is short: **a contract belongs to the service that implements it**. The rates team writes `rates-api.yaml`; Ledger's team writes `ledger-api.yaml`; the notifications team wrote `notifications-api.yaml` in lesson 37. A service that only calls another service never edits that service's contract. It prints a client from it.
 
 | Contract | Owned and implemented by | Printed on the owner's side | Printed on the caller's side | Who calls it |
 |---|---|---|---|---|
-| `ledger-api.yaml` (the presentation contract) | `ledger-api` (Spring, 8080) | server interfaces, in `ledger-contract` (lesson 24) | Angular client `@ledger/api-client` (lesson 26) | the browser |
+| `ledger-api.yaml` | `ledger-api` (Spring, 8080) | server interfaces, in `ledger-contract` (lesson 24) | Angular client `@ledger/api-client` (lesson 26) | the browser |
 | `notifications-api.yaml` | `notifications` (Express, 3001) | TypeScript types (lesson 37) | Java client in `ledger-contract` (lesson 38); Angular client (lesson 39) | `ledger-api`; lesson 39's panel through `/notify` |
-| `rates-api.yaml` (new) | `rates-service` (Spring, 8081) | server interface `dev.rates.api.RatesApi`, in `rates-service` | Java client `dev.ledger.rates.api.RatesApi`, in `ledger-contract` | `ledger-api` only |
+| `rates-api.yaml` (new) | `rates-service` (Spring, 8081) | server interface `dev.rates.api.RatesApi`, in `rates-service` | Java client `dev.ledger.rates.api.RatesApi`, in `ledger-contract` | `ledger-api` only, from lesson 51 |
+
+The last column of the new row has no browser in it on purpose. There is no Angular client for the rates contract, and the lesson's check makes sure no web source mentions port 8081 or `/rates`.
 
 ```diagram
 {
-  "figure": "46.4",
+  "figure": "46.3",
   "type": "boxes",
   "width": 520,
-  "caption": "One contract file is printed twice: as an interface in the service that implements it and as a client class in the service that calls it, so both sides agree by construction.",
-  "look": "Look at the two boxes named RatesApi: same name, same operations, opposite jobs. Neither service has a line of code the other wrote; they share only the YAML file in the middle.",
+  "caption": "One contract file is printed twice, as an interface in the service that implements it and as a client class in the service that calls it, so both sides agree by construction.",
+  "look": "Look at the two boxes named RatesApi: same name, same operation, opposite jobs. Neither service holds a line the other wrote; the only thing they share is the YAML file at the top.",
   "legend": [
-    { "role": "build", "label": "the contract and the print shop" },
-    { "role": "backend", "label": "printed Java" },
-    { "box": "accent", "label": "the shared file" }
+    { "role": "build", "label": "the contract" },
+    { "role": "backend", "label": "Java in a Spring service" },
+    { "line": "dashed", "label": "generated from the contract" }
   ],
   "nodes": [
     { "id": "yaml", "label": "rates-api.yaml", "sub": "libs/rates-contract", "role": "build", "mono": true, "accent": true, "x": 175, "y": 0, "w": 170, "h": 48 },
-    { "id": "srv", "label": "interface RatesApi", "sub": "dev.rates.api · server", "role": "backend", "mono": true, "x": 0, "y": 130, "w": 200, "h": 48 },
-    { "id": "cli", "label": "class RatesApi", "sub": "dev.ledger.rates.api · client", "role": "backend", "mono": true, "x": 320, "y": 130, "w": 200, "h": 48 },
-    { "id": "impl", "label": "RatesController", "sub": "rates-service: implements", "role": "backend", "mono": true, "x": 0, "y": 240, "w": 200, "h": 44 },
-    { "id": "use", "label": "AccountOverviewService", "sub": "ledger-api: calls", "role": "backend", "mono": true, "x": 320, "y": 240, "w": 200, "h": 44 }
+    { "id": "srv", "label": "interface RatesApi", "sub": "dev.rates.api · generated server", "role": "backend", "mono": true, "x": 0, "y": 130, "w": 200, "h": 48 },
+    { "id": "cli", "label": "class RatesApi", "sub": "dev.ledger.rates.api · generated client", "role": "backend", "mono": true, "x": 300, "y": 130, "w": 220, "h": 48 },
+    { "id": "impl", "label": "RatesController", "sub": "rates-service: implements", "role": "backend", "mono": true, "x": 0, "y": 250, "w": 200, "h": 44 },
+    { "id": "use", "label": "RatesClientConfig", "sub": "ledger-api: makes it a bean", "role": "backend", "mono": true, "x": 300, "y": 250, "w": 220, "h": 44 }
   ],
   "edges": [
-    { "from": "yaml", "to": "srv", "label": "generator spring" },
-    { "from": "yaml", "to": "cli", "label": "generator java" },
+    { "from": "yaml", "to": "srv", "label": "generator spring", "style": "dashed" },
+    { "from": "yaml", "to": "cli", "label": "generator java", "style": "dashed" },
     { "from": "impl", "to": "srv", "label": "implements", "style": "muted" },
-    { "from": "use", "to": "cli", "label": "calls", "style": "muted" },
-    { "from": "cli", "to": "impl", "label": "GET /rates over HTTP", "style": "dashed" }
+    { "from": "use", "to": "cli", "label": "builds", "style": "muted" },
+    { "from": "cli", "to": "impl", "label": "GET /rates over HTTP", "style": "muted" }
   ]
 }
 ```
 
-In the picture: each back office prints its own slip form, from its own master template. The office keeps a checklist printed from that template, so it cannot forget a field (lesson 25's "the clerk signs up to the checklist"). The front desk keeps a pad of that office's slips, printed from the same template, so it cannot ask for a field that does not exist. One template per office, one pad per office at the desk.
+In the picture: each back office prints its own slip form from its own master template. The office keeps a checklist printed from that template, so it cannot forget a field; that is lesson 25's "the clerk signs up to the checklist". The front of the bank keeps a pad of that office's slips, printed from the same template, so it cannot ask for a field that does not exist. One template per office, one pad per office.
 
 ### The office's side: a checklist
 
@@ -306,7 +253,7 @@ On the rates service's side, the generator's `spring` mode prints the interface,
               …
 ```
 
-The elided part is lesson 24's list of generator switches, copied unchanged; own the three lines shown, look the rest up. Notice what is missing: a `<version>` for the plugin. The platform parent's `<pluginManagement>` supplies it, which is one of the lines lesson 45 moved into the parent so that a second service would not have to repeat it.
+The elided part is lesson 24's list of generator switches, copied unchanged; own the three lines shown and look the rest up. Notice what is missing: a `<version>` for the plugin. The platform parent's `<pluginManagement>` supplies it, one of the lines lesson 45 moved into the parent so that a second service would not have to repeat it.
 
 The controller implements the printed interface:
 
@@ -359,15 +306,15 @@ public class RatesController implements RatesApi {
 }
 ```
 
-Everything here is lesson 25's shape: no mapping annotations (they are on the interface), the method's signature dictated by the contract, the printed models built with their chaining setters. `RatesProperties` is a record bound to the `rates.*` settings (lesson 05's binder). The `pause()` method is a knob for experiments: a `rates.delay` setting makes the service answer slowly on purpose, so you can watch what a slow office does to the front desk. It is zero unless you set it.
+Everything here is lesson 25's shape: no mapping annotations (they are on the interface), a method signature dictated by the contract, and the printed models built with their chaining setters. The `pause()` method is a knob for experiments: a `rates.delay` setting makes the service answer slowly on purpose. It is zero unless you set it, and lesson 51 uses it to watch what a slow office does to its caller.
 
 :::trap A pattern in the contract is not a 400 by itself
-Our first version of the rates service answered `base=cad` with a 500. The printed interface carries the contract's pattern as a validation annotation, and a violation surfaced as a `ConstraintViolationException`, which Spring MVC does not turn into any status of its own, so it fell through as "we broke". A caller's mistake must not look like the service's failure: a 500 is what makes a front desk log a warning and give up on the office. One small class, `RatesErrors`, a `@RestControllerAdvice` like lesson 06's, turns that exception into the 400 problem document the contract promises. When you write a service from a contract, test one invalid request per constraint.
+Our first version of the rates service answered `base=cad` with a 500. The printed interface carries the contract's pattern as a validation annotation, and a violation surfaced as a `ConstraintViolationException`, which Spring MVC does not turn into any status of its own, so it fell through as "we broke". A caller's mistake must not look like the service's failure, because callers treat the two differently: a 500 tells them the office is in trouble. One small class, `RatesErrors`, a `@RestControllerAdvice` like lesson 06's, turns that exception into the 400 problem document the contract promises. When you write a service from a contract, test one invalid request per constraint; `RatesControllerTest` does exactly that for the pattern.
 :::
 
-### The desk's side: a pad of slips
+### Ledger's side: a pad of slips
 
-On Ledger's side, the same file is printed as a client, by a third execution in `ledger-contract`. Lesson 38 added the second one, for the notifications client; this is its twin:
+On Ledger's side, the same file is printed as a client, by a third execution of the generator in `ledger-contract`. Lesson 38 added the second one, for the notifications client; this is its twin:
 
 ```xml apps/ledger-api/ledger-contract/pom.xml (excerpt: the third execution)
           <execution>
@@ -387,9 +334,9 @@ On Ledger's side, the same file is printed as a client, by a third execution in 
               …
 ```
 
-Own two things here. The generator is `java` with the `restclient` library, the client mode of lesson 38, so the output is a class whose methods make HTTP calls with Spring's `RestClient`. And every package and the output folder are the rates service's own: each printed client gets its own `ApiClient` class, `dev.ledger.rates.client.ApiClient` beside lesson 38's `dev.ledger.notifications.client.ApiClient`, so the two pads cannot be mixed up. The rest is lesson 38's switches, unchanged.
+Own two things here. The generator is `java` with the `restclient` library, the client mode of lesson 38, so the output is a class whose methods make HTTP calls with Spring's `RestClient`. And every package and the output folder are the rates service's own. Each printed client comes with its own `ApiClient` class, the small object that holds the base address and the HTTP client underneath; giving the rates client the package `dev.ledger.rates.client` puts its `ApiClient` beside lesson 38's `dev.ledger.notifications.client.ApiClient` instead of on top of it. The rest of the execution is lesson 38's switches, unchanged.
 
-The printed class needs hiring, exactly as lesson 38's did, in the manager's notebook:
+The printed class needs hiring, exactly as lesson 38's did, in the manager's notebook (a `@Configuration` class with `@Bean` methods, lesson 03):
 
 ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/rates/RatesClientConfig.java
 package dev.ledger.rates;
@@ -421,77 +368,82 @@ public class RatesClientConfig {
 }
 ```
 
-The address comes from a new `ledger.rates.base-url` setting, defaulting to `http://localhost:8081`, in the same `LedgerProperties` record as the notifications address. The `RestClient` it wraps is the one lesson 41 made a bean for the gateway, renamed from `notificationsRestClient` to `downstreamRestClient`, because it now serves every office: one HTTP client, with one JSON mapper, one set of timeouts (lesson 38) and one correlation-id interceptor (lesson 44), for all calls the desk makes.
+Read the two methods from the bottom up. The `RatesApi` bean is the pad of slips: a class with one method, `getRates(String base)`, that sends `GET /rates?base=…` and returns a `RateTable`. It needs an `ApiClient`, and the first method makes one from two ingredients. The address comes from a new setting, `ledger.rates.base-url`, defaulting to `http://localhost:8081`, in the same `LedgerProperties` record that holds the notifications office's address since lesson 38. The HTTP client is a bean named `downstreamRestClient`, and that name is new.
 
-### The desk's own form: presentation models
+### One HTTP client for every office
 
-Now the presentation contract, `ledger-api.yaml`, gets the new operation, `GET /api/accounts/{id}/overview`, and its reply, `AccountOverview`. The important decision is what that reply is made of. It would be easy to return the rates service's `RateTable` and the notifications office's `Notification` list inside it. The contract does the opposite: it defines models of its own, shaped for the screen.
+Lesson 38 built one `RestClient` for everything Ledger says to the notifications office, from Spring Boot's own builder, and lesson 41's gateway reused it. It was called `notificationsRestClient`. This lesson renames it `downstreamRestClient`, in the two files that use it, because it now serves every office behind Ledger. Nothing about it changes except its name, and the name is the point: it says what the object is for.
 
-```yaml libs/api-contract/openapi/ledger-api.yaml (excerpt: the overview's models)
-    AccountOverview:
-      type: object
-      required: [account, unavailable]
-      properties:
-        account:
-          $ref: '#/components/schemas/Account'
-        convertedBalances:
-          description: The balance in other currencies. Absent when the rates service is unavailable.
-          type: array
-          items:
-            $ref: '#/components/schemas/ConvertedBalance'
-        ratesAsOf:
-          type: string
-          format: date-time
-        recentActivity:
-          description: The latest notifications for this account, newest first (at most five). Absent when the notifications service is unavailable.
-          type: array
-          items:
-            $ref: '#/components/schemas/ActivityItem'
-        unavailable:
-          description: The downstream services that did not answer. Empty when the overview is complete.
-          type: array
-          items:
-            $ref: '#/components/schemas/DownstreamService'
+Why share one client instead of building a second one for the rates office? Because of what the first one carries. It was built from Boot's builder, which hands it the application's own JSON mapper, the two timeouts lesson 38 set (`connect-timeout: 1s`, `read-timeout: 2s`), and lesson 44's interceptor, which copies the correlation id onto every outgoing request as `X-Request-Id`. A rates client built around the same object gets all three without a line of new code.
+
+```diagram
+{
+  "figure": "46.4",
+  "type": "panels",
+  "width": 520,
+  "columns": 1,
+  "caption": "The one RestClient that lesson 38 built for the notifications office now also sits under the rates client, so every call Ledger makes downstream has the same mapper, timeouts and correlation id.",
+  "look": "Look at what does not change between the panels: the RestClient box and everything it carries. Panel (b) adds one client on top of it and builds nothing new underneath.",
+  "legend": [
+    { "role": "backend", "label": "a bean in ledger-api" },
+    { "box": "accent", "label": "what this lesson adds" }
+  ],
+  "panels": [
+    { "title": "(a) after lesson 41: one office", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "rc", "label": "RestClient", "sub": "mapper · timeouts · X-Request-Id", "role": "backend", "mono": true, "x": 0, "y": 30, "w": 220, "h": 46 },
+        { "id": "n", "label": "notifications ApiClient", "sub": "base: :3001", "role": "backend", "mono": true, "x": 300, "y": 0, "w": 220, "h": 40 },
+        { "id": "g", "label": "NotifyGatewayController", "sub": "lesson 41", "role": "backend", "mono": true, "x": 300, "y": 60, "w": 220, "h": 40 }
+      ],
+      "edges": [ { "from": "n", "to": "rc", "label": "wraps" }, { "from": "g", "to": "rc", "label": "uses" } ] } },
+    { "title": "(b) after this lesson: renamed downstreamRestClient, two offices", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "rc", "label": "RestClient", "sub": "mapper · timeouts · X-Request-Id", "role": "backend", "mono": true, "x": 0, "y": 60, "w": 220, "h": 46 },
+        { "id": "n", "label": "notifications ApiClient", "sub": "base: :3001", "role": "backend", "mono": true, "x": 300, "y": 0, "w": 220, "h": 40 },
+        { "id": "g", "label": "NotifyGatewayController", "sub": "lesson 41", "role": "backend", "mono": true, "x": 300, "y": 62, "w": 220, "h": 40 },
+        { "id": "r", "label": "rates ApiClient", "sub": "base: ledger.rates.base-url", "role": "backend", "mono": true, "accent": true, "x": 300, "y": 124, "w": 220, "h": 40 }
+      ],
+      "edges": [ { "from": "n", "to": "rc", "label": "wraps" }, { "from": "g", "to": "rc", "label": "uses" }, { "from": "r", "to": "rc", "label": "wraps" } ] } }
+  ]
+}
 ```
 
-`ConvertedBalance` has a currency, an amount (Ledger's `Money`, two decimals) and the rate used; `ActivityItem` has a message, a time and a reference, three of the nine fields a notification has.
-
-`DownstreamService` is an enum, `RATES` or `NOTIFICATIONS`. Only `account` and `unavailable` are required; why the others are optional is the subject of the section on failure.
-
-One class translates the offices' models into the desk's, and it is the only class in Ledger that imports both kinds:
-
-```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/OverviewMapper.java (excerpt)
-  /** balance × rate, rounded to cents the way all Ledger money is. */
-  static ConvertedBalance toConvertedBalance(BigDecimal balance, Rate rate) {
-    BigDecimal amount = balance.multiply(rate.getRate()).setScale(Money.DISPLAY_SCALE, RoundingMode.HALF_EVEN);
-    return new ConvertedBalance().currency(rate.getCurrency()).amount(amount).rate(rate.getRate().toPlainString());
-  }
-```
-
-Alice's 100.00 times 0.7300 is 73.00 US dollars, rounded with lesson 50's rule. After lesson 40's 40.00 transfer to Bob her balance is 60.00, and 60.00 × 0.7300 = 43.80: the number lesson 40's mystery shopper now checks on her page.
-
-:::keyidea Each service's models stop at the presentation service
-The presentation service talks to each office in that office's words (a client printed from its contract) and to the browser in its own words (models printed from the presentation contract). One mapper translates between them. A downstream model never reaches a controller or the browser, so a change in an office's contract can break at most the mapper, and never the browser's contract.
+:::trap A second RestClient is not a harmless copy
+"Give the rates client its own `RestClient`" sounds tidy, and an assistant may well write `new ApiClient(builder.build())` in `RatesClientConfig`. We tried it. The new client has none of the interceptors the first one was given, so its requests would leave without the correlation id. And the course's test fails before you get that far: all three tests of `RatesClientTest` stopped with `IllegalStateException: Unable to use auto-configured MockRestServiceServer since MockServerRestClientCustomizer has been bound to more than one RestClient`. The check also counts the places that build a `RestClient` from the builder, and wants exactly one.
 :::
 
-### What the contracts buy you when something changes
+### What the course's test proves
 
-That last claim can be tested, and the builder of this lesson did, twice, on the finished code.
+Until lesson 51 nothing in Ledger calls the rates client, so this lesson proves it with a test the course gives you, `RatesClientTest`. It uses lesson 38's slice, `@RestClientTest`: Spring starts only the HTTP-client machinery and a mock server that answers in place of the network. In the bank-branch picture, it is a rehearsal at a closed window with a stand-in office (lesson 04's picture for slice tests). Nothing listens on port 8081 while it runs.
+
+Its three tests say what must hold, one sentence each:
+
+- **The client asks the configured address and reads the contract's models.** With `ledger.rates.base-url` set to a made-up host, `rates.test`, the call `getRates("CAD")` must send `GET /rates?base=CAD` to that host, and the reply's rate `"0.7300"` must arrive as an exact decimal that still prints as `0.7300`.
+- **A problem answer becomes an exception for the caller.** When the office answers 404, `getRates` throws a `RestClientResponseException` carrying the status, instead of returning an empty table.
+- **Both printed clients share one HTTP client and keep their own addresses.** One mock server sees the rates call and the notifications call, each at its own base address.
+
+The second sentence matters most in lesson 51: a caller that composes several offices' answers has to decide what to do with that exception. Here it is enough to know it exists. Run from `apps/ledger-api` with the lesson's tag, the test printed `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.989 s -- in dev.ledger.rates.RatesClientTest`.
+
+## What the contract buys you when it changes
+
+The key concept claimed that two services sharing only a contract can change independently. That claim can be tested. We changed `rates-api.yaml` twice on the finished code of this lesson, compiled both services after each change, and reverted.
 
 :::worked A change in the rates contract, followed to the end
-The rates team changes `rates-api.yaml`. (a) It adds an optional `source` field to `RateTable`. (b) It renames `Rate.rate` to `Rate.value`. After each change, `./mvnw -q -B -DskipTests compile` runs in `apps/ledger-api` and in `apps/rates-service`. What breaks, where?
+The rates team changes `rates-api.yaml`. (a) It adds an optional `source` field to `RateTable`. (b) It renames `Rate.rate` to `Rate.value`. After each change, both services are compiled, main code and test code. What breaks, where?
 
 **Solution.**
 
-| Change | `apps/rates-service` | `apps/ledger-api` | the browser |
-|---|---|---|---|
-| (a) add optional `source` | compiles | compiles (exit 0): the printed client model gains a getter nobody calls | unchanged |
-| (b) rename `rate` → `value` | `RatesController.java:[31,58] cannot find symbol … method rate(java.math.BigDecimal)` | `OverviewMapper.java:[24,46] cannot find symbol … method getRate()`; `Ledger Contract … SUCCESS`, `Ledger App … FAILURE` | unchanged |
+| Change | `apps/rates-service` | `apps/ledger-api`, main code | `apps/ledger-api`, test code | the browser |
+|---|---|---|---|---|
+| (a) add optional `source` | compiles; its tests pass | compiles | compiles | not involved |
+| (b) rename `rate` → `value` | `RatesController.java:[31,58] cannot find symbol … method rate(java.math.BigDecimal)` | compiles (exit 0) | `RatesClientTest.java:[65,39] cannot find symbol … method getRate()`; `Ledger App … FAILURE` | not involved |
 
-Look at the breaking row. In the whole workspace exactly two files stop compiling: the office's controller, which implements the contract, and the desk's mapper, the one class allowed to know the office's model. `ledger-contract` still builds (it only prints), no controller and no test fails to compile, and the presentation contract, the one the browser's client is printed from, is untouched. The break is found by the compiler on the build machine, before anything runs, which is lesson 25's promise extended across services.
+Look at the breaking row, column by column. The office's own controller stops compiling, because it implements the contract and the setter it calls is gone. Ledger's main code still compiles, and that is not good news: it compiles only because nothing in Ledger reads a rate yet. The break is caught by the course's test, which reads `getRate()`. From lesson 51 on, one class in Ledger's main code reads the rate model, and the same rename stops that class and nothing else; lesson 51 repeats the experiment there. In both cases the compiler finds the break on the build machine, before anything runs, which is lesson 25's promise extended across services.
 :::
 
-Nx sees the same boundary from the outside. Asked which projects a change to each contract affects, it printed (Maven's own module projects left out):
+Change (a) is the **non-breaking** kind: an optional field added, every existing reader still valid, a getter nobody calls. Change (b) is **breaking**: a field that readers rely on is gone. A team that owns a contract can make the first kind whenever it likes and must coordinate the second with every caller, which is why the contract's owner, and not each caller, decides.
+
+Nx sees the same boundary from the outside. Asked which projects a change to each contract affects (lesson 32's `nx show projects --affected --files=…`), it printed, with Maven's own module projects left out:
 
 | Changed file | Affected projects |
 |---|---|
@@ -499,343 +451,34 @@ Nx sees the same boundary from the outside. Asked which projects a change to eac
 | `libs/api-contract/openapi/ledger-api.yaml` | `api-client`, `api-contract`, `ledger-api`, `ledger-web`, `ledger-web-e2e`, `web-data-access`, `web-feature-accounts`, `web-feature-auth` |
 | `libs/notifications-contract/openapi/notifications-api.yaml` | `ledger-api`, `ledger-web`, `ledger-web-e2e`, `notifications`, `notifications-client`, `notifications-contract`, `web-feature-accounts` |
 
-The first row does not contain `ledger-web` or `api-client`: the presentation contract absorbs the rates contract, and the Angular app is not even re-tested. The third row does reach the web, because lesson 39's panel prints its own client from the notifications contract: that is the price of the forwarding style, in numbers. (These arrows exist because each project lists the contracts it uses in `implicitDependencies`, lesson 32's hand-drawn arrows; the rates service lists `rates-contract` and `ledger-parent`.)
+The first row contains both sides of the rates contract and neither `ledger-web` nor `api-client`: a change to the rates office's form does not even re-test the Angular app. The third row does reach the web, because lesson 39's panel prints its own client from the notifications contract. (These arrows exist because each project lists the contracts it uses in `implicitDependencies`, lesson 32's hand-drawn arrows; the rates service lists `rates-contract` and `ledger-parent`, and Your task adds `rates-contract` to `ledger-api`'s list.)
 
-:::yourturn Which file changes?
-For each request from a teammate, name the file or files that must change, and say whether the browser's code changes. (a) "Show the rate's publication time next to each converted amount." (b) "The rates team moved the service to port 9090." (c) "The rates team wants to add JPY to its table."
+:::yourturn Which files change?
+For each request, name the file or files that must change, and say whether Ledger's code or the browser's code changes. (a) "The rates team moved the service to port 9090." (b) "The rates team wants to add JPY to its table." (c) "The rates team renames `asOf` to `publishedAt` in its contract."
 ---
-(a) The presentation contract (`ConvertedBalance` gains a field, or the existing `ratesAsOf` is used), the mapper, and the Angular template; the rates contract already has `asOf`, so nothing changes on the rates side. The browser's code changes because the screen changes, which is legitimate. (b) Only configuration: `ledger.rates.base-url` for each environment (lesson 05's binder; `LEDGER_RATES_BASE_URL` in production). No code anywhere, and the browser never knew the port. (c) Only the rates service's settings (`rates.table`): the contract already allows any number of rates, and the overview shows whatever comes back. Nothing in Ledger changes, not even its build.
+(a) Only configuration: `ledger.rates.base-url` for each environment where it moved (lesson 05's binder; `LEDGER_RATES_BASE_URL` as an environment variable in production). No code anywhere, and the browser never knew the port. (b) Only the rates service's settings (`rates.table` in its `application.yaml`): the contract already allows any number of rates, so neither the contract nor Ledger changes, not even Ledger's build. (c) A breaking change, like (b) of the worked example. The rates team edits its contract and its controller (the `.asOf(...)` call in `RatesController`). On Ledger's side, the printed client regenerates by itself; today only `RatesClientTest` reads `getAsOf()` and stops compiling, and from lesson 51 on the code that reads the rate table would too. The browser is not involved. Because it breaks callers, the rates team has to agree it with Ledger's team before releasing it.
 :::
 
-## Asking two offices at once
+## Wired, and not yet called
 
-The composition itself lives in `AccountOverviewService`. Before reading it, look at the question it has to answer about time.
+Take stock of what exists at the end of this lesson. A fourth program runs on 8081 and answers `GET /rates`. Ledger's server holds a `RatesApi` bean that knows the address and speaks the contract. Between them, nothing has travelled yet, except in the test's rehearsal.
 
-The desk needs two replies, one from rates and one from notifications, and neither question depends on the other's answer. Suppose each office takes 300 milliseconds to answer. If the desk sends one runner, waits for him to come back, then sends the second, Alice waits for the sum, 600 ms. If it sends two runners at the same moment and waits for both, Alice waits for the slower of the two, about 300 ms. With three offices, the difference is three times the wait against one.
+That is a deliberate stopping point. Building the client opens no connection, so Ledger's server starts whether or not the rates office is running: started on a spare port with nothing on 8081, it printed `Started LedgerApplication in 2.234 seconds` and no line about rates. The browser shows nothing new, and the end-to-end suite of lesson 40 still starts three programs, not four.
 
-That is the whole difference between **sequential** and **parallel** calls, and the builder measured it on the real code. The notifications office was started with a 300 ms delay (a `DELAY_MS` knob added to its app for this experiment) and the rates service with `--rates.delay=300ms`; then `curl -w %{time_total}` timed the overview, three runs each:
+Lesson 51 makes the first call. It gives Ledger's server a new job, answering one request from the browser by asking the rates office and the notifications office and combining their answers with its own, and it has to face what this lesson could ignore: what the caller does when an office is slow or closed.
 
-| `ledger.overview.parallel` | time for `GET /api/accounts/1/overview` |
-|---|---|
-| `true` (both runners at once) | 0.311 s, 0.324 s, 0.320 s |
-| `false` (one after the other) | 0.620 s, 0.618 s, 0.616 s |
+:::tryit With your assistant: a client for another office
+Ask an assistant: "Ledger's server needs to call a new `limits` service that has its own OpenAPI contract in `libs/limits-contract`. Generate a Java client for it and make it a bean."
 
-```diagram
-{
-  "figure": "46.5",
-  "type": "timeline",
-  "width": 520,
-  "caption": "Called one after the other, two 300 ms services cost the sum of their waits; called at the same time, they cost about the slower one.",
-  "look": "Look at where the response leaves in each pair of rows: at 600 ms when the calls queue up, at 300 ms when they overlap. Nothing got faster; the waits stopped being added.",
-  "legend": [
-    { "role": "backend", "label": "waiting for an office" }
-  ],
-  "rows": [
-    { "label": "sequential: rates", "segments": [ { "from": 10, "to": 310, "label": "rates 300 ms", "role": "backend" } ] },
-    { "label": "sequential: notif.", "segments": [ { "from": 310, "to": 610, "label": "notifications 300 ms", "role": "backend" } ] },
-    { "label": "parallel: rates", "segments": [ { "from": 10, "to": 310, "label": "rates 300 ms", "role": "backend" } ] },
-    { "label": "parallel: notif.", "segments": [ { "from": 10, "to": 310, "label": "notifications 300 ms", "role": "backend" } ] }
-  ],
-  "ticks": [0, 100, 200, 300, 400, 500, 600],
-  "markers": [ { "t": 620, "label": "reply (seq.)" }, { "t": 320, "label": "reply (par.)", "accent": true } ]
-}
-```
+**Predict first.** List the files you expect it to create or change before you read its answer.
 
-The numbers are round by construction (300 ms each, on purpose); the ratio is the point. Without the delays every call takes a few milliseconds on one laptop and the difference disappears in the noise, which is why the knobs exist.
-
-### Where the second runner comes from: threads
-
-Lesson 38 said `RestClient` is synchronous: "the calling thread waits for the reply before its next line runs". Lesson 44 showed that one Tomcat thread, the worker, carries Alice's request through every desk. So with plain calls, the worker can only wait for one office at a time. To have two calls in flight, the desk needs a second pair of legs: another thread that makes one of the calls while the first makes the other.
-
-Spring Boot already provides a pool of such threads, a bean named `applicationTaskExecutor`: in the picture, the desk's pool of runners. The Spring Boot documentation says it is auto-configured when the application defines no executor of its own, and that the pool "uses 8 core threads that can grow and shrink according to the load". Its type, `AsyncTaskExecutor`, is all the code needs to know.
-
-Java's tool for "start this work on another thread and give me a ticket for the result" is **`CompletableFuture`**. `CompletableFuture.supplyAsync(work, executor)` hands the work to a runner from the pool and returns at once with a ticket; `join()` on the ticket waits until that runner is back and returns his result.
-
-If you know Python, it is `concurrent.futures`: `executor.submit(fn)` returns a future, `future.result()` waits for it. Here is the core of the service:
-
-```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java (excerpt)
-  public AccountOverview overview(Long accountId, String username) {
-    // 1. Our own data first — and the ownership rule with it: someone else's account is a 404 before any other
-    //    service hears about the request.
-    Account account = accounts.getAccount(accountId, username);
-
-    // 2. Two independent questions for two services. Neither needs the other's answer, so they can be asked at once.
-    Supplier<Optional<RateTable>> askRates = guarded("rates", () -> ratesApi.getRates(properties.currency()));
-    Supplier<Optional<List<Notification>>> askNotifications = guarded("notifications", () -> notificationsApi.listNotifications(accountId));
-
-    Optional<RateTable> rates;
-    Optional<List<Notification>> notifications;
-    if (properties.overview().parallel()) {
-      CompletableFuture<Optional<RateTable>> ratesFuture = CompletableFuture.supplyAsync(askRates, executor);
-      CompletableFuture<Optional<List<Notification>>> notificationsFuture = CompletableFuture.supplyAsync(askNotifications, executor);
-      rates = ratesFuture.join();                 // total wait ≈ the SLOWER of the two
-      notifications = notificationsFuture.join();
-    } else {
-      rates = askRates.get();                     // total wait ≈ the SUM of the two
-      notifications = askNotifications.get();
-    }
-```
-
-Read it in its three numbered steps.
-
-1. **Ledger's own data first.** `accounts.getAccount` is lesson 31's ownership rule: if Bob asks for Alice's account, the answer is 404 here, and no other office ever hears about the request. The test checks exactly that, with "expect no call at all" on both offices.
-2. **Two questions, written down but not yet asked.** A `Supplier` is a piece of work to run later (Python: a zero-argument lambda). Each returns an `Optional`, Java's box that holds either a value or nothing (where Python would return a value or `None`). `guarded(…)` wraps each call; what it adds is the next two sections.
-3. **Ask, in parallel or in turn.** With the switch on, both tickets are handed out before either is waited for; that order is what makes them overlap. The `false` branch exists so you can measure the difference yourself.
-
-:::trap Two calls written next to each other are not two calls in parallel
-`ratesFuture.join()` written straight after `supplyAsync(askRates, …)`, before the second `supplyAsync`, would wait for rates before sending the notifications runner: sequential again, with extra threads. So would calling `ratesApi.getRates(…)` directly on two lines. Parallel means every runner has left before anyone waits. An assistant asked to "make these calls parallel" sometimes produces exactly the first version; check that all the `supplyAsync` lines come before the first `join()`.
-:::
-
-### Timeouts: a slow office must not hold the desk
-
-Parallel calls make the wait as long as the slowest office. An office that never answers would make it infinite, and Alice's browser with it. Lesson 38 set two limits for every client the bank builds, `connect-timeout: 1s` and `read-timeout: 2s`, and because both printed clients wrap the one shared `RestClient`, the rates client has them too, without a line of new code.
-
-The builder tested the limit: the rates service was made to answer after 3 seconds, with the read limit at 2. The overview came back after 2.326 s with `"unavailable":["RATES"]`, and Ledger's log said `Overview without rates: … Request cancelled`. The timeout turned a hang into a failure, and the next section turns a failure into a useful answer.
-
-## Keeping the docket number when the runner changes
-
-Lesson 44 parked one more problem here: "keeping the id when work moves to other threads". Lesson 44's correlation id travels in the worker's pocket, the **MDC**, a per-thread map; the logging pattern prints it, and lesson 44's interceptor copies it from the pocket onto every outgoing request as `X-Request-Id`. Logback's manual warned that "a child thread does not automatically inherit a copy of the mapped diagnostic context of its parent". With `supplyAsync`, the call no longer runs on the worker: it runs on a runner from the pool, whose pocket is empty. The interceptor finds nothing, and the two offices log requests that nobody can match to Alice's click.
-
-```diagram
-{
-  "figure": "46.6",
-  "type": "panels",
-  "width": 520,
-  "columns": 1,
-  "caption": "The correlation id lives in a per-thread pocket, so work handed to a pool thread loses it unless the desk copies it across on purpose.",
-  "look": "Look at panel (b): the runner's pocket is empty, so the request to the rates office leaves without a docket number. Only the copy in (c) puts it back.",
-  "legend": [
-    { "role": "backend", "label": "a thread" },
-    { "role": "failure", "label": "id lost" },
-    { "box": "accent", "label": "what changed" }
-  ],
-  "panels": [
-    { "title": "(a) on Tomcat's worker: the pocket holds the id", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "w", "label": "nio-8080-exec-2", "sub": "MDC: overview-demo-1", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
-        { "id": "r", "label": "GET /rates", "sub": "X-Request-Id: overview-demo-1", "role": "backend", "mono": true, "x": 300, "y": 0, "w": 220, "h": 44 }
-      ],
-      "edges": [ { "from": "w", "to": "r", "label": "sends" } ] } },
-    { "title": "(b) on a pool runner, nothing copied", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "w", "label": "task-1", "sub": "MDC: empty", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44, "accent": true },
-        { "id": "r", "label": "GET /rates", "sub": "no X-Request-Id", "role": "failure", "mono": true, "x": 300, "y": 0, "w": 220, "h": 44 }
-      ],
-      "edges": [ { "from": "w", "to": "r", "label": "sends" } ] } },
-    { "title": "(c) guarded() copies the id onto the runner", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "w", "label": "task-1", "sub": "MDC: overview-demo-1", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44, "accent": true },
-        { "id": "r", "label": "GET /rates", "sub": "X-Request-Id: overview-demo-1", "role": "backend", "mono": true, "x": 300, "y": 0, "w": 220, "h": 44 }
-      ],
-      "edges": [ { "from": "w", "to": "r", "label": "sends" } ] } }
-  ]
-}
-```
-
-The fix is to read the id on the worker, where it is, and put it in the runner's pocket for the duration of the call, then leave the runner's pocket as it was (runners are reused, exactly like Tomcat's workers in lesson 44). That is the first half of `guarded`:
-
-```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java (excerpt)
-  private <T> Supplier<Optional<T>> guarded(String service, Supplier<T> call) {
-    String requestId = MDC.get(CorrelationIdFilter.MDC_KEY); // read here, on the request thread
-    return () -> {
-      String previous = MDC.get(CorrelationIdFilter.MDC_KEY);
-      if (requestId != null) {
-        MDC.put(CorrelationIdFilter.MDC_KEY, requestId);
-      }
-      try {
-        return Optional.of(call.get());
-      } catch (RuntimeException e) {
-        log.warn("Overview without {}: {}", service, e.getMessage());
-        return Optional.empty();
-      } finally {
-        if (previous == null) {
-          MDC.remove(CorrelationIdFilter.MDC_KEY);
-        } else {
-          MDC.put(CorrelationIdFilter.MDC_KEY, previous);
-        }
-      }
-    };
-  }
-```
-
-Notice where each line runs. The first line runs when `guarded` is called, on Tomcat's worker, so `requestId` captures the worker's id. Everything inside `return () -> { … }` runs later, on whichever thread executes the supplier: the runner in parallel mode, the worker itself in sequential mode. In both cases the pocket holds the right id during the call.
-
-With one request carrying `X-Request-Id: overview-demo-1`, both offices' logs showed it: the rates service `[overview-demo-1] dev.rates.RequestIdFilter : GET /rates?base=CAD -> 200`, and Express `[overview-demo-1] GET /notifications?accountId=1 -> 200`. The course's test asserts that both downstream requests carry the incoming id. When we deleted the three lines of the `MDC.put` block from the lambda and ran it, `theOverviewIsComposedFromLedgerRatesAndNotifications` failed with `Expecting all elements of: … expected: "overview-trace-1"`: the runners' requests had left without the docket number.
-
-## When one office is closed
-
-Lesson 38 decided what the notifier does when the office is closed: log it and let the transfer succeed, because a notice is a side effect. The overview has the same question with a different answer, because here the office's reply is part of what Alice asked for.
-
-There are three honest options, and the choice is a product decision before it is a technical one.
-
-| Policy | What Alice sees when rates is down | Cost |
-|---|---|---|
-| fail the whole request (500 or 503) | an error instead of her account | one closed office takes down a page it is a small part of |
-| pretend: empty lists, zeros | her balance and "no converted balances" | a lie: an empty list means "you have none", not "we could not ask" |
-| **partial answer**: leave the part out and say why | her balance, her activity, and "balances in other currencies are unavailable right now" | the contract and the screen must handle a missing part |
-
-Ledger takes the third. The `guarded` wrapper is its first half: any `RuntimeException` from a call (lesson 38's `RestClientException` family: refused, error status, timeout) becomes `Optional.empty()` and one warning line in the log, instead of an exception that would end Alice's request. The second half composes:
-
-```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java (excerpt)
-    // 3. Compose: presentation models only (OverviewMapper), and say what is missing.
-    AccountOverview overview = new AccountOverview().account(ApiMapper.toApi(account));
-    rates.ifPresentOrElse(
-        table -> overview
-            .convertedBalances(table.getRates().stream().map(rate -> OverviewMapper.toConvertedBalance(account.getBalance(), rate)).toList())
-            .ratesAsOf(table.getAsOf()),
-        () -> overview.convertedBalances(null).addUnavailableItem(DownstreamService.RATES)); // null = absent on the wire (the generated model starts with an empty list)
-    notifications.ifPresentOrElse(
-        list -> overview.recentActivity(list.stream().limit(RECENT).map(OverviewMapper::toActivityItem).toList()),
-        () -> overview.recentActivity(null).addUnavailableItem(DownstreamService.NOTIFICATIONS));
-    return overview;
-```
-
-The policy is also written into the presentation contract, in the operation's description: "If one of those services does not answer in time, this operation STILL answers 200: the part that depends on it is left out and the service is named in `unavailable`." A contract is where the browser's team reads what they may rely on, so the failure behaviour belongs there, not only in Java.
-
-```diagram
-{
-  "figure": "46.7",
-  "type": "panels",
-  "width": 520,
-  "columns": 1,
-  "caption": "When the rates office is closed, the overview still answers 200: the converted balances are left out and RATES is named in unavailable.",
-  "look": "Look at what stays the same between the panels: the account and the activity. Only the part that depended on the closed office changes, and the reply says so instead of pretending.",
-  "legend": [
-    { "role": "backend", "label": "an office that answered" },
-    { "role": "failure", "label": "an office that did not" },
-    { "role": "frontend", "label": "what Alice's page gets" }
-  ],
-  "panels": [
-    { "title": "(a) both offices answer", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "r", "label": "rates :8081", "sub": "200", "role": "backend", "x": 0, "y": 0, "w": 150, "h": 40 },
-        { "id": "n", "label": "notifications :3001", "sub": "200", "role": "backend", "x": 0, "y": 60, "w": 150, "h": 40 },
-        { "id": "o", "label": "200 overview", "sub": "account, balances, activity, unavailable []", "role": "frontend", "x": 220, "y": 25, "w": 300, "h": 50 }
-      ],
-      "edges": [ { "from": "r", "to": "o" }, { "from": "n", "to": "o" } ] } },
-    { "title": "(b) the rates office is closed", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "r", "label": "rates :8081", "sub": "connection refused", "role": "failure", "x": 0, "y": 0, "w": 150, "h": 40 },
-        { "id": "n", "label": "notifications :3001", "sub": "200", "role": "backend", "x": 0, "y": 60, "w": 150, "h": 40 },
-        { "id": "o", "label": "200 overview", "sub": "account, activity, unavailable [RATES]", "role": "frontend", "accent": true, "x": 220, "y": 25, "w": 300, "h": 50 }
-      ],
-      "edges": [ { "from": "r", "to": "o", "style": "dashed", "label": "nothing" }, { "from": "n", "to": "o" } ] } }
-  ]
-}
-```
-
-Real replies from the builder's run, the account first (the rates service running, then stopped):
-
-```text
-{"account":{"id":1,"ownerName":"Alice","balance":"100.00","openedAt":"2026-01-05T09:00:00Z"},"unavailable":[],"convertedBalances":[{"currency":"EUR","amount":"67.00","rate":"0.6700"},{"currency":"GBP","amount":"57.00","rate":"0.5700"},{"currency":"USD","amount":"73.00","rate":"0.7300"}],"ratesAsOf":"2026-12-01T00:00:00Z","recentActivity":[]}
-
-{"account":{…},"unavailable":["RATES"],"recentActivity":[]}
-```
-
-and in Ledger's log, on the worker that handled the request: `WARN … [nio-8080-exec-2] [354a5e40-…] d.l.overview.AccountOverviewService : Overview without rates: I/O error on GET request for "http://localhost:8081/rates": null`. A refused connection is quick: that partial answer took 0.313 s.
-
-### Absent is not null, and not empty
-
-Look at the partial answer again: there is no `convertedBalances` member at all. Not `[]`, not `null`. That took two deliberate changes, and both are worth knowing because the generated code works against you here.
-
-Our first partial answer was `…"unavailable":["RATES"],"convertedBalances":[],"ratesAsOf":null,…`. Two things had happened. The printed model starts every optional list as an empty list, so "we could not ask" came out as "you have none", the lie of the middle row of the table. And Jackson writes a field with no value as `null` by default, while the contract says the field may be **absent**: in OpenAPI, "optional" (may be left out) and "nullable" (may be present with the value null) are different promises, and the contract makes only the first.
-
-The fixes: the service sets the missing part to `null` explicitly (the `convertedBalances(null)` above, with a comment saying why), and one setting tells Jackson to leave out every property that has no value, for the whole API:
-
-```yaml apps/ledger-api/ledger-app/src/main/resources/application.yaml (excerpt)
-spring:
-  jackson:
-    # An OPTIONAL property of the contract that has no value is left out of the JSON, not written as null:
-    # "optional" (may be absent) and "nullable" (may be null) are different promises, and the contracts make the first.
-    default-property-inclusion: non_null
-```
-
-Changing how every reply of the API is written is not a small step, so the builder ran the whole reactor's 114 tests after it; they still passed.
-
-:::trap A missing part is not an empty list
-`"convertedBalances": []` tells the page "this account has no balances in other currencies", and the page will happily show nothing. Only a missing member, together with `unavailable: ["RATES"]`, lets the page say "unavailable right now". When you review a composed endpoint, ask for its partial answer and check each missing part is absent and named, never defaulted.
-:::
-
-:::yourturn Both offices closed
-(a) Predict the status and the body of the overview when both the rates service and the notifications office are down. (b) Bob, logged in, asks for `/api/accounts/1/overview`. What does he get, and how many requests reach the two offices? (c) Why must step 1 of the service, `accounts.getAccount`, come before the two questions rather than in parallel with them?
----
-(a) `200`, with the account and `"unavailable":["RATES","NOTIFICATIONS"]` and neither `convertedBalances` nor `recentActivity` member: the account is Ledger's own data and does not depend on either office (the course's test checks exactly this). (b) `404`, lesson 31's "an account you do not own looks like one that does not exist", and zero requests to the offices: the test declares "expect never" for both. (c) Two reasons. Ownership must be decided before anything is revealed or asked on Alice's behalf, and an overview of an account that does not exist would be wasted calls; and the rates conversion needs the balance anyway. Making it a third parallel call would save a few milliseconds of a local database read and give up both.
-:::
-
-:::tryit Close an office and watch the page
-With all four processes running (Your task, step 14), open Alice's account page, then stop the rates service with Ctrl+C in its terminal and reload.
-
-**Predict first.** Which parts of the page change, which stay, and what does Ledger's terminal print?
-
-**Where to look.** The Overview panel: the converted balances disappear and "Balances in other currencies are unavailable right now." appears; the balance, the deposit form, the activity and lesson 39's notices panel are untouched. In the browser's Network tab, still exactly one request for the overview, answered 200. In Ledger's terminal, one `WARN … Overview without rates: I/O error on GET request for "http://localhost:8081/rates"` line with the request's id in brackets. Start the service again and reload: the balances come back, no restart of Ledger needed.
-:::
-
-## The counter reads the desk's reply
-
-On the browser's side, the overview is a small component in the accounts feature library (lesson 34), and it uses only the presentation contract's printed client:
-
-```ts libs/web/feature-accounts/src/lib/account-overview.ts
-import { Component, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { OverviewService } from '@ledger/api-client';
-import { MoneyPipe } from '@ledger/web/ui';
-
-@Component({
-  selector: 'ledger-account-overview',
-  imports: [MoneyPipe],
-  templateUrl: './account-overview.html',
-})
-export class AccountOverview {
-  readonly accountId = input.required<number>();
-
-  /**
-   * Generated from ledger-api.yaml — the PRESENTATION contract, the only contract this component knows.
-   * The balances come from a rates service and the activity from a notifications service, but that is the
-   * Ledger API's business: the browser makes one request and gets one composed answer.
-   */
-  private readonly overviewApi = inject(OverviewService);
-
-  protected readonly overview = rxResource({
-    params: () => this.accountId(),
-    stream: ({ params: id }) => this.overviewApi.getAccountOverview({ id }),
-  });
-}
-```
-
-It is lesson 39's panel pattern: an `rxResource` that asks again whenever the account id changes, over a printed client method. The `OverviewService` was printed by lesson 26's target the moment the contract gained the `Overview` tag. The template (given in Your task) shows each converted balance as an element with the class `converted`, each activity item, and one sentence per entry in `unavailable`, and it shows the error paragraph only when the request itself fails. A partial answer is not an error; the page treats it as data.
-
-There is no Angular client for the rates contract, and the check makes sure no web source mentions port 8081 or `/rates`. The counter never learns that a rates office exists.
-
-### The mystery shopper now starts four programs
-
-Lesson 40 parked "a fourth process in the end-to-end run (the rates service) and a test of the composed answer". The Playwright configuration gains a fourth entry in its list of servers to start, the rates service on its own test port, 18081, and the Ledger server is told where it is:
-
-```ts apps/ledger-web-e2e/playwright.config.mts (excerpt: the new entry)
-    {
-      name: 'rates',
-      // The second microservice (lesson 46): its own Maven project, started with the shared wrapper script.
-      command: `../ledger-api/mvnw -q -B -ntp spring-boot:run -Dspring-boot.run.arguments=--server.port=${RATES_PORT}`,
-      cwd: path.join(workspaceRoot, 'apps/rates-service'),
-      url: `http://localhost:${RATES_PORT}/rates?base=CAD`,
-      reuseExistingServer: false,
-      timeout: 180_000,
-    },
-```
-
-The transfer test, updated by the course at the start of this lesson, now also checks that after Alice's 40.00 transfer her page shows `43.80` next to USD: 60.00 × 0.7300, composed by the desk from Ledger's balance and the rates office's table, through the real browser. The page object gains one locator for it, `converted`. On the builder's machine the suite ran `5 passed (19.7s)`, and the four test ports were free afterwards.
-
-:::tryit With your assistant: add a third office
-Ask an assistant: "Add a `limits` service that tells the Ledger API each account's daily transfer limit, and show the limit in the account overview."
-
-**Predict first.** List the files you expect it to create or change, by service, before you read its answer.
-
-**Where to look.** Check four things in what comes back. A new contract in its own `libs/limits-contract`, owned by the new service. A client printed from that contract in `ledger-contract` (a fourth execution with its own packages), not a hand-written `RestClient` call with URL strings. A new field in the *presentation* contract's `AccountOverview` and `LIMITS` in `DownstreamService`, with the mapper as the only class that imports the limits model. And a third `guarded` supplier started before the first `join()`. If the browser gains a `limits` client or a call to a new port, the answer has broken this lesson's boundary.
+**Where to look.** Check four things. A fourth execution in `ledger-contract/pom.xml`, generator `java` with library `restclient`, with its own output folder and its own three packages, including a new `invokerPackage`. A configuration class like `RatesClientConfig` that builds the generated `ApiClient` around `downstreamRestClient`, not around `builder.build()` or a hand-made `RestClient`. A new `ledger.limits.base-url` setting rather than an address written in Java. And no edit to `limits-api.yaml` itself: the limits team owns it. An answer with a hand-written `RestClient` call and URL strings has thrown away the contract.
 :::
 
 ## Your task
 
-:::recipe Build the rates service, then compose the overview in the presentation service
-Work in `practice/`. Start lesson adds three course-owned tests (`RatesControllerTest` in the new service, `AccountOverviewTest` in `ledger-app`, `account-overview.lesson-46.spec.ts` in the accounts feature), adjusts lesson 18's routing spec to answer the overview request, and makes the e2e transfer test expect `43.80` USD. Until the steps below are done, the backend test module and the rates service do not compile. Paths are from the workspace root unless a step says otherwise.
+:::recipe Build the rates service and give Ledger's server a client for it
+Work in `practice/`. Start lesson adds two course-owned tests: `RatesControllerTest` in the new service and `RatesClientTest` in `ledger-app`. Until the steps below are done, neither compiles. Paths are from the workspace root unless a step says otherwise.
 
 **Part A: the rates service and its contract**
 
@@ -1078,9 +721,9 @@ Work in `practice/`. Start lesson adds three course-owned tests (`RatesControlle
    .mvn/settings.xml
    ```
 
-   `apps/rates-service/.mvn/settings.xml`: copy the workspace root's `.mvn/settings.xml` from lesson 45 and change two things, the comment and the address, which is seen from `apps/rates-service`: `<url>file:../../platform/repo</url>`.
+   `apps/rates-service/.mvn/settings.xml`: copy the workspace root's `.mvn/settings.xml` from lesson 45 and change two things: the comment at the top (say it is the rates service's), and the address, which is seen from `apps/rates-service`: `<url>file:../../platform/repo</url>`.
 
-4. Create the service's code, in `apps/rates-service/src/main/java/dev/rates/`. `RatesController.java` is the listing in "The office's side: a checklist". The other five:
+4. Create the service's code, in `apps/rates-service/src/main/java/dev/rates/`. `RatesController.java` is the listing in "The office's side: a checklist". The other five are given whole; each is something you have met. `RatesApplication` is lesson 01's starting class, plus lesson 05's line that finds settings records. `RatesProperties` is the record that holds the `rates.*` table. `RateSerializer` is lesson 50's `MoneySerializer` with four decimals instead of two. `RatesErrors` is the one handler of the trap above, and `RequestIdFilter` is lesson 44's `CorrelationIdFilter`, copied:
 
    ```java apps/rates-service/src/main/java/dev/rates/RatesApplication.java
    package dev.rates;
@@ -1247,11 +890,12 @@ Work in `practice/`. Start lesson adds three course-owned tests (`RatesControlle
    ```bash
    cd apps/rates-service
    ../ledger-api/mvnw -B test
+   cd ../..
    ```
 
    Expect `Tests run: 4, Failures: 0` and `BUILD SUCCESS`.
 
-6. Register the service with Nx: `apps/rates-service/project.json`:
+6. Register the service with Nx, in `apps/rates-service/project.json`:
 
    ```json apps/rates-service/project.json
    {
@@ -1294,311 +938,53 @@ Work in `practice/`. Start lesson adds three course-owned tests (`RatesControlle
    }
    ```
 
-   In `eslint.config.mjs`, change the `type:service` rule to `onlyDependOnLibsWithTags: ['type:contract', 'type:platform']`, and after the `scope:notifications` rule add `{ sourceTag: 'scope:rates', onlyDependOnLibsWithTags: ['scope:rates', 'scope:shared'] },`.
+   In `eslint.config.mjs` (lesson 35's house rules), change the `type:service` rule to `onlyDependOnLibsWithTags: ['type:contract', 'type:platform']`, and after the `scope:notifications` rule add `{ sourceTag: 'scope:rates', onlyDependOnLibsWithTags: ['scope:rates', 'scope:shared'] },`.
 
-**Part B: the presentation service**
+**Part B: Ledger's client for the rates service**
 
-7. Print the rates client. In `apps/ledger-api/ledger-contract/pom.xml`, after the closing `</execution>` of `generate-notifications-client`, add a third execution: copy that whole execution and change its `<id>` to `generate-rates-client`, its `<inputSpec>` to `${project.basedir}/../../../libs/rates-contract/openapi/rates-api.yaml`, its `<output>` to `${project.build.directory}/generated-sources/rates-client`, and its three packages to `dev.ledger.rates.api`, `dev.ledger.rates.model` and `dev.ledger.rates.client` (the listing in "The desk's side: a pad of slips" shows the result; the rest of the execution stays as copied).
+7. Print the rates client. In `apps/ledger-api/ledger-contract/pom.xml`, after the closing `</execution>` of `generate-notifications-client`, add a third execution: copy that whole execution and change its `<id>` to `generate-rates-client`, its `<inputSpec>` to `${project.basedir}/../../../libs/rates-contract/openapi/rates-api.yaml`, its `<output>` to `${project.build.directory}/generated-sources/rates-client`, and its three packages to `dev.ledger.rates.api`, `dev.ledger.rates.model` and `dev.ledger.rates.client`. The listing in "Ledger's side: a pad of slips" shows the result; the rest of the execution stays as copied.
 
-8. Add the overview to the presentation contract. In `libs/api-contract/openapi/ledger-api.yaml`:
-   - under `tags:`, after `Admin`, add:
-
-     ```yaml libs/api-contract/openapi/ledger-api.yaml (under tags:)
-       - name: Overview
-         description: One screen's worth of data, composed by this service from its own data and from other services
-     ```
-
-   - under `paths:`, after the `/api/accounts/{id}` path and before `/api/accounts/{id}/transactions`, add:
-
-     ```yaml libs/api-contract/openapi/ledger-api.yaml (under paths:)
-       /api/accounts/{id}/overview:
-         parameters:
-           - $ref: '#/components/parameters/AccountId'
-         get:
-           tags: [Overview]
-           summary: An account with its balance in other currencies and its recent activity
-           description: |
-             Composed by the Ledger API. The account comes from Ledger's own database; the converted balances come from
-             the rates service and the recent activity from the notifications service. If one of those services does
-             not answer in time, this operation STILL answers 200: the part that depends on it is left out and the
-             service is named in `unavailable`. Clients must treat `convertedBalances` and `recentActivity` as optional.
-           operationId: getAccountOverview
-           responses:
-             '200':
-               description: The overview — complete, or partial with `unavailable` saying what is missing
-               content:
-                 application/json:
-                   schema:
-                     $ref: '#/components/schemas/AccountOverview'
-             '404':
-               $ref: '#/components/responses/NotFound'
-     ```
-
-   - under `components: schemas:`, before `TransactionType`, add the `AccountOverview` schema from "The desk's own form", with these lines between `AccountOverview:` and `type: object`:
-
-     ```yaml libs/api-contract/openapi/ledger-api.yaml (inside AccountOverview, first)
-           description: |
-             A presentation model: shaped for one screen, owned by THIS contract. None of its parts is a model of the
-             rates or notifications contracts — those services can change their models without changing this one.
-     ```
-
-     and, under `ratesAsOf:`, before its `type:`, the line `description: When the rates used for convertedBalances were published. Absent with convertedBalances.`; then add these three schemas:
-
-     ```yaml libs/api-contract/openapi/ledger-api.yaml (under components: schemas:)
-         ConvertedBalance:
-           type: object
-           required: [currency, amount, rate]
-           properties:
-             currency:
-               type: string
-               example: USD
-             amount:
-               $ref: '#/components/schemas/Money'
-             rate:
-               description: |
-                 Units of `currency` per unit of the account's currency, as the rates service published it ("0.7300").
-                 A plain string on purpose (no `format: number`): in this API a decimal-formatted string is MONEY and is
-                 written with two decimals; a rate has four.
-               type: string
-               example: "0.7300"
-         ActivityItem:
-           type: object
-           required: [message, occurredAt]
-           properties:
-             message:
-               type: string
-               example: You sent 40.00 to account 2
-             occurredAt:
-               type: string
-               format: date-time
-             reference:
-               type: string
-               example: LDG-3F2A-1
-         DownstreamService:
-           type: string
-           enum: [RATES, NOTIFICATIONS]
-     ```
-
-   The `rate` description explains a real trap: declared as `format: number`, the rate became a `BigDecimal`, and Ledger's money serializer (lesson 50) wrote it as `"0.50"`, with two decimals, because a global serializer applies to every `BigDecimal`.
-
-9. Settings for the two new switches. In `apps/ledger-api/ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java`, extend the record header so that it ends `@DefaultValue Notifications notifications, @DefaultValue Rates rates, @DefaultValue Overview overview) {` (the comma after `notifications` is new; one component per line, as the others are), and add two nested records after `Notifications`:
+8. The setting for the address. In `apps/ledger-api/ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java`, change the end of the record header from `@DefaultValue Notifications notifications) {` to `@DefaultValue Notifications notifications,` followed by a new line `@DefaultValue Rates rates) {`, and add this nested record after `Notifications`:
 
    ```java apps/ledger-api/ledger-core/src/main/java/dev/ledger/config/LedgerProperties.java (inside the record)
      /** {@code ledger.rates.*}: where the rates microservice lives. */
      public record Rates(@DefaultValue("http://localhost:8081") String baseUrl) {}
-
-     /**
-      * {@code ledger.overview.*}. {@code parallel}: call the downstream services at the same time (true) or one after
-      * the other (false) — a switch that exists so the difference can be measured.
-      */
-     public record Overview(@DefaultValue("true") boolean parallel) {}
    ```
 
-   In `apps/ledger-api/ledger-app/src/main/resources/application.yaml`, add the `spring.jackson.default-property-inclusion: non_null` block from "Absent is not null" under `spring:` (after `mvc:`), and under `ledger:`, after `notifications:`:
+   In `apps/ledger-api/ledger-app/src/main/resources/application.yaml`, under `ledger:`, after the `notifications:` block:
 
    ```yaml apps/ledger-api/ledger-app/src/main/resources/application.yaml (under ledger:)
      rates:
        # The Spring Boot rates service (apps/rates-service). Override: LEDGER_RATES_BASE_URL=…
        base-url: http://localhost:8081
-     overview:
-       parallel: true   # false = call rates, then notifications, one after the other (compare the response times)
    ```
 
-10. One HTTP client for every office. In `ledger-app/src/main/java/dev/ledger/notifications/NotificationsClientConfig.java`, rename the bean method `notificationsRestClient` to `downstreamRestClient`, and the parameter `notificationsRestClient` of `notificationsApiClient` to `downstreamRestClient` (also where it is used). In `NotifyGatewayController.java`, rename the field and constructor parameter `notificationsRestClient` to `downstreamRestClient` (three places). Then create `ledger-app/src/main/java/dev/ledger/rates/RatesClientConfig.java` with the listing in "The desk's side: a pad of slips".
+9. One HTTP client for every office. In `apps/ledger-api/ledger-app/src/main/java/dev/ledger/notifications/NotificationsClientConfig.java` and in `NotifyGatewayController.java` beside it, replace every `notificationsRestClient` with `downstreamRestClient` (the bean method, the parameters, the field and its uses). Then create `apps/ledger-api/ledger-app/src/main/java/dev/ledger/rates/RatesClientConfig.java` with the listing in "Ledger's side: a pad of slips". In `apps/ledger-api/project.json`, add `"rates-contract"` to `implicitDependencies`, after `"notifications-contract"`.
 
-11. The overview itself, in `ledger-app/src/main/java/dev/ledger/overview/`. The controller:
+10. Run the client's test with the earlier lessons' client tests. From `apps/ledger-api`:
 
-    ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewController.java
-    package dev.ledger.overview;
-
-    import dev.ledger.api.OverviewApi;
-    import dev.ledger.api.model.AccountOverview;
-    import dev.ledger.security.CurrentUser;
-    import org.springframework.http.ResponseEntity;
-    import org.springframework.web.bind.annotation.RestController;
-
-    /** GET /api/accounts/{id}/overview — implements the generated OverviewApi of the presentation contract. */
-    @RestController
-    public class AccountOverviewController implements OverviewApi {
-
-      private final AccountOverviewService overviewService;
-      private final CurrentUser currentUser;
-
-      public AccountOverviewController(AccountOverviewService overviewService, CurrentUser currentUser) {
-        this.overviewService = overviewService;
-        this.currentUser = currentUser;
-      }
-
-      @Override
-      public ResponseEntity<AccountOverview> getAccountOverview(Long id) {
-        return ResponseEntity.ok(overviewService.overview(id, currentUser.username()));
-      }
-    }
+    ```bash
+    cd apps/ledger-api
+    ./mvnw -q -B test -Dgroups=lesson-46,lesson-38,lesson-41,lesson-44 -Dsurefire.failIfNoSpecifiedTests=false
+    cd ../..
     ```
 
-    The mapper, whose method `toConvertedBalance` is shown in "The desk's own form":
+    It prints nothing when `RatesClientTest` and the tests of lessons 38, 41 and 44 pass.
 
-    ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/OverviewMapper.java
-    package dev.ledger.overview;
+11. (Optional) Add the rates service to `README.md`: a row in the table of programs (`apps/rates-service`, port 8081), `npx nx serve rates-service` in the development commands, and `libs/rates-contract` in the folder list. Not checked; the answer key has it.
 
-    import dev.ledger.api.model.ActivityItem;
-    import dev.ledger.api.model.ConvertedBalance;
-    import dev.ledger.money.Money;
-    import dev.ledger.notifications.model.Notification;
-    import dev.ledger.rates.model.Rate;
-    import java.math.BigDecimal;
-    import java.math.RoundingMode;
-
-    /**
-     * Downstream models in, presentation models out. This is the ONLY class that imports both
-     * {@code dev.ledger.rates.model} / {@code dev.ledger.notifications.model} (generated from the other services'
-     * contracts) and {@code dev.ledger.api.model} (generated from OUR contract). A downstream model never reaches a
-     * controller: if the rates service renames a field, this file stops compiling and nothing else does —
-     * and the browser's contract does not change at all.
-     */
-    final class OverviewMapper {
-
-      private OverviewMapper() {}
-
-      /** balance × rate, rounded to cents the way all Ledger money is. */
-      static ConvertedBalance toConvertedBalance(BigDecimal balance, Rate rate) {
-        BigDecimal amount = balance.multiply(rate.getRate()).setScale(Money.DISPLAY_SCALE, RoundingMode.HALF_EVEN);
-        return new ConvertedBalance().currency(rate.getCurrency()).amount(amount).rate(rate.getRate().toPlainString());
-      }
-
-      /** A notification has nine fields; the overview screen needs three. */
-      static ActivityItem toActivityItem(Notification notification) {
-        return new ActivityItem()
-            .message(notification.getMessage())
-            .occurredAt(notification.getOccurredAt())
-            .reference(notification.getReference());
-      }
-    }
-    ```
-
-    And the service, `AccountOverviewService.java`: assemble it from the three excerpts above (the `overview` method's steps 1 and 2, its step 3, and `guarded`) inside this frame:
-
-    ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java (frame)
-    package dev.ledger.overview;
-
-    import dev.ledger.account.Account;
-    import dev.ledger.account.AccountService;
-    import dev.ledger.api.model.AccountOverview;
-    import dev.ledger.api.model.DownstreamService;
-    import dev.ledger.config.LedgerProperties;
-    import dev.ledger.notifications.api.NotificationsApi;
-    import dev.ledger.notifications.model.Notification;
-    import dev.ledger.rates.api.RatesApi;
-    import dev.ledger.rates.model.RateTable;
-    import dev.ledger.web.ApiMapper;
-    import dev.ledger.web.CorrelationIdFilter;
-    import java.util.List;
-    import java.util.Optional;
-    import java.util.concurrent.CompletableFuture;
-    import java.util.function.Supplier;
-    import org.slf4j.Logger;
-    import org.slf4j.LoggerFactory;
-    import org.slf4j.MDC;
-    import org.springframework.core.task.AsyncTaskExecutor;
-    import org.springframework.stereotype.Service;
-
-    @Service
-    public class AccountOverviewService {
-
-      private static final Logger log = LoggerFactory.getLogger(AccountOverviewService.class);
-      private static final int RECENT = 5;
-
-      private final AccountService accounts;
-      private final RatesApi ratesApi;
-      private final NotificationsApi notificationsApi;
-      private final AsyncTaskExecutor executor;
-      private final LedgerProperties properties;
-
-      public AccountOverviewService(AccountService accounts, RatesApi ratesApi, NotificationsApi notificationsApi,
-          AsyncTaskExecutor applicationTaskExecutor, LedgerProperties properties) {
-        this.accounts = accounts;
-        this.ratesApi = ratesApi;
-        this.notificationsApi = notificationsApi;
-        this.executor = applicationTaskExecutor; // Boot's auto-configured executor for work that leaves the request thread
-        this.properties = properties;
-      }
-
-      // public AccountOverview overview(Long accountId, String username) { … steps 1, 2 and 3 … }
-
-      // private <T> Supplier<Optional<T>> guarded(String service, Supplier<T> call) { … }
-    }
-    ```
-
-    In `apps/ledger-api/project.json`, add `"rates-contract"` to `implicitDependencies`. Then, in `apps/ledger-api`, run `./mvnw -q -B test -Dgroups=lesson-46,lesson-38,lesson-41,lesson-44 -Dsurefire.failIfNoSpecifiedTests=false`: it prints nothing when `AccountOverviewTest` and the earlier lessons' client tests pass.
-
-**Part C: the page and the end-to-end run**
-
-12. The component. Create `libs/web/feature-accounts/src/lib/account-overview.ts` with the listing in "The counter reads the desk's reply", and its template `account-overview.html`:
-
-    ```html libs/web/feature-accounts/src/lib/account-overview.html
-    <section class="overview" aria-labelledby="overview-title">
-      <h2 id="overview-title">Overview</h2>
-
-      @if (overview.error()) {
-        <p class="error" role="alert">Could not load the overview.</p>
-      } @else if (overview.hasValue()) {
-        @let data = overview.value();
-
-        <!-- Optional in the contract: absent when the rates service did not answer. -->
-        @if (data.convertedBalances; as balances) {
-          <ul class="converted-list">
-            @for (converted of balances; track converted.currency) {
-              <li class="converted">{{ converted.currency }} {{ converted.amount }} <span class="rate">(rate {{ converted.rate }})</span></li>
-            }
-          </ul>
-        }
-
-        @if (data.recentActivity; as activity) {
-          <ul class="activity-list">
-            @for (item of activity; track $index) {
-              <li class="activity">{{ item.message }}</li>
-            } @empty {
-              <li class="hint">No activity yet.</li>
-            }
-          </ul>
-        }
-
-        <!-- The contract's partial-failure policy, made visible: the page still works, and says what it could not get. -->
-        @for (service of data.unavailable; track service) {
-          <p class="unavailable">
-            @if (service === 'RATES') {
-              Balances in other currencies are unavailable right now.
-            } @else {
-              Recent activity is unavailable right now.
-            }
-          </p>
-        }
-      } @else {
-        <p class="status">Loading overview…</p>
-      }
-    </section>
-    ```
-
-    Show it on the account page: in `account-detail-page.ts` add `import { AccountOverview } from './account-overview';` and put `AccountOverview` in the `imports` array after `MoneyPipe`; in `account-detail-page.html`, add `<ledger-account-overview [accountId]="account.id" />` after the closing `</dl>`. In `libs/web/feature-accounts/package.json`, add `"@ledger/api-client": "0.0.1",` to `peerDependencies` (lesson 36's lint rule demands it, because the library now imports that client).
-
-13. The fourth process for the mystery shopper. In `apps/ledger-web-e2e/playwright.config.mts`, add `const RATES_PORT = 18081;` after `NOTIFICATIONS_PORT`, insert the `rates` entry shown in "The mystery shopper now starts four programs" between the notifications entry and the `ledger-api` entry, and append ` --ledger.rates.base-url=http://localhost:${RATES_PORT}` inside the quoted arguments of the `ledger-api` command. In `apps/ledger-web-e2e/src/pages/account.page.ts`, add the field `readonly converted: Locator;` (with the comment `/** One entry per currency in the composed overview (lesson 46): "USD 43.80 (rate 0.7300)". */`) after `statementLink`, and in the constructor `this.converted = page.locator('.converted');`.
-
-14. See it work. In four terminals: `npx nx serve notifications`, `npx nx serve rates-service`, `npx nx serve ledger-api`, `npx nx serve ledger-web`; log in as alice and open account 1. Then try the "Close an office" experiment above. (Optional, for the timing experiment: the answer key also gives the notifications app a `DELAY_MS` knob in `apps/notifications/src/app.ts`, and the README gains the rates service in its tables and commands.)
-
-15. Commit, then press **Check my work** (or `npm run check -- 46`). The checks inspect the three contracts and who prints what from each, run the rates service's tests, run `AccountOverviewTest` with lessons 38, 41 and 44, run every web spec, run the end-to-end suite with four processes, and lint the workspace.
+12. Commit, then press **Check my work** (or `npm run check -- 46`). The checks inspect the three contracts and what is printed from each, run the rates service's tests, run `RatesClientTest` with lessons 38, 41 and 44, and lint the workspace.
 :::
 
 ## Takeaways
 
-1. A presentation service gives the browser one door and one contract shaped for its screens, and composes each answer from its own data and from microservices that own the rest; everything behind it can change without the browser noticing.
-2. Each service owns one contract; the owner prints an interface from it and every caller prints a client, and one mapper turns downstream models into presentation models, so a breaking change in an office's contract stops at that mapper, found by the compiler.
-3. Independent calls go out in parallel (every runner leaves before anyone waits), each behind a timeout and a guard that carries the correlation id onto the runner's thread; when an office fails, the answer leaves its part out and names it in `unavailable` rather than failing or pretending.
+1. A microservice does one job, owns its data, and is built and run on its own; Ledger's rates service is a second Spring Boot application that inherits the same published parent as Ledger and depends on no Ledger code.
+2. A contract belongs to the service that implements it: the owner prints a server interface from it and every caller prints a client, so the two sides agree by construction and share nothing but the YAML file.
+3. Ledger's generated clients all sit on one shared `RestClient`, so every downstream call has the same mapper, timeouts and correlation id; the rates client is wired and tested, and lesson 51 makes the first real call.
 
 ## Suggested reading
 
-- [microservices.io — API Composition](https://microservices.io/patterns/data/api-composition.html): the pattern this lesson builds, in one page, with its main drawback (large in-memory joins).
-- [microservices.io — API gateway / Backends for Frontends](https://microservices.io/patterns/apigateway.html): forwarding and composing behind one door, and the BFF variant.
-- [Spring Framework — REST clients](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html): `RestClient`, the synchronous client both printed clients use; skim the error-handling part.
-- [Spring Boot — Task Execution and Scheduling](https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html): the auto-configured `applicationTaskExecutor`, its pool and its settings.
-- [Java — CompletableFuture](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html): `supplyAsync` and `join`; the rest of the class (combinators, timeouts on the future itself) is lookup.
-- [OpenAPI Generator — java](https://openapi-generator.tech/docs/generators/java) and [spring](https://openapi-generator.tech/docs/generators/spring): the two generators that print the client and the server from one file; option tables are lookup.
+- [microservices.io — Microservice architecture](https://microservices.io/patterns/microservices.html): what a microservice is and the forces that make teams split one off; read the "Context" and "Forces" parts.
+- [OpenAPI Generator — spring](https://openapi-generator.tech/docs/generators/spring) and [java](https://openapi-generator.tech/docs/generators/java): the two generators that print the server and the client from one file; the option tables are lookup.
+- [Spring Framework — REST clients](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html): `RestClient`, the synchronous client under both printed clients; skim the parts on interceptors and error handling.
+- [Spring Boot — Testing REST clients](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.autoconfigured-rest-client): `@RestClientTest` and `MockRestServiceServer`, the slice `RatesClientTest` uses.

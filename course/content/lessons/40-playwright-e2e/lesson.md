@@ -31,7 +31,7 @@ files:
 prereqs: ["44", "39", "36", "35", "30", "22", "17"]
 figures: 9
 deferred:
-  - { what: "a fourth process in the end-to-end run (the rates service) and a test of the composed answer", where: "lesson 46" }
+  - { what: "a fourth process in the end-to-end run (the rates service) and a test of the composed answer", where: "lesson 51" }
   - { what: "a backend change that Nx's affected list does not connect to the end-to-end suite, and how to repair the graph", where: "lesson 48" }
 ---
 

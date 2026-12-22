@@ -1,12 +1,12 @@
 [
   {
     "id": "46-q1",
-    "question": "Alice's account page needs her balance (Ledger's database), exchange rates (the rates service) and recent activity (the notifications service). Why does Ledger answer this with one composed endpoint instead of letting the browser call all three?",
+    "question": "Ledger could keep exchange rates in a table of its own. What is the real reason a team splits rates off into a separate service?",
     "options": [
-      { "text": "The browser then depends on one contract and one door, and the decisions about the other services (where they are, what to do when one is down) live in the backend the bank controls", "correct": true, "explanation": "That is the presentation service's job: Nx even shows that a change to the rates contract no longer reaches ledger-web or api-client." },
-      { "text": "Because browsers cannot make more than one HTTP request per page", "correct": false, "explanation": "Browsers make many requests per page. The reasons are coupling, failure handling and who controls the code, not a browser limit." },
-      { "text": "Because three requests are always slower than one", "correct": false, "explanation": "The presentation service makes the two downstream calls too; the win is not raw speed but one contract and one place for the rules." },
-      { "text": "Because the rates service has no contract", "correct": false, "explanation": "It has one, rates-api.yaml, owned by the rates service; only the presentation service prints a client from it." }
+      { "text": "The job has a different owner and rhythm: a rates team that publishes new tables often should not wait for the bank's releases, and the bank should keep working when the rates feed is down", "correct": true, "explanation": "The lesson's reason: splitting is organisational first. It costs another process, another contract and calls that can fail, so it pays only when ownership or release rhythm really differ." },
+      { "text": "A separate service is always faster than a table in the same database", "correct": false, "explanation": "A call over HTTP is slower than a local query, not faster. Speed is not the argument." },
+      { "text": "Spring Boot cannot hold more than one kind of data per application", "correct": false, "explanation": "Ledger's server already holds accounts, transactions and users. Nothing in Spring forces a split." },
+      { "text": "Because the browser needs a second address to fetch rates from", "correct": false, "explanation": "The browser never calls the rates service at all; only Ledger's server will, from lesson 51 on." }
     ],
     "multiple": false
   },
@@ -14,43 +14,43 @@
     "id": "46-q2",
     "question": "`rates-api.yaml` is printed twice. What comes out on each side?",
     "options": [
-      { "text": "In rates-service, the `spring` generator prints an interface RatesApi that RatesController implements; in ledger-contract, the `java` generator prints a class RatesApi whose methods make HTTP calls", "correct": true, "explanation": "Same file, same operations, opposite jobs: a checklist for the office and a pad of slips for the desk. The services share the YAML file and no Java code." },
+      { "text": "In rates-service, the `spring` generator prints an interface RatesApi that RatesController implements; in ledger-contract, the `java` generator prints a class RatesApi whose methods make HTTP calls", "correct": true, "explanation": "Same file, same operation, opposite jobs: a checklist for the office and a pad of slips for its caller. The services share the YAML file and no Java code." },
       { "text": "Both sides get the same interface, and ledger-api implements it too", "correct": false, "explanation": "ledger-api does not implement the rates contract; it calls it. Only the owner implements a contract." },
-      { "text": "ledger-api imports the rates service's generated jar", "correct": false, "explanation": "rates-service depends on no Ledger module and ledger-api on no rates module; a shared jar would tie their builds together. Each side prints its own code from the shared file." },
+      { "text": "ledger-api imports the rates service's built jar to get the models", "correct": false, "explanation": "rates-service depends on no Ledger module and ledger-api on no rates module; a shared jar would tie their builds together. Each side prints its own code from the shared file." },
       { "text": "The browser gets an Angular client for rates", "correct": false, "explanation": "There is deliberately no Angular rates client, and the check makes sure no web source mentions port 8081 or /rates." }
     ],
     "multiple": false
   },
   {
     "id": "46-q3",
-    "question": "The rates team renames `Rate.rate` to `Rate.value` in their contract. In the whole workspace, what stops compiling?",
+    "question": "At the end of lesson 46, the rates team renames `Rate.rate` to `Rate.value` in its contract. What stops compiling?",
     "options": [
-      { "text": "RatesController in rates-service and OverviewMapper in ledger-api, and nothing in the browser", "correct": true, "explanation": "The implementer and the one class allowed to know the rates model. The presentation contract is untouched, so the Angular client and app are unaffected; the compiler finds the break before anything runs." },
-      { "text": "Every controller in ledger-api", "correct": false, "explanation": "No controller imports a downstream model; only the mapper does. That is the point of presentation models." },
+      { "text": "RatesController in rates-service, and in ledger-api only the test RatesClientTest; Ledger's main code still compiles", "correct": true, "explanation": "Measured: the controller calls the removed setter, the test calls getRate(), and Ledger's main code compiles because nothing in it reads a rate yet. From lesson 51 on, the one main class that reads the rate model stops too." },
+      { "text": "Every class in ledger-api that injects RatesApi", "correct": false, "explanation": "Injecting the client does not touch the Rate model. Only code that calls the renamed getter breaks." },
       { "text": "Nothing: the generated client adapts at run time", "correct": false, "explanation": "Generated code is plain Java; a renamed getter is a compile error in every class that calls it." },
-      { "text": "The Angular account page", "correct": false, "explanation": "The browser only knows ledger-api.yaml, which did not change." }
+      { "text": "The Angular app, because ledger-web depends on every contract", "correct": false, "explanation": "Nx's affected list for rates-api.yaml contains neither ledger-web nor api-client; the browser never sees the rates contract." }
     ],
     "multiple": false
   },
   {
     "id": "46-q4",
-    "question": "Each office takes about 300 ms to answer. Which code gives an overview in about 300 ms?",
+    "question": "An assistant writes `new ApiClient(builder.build())` in RatesClientConfig, giving the rates client its own RestClient. What goes wrong?",
     "options": [
-      { "text": "Two `CompletableFuture.supplyAsync(…, executor)` calls, one per office, and only then `join()` on each", "correct": true, "explanation": "Every runner leaves before anyone waits, so the waits overlap: total ≈ the slower call. Measured: about 0.32 s parallel against 0.62 s sequential." },
-      { "text": "`supplyAsync` for rates, `join()` on it, then `supplyAsync` for notifications, `join()` on it", "correct": false, "explanation": "Joining before the second runner leaves makes the calls sequential again, with extra threads: about 600 ms." },
-      { "text": "Calling ratesApi.getRates and notificationsApi.listNotifications on two consecutive lines", "correct": false, "explanation": "RestClient is synchronous: the thread waits for each reply before its next line. That is the sequential case." },
-      { "text": "Raising the read timeout", "correct": false, "explanation": "A timeout limits how long one call may take; it does not make two calls overlap." }
+      { "text": "The new RestClient lacks the interceptor the shared one carries, so rates calls would leave without the correlation id; and RatesClientTest fails because the mock server is now bound to more than one RestClient", "correct": true, "explanation": "We ran it: all three tests failed with `Unable to use auto-configured MockRestServiceServer since MockServerRestClientCustomizer has been bound to more than one RestClient`. The shape check also wants exactly one place that builds from the builder." },
+      { "text": "Nothing; two clients are the same as one", "correct": false, "explanation": "They are not the same object: the shared one was given the correlation-id interceptor when it was built, the new one was not." },
+      { "text": "The rates service refuses requests from a second client", "correct": false, "explanation": "The rates service cannot tell which Java object sent a request. The problem is entirely on Ledger's side." },
+      { "text": "The application fails to start because two beans have the same type", "correct": false, "explanation": "The new RestClient here is not a bean at all; it is created inside a bean method. The failures are the missing interceptor and the test's mock server." }
     ],
     "multiple": false
   },
   {
     "id": "46-q5",
-    "question": "The rates service is down. What does `GET /api/accounts/1/overview` return for Alice?",
+    "question": "The rates team moves its service from port 8081 to 9090. What has to change on Ledger's side?",
     "options": [
-      { "text": "200 with the account and the activity, no `convertedBalances` member, and `\"unavailable\": [\"RATES\"]`", "correct": true, "explanation": "The partial-answer policy, written into the presentation contract: leave the part out, name the service. The page shows 'unavailable right now' instead of an error." },
-      { "text": "200 with `\"convertedBalances\": []`", "correct": false, "explanation": "An empty list says 'you have no balances in other currencies', which is a lie. Our first version did this; the fix was an explicit null plus non_null inclusion." },
-      { "text": "503 Service Unavailable", "correct": false, "explanation": "That would take down the whole overview because of one small part of it. Ledger chose the partial answer." },
-      { "text": "The request hangs until the rates service comes back", "correct": false, "explanation": "A refused connection fails at once, and a silent service is cut off by the 2 s read timeout; either way guarded() turns the failure into a missing part." }
+      { "text": "Only the setting `ledger.rates.base-url` (for example the environment variable LEDGER_RATES_BASE_URL in production)", "correct": true, "explanation": "The address is configuration, read by RatesClientConfig from LedgerProperties. No Java changes, and the browser never knew the port." },
+      { "text": "The rates contract, whose servers list names port 8081", "correct": false, "explanation": "The servers entry documents a local address for readers; the generated client takes its base address from Ledger's setting, not from the contract." },
+      { "text": "RatesClientConfig, where the port is written", "correct": false, "explanation": "No port is written in Java; RatesClientConfig reads properties.rates().baseUrl()." },
+      { "text": "The Angular proxy configuration", "correct": false, "explanation": "The browser has no route to the rates service; the dev-server proxy is not involved." }
     ],
     "multiple": false
   }

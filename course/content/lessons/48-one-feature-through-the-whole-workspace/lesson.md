@@ -35,7 +35,7 @@ files:
   - "apps/ledger-web-e2e/src/pages/transfer.page.ts"
   - "apps/ledger-api/project.json"
   - "apps/ledger-web-e2e/project.json"
-prereqs: ["47", "46", "44", "40", "36", "32", "25", "10"]
+prereqs: ["47", "51", "46", "44", "40", "36", "32", "25", "10"]
 figures: 8
 deferred: []
 ---
@@ -393,9 +393,9 @@ The compiler names one: `TransferController`, which calls `transfer` with four a
 | `ApiMapper.toApi(Transaction)` | 25 | `.memo(tx.getMemo())` | history rows have no memo |
 | `ApiMapper.toApi(TransferResult)` | 25 | `.memo(r.memo())` | the receipt has no memo |
 | `TransferNotifier` (twice) | 38 | `.memo(event.memo())` on both notices | the office never hears of it |
-| `OverviewMapper.toActivityItem` | 46 | `.memo(notification.getMemo())` | the overview has no memo |
+| `OverviewMapper.toActivityItem` | 51 | `.memo(notification.getMemo())` | the overview has no memo |
 
-A null memo becomes an absent property on the wire with no extra code, because lesson 46 set Ledger's JSON to leave out null fields. The notifier keeps the memo as its own field: the message stays "You sent 12.50 to account 2", so any reader can show, hide or search the memo separately, and its log line still names only the reference and the account numbers. Free text typed by a user does not belong in a log.
+A null memo becomes an absent property on the wire with no extra code, because lesson 51 set Ledger's JSON to leave out null fields. The notifier keeps the memo as its own field: the message stays "You sent 12.50 to account 2", so any reader can show, hide or search the memo separately, and its log line still names only the reference and the account numbers. Free text typed by a user does not belong in a log.
 
 With step 6 done, the backend's tests compile again and `TransferMemoTest` passes: the memo reaches the receipt, both rows and both notices, trimmed; no memo or a blank one is absent everywhere and `NULL` in the column; 141 characters is a 400 that moves nothing.
 
@@ -444,7 +444,7 @@ $ … the same, --withTarget=e2e
 
 A change to the heart of the transfer selects neither the backend's tests nor the end-to-end suite. Why? Since lesson 36, the `@nx/maven` plugin turns each Maven module into a project of its own (`dev.ledger:ledger-core` and the rest, with targets named `mvn-…`), and each `.java` file belongs to its module's project. The project whose `test` target the course actually runs, `ledger-api`, owns only the files directly in `apps/ledger-api`, and nothing tells Nx that it depends on its modules. The cache was never fooled (the inputs of `ledger-api`'s test target cover every source file of the server, so it re-ran when Java changed); only the *selection* was blind. Lesson 40 noticed the e2e side of this and parked it here.
 
-There is a second gap. Since lesson 46 the end-to-end suite starts four programs, but its project lists only three in `implicitDependencies` (lesson 32's hand-drawn arrows): the rates office is missing, so a change there would not re-run the suite.
+There is a second gap. Since lesson 51 the end-to-end suite starts four programs, but its project lists only three in `implicitDependencies` (lesson 32's hand-drawn arrows): the rates office is missing, so a change there would not re-run the suite.
 
 The repair is two lines. `apps/ledger-api/project.json` gains `"dev.ledger:ledger-app"` in its `implicitDependencies`, and `apps/ledger-web-e2e/project.json` gains `"rates-service"`. After that, from our run:
 
@@ -487,7 +487,7 @@ Two honest notes. The new arrow `ledger-api → dev.ledger:ledger-app` closes a 
 :::yourturn Predict the blast radius
 Before running anything, predict which projects are affected by a change to each file, after the repair. (a) `libs/notifications-contract/openapi/notifications-api.yaml`. (b) `libs/api-contract/openapi/ledger-api.yaml`. (c) `apps/rates-service/src/main/resources/application.yaml`. For each, also say whether `ledger-web` is in the list, and why or why not.
 ---
-From the builder's run: (a) `notifications-contract`, `notifications-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `notifications`, `ledger-api` and the `dev.ledger:*` modules. `ledger-web` is in it because lesson 39's panel uses the office's own generated client, the more coupled style lesson 46 described. (b) `api-contract`, `api-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `web-feature-auth`, `web-data-access`, `ledger-api` and the `dev.ledger:*` modules: the presentation contract reaches every screen. (c) `rates-service` and `ledger-web-e2e` only, and not `ledger-web`: the browser never talks to the rates office, because the presentation contract absorbs it (lesson 46). The lesson's `blast-radius` check asks exactly these questions, one file per room. Neither contract drags in the other's client.
+From the builder's run: (a) `notifications-contract`, `notifications-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `notifications`, `ledger-api` and the `dev.ledger:*` modules. `ledger-web` is in it because lesson 39's panel uses the office's own generated client, the more coupled style lesson 51 described. (b) `api-contract`, `api-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `web-feature-auth`, `web-data-access`, `ledger-api` and the `dev.ledger:*` modules: the presentation contract reaches every screen. (c) `rates-service` and `ledger-web-e2e` only, and not `ledger-web`: the browser never talks to the rates office, because the presentation contract absorbs it (lesson 46). The lesson's `blast-radius` check asks exactly these questions, one file per room. Neither contract drags in the other's client.
 :::
 
 The e2e suite itself is the last gate. A cold first run, right after both contracts were regenerated on a busy machine, hit Playwright's limit for starting the four programs (`Error: Timed out waiting 180000ms from config.webServer`) and passed when run again; a warm run took `7 passed (21.6s)`.
@@ -670,7 +670,7 @@ Work in `practice/`. Commands run from `practice/` unless a step says otherwise.
 
 9. **The end-to-end page object and the graph.** In `apps/ledger-web-e2e/src/pages/transfer.page.ts`: add a field `readonly memo: Locator;`, set it in the constructor with `this.memo = page.getByLabel('Memo');` (a substring match, so it finds "Memo (optional)"), and give `send` a fourth parameter `memo?: string` that fills it when present: `if (memo !== undefined) await this.memo.fill(memo);` before the click. In `apps/ledger-api/project.json` add `"dev.ledger:ledger-app"` as the last entry of `implicitDependencies`; in `apps/ledger-web-e2e/project.json` add `"rates-service"` as the last entry of its `implicitDependencies`. Run `npx nx show projects --affected --files=apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java --withTarget=test` and expect `ledger-api`. Then `npx nx e2e ledger-web-e2e`; if the first run times out with `Timed out waiting 180000ms from config.webServer`, run it again. Checks: `blast-radius`, `e2e`.
 
-10. **Check your work.** Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 48`). The six checks read where the memo is in every file, run the backend's memo tests with lessons 12, 13, 38, 44, 46 and 47, the office's and the web's specs, ask Nx for the blast radius of one file per room, and run the end-to-end suite. The backend and e2e checks take several minutes.
+10. **Check your work.** Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 48`). The six checks read where the memo is in every file, run the backend's memo tests with lessons 12, 13, 38, 44, 46, 51 and 47, the office's and the web's specs, ask Nx for the blast radius of one file per room, and run the end-to-end suite. The backend and e2e checks take several minutes.
 :::
 
 ## Takeaways

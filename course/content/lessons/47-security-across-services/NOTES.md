@@ -6,10 +6,10 @@
 1. The browser authenticates to the presentation service only (`POST /api/auth/login` → JWT, lessons 29–30).
 2. When the presentation service calls a microservice for that user, it sends the user's token along — **token relay** — through one RestClient interceptor, next to the correlation-id one.
 3. Each microservice validates the token itself: signature (shared HS256 secret), expiry, issuer `ledger`, and one claim-based rule (a `USER` or `ADMIN` role). It trusts the claims in the token, not parameters.
-4. A microservice cannot decide ownership of an account: the token says WHO (`sub`, `roles`), not which accounts are theirs — only Ledger has that data. So ownership is enforced by the presentation service BEFORE it calls (overview since lesson 46; the `/notify` gateway from now on).
+4. A microservice cannot decide ownership of an account: the token says WHO (`sub`, `roles`), not which accounts are theirs — only Ledger has that data. So ownership is enforced by the presentation service BEFORE it calls (overview since lesson 51, which was part of 46 before the split; the `/notify` gateway from now on).
 5. One shared HS256 secret is a teaching simplification: whoever can verify can also forge. A company uses an authorization server that signs with a private key and publishes public keys (JWKS); services then need no secret. Explain, do not build.
 
-## Start delta (`lesson-46-solution..lesson-47-start`, 10 files)
+## Start delta (`lesson-51-solution..lesson-47-start`; before the split of 46 it was `lesson-46-solution..`, 10 files)
 - NEW `apps/rates-service/src/test/java/dev/rates/RatesSecurityTest.java` (`@SpringBootTest @AutoConfigureMockMvc`, tag `lesson-47`; mints tokens with `NimbusJwtEncoder.withSecretKey`): no token → 401 + `WWW-Authenticate: Bearer…`; valid → 200; signed with another secret → 401; expired → 401; issuer `someone-else` → 401; no roles → 403; a 401 still echoes `X-Request-Id`. **Fixes:** class `dev.rates.RatesSecurityConfig` (the lesson-46 slice test now `@Import`s it), property `rates.security.jwt-secret` with the dev default, issuer `ledger`, roles claim.
 - EDITED `…/RatesControllerTest.java` (lesson 46's check file): `@Import(RatesSecurityConfig.class)` + `@WithMockUser`.
 - NEW `apps/ledger-api/ledger-app/src/test/java/dev/ledger/security/TokenRelayTest.java` (real logins through MockMvc, `MockRestServiceServer` records downstream requests): the overview's two calls (on executor threads) both carry `Authorization: Bearer <alice's token>`; so do the notifier's two calls after a transfer; so does the gateway's forwarded call; bob asking for account 1 through `/notify/notifications?accountId=1` and `/notify/statements/1` → 404 with NO downstream call; anonymous `/notify/**` → 401.
@@ -65,7 +65,7 @@ Alice's token payload (real): `{'iss': 'ledger', 'sub': 'alice', 'exp': 17978027
 - Adding the middleware turned 24 of the earlier Express tests red (401) — every spec called the service anonymously. The start delta rewrites them to `authed(app)`; that is the check-file policy at work (course-owned files change when a later lesson changes the rules).
 - The plain statement link stopped working by design: the BROWSER requests an `<a href>`, without any interceptor, so no token → 401. Hence the HttpClient download. (jsdom has neither `URL.createObjectURL` nor navigation on `link.click()`; the spec stubs both.)
 - Lesson 41's `NotifyGatewayTest` and jar smoke check called `/notify/**` anonymously; both now act as a logged-in user. Lesson 37's smoke check mints a token with the dev secret and starts the bundle with `JWT_SECRET` set.
-- `@WithMockUser` tests (lessons 38, 44, 46) still pass unchanged: a mock user is not a `JwtAuthenticationToken`, so the relay adds nothing and `MockRestServiceServer` does not care.
+- `@WithMockUser` tests (lessons 38, 44, 51; AccountOverviewTest was tagged 46 before the split) still pass unchanged: a mock user is not a `JwtAuthenticationToken`, so the relay adds nothing and `MockRestServiceServer` does not care.
 
 ## Sentences in earlier lessons that need a forward pointer (do not rewrite them — they are true at their lesson)
 - Lesson 37, line ~612: "One honest limit: the service has no authentication; anyone reaching port 3001 can read any account's notifications. Production would verify Spring's JWT (lesson 29) or sit behind a gateway." → add "Lesson 47 does exactly that."
@@ -74,7 +74,7 @@ Alice's token payload (real): `{'iss': 'ledger', 'sub': 'alice', 'exp': 17978027
 - Lesson 44: no sentence about authentication found (grep); nothing to adjust. Lesson 46's notes say the rates service is called without credentials — true at 46.
 
 ## Checks (6)
-`security-shape` · `rates-security-tests` (`-Dgroups=lesson-47,lesson-46`, ≥11) · `junit-lesson-47` (guard; `-Dgroups=lesson-47,lesson-38,lesson-41,lesson-44,lesson-46`, ≥32) · `vitest-express` · `vitest-angular` · `e2e`.
+`security-shape` · `rates-security-tests` (`-Dgroups=lesson-47,lesson-46`, ≥11) · `junit-lesson-47` (guard; `-Dgroups=lesson-47,lesson-38,lesson-41,lesson-44,lesson-46,lesson-51`, ≥32) · `vitest-express` · `vitest-angular` · `e2e`.
 
 ## Docs
 - Fetched live (2026-12-20) https://nodejs.org/docs/latest-v24.x/api/crypto.html — `crypto.timingSafeEqual(a, b)`: "This function compares the underlying bytes … using a constant-time algorithm. This function does not leak timing information that would allow an attacker to guess one of the values. This is suitable for comparing HMAC digests or secret values like authentication cookies or capability urls."; `crypto.createHmac(algorithm, key[, options])`: "Creates and returns an Hmac object that uses the given algorithm and key."; `hmac.digest([encoding])`: "If encoding is provided a string is returned; otherwise a Buffer is returned".

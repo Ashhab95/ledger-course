@@ -25,12 +25,12 @@ files:
   - "apps/ledger-api/ledger-app/src/main/java/dev/ledger/notifications/NotifyGatewayController.java"
   - "libs/web/feature-accounts/src/lib/notifications-panel.ts"
   - "libs/web/feature-accounts/src/lib/notifications-panel.html"
-prereqs: ["46", "44", "39", "38", "37", "31", "29"]
+prereqs: ["51", "46", "44", "39", "38", "37", "31", "29"]
 figures: 7
 deferred: []
 ---
 
-After lesson 46, Alice's account page shows her balance in three currencies and her recent activity, and it gets all of it from one request to Ledger's server. Behind that request the server has become a front desk: it sends one runner to the rates office on window 8081 and another to the notifications office across the street on window 3001, and hands Alice one combined reply. Only the front desk checks her card. The two offices answer anyone who reaches their windows, and lesson 41's `/notify` door lets anyone read anyone's notices. This lesson gives every office its own guard. The front desk passes Alice's card along with each runner, each office checks the card's stamp itself, and at the end you can look at a refusal and say which of the three programs wrote it.
+After lesson 51, Alice's account page shows her balance in three other currencies and her recent activity, and it gets all of it from one request to Ledger's server. Behind that request the server has become a front desk: it sends one runner to the rates office on window 8081 and another to the notifications office across the street on window 3001, and hands Alice one combined reply. Only the front desk checks her card. The two offices answer anyone who reaches their windows, and lesson 41's `/notify` door lets anyone read anyone's notices. This lesson gives every office its own guard. The front desk passes Alice's card along with each runner, each office checks the card's stamp itself, and at the end you can look at a refusal and say which of the three programs wrote it.
 
 ```diagram
 {
@@ -40,15 +40,17 @@ After lesson 46, Alice's account page shows her balance in three currencies and 
   "builtThrough": "47",
   "figure": "47.1",
   "caption": "The guard of lessons 28 to 31 is the box this lesson copies: after it, the same check on Alice's card runs in every program that serves her, not only in Ledger's server.",
-  "look": "Look at the notifications box at the bottom: its arrow comes straight from the service, with no security box in front of it. That missing guard, and the same missing guard at the rates office (lesson 46's second office, which this map does not draw), is what this lesson adds."
+  "look": "Look at the two boxes on the right, the notifications service and the rates service of lesson 46: their arrows come straight from the service, with no security box in front of either. Those two missing guards are what this lesson adds."
 }
 ```
 
 Figure 47.1 is the click path with the guard in crimson. Everything you built for the guard still holds: the card is a JWT issued at login (lesson 29), the counter clips it to every slip (lesson 30), and the officer compares the name on it with the account's owner (lesson 31). What is new is that a request no longer ends inside one program, so the question "who is asking?" has to be answered again at every program the request reaches.
 
+Several earlier lessons parked a piece of this here. Lessons 37, 39 and 46 left an office without a guard; lessons 31, 38, 44 and 51 sent runners across without Alice's card; lesson 41 opened the `/notify` door to anyone; lesson 39 left the statement download without a card. This lesson picks up each of them.
+
 ## Open windows across the street
 
-Start with what lesson 46 left. Its notes recorded a call to the rates office with no card at all:
+Start with what lesson 46 left. Its Try it asked the rates office for a table with no card at all, and got one:
 
 ```terminal
 $ curl -si "localhost:8081/rates?base=CAD"
@@ -65,7 +67,7 @@ Exchange rates are not secret, so that answer looks harmless. The notifications 
   "figure": "47.2",
   "type": "boxes",
   "width": 500,
-  "caption": "After lesson 46 only the front desk checks Alice's card; the offices behind it answer anyone who reaches their windows, with or without a card.",
+  "caption": "After lesson 51 only the front desk checks Alice's card; the offices behind it answer anyone who reaches their windows, with or without a card.",
   "look": "Look at the crimson arrow: a request that never passed the front desk's guard reaches the notifications office directly and gets Alice's notices. Nothing in the office can tell it apart from the front desk's runner.",
   "legend": [
     { "role": "frontend", "label": "Alice's browser" },
@@ -225,13 +227,13 @@ Now the relay itself, in the front desk. Where should "attach Alice's card" live
 
 Read the interceptor as the front desk's routine for every runner. Look at the note the guard pinned to this request (lesson 31's security context, read through `SecurityContextHolder`). If the note was made from a JWT, take the original card from it and clip it to the outgoing request as `Authorization: Bearer …`. If there is no note, or it was not made from a card, add nothing. Then send the request on.
 
-Two details carry meaning. The front desk does not make a new card: it forwards the exact string Alice sent, so the office sees her expiry time and her roles, and a card that expires mid-request expires everywhere at once. And the `instanceof JwtAuthenticationToken` test is what keeps the earlier tests working: tests that use `@WithMockUser` (lessons 38, 44, 46) have a note that is not a card, so nothing is attached and the fake downstream servers do not care.
+Two details carry meaning. The front desk does not make a new card: it forwards the exact string Alice sent, so the office sees her expiry time and her roles, and a card that expires mid-request expires everywhere at once. And the `instanceof JwtAuthenticationToken` test is what keeps the earlier tests working: tests that use `@WithMockUser` (lessons 38, 44, 51) have a note that is not a card, so nothing is attached and the fake downstream servers do not care.
 
 **Why one interceptor and not one line at each call?** Because there are three callers and the next one is easy to forget. Every request the front desk sends downstream goes through `downstreamRestClient`:
 
 | Caller | Built in | What it asks the office | Runs on |
 |---|---|---|---|
-| `AccountOverviewService` | 46 | rates and recent activity for the overview | two worker threads from a pool |
+| `AccountOverviewService` | 51 | rates and recent activity for the overview | two worker threads from a pool |
 | `TransferNotifier` | 38 | "a transfer happened", twice, after the commit | the request's own thread |
 | `NotifyGatewayController` | 41 | whatever the browser asked at `/notify/...` | the request's own thread |
 
@@ -243,7 +245,7 @@ The table's last column is where the first bug hides.
 
 Lesson 44 found that the correlation id lives in the worker's pocket, the MDC, which belongs to one thread. The guard's note is kept the same way. Spring Security's `SecurityContextHolder` holds the note per thread by default, so code running on the request's own worker finds it, and code running on any other worker finds nothing.
 
-Lesson 46's overview asks its two offices at the same time by handing each call to a worker from a pool, and it already carries the correlation id across in `guarded(...)`. If the note is not carried across too, the interceptor on the pool's worker finds no note and sends no card. We tried exactly that.
+Lesson 51's overview asks its two offices at the same time by handing each call to a worker from a pool, and it already carries the correlation id across in `guarded(...)`. If the note is not carried across too, the interceptor on the pool's worker finds no note and sends no card. We tried exactly that.
 
 :::worked Forget to carry the note
 In the finished code we commented out the one line that sets the note on the pool's worker, started the three programs, logged in as Alice and asked for her overview with `X-Request-Id: lost-card-1`. What came back, and what did each program log?
@@ -265,13 +267,13 @@ notifications:  [lost-card-1] GET /notifications?accountId=1 -> 401
 | 2 | `task-1`, `task-2` | the two calls ran on pool workers; their notes were empty |
 | 3 | interceptor | no note, so no `Authorization` header |
 | 4 | both offices | "no card": 401 |
-| 5 | `guarded(...)` | each failure became "no answer" plus a WARN line (lesson 46's policy) |
+| 5 | `guarded(...)` | each failure became "no answer" plus a WARN line (lesson 51's policy) |
 | 6 | browser | `200`, with both parts missing and both offices named in `unavailable` |
 
 Look at row 6: Alice gets no error at all, only a thinner page. Then we started the same broken code with `--ledger.overview.parallel=false`, which makes the two calls one after the other on the request's own thread: the overview came back complete. The bug exists only in the parallel mode, which is the default.
 :::
 
-The fix is the same three moves lesson 46 made for the correlation id: read the note on the request thread, put it on the pool's worker before the call, and put the worker's own note back afterwards, because pool workers are reused for other people's requests.
+The fix is the same three moves lesson 51 made for the correlation id: read the note on the request thread, put it on the pool's worker before the call, and put the worker's own note back afterwards, because pool workers are reused for other people's requests.
 
 ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/overview/AccountOverviewService.java (the method, after the change)
   private <T> Supplier<Optional<T>> guarded(String service, Supplier<T> call) {
@@ -494,7 +496,7 @@ HTTP/1.1 200 OK
 
 The office's guard did its job: the stamp is genuine and Bob has the role `USER`. What the office cannot know is that account 1 is not Bob's. The card says **who** Bob is (`sub`, `roles`); which accounts belong to whom is in Ledger's database, in the `owner_user_id` column lesson 31 added, and only the front desk can read it. Authentication travelled with the card. Ownership did not.
 
-So ownership is decided where the data is, before the runner leaves. The overview already did this in lesson 46 (it loads the account through lesson 31's `getAccount(id, username)` first, so Bob's request for account 1 is a 404 before either office hears of it). The `/notify` gateway gets the same rule in this lesson: before it forwards a request that names an account, it asks `AccountService` whether the account belongs to the caller.
+So ownership is decided where the data is, before the runner leaves. The overview already did this in lesson 51 (it loads the account through lesson 31's `getAccount(id, username)` first, so Bob's request for account 1 is a 404 before either office hears of it). The `/notify` gateway gets the same rule in this lesson: before it forwards a request that names an account, it asks `AccountService` whether the account belongs to the caller.
 
 ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/notifications/NotifyGatewayController.java (excerpt)
   private void requireOwnAccount(String path, HttpServletRequest request) {
@@ -572,7 +574,7 @@ office:      [wrong-secret-3] GET /notifications?accountId=1 -> 401
 
 | Alice's action | What she sees | Why |
 |---|---|---|
-| overview | a page without recent activity | lesson 46's policy turns a failed office into `unavailable` |
+| overview | a page without recent activity | lesson 51's policy turns a failed office into `unavailable` |
 | transfer | success | lesson 38's notifier logs and swallows failures; the money moved |
 | notices panel | thrown out to the login page | the gateway hands the office's answer back unchanged, the browser gets a 401, and lesson 30's interceptor reacts to every 401 by deleting the card |
 
@@ -633,7 +635,7 @@ For each symptom name the program that refused and the most likely cause. (a) Th
 :::
 
 :::tryit Three guards, one card
-Start the four programs as lesson 46 did, each in its own terminal from `practice/`: `npx nx serve notifications`, `npx nx serve rates-service`, `npx nx serve ledger-api`, and `npx nx serve ledger-web`. In a fifth terminal, log Alice in and keep her card, with lesson 29's command:
+Start the four programs as lesson 51 did, each in its own terminal from `practice/`: `npx nx serve notifications`, `npx nx serve rates-service`, `npx nx serve ledger-api`, and `npx nx serve ledger-web`. In a fifth terminal, log Alice in and keep her card, with lesson 29's command:
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' -d '{"username":"alice","password":"password"}' | node -pe 'JSON.parse(require("fs").readFileSync(0)).accessToken')
@@ -984,7 +986,7 @@ Work in `practice/`. Commands run from `practice/` unless a step says otherwise.
       <p><a class="statement" [href]="statementUrl()" download (click)="downloadStatement($event)">Download this month's statement</a></p>
     ```
 
-12. **Check your work.** Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 47`). The checks read the contracts and the new code, run the rates office's tests, `TokenRelayTest` with lessons 38, 41, 44 and 46, the notifications specs, every web spec, and finally the end-to-end suite, which starts all four programs and logs in, transfers and reads the overview and both notices with every office demanding a card. The backend and end-to-end checks take several minutes; a cold first end-to-end run can time out while the four programs start, and passes when run again.
+12. **Check your work.** Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 47`). The checks read the contracts and the new code, run the rates office's tests, `TokenRelayTest` with lessons 38, 41, 44, 46 and 51, the notifications specs, every web spec, and finally the end-to-end suite, which starts all four programs and logs in, transfers and reads the overview and both notices with every office demanding a card. The backend and end-to-end checks take several minutes; a cold first end-to-end run can time out while the four programs start, and passes when run again.
 :::
 
 ## Takeaways
