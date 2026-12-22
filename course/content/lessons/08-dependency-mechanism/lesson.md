@@ -99,7 +99,7 @@ Picture ordering a part from the supplier's warehouse. The box arrives with a pa
 
 In Maven, the packing list is the POM file that sits next to every jar on the shelf (lesson 02 showed one beside the starter). When you add a dependency, Maven downloads its POM, reads that POM's dependencies, downloads theirs, and so on.
 
-The libraries you name in your own POM are your **direct dependencies**. The ones that arrive because a library you named needs them are **transitive dependencies**: a dependency of a dependency.
+The libraries you name in your own POM are your **direct dependencies**. The ones that arrive because a library you named needs them are the transitive dependencies lesson 02 named: a dependency of a dependency.
 
 Here is the start of `ledger-core`'s dependency list after this lesson's change:
 
@@ -457,7 +457,7 @@ Three scopes cover nearly everything you will write:
 
 `runtime` is for a jar your code never mentions by name but that must be present when the program runs; lesson 09's database driver is the standard example, and lesson 09 uses it. There is also `provided` (on the compile classpath, expected to be supplied by whatever runs the program); no Ledger dependency uses it, so treat it as lookup.
 
-One more marker is not a scope. Lesson 05 added `spring-boot-configuration-processor` with `<optional>true</optional>`, which means "needed to build this module, not passed on to modules that depend on it". Spring Boot 4 also leaves optional dependencies out of the runnable jar, as lesson 05 said this lesson would show.
+One more marker is not a scope. Lesson 05 added `spring-boot-configuration-processor` with `<optional>true</optional>`, which means "needed to build this module, not passed on to modules that depend on it". Spring Boot 4 also leaves optional dependencies out of the runnable jar, as the jar listing later in this lesson shows.
 
 ```diagram
 {

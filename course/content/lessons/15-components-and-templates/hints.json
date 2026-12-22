@@ -1,7 +1,7 @@
 [
   {
     "level": 1,
-    "text": "Start from the specs: they import `./account`, `./account-card` and `./account-list` from `apps/ledger-web/src/app/accounts/`. That is your file list. The card needs a required input named `account` and an element with class `badge` that only appears below 10; the list needs a required input named `accounts`, one `<ledger-account-card>` per item, and an empty state containing \"No accounts\". Finally make `App` render the list instead of the Nx welcome page."
+    "text": "Start from the specs: they import `./account`, `./account-card` and `./account-list` from `apps/ledger-web/src/app/accounts/`. That is your file list, and the lesson shows each file in full (\"TypeScript: JavaScript with types the compiler checks\", \"The account card\", \"Panels inside panels\"). The card needs a required input named `account` and an element with class `badge` that only appears below 10; the list needs a required input named `accounts`, one `<ledger-account-card>` per item, and an empty state containing \"No accounts\". Finally make `App` show the list instead of the Nx welcome page."
   },
   {
     "level": 2,

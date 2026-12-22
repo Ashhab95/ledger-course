@@ -1,13 +1,29 @@
 [
   {
     "id": "19-q1",
-    "question": "You build the deposit form with `this.fb.group({ amount: [0, [Validators.required, Validators.min(0.01)]] })`, forgetting `.nonNullable`. What is the type of the amount control, and what happens to `this.form.getRawValue().amount.toFixed(2)`?",
+    "question": "The deposit form refuses amounts below 0.01 with Validators.min(0.01), and the Deposit button is greyed out while the amount is invalid. A teammate proposes deleting the minimum from the server's DepositRequest, \"since the form already checks it\". What happens to a deposit of 0.00 sent with curl afterwards?",
     "multiple": false,
     "options": [
-      { "text": "`FormControl<number>`; the code compiles and works, because the initial value 0 is a number.", "correct": false, "explanation": "The initial value fixes the base type, but a plain control can be reset to null, so Angular widens the type to number | null. Only nonNullable keeps it at number." },
-      { "text": "`FormControl<number | null>`; the compiler rejects `toFixed` with TS2531 \"Object is possibly 'null'\", because a plain control's reset() sets it to null.", "correct": true, "explanation": "Correct. Typed forms infer FormControl<number | null> for a plain control, since reset() really does set it to null. nonNullable makes reset() return to the initial value, and the type becomes FormControl<number>." },
-      { "text": "`FormControl<any>`; typed forms only apply when you write the generic type yourself.", "correct": false, "explanation": "Reactive forms have been strictly typed by default since Angular 14: the type is inferred from the initial value. `any` only appears with the Untyped* classes." },
-      { "text": "`FormControl<string>`, because an <input> always produces strings; toFixed does not exist on string.", "correct": false, "explanation": "The control's type comes from the initial value in the class, not from the DOM. The number value accessor converts the input's text to a number (or null) before it reaches the control." }
+      {
+        "text": "It is still refused with a 400, because Angular's validators also run on the server.",
+        "correct": false,
+        "explanation": "Angular's validators run only in the browser, inside the form model. curl never loads the Angular app, so they never run for this request."
+      },
+      {
+        "text": "It reaches the officer and is accepted or refused only by whatever the service checks, because the form's check runs on Alice's computer and curl never passes through it.",
+        "correct": true,
+        "explanation": "Correct. Checks in the browser are a courtesy at the counter: anyone can skip the page and send their own request. The clerk's Bean Validation is the binding copy of the rule, which is why it must stay. (In Ledger the account entity would still refuse a non-positive deposit, but by throwing an exception no handler maps, so the reply would be a 500 instead of a clear 400 rejection slip.)"
+      },
+      {
+        "text": "The browser blocks it, because the input has min=\"0.01\".",
+        "correct": false,
+        "explanation": "The min attribute is a hint to the browser's number box on that page. A request sent with curl involves no page and no input element."
+      },
+      {
+        "text": "Nothing changes: a disabled button makes the request impossible.",
+        "correct": false,
+        "explanation": "A disabled button only stops clicks on that button in that page. It cannot stop a request built by another program."
+      }
     ]
   },
   {
@@ -15,10 +31,26 @@
     "question": "The deposit page has just loaded. The amount box shows 0 and the user has not touched it. Which statement describes the form?",
     "multiple": false,
     "options": [
-      { "text": "The control is VALID: Validators.required accepts 0, and no validator runs until the first keystroke.", "correct": false, "explanation": "Validators run as soon as the control is created and after every value change. required does accept 0, but Validators.min(0.01) fails on it." },
-      { "text": "The control is INVALID and the button is disabled, but .field-error is hidden because the control is untouched.", "correct": true, "explanation": "Correct. min(0.01) fails on 0 from the start, so form.invalid disables the button. The template shows the message only when the control is invalid AND touched, and touched needs a blur or markAllAsTouched()." },
-      { "text": "The control is INVALID and .field-error is visible immediately, because Angular shows every validation error by default.", "correct": false, "explanation": "Angular shows nothing by default; the template decides. Ledger's template gates the message on touched, following the docs' advice not to show errors before the user has had a chance to edit." },
-      { "text": "The control is PENDING until the user types, because validation is asynchronous.", "correct": false, "explanation": "PENDING only happens while async validators run. required and min are synchronous functions that return their result immediately." }
+      {
+        "text": "The control is VALID: Validators.required accepts 0, and no validator runs until the first keystroke.",
+        "correct": false,
+        "explanation": "Validators run as soon as the control is created and after every value change. required does accept 0, but Validators.min(0.01) fails on it."
+      },
+      {
+        "text": "The control is INVALID and the button is disabled, but .field-error is hidden because the control is untouched.",
+        "correct": true,
+        "explanation": "Correct. min(0.01) fails on 0 from the start, so form.invalid disables the button. The template shows the message only when the control is invalid AND touched, and touched needs a blur or markAllAsTouched()."
+      },
+      {
+        "text": "The control is INVALID and .field-error is visible immediately, because Angular shows every validation error by default.",
+        "correct": false,
+        "explanation": "Angular shows nothing by default; the template decides. Ledger's template gates the message on touched, following the docs' advice not to show errors before the user has had a chance to edit."
+      },
+      {
+        "text": "The control is PENDING until the user types, because validation is asynchronous.",
+        "correct": false,
+        "explanation": "PENDING only happens while async validators run. required and min are synchronous functions that return their result immediately."
+      }
     ]
   },
   {
@@ -26,10 +58,26 @@
     "question": "A deposit fails and Spring answers 400 with `{ \"type\": \"…/validation-failed\", \"title\": \"Bad Request\", \"status\": 400, \"detail\": \"Amount must be positive\" }`. Inside the `error` callback of `subscribe`, where is the sentence \"Amount must be positive\"?",
     "multiple": false,
     "options": [
-      { "text": "In `err.message`.", "correct": false, "explanation": "err.message is Angular's own text: \"Http failure response for /api/accounts/1/deposits: 400 Bad Request\". It never contains the server's explanation." },
-      { "text": "In `err.error.detail`, because HttpErrorResponse.error holds the parsed response body.", "correct": true, "explanation": "Correct. HttpErrorResponse.error is the response body (parsed JSON here), so the ProblemDetail fields are under err.error. problemMessage() checks the shape first, because a proxy 502 or a network failure has no ProblemDetail." },
-      { "text": "In `err.statusText`.", "correct": false, "explanation": "statusText is the HTTP reason phrase (\"Bad Request\"), the same for every 400 regardless of the cause." },
-      { "text": "Nowhere: HttpClient throws the 400 as a JavaScript exception that must be caught with try/catch around subscribe().", "correct": false, "explanation": "Observables deliver failures to the error callback; they do not throw out of subscribe(). try/catch around subscribe() would never see it." }
+      {
+        "text": "In `err.message`.",
+        "correct": false,
+        "explanation": "err.message is Angular's own text: \"Http failure response for /api/accounts/1/deposits: 400 Bad Request\". It never contains the server's explanation."
+      },
+      {
+        "text": "In `err.error.detail`, because HttpErrorResponse.error holds the parsed response body.",
+        "correct": true,
+        "explanation": "Correct. HttpErrorResponse.error is the response body (parsed JSON here), so the ProblemDetail fields are under err.error. problemMessage() checks the shape first, because a proxy 502 or a network failure has no ProblemDetail."
+      },
+      {
+        "text": "In `err.statusText`.",
+        "correct": false,
+        "explanation": "statusText is the HTTP reason phrase (\"Bad Request\"), the same for every 400 regardless of the cause."
+      },
+      {
+        "text": "Nowhere: HttpClient throws the 400 as a JavaScript exception that must be caught with try/catch around subscribe().",
+        "correct": false,
+        "explanation": "Observables deliver failures to the error callback; they do not throw out of subscribe(). try/catch around subscribe() would never see it."
+      }
     ]
   },
   {
@@ -37,10 +85,26 @@
     "question": "After a successful deposit the balance on the account detail page changes from $100.00 to $125.00, yet no GET request is sent. Why?",
     "multiple": false,
     "options": [
-      { "text": "HttpClient caches GET /api/accounts/1 and patches the cache when it sees the POST.", "correct": false, "explanation": "HttpClient has no response cache and never connects a POST to an earlier GET." },
-      { "text": "The form calls store.upsert() with the account rebuilt from balanceAfter; the detail page reads its account from the store through a computed, so the signal change re-renders it.", "correct": true, "explanation": "Correct. The deposit response carries balanceAfter. Writing it into AccountsStore changes the accounts signal, the page's computed `account` re-derives, and zoneless Angular repaints what read it." },
-      { "text": "form.reset() reloads the parent route, which re-fetches the account.", "correct": false, "explanation": "reset() only resets the form's value and flags. It knows nothing about the router or HTTP." },
-      { "text": "The template binds the balance to the input's value, so the new amount is added on screen.", "correct": false, "explanation": "The page shows account.balance from the store. Nothing adds the typed amount on the client; the server's balanceAfter is the authority." }
+      {
+        "text": "HttpClient caches GET /api/accounts/1 and patches the cache when it sees the POST.",
+        "correct": false,
+        "explanation": "HttpClient has no response cache and never connects a POST to an earlier GET."
+      },
+      {
+        "text": "The form calls store.upsert() with the account rebuilt from balanceAfter; the detail page reads its account from the store through a computed, so the signal change re-renders it.",
+        "correct": true,
+        "explanation": "Correct. The deposit response carries balanceAfter. Writing it into AccountsStore changes the accounts signal, the page's computed `account` re-derives, and Angular repaints what read it."
+      },
+      {
+        "text": "form.reset() reloads the parent route, which re-fetches the account.",
+        "correct": false,
+        "explanation": "reset() only resets the form's value and flags. It knows nothing about the router or HTTP."
+      },
+      {
+        "text": "The template binds the balance to the input's value, so the new amount is added on screen.",
+        "correct": false,
+        "explanation": "The page shows account.balance from the store. Nothing adds the typed amount on the client; the server's balanceAfter is the authority."
+      }
     ]
   },
   {
@@ -48,10 +112,26 @@
     "question": "The submit button is `[disabled]` while the form is invalid. Why does `submit()` still start with `if (this.form.invalid || this.pending())`?",
     "multiple": false,
     "options": [
-      { "text": "Because `[disabled]` is applied one change-detection cycle late, so a fast double click always gets through.", "correct": false, "explanation": "That's not the reason the guard exists. The point is that a submit event can come from somewhere other than the button." },
-      { "text": "Because anything that fires the form's submit event (a script, a test, another button) bypasses the disabled button; the class must enforce its own rule.", "correct": true, "explanation": "Correct. A disabled button only stops clicks on that button. The course spec dispatches a native submit event directly and expects no request and a visible .field-error, which only the guard plus markAllAsTouched() provide." },
-      { "text": "Because Validators.min only runs inside submit().", "correct": false, "explanation": "Validators run on every value change, not on submit. form.invalid is already up to date when submit() starts." },
-      { "text": "Because the server rejects invalid amounts with a 500 that the form cannot display.", "correct": false, "explanation": "The server answers invalid amounts with a 400 ProblemDetail, which the form displays. The guard exists to avoid sending the request at all." }
+      {
+        "text": "Because `[disabled]` is applied a moment late, so a fast double click always gets through.",
+        "correct": false,
+        "explanation": "That's not the reason the guard exists. The point is that a submit event can come from somewhere other than the button."
+      },
+      {
+        "text": "Because anything that fires the form's submit event (a script, a test, another button) bypasses the disabled button; the class must enforce its own rule.",
+        "correct": true,
+        "explanation": "Correct. A disabled button only stops clicks on that button. The course spec dispatches a native submit event directly and expects no request and a visible .field-error, which only the guard plus markAllAsTouched() provide."
+      },
+      {
+        "text": "Because Validators.min only runs inside submit().",
+        "correct": false,
+        "explanation": "Validators run on every value change, not on submit. form.invalid is already up to date when submit() starts."
+      },
+      {
+        "text": "Because the server rejects invalid amounts with a 500 that the form cannot display.",
+        "correct": false,
+        "explanation": "The server answers invalid amounts with a 400 ProblemDetail, which the form displays. The guard exists to avoid sending the request at all."
+      }
     ]
   }
 ]

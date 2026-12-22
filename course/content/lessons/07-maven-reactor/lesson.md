@@ -257,14 +257,14 @@ The dependency above has no `<version>`, like the Spring Boot starters. Lesson 0
   </dependencyManagement>
 ```
 
-Read it as a table of versions, nothing more. It adds no library to any module. It only says "if a module asks for `dev.ledger:ledger-core` without a version, here is the version". Spring Boot's own list of about two thousand versions is the same kind of table, inherited from further up; lesson 08 opens it.
+Read it as a table of versions, nothing more. It adds no library to any module. It only says "if a module asks for `dev.ledger:ledger-core` without a version, here is the version". Spring Boot's own list of about 1,900 versions is the same kind of table, inherited from further up; lesson 08 opens it.
 
-The version itself is written `${project.version}`: a placeholder that Maven replaces with this POM's own version, `0.1.0-SNAPSHOT`. When the team moves the server to a new version, this line follows by itself.
+The version itself is written `${project.version}`: a reference of the kind lesson 49 showed in the starter parent, which Maven replaces with this POM's own version, `0.1.0-SNAPSHOT`. When the team moves the server to a new version, this line follows by itself.
 
 :::yourturn Moving to 0.2.0-SNAPSHOT
 The team moves the server's version from `0.1.0-SNAPSHOT` to `0.2.0-SNAPSHOT`. (a) Which `<version>` lines must change, and in which files? (b) Which version line does not need to change, and why? (c) What goes wrong if `ledger-core/pom.xml` is forgotten?
 ---
-(a) Three: the parent's own `<version>`, and the version inside the `<parent>` block of each module's POM. Lesson 49 showed that a module's `<parent>` block is an exact address: all three coordinates must match the parent it points at. (b) The `${project.version}` line in the parent's `<dependencyManagement>`. It is a placeholder for the parent's own version, so it becomes `0.2.0-SNAPSHOT` with no edit, and `ledger-app` then asks for the new `ledger-core`. (c) `ledger-core` still points at a parent `0.1.0-SNAPSHOT`, which the file one folder up no longer is. Maven refuses the address and cannot read `ledger-core`'s plan at all; lesson 43 makes you diagnose exactly this failure from its error message.
+(a) Three: the parent's own `<version>`, and the version inside the `<parent>` block of each module's POM. Lesson 49 showed that a module's `<parent>` block is an exact address: all three coordinates must match the parent it points at. (b) The `${project.version}` line in the parent's `<dependencyManagement>`. It is a placeholder for the parent's own version, so it becomes `0.2.0-SNAPSHOT` with no edit, and `ledger-app` then asks for the new `ledger-core`. (c) `ledger-core` still points at a parent `0.1.0-SNAPSHOT`, which the file one folder up no longer is. Maven refuses the address and cannot read `ledger-core`'s plan at all, with the `Non-resolvable parent POM` message of lesson 49's Worked example "One character breaks the parent". Lesson 43 practises reading failures of this kind.
 :::
 
 ## The reactor builds the sections in the order they lean on each other
@@ -477,6 +477,8 @@ You change the signature of `AccountService.openAccount` in `ledger-core`. (a) W
 The setting that message suggests is the one you will see in the course's own check commands. It turns "no match in this module" into a pass, and the course then makes sure separately that at least one test really ran.
 :::
 
+Lesson 03 parked one more way of choosing tests, the one the course's checks use most. Every course test class carries a tag annotation naming its lesson, and, like every annotation, the tag does nothing by itself: JUnit, the test framework underneath, reads it. Where the test option above picks tests by class name, `-Dgroups=lesson-03` asks Surefire to run only the tests tagged for lesson 03, in every module of the run. The check commands pair it with the setting from the message above, and you copy the pair as one unit.
+
 ## Starting the application from a two-module build
 
 The server still has to start. Lesson 01's command with `-pl ledger-app` alone now fails like the test above, so the command becomes:
@@ -589,7 +591,7 @@ With both settings in place, the same command builds the parent and `ledger-core
 }
 ```
 
-One more file runs this command for you. `apps/ledger-api/project.json` belongs to Nx, the workspace tool you meet in lesson 17; one of its lines is the command Nx uses to start the server, and it still says lesson 01's `-pl ledger-app spring-boot:run`. The task changes that line to the new command and nothing else.
+One more file runs this command for you. `apps/ledger-api/project.json` belongs to Nx, the workspace tool you start using in lesson 15; lesson 17 reads this file properly. One of its lines is the command Nx uses to start the server, and it still says lesson 01's `-pl ledger-app spring-boot:run`. The task changes that line to the new command and nothing else.
 
 :::tryit With your assistant: the missing artifact
 **Predict first.** Paste the line `Could not find artifact dev.ledger:ledger-core:jar:0.1.0-SNAPSHOT` to your assistant with the command that produced it, `./mvnw -pl ledger-app test`, and ask for a fix. Write down the fix you expect from this lesson, and the plausible fix you would refuse.

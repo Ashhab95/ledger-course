@@ -3,7 +3,8 @@ id: "21"
 slug: "21-httpresource-history"
 title: "httpResource and the transaction history view"
 phase: 3
-minutes: 75
+minutes: 90
+format: 3
 concepts:
   - { name: "Angular — Reactive data fetching with httpResource", url: "https://angular.dev/guide/http/http-resource" }
   - { name: "Angular — Async reactivity with resources", url: "https://angular.dev/guide/signals/resource" }
@@ -18,111 +19,52 @@ files:
   - "apps/ledger-web/src/app/app.routes.ts"
   - "apps/ledger-web/src/app/accounts/account-detail-page.html"
 prereqs: ["18", "17", "16", "14"]
-figures: 5
+figures: 6
+deferred:
+  - { what: "how a spec waits for a resource (`TestBed.tick()` before the answer, `whenStable()` after it), and reading a spec's setup line by line", where: "lesson 22" }
+  - { what: "the interceptor that attaches Alice's ID card to every request, including the resource's", where: "lesson 30" }
+  - { what: "`rxResource`: the same idea when the request comes from a method that returns an Observable", where: "lesson 39" }
 ---
 
-:::questions
-1. **Four operators gone.** Lesson 18's detail page needed `toObservable`, `switchMap`, `catchError` and `takeUntilDestroyed` to follow `:id`. The history page follows `:id` *and* a page number with none of them. What does the work?
-2. **Page 2 of 1.** Alice has 13 transactions, two pages of 10. You are on her page 2 when the router reuses the page for Bob, who has one. With `page = signal(0)` the request is `GET /api/accounts/2/transactions?page=1&size=10`, and the screen says "No transactions yet." and "Page 2 of 1". Why, and what one declaration fixes it?
-3. **The value that throws.** For an account that does not exist the server answers `404`, and `transactions.value()` throws `Resource is currently in an error state`. How does the template never trip over it?
-
-*Guess first. The first answer is lesson 16's dependency tracking pointed at HTTP; the second, a signal that forgets on purpose; the third, a guard with "has" in its name.*
-:::
-
-After lesson 20 Ledger writes to the bank: lesson 19's deposit form credits one account, lesson 20's transfer form moves money between two. What it cannot do is show what happened. Since lesson 14 the backend has served each account's history, newest first and in pages, at `GET /api/accounts/{id}/transactions?page=0&size=10`. This lesson adds the page that reads it: `/accounts/1/transactions` shows Alice's deposits and transfers ten at a time, with Previous, Next and Refresh, a loading line, an empty state and an error state. Reading is a different job from writing, and Angular has a different tool for it, `httpResource`. The example throughout is Alice's history: 13 transactions on our backend, two pages (Figure 21.1).
+After lesson 20, Ledger writes to the bank from the browser: lesson 19's form deposits into one account and lesson 20's form moves money between two. What the browser still cannot do is show what happened. Since lesson 14 the server has answered `GET /api/accounts/{id}/transactions` with one page of an account's history, newest first, and nothing in the Angular app asks for it. This lesson adds the history page: `/accounts/1/transactions` shows Alice's deposits and transfers ten at a time, with Previous, Next and Refresh buttons, a line that says it is loading, an empty state and an error state. Reading is a different job from writing, and Angular has a tool made for reading, `httpResource`. Most of the lesson is about what that tool is and why it replaces the hand-written fetching code of lessons 17 and 18 for pages like this one.
 
 ```diagram
 {
+  "type": "map",
+  "view": "click-path",
+  "highlight": "angular",
+  "builtThrough": "21",
   "figure": "21.1",
-  "caption": "Lesson 20's app could write to accounts but not show their history; lesson 21 adds a page that reads the history endpoint lesson 14 built.",
-  "look": "Look at the crimson `TransactionsPage` in (b): no service sits between it and `HttpClient`. Its request is declared inside the component, which is the subject of the first section.",
-  "type": "panels",
-  "width": 520,
-  "columns": 1,
-  "legend": [
-    { "role": "frontend", "label": "Angular" },
-    { "role": "backend", "label": "Spring Boot" },
-    { "box": "dashed", "label": "exists, no UI yet" },
-    { "box": "accent", "label": "new in this lesson" }
-  ],
-  "panels": [
-    { "title": "(a) after lesson 20", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "detail", "label": "AccountDetailPage", "sub": "+ DepositForm", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 160, "h": 44 },
-        { "id": "tf", "label": "TransferForm", "role": "frontend", "mono": true, "x": 0, "y": 70, "w": 160, "h": 36 },
-        { "id": "hist", "label": "GET …/transactions", "sub": "since lesson 14", "role": "backend", "mono": true, "dashed": true, "x": 340, "y": 30, "w": 180, "h": 44 }
-      ] } },
-    { "title": "(b) after lesson 21", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "detail", "label": "AccountDetailPage", "sub": "History link", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 160, "h": 44 },
-        { "id": "tp", "label": "TransactionsPage", "sub": "httpResource", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 80, "w": 160, "h": 44 },
-        { "id": "hist", "label": "GET …/transactions", "sub": "?page=0&size=10", "role": "backend", "mono": true, "x": 340, "y": 80, "w": 180, "h": 44 }
-      ],
-      "edges": [
-        { "from": "detail", "to": "tp", "label": "routerLink" },
-        { "from": "tp", "to": "hist", "label": "request object" }
-      ] } }
-  ]
+  "caption": "This lesson works in the Angular app only: the server side of the history, from controller to database, has existed since lesson 14.",
+  "look": "Look at everything to the right of the crimson box: it is solid already. The new page only has to ask the right question over HTTP and show the answer, whatever state the answer is in."
 }
 ```
 
-## You describe the request; the resource keeps it current
+Figure 21.1 is the click path from lesson 00. Lesson 14 built the right half of it for the history: a controller that reads `?page=` and `?size=`, a read-only service, and a repository that fetches one sorted page. Everything in this lesson happens in the crimson box, and the one thing that crosses the network is a `GET` request carrying an account id and a page number.
 
-Lesson 18 already solved "fetch something that depends on a changing input" for the detail page. It turned the `id` input into an Observable with `toObservable`, used `switchMap` to cancel the previous request when a new id arrived, `catchError` inside it so that one `404` did not end the stream, and `takeUntilDestroyed` so that the subscription died with the page. Four operators, each guarding against a real failure. The history page has the same problem twice over, because it depends on the account *and* on the page number.
+## What the history page has to keep doing
 
-**`httpResource`** (from `@angular/common/http`) removes the plumbing by changing what you write. Instead of an action ("fetch page 1 now"), you write a function that returns *the request the current signals imply*. Angular runs that function in a reactive context, exactly like a `computed` from lesson 16: every signal it reads becomes a dependency. When a dependency changes, it re-runs the function, cancels a request still in flight, and sends the new one. The outcome is exposed as signals: `value()`, `isLoading()`, `error()`, `hasValue()`, `status()`. The function may return a URL string or a **request object** shaped like an `HttpClient` call, `{ url, params, headers, … }`, whose `params` become the query string. Because the loader is `HttpClient`, interceptors (lesson 30) still apply.
+Start with what the page must do, in Ledger's terms, before any Angular.
 
-A **resource** is Angular's signal-shaped wrapper for asynchronous data; `httpResource` is the one whose loader is HTTP. It is a standing order at the bank rather than a phone call: "always have account X, page N ready for me". Change X or N and the branch drops the page it was printing and starts the new one.
+Alice opens `/accounts/1/transactions`. The page asks the server for her page 0 and shows the rows. She presses Next; the page must ask for page 1 and show those rows instead. She presses Refresh; it must ask for page 1 again, because a transfer may have arrived meanwhile. While each answer is on its way the screen must say something, and if the server answers with an error the screen must say that instead. Finally, the page can be reused for another account without being rebuilt: lesson 18 showed that the router keeps the same component object when only `:id` in the URL changes, and hands it the new id.
 
-:::keyidea You describe the request; the resource keeps it current
-With `httpResource` you never fetch. You write a function from signals to a request, and Angular keeps the response in step with those signals: no `subscribe`, no `ngOnInit`, no `switchMap`. Every row of lesson 18's operator list becomes something the resource does for you.
-:::
+So the request the page sends is not fixed. It is a sentence with two blanks, "account ___, page ___", and the page must send it again every time either blank changes. Lesson 14's reply always looks like this, here asked by hand for Bob's first page on a running server:
 
-| Concern | Lesson 18 (Observables) | `httpResource` |
-|---|---|---|
-| follow a changing input | `toObservable(this.id)` | read `this.id()` in the function |
-| cancel the stale request | `switchMap` | built in |
-| survive a failed request | `catchError` inside `switchMap` | `error()` signal |
-| stop when the page is destroyed | `takeUntilDestroyed()` | built in |
-| loading flag | your own `signal(false)` | `isLoading()` |
-
-```diagram
-{
-  "figure": "21.2",
-  "caption": "The request is a function of two signals; change either and the resource computes a new request and cancels the old one.",
-  "look": "Look at what is missing: there is no `subscribe`, no `ngOnInit` and no `switchMap` anywhere in the picture. The arrows into the request function are reads, not calls; nobody tells it to fetch.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [
-    { "role": "frontend", "label": "Angular" },
-    { "box": "accent", "label": "the function you write" }
-  ],
-  "nodes": [
-    { "id": "id", "label": "id()", "sub": "input from the :id segment", "mono": true, "role": "frontend", "x": 40, "y": 0, "w": 170, "h": 44 },
-    { "id": "page", "label": "page()", "sub": "Next / Previous", "mono": true, "role": "frontend", "x": 260, "y": 0, "w": 170, "h": 44 },
-    { "id": "fn", "label": "() => ({ url, params })", "sub": "re-runs when id() or page() changes", "mono": true, "role": "frontend", "accent": true, "x": 40, "y": 90, "w": 390, "h": 50 },
-    { "id": "http", "label": "HttpClient", "sub": "GET /api/accounts/1/transactions?page=1&size=10\ncancels the stale request first", "mono": true, "role": "frontend", "x": 40, "y": 190, "w": 390, "h": 60 },
-    { "id": "res", "label": "transactions", "sub": "value() · isLoading() · error() · hasValue()", "mono": true, "role": "frontend", "x": 40, "y": 300, "w": 390, "h": 50 }
-  ],
-  "edges": [
-    { "from": "id", "to": "fn", "label": "read" },
-    { "from": "page", "to": "fn", "label": "read" },
-    { "from": "fn", "to": "http", "label": "request object" },
-    { "from": "http", "to": "res", "label": "response or error" }
-  ]
-}
+```terminal
+$ curl -s 'localhost:8080/api/accounts/2/transactions?page=0&size=10'
+{"content":[{"id":4,"accountId":2,"type":"TRANSFER_IN","amount":"40.00","balanceAfter":"90.00",…,"reference":"LDG-A69C-1"}],"page":{"number":0,"size":10,"totalElements":1,"totalPages":1}}
 ```
 
-The response mirrors lesson 14's `PageResponse`, so the frontend gets a generic type for it, appended to `transaction.ts` from lesson 19. Asked for Bob's first page, our running backend answered `{"content":[{"id":4,"accountId":2,"type":"TRANSFER_IN","amount":"40.00","balanceAfter":"90.00",…,"reference":"LDG-A69C-1"}],"page":{"number":0,"size":10,"totalElements":1,"totalPages":1}}`.
+That is lesson 14's reply envelope: a list of rows under `content`, and four numbers under `page` that say where this window sits in the whole history.
 
-**`apps/ledger-web/src/app/transactions/transaction.ts`** (added at the end)
+The frontend needs a TypeScript description of that shape, the same way lesson 17 described an account with an interface. It goes at the end of `transaction.ts`, beside the description of one transaction that lesson 19 added:
 
-```ts
+```ts apps/ledger-web/src/app/transactions/transaction.ts (added at the end)
 /** One page of results (`PageResponse<T>`): the rows plus where they sit in the whole list. */
-export interface Page<T> {       // ← generic: Page<Transaction>, and later pages of other things
+export interface Page<T> {
   content: T[];
   page: {
-    number: number;              // ← zero-based, like Spring's Pageable
+    number: number;
     size: number;
     totalElements: number;
     totalPages: number;
@@ -130,83 +72,228 @@ export interface Page<T> {       // ← generic: Page<Transaction>, and later pa
 }
 ```
 
-Our first version of the component declared the page number the obvious way. This excerpt differs from the answer key in one line, the `page` declaration, which the third section replaces:
+The `<T>` is the same idea as in lesson 14's Java record: "a page of some kind of row". The history page reads a `Page<Transaction>`, a page whose rows are transactions. Page numbers start at 0, as on the server, so the screen adds 1 when it prints "Page 1 of 2".
 
-```ts
+### What you already know how to do, and what it costs
+
+You could build this page with the tools of lessons 17 and 18. Lesson 17 sent a request with `HttpClient` and received the answer by subscribing. Lesson 18's detail page had to follow a changing id, and its constructor does it with a short pipeline of RxJS steps. In plain words, those steps are:
+
+1. turn the `id` signal into a stream of ids;
+2. for each new id, start a fetch, and cancel the previous fetch if it has not answered yet;
+3. catch a failed fetch inside that step, so that one 404 does not end the stream for good;
+4. stop listening when the page is closed;
+5. subscribe, and copy each answer into a signal the template reads.
+
+Each step guards against a real failure, and lesson 18 showed each failure. The history page needs all five, twice over, because it follows two changing values, and it also needs a loading flag and an error flag that the pipeline sets by hand. That is a lot of plumbing for a page whose whole job is "show what the server says about account X, page N".
+
+Notice what kind of page this is. It never changes anything on the server; it only reads. And what it reads is completely decided by two values the page already holds as signals. When a value is completely decided by signals, lesson 16 had a tool that needed no plumbing at all: `computed`. You wrote down the rule once, and Angular recalculated the value whenever a signal it read changed. The tool of this lesson is that idea applied to a request.
+
+## A request written as a rule: httpResource
+
+Picture a display board at the lobby counter with a question chalked on it: "account 1, page 0". The board does not wait to be told to fetch. As soon as a question is on it, it sends a runner to the window, and when the runner comes back it shows the answer under the question. If anyone rubs out the page number and writes 1, the board sends a runner again by itself. If the question changes while a runner is still out, that errand is called off, so a late answer to the old question never lands on the board. While a runner is out, the board says "waiting"; if the runner comes back with a refusal, the board shows that.
+
+That board is **`httpResource`**. Angular's documentation describes it in one line:
+
+:::docs https://angular.dev/guide/http/http-resource
+"httpResource is a reactive wrapper around HttpClient that gives you the request status and response as signals."
+:::
+
+**Reactive** here means the same as in lesson 16: it re-runs by itself when signals it read change. You give it a function that returns the request, the question on the board. Angular runs that function the way it runs a `computed`: every signal the function reads becomes a dependency. When one of them changes, Angular runs the function again, cancels a request that is still in flight, and sends the new one. The outcome comes back as signals the template can read, so the template redraws when the answer arrives, exactly as it redraws when any other signal changes.
+
+Here is the smallest real version for Ledger, the heart of the history page:
+
+```ts apps/ledger-web/src/app/transactions/transactions-page.ts (excerpt: the first version)
+const PAGE_SIZE = 10;
+
 export class TransactionsPage {
-  readonly id = input.required<string>();                 // ← bound from the :id segment (lesson 18)
-  protected readonly page = signal(0);                    // ← first version: zero-based, like the API
+  readonly id = input.required<string>();           // bound from the :id segment (lesson 18)
+  protected readonly page = signal(0);              // which page; Next and Previous change it
 
-  protected readonly transactions = httpResource<Page<Transaction>>(() => ({   // ← <T> types value()
-    url: `/api/accounts/${this.id()}/transactions`,                             // ← reads id(): dependency 1
-    params: { page: this.page(), size: PAGE_SIZE },                              // ← reads page(): dependency 2
+  protected readonly transactions = httpResource<Page<Transaction>>(() => ({
+    url: `/api/accounts/${this.id()}/transactions`, // reads id(): dependency 1
+    params: { page: this.page(), size: PAGE_SIZE }, // reads page(): dependency 2
   }));
 
   protected next(): void {
-    this.page.update((page) => page + 1);                 // ← the whole "fetch the next page" logic
+    this.page.update((page) => page + 1);           // the whole "fetch the next page" logic
   }
 }
 ```
 
-There is no `inject(HttpClient)`: `httpResource` uses the app's `HttpClient`, the one `provideHttpClient()` configured in lesson 17.
+Read it the way you read the board. The arrow function returns an object that describes one request: the path, and the query parameters as `params`. While building it, the function reads the `id` and `page` signals, so those two are its dependencies.
 
-:::trap The query string is not part of the url
-Writing `` url: `/api/accounts/${this.id()}/transactions?page=${this.page()}&size=${PAGE_SIZE}` `` sends the same bytes, and the course spec rejects it: it reads `req.url` and `req.params` separately, as any interceptor would. When we ran it: `Tests 7 failed (7)`, starting with `Expected one matching request for criteria "Match by function: ", found none. Requests received are: GET /api/accounts/1/transactions?page=0&size=10.` `params` also URL-encodes values for you.
+The type in angle brackets after `httpResource` tells TypeScript what the answer will look like. Nothing in the class says "fetch". The `next` method only changes the page number; the resource notices and sends the new request.
+
+There is also no `inject(HttpClient)`. The resource uses the app's own `HttpClient`, the one lesson 17 set up, and its requests go through lesson 17's dev-server proxy like any other request that starts with `/api`.
+
+Because it is `HttpClient` underneath, anything that later wraps every request, such as the ID card lesson 30 clips to each slip, applies here too.
+
+```diagram
+{
+  "figure": "21.2",
+  "caption": "The request is a function of two signals: change either and the resource works out the new request, cancels the old one and sends it.",
+  "look": "Look at the arrows into the crimson function: they are labelled \"read\", not \"call\". Nobody tells the function to fetch; it runs again because something it read has changed.",
+  "type": "boxes",
+  "width": 520,
+  "legend": [
+    { "role": "frontend", "label": "Angular" },
+    { "role": "backend", "label": "the server" }
+  ],
+  "nodes": [
+    { "id": "id", "label": "id()", "sub": "from the :id segment", "mono": true, "role": "frontend", "x": 40, "y": 0, "w": 170, "h": 44 },
+    { "id": "page", "label": "page()", "sub": "Next / Previous", "mono": true, "role": "frontend", "x": 260, "y": 0, "w": 170, "h": 44 },
+    { "id": "fn", "label": "() => ({ url, params })", "sub": "runs again when id() or page() changes", "mono": true, "role": "frontend", "accent": true, "x": 40, "y": 90, "w": 390, "h": 50 },
+    { "id": "http", "label": "HttpClient", "sub": "cancels a request still in flight", "mono": true, "role": "frontend", "x": 40, "y": 190, "w": 390, "h": 50 },
+    { "id": "srv", "label": "GET /api/accounts/1/transactions", "sub": "lesson 14's endpoint", "mono": true, "role": "backend", "x": 40, "y": 290, "w": 390, "h": 44 },
+    { "id": "res", "label": "transactions", "sub": "value() · isLoading() · error() · hasValue()", "mono": true, "role": "frontend", "x": 40, "y": 384, "w": 390, "h": 50 }
+  ],
+  "edges": [
+    { "from": "id", "to": "fn", "label": "read" },
+    { "from": "page", "to": "fn", "label": "read" },
+    { "from": "fn", "to": "http", "label": "request object" },
+    { "from": "http", "to": "srv", "label": "?page=0&size=10", "mono": true },
+    { "from": "srv", "to": "res", "label": "answer", "style": "dashed", "via": [ { "x": 460, "y": 312 }, { "x": 460, "y": 409 } ] }
+  ]
+}
+```
+
+:::keyidea For reading, describe the request; do not perform it
+With `httpResource` you write a rule from signals to a request, the question on the board, and Angular keeps the answer in step with those signals. There is no `subscribe`, no call that says "fetch now", and no code that cancels the previous request: every step of lesson 18's pipeline becomes something the resource does.
 :::
 
-:::docs https://angular.dev/guide/http/http-resource
-"Avoid using httpResource for mutations like POST or PUT. Instead, prefer directly using the underlying HttpClient APIs."
-:::
+The comparison with lesson 18 is worth one table, because it shows where each piece of plumbing went:
 
-That is why lessons 19 and 20 kept `HttpClient` for deposits and transfers: a resource re-sends whenever its signals change, which is exactly wrong for moving money.
-
-:::yourturn Seven failures, one mistake
-In the query-string run above every test failed, although six of them never look at the query string's position. Look at the three distinct errors the run printed: `Expected one matching request …`, then `Expected no open requests, found 1: GET /api/accounts/1/transactions?page=0&size=10`, then `Cannot configure the test module when the test module has already been instantiated.` Explain the chain. Which error should you read first?
-
----
-
-The first test's `expectOne(matcher)` found no request whose `url` and `params` matched, so it failed. Its `afterEach(() => http.verify())` then found that request still open and threw too. Because the `afterEach` threw, the TestBed of that test was not torn down, so the next test's `beforeEach` could not call `configureTestingModule` again; every following test failed in its `beforeEach` with the third error, before reaching any assertion of its own. One mistake, one real message, six collateral ones. Read the **first** failure; the others are its echo.
-:::
-
-## Waiting is the normal state
-
-The function says *which* request. The template must say what to show while it is answered, and that is most of the page's life. We measured on this machine and scaled one signal read to one second:
-
-| Operation | Really (measured) | If one signal read took 1 second |
+| What the page needs | Lesson 18's detail page | `httpResource` |
 |---|---|---|
-| read `page()` | ≈ 1.9 ns | 1 second |
-| HTTP round trip to a Node server on localhost | ≈ 0.075 ms | ≈ 11 hours |
-| `GET /api/accounts/1/transactions` on Spring at localhost | ≈ 1.45 ms | ≈ 9 days |
-| a page from angular.dev's CDN over the internet | ≈ 9.4 ms | ≈ 2 months |
+| follow a changing value | turn the signal into a stream | read the signal inside the function |
+| cancel a request whose answer is no longer wanted | a cancelling step in the pipeline | built in |
+| survive a failed request | catch the error inside the pipeline | the `error()` signal |
+| stop when the page is closed | a "stop with the page" step | built in |
+| say "loading" | your own `signal(false)`, set and cleared by hand | `isLoading()` |
 
-Look at the third row: nine days of waiting for every page, on one's own machine. The template needs something to show for those nine days, and a second click in the meantime must cancel the first request rather than race it.
+Lesson 18's page is not wrong, and it stays as it is. It also writes the account it fetched into lesson 16's `AccountsStore`, so that lesson 19's deposit form can update the balance everywhere at once; that is work a resource's answer does not do for you. The history page has no such job: nobody else needs Alice's page 1, so the answer can live in the page.
 
-The resource reports where it is through `status()`. After its signals change it is `loading` and has no value. When the response arrives it is `resolved`. A call to `reload()` repeats the same request with status `reloading`, keeping the old value on screen meanwhile. A failed request leaves it in `error`, where reading `value()` **throws**. `isLoading()` is true in both `loading` and `reloading`; `hasValue()` is true exactly when reading `value()` is safe and returns data.
+### One click, step by step
 
-:::worked One page's life
-The page opens on account 1, the user presses Next, then Refresh, then the router switches the page to account 9, which does not exist. What are `status()` and `hasValue()` after each event, and how many table rows are drawn?
-
-**Solution.** A throwaway spec printed the state after each event (one row per flushed page):
-
-| Event | `status()` | `hasValue()` | rows | request |
-|---|---|---|---|---|
-| created | `loading` | false | 0 | `…/1/transactions?page=0&size=10` |
-| 200 | `resolved` | true | 1 | |
-| Next | `loading` | false | 0 | `?page=1&size=10` |
-| 200 | `resolved` | true | 1 | |
-| Refresh (`reload()`) | `reloading` | true | 1 | same request again |
-| 200 | `resolved` | true | 1 | |
-| id `9` | `loading` | false | 0 | `…/9/transactions?page=1&size=10` |
-| 404 | `error` | false | 0 | |
-
-In the error row `transactions.value()` threw `Resource is currently in an error state (see Error.cause for details): Http failure respon…`. Look at the request in the id-9 row, `page=1`: the page number from account 1 came along. That is question 2, and the next section.
-:::
+Here is what happens when Alice, looking at page 1 of her history, presses Next.
 
 ```diagram
 {
   "figure": "21.3",
-  "caption": "Changing a signal drops the old value; `reload()` keeps it; an error leaves no value at all.",
-  "look": "Look at the `hasValue()` row after \"Next\": it has a gap, so the table disappears while page 2 loads. After \"reload\" there is no gap; reloading keeps the old page on screen. After the 404 there is nothing to show, and reading `value()` would throw.",
+  "type": "sequence",
+  "width": 520,
+  "caption": "Pressing Next changes one number; the resource sees the change, sends the new request, and the template redraws when the answer arrives.",
+  "look": "Look at message 2: the click handler's only job is to write a number. Messages 3 to 6 are the resource's work, and no line of your code asks for them.",
+  "legend": [
+    { "role": "neutral", "label": "Alice" },
+    { "role": "frontend", "label": "Angular" },
+    { "role": "backend", "label": "Spring" }
+  ],
+  "actors": [
+    { "id": "alice", "label": "Alice", "role": "neutral" },
+    { "id": "page", "label": "page signal", "role": "frontend" },
+    { "id": "res", "label": "resource", "role": "frontend" },
+    { "id": "srv", "label": "server", "role": "backend" },
+    { "id": "tpl", "label": "template", "role": "frontend" }
+  ],
+  "messages": [
+    { "from": "alice", "to": "page", "label": "click Next", "step": 1 },
+    { "from": "page", "to": "page", "label": "0 → 1", "step": 2, "style": "accent" },
+    { "from": "page", "to": "res", "label": "changed", "step": 3 },
+    { "from": "res", "to": "srv", "label": "?page=1&size=10", "mono": true, "step": 4 },
+    { "from": "srv", "to": "res", "label": "Page JSON", "style": "dashed", "step": 5 },
+    { "from": "res", "to": "tpl", "label": "value() changed", "mono": true, "step": 6 }
+  ]
+}
+```
+
+Step by step:
+
+| Step | What happens | Who does it |
+|---|---|---|
+| 1–2 | the button calls `next()`, which updates `page` from 0 to 1 | your code |
+| 3 | Angular sees that the resource's function read `page()`, and marks the request stale | Angular |
+| 4 | the function runs again and returns `{ url: '/api/accounts/1/transactions', params: { page: 1, size: 10 } }`; `HttpClient` sends `GET …?page=1&size=10` | Angular |
+| 5 | the server answers with page 1 | lesson 14's endpoint |
+| 6 | the resource's `value()` now holds page 1; the template, which reads it, redraws | Angular |
+
+:::yourturn Which requests leave?
+Alice's history page is open on account 1, page 0, and the first answer has arrived. Then, in this order: (a) she presses Next; (b) she presses Next again before the answer to (a) has come back; (c) the answer to (b) arrives and she presses Previous. Write down every request that leaves the browser, and say which, if any, is cancelled.
+---
+(a) `GET /api/accounts/1/transactions?page=1&size=10`. (b) `GET …?page=2&size=10`; the request for page 1 is still in flight, so the resource cancels it before sending this one. Its answer, if the server sends one, is never shown. (c) `GET …?page=1&size=10` again, a fresh request: the resource keeps no memory of earlier pages. Three requests leave for pages 1, 2, 1; the first is cancelled. (Whether page 2 exists does not matter for the requests: the Next button is disabled once the page knows there is no next page, but in (b) it does not know yet.)
+:::
+
+### The query string goes in `params`
+
+The request object keeps the path in `url` and the query string in `params`. You could build the same bytes by hand instead, gluing `?page=…&size=…` onto the end of the url text. The server would not notice.
+
+Anything that inspects requests inside the app does notice: it reads the path and the parameters as two separate things. The course's spec for this lesson is such an inspector. It plays the server, as lesson 17's spec did, and looks for a request whose path is `/api/accounts/1/transactions` and whose `page` parameter is `0`.
+
+:::trap A query string glued into the url is not the same request
+With the query string written into `url`, the lesson-21 spec failed all seven tests when we ran it. The first failure says what happened: `Expected one matching request for criteria "Match by function: ", found none. Requests received are: GET /api/accounts/1/transactions?page=0&size=10.` The request went out, but as a path with a question mark in it, and nothing matched "path plus a `page` parameter". The other six failures are echoes of the first; lesson 22 shows why one broken test can make the ones after it fail too. `params` also escapes special characters for you. Keep the query string in `params`.
+:::
+
+## Waiting, failing, and having a value
+
+The function says which request. The template has to say what to show while that request is answered, and that is a large part of the page's life. How large? We timed it on the course machine and scaled the numbers so that reading a signal takes one second:
+
+| Operation | Really (measured) | If one signal read took 1 second |
+|---|---|---|
+| read `page()` | ≈ 1.9 ns | 1 second |
+| HTTP round trip to a small Node server on the same machine | ≈ 0.075 ms | ≈ 11 hours |
+| `GET /api/accounts/1/transactions` on Ledger's server, same machine | ≈ 1.45 ms | ≈ 9 days |
+| a page from angular.dev over the internet | ≈ 9.4 ms | ≈ 2 months |
+
+Look at the third row. Even with the server on your own laptop, the page waits nine "days" for every answer, and from a real server on the internet it waits months. Whatever the template shows during that wait, the user sees. So a resource is never simply "the answer": at any moment it is in one of a few states, and the template must handle each.
+
+The resource reports its state through a few signals. These are the ones the history page uses:
+
+- **`isLoading()`** is true while a request is out.
+- **`error()`** holds the error if the last request failed, and is empty otherwise.
+- **`hasValue()`** is true when there is an answer to show.
+- **`value()`** is the answer itself, the `Page<Transaction>`.
+
+Behind them sits one status, `status()`, with a handful of named values. The four you will see on this page:
+
+| Status | When | `value()` |
+|---|---|---|
+| `loading` | the request changed (first load, Next, a new id) and the answer has not arrived | nothing (`undefined`) |
+| `resolved` | the answer arrived | the page |
+| `reloading` | `reload()` was called: the same request again | the previous page, kept on screen |
+| `error` | the request failed, for example a 404 | **throws** |
+
+The last cell is the one to remember. In the `error` state, reading `value()` does not return nothing; it throws an exception. The documentation says it plainly:
+
+:::docs https://angular.dev/guide/signals/resource
+"Reading `value()` throws when the status is `'error'`."
+:::
+
+The reason is honesty: a value of `undefined` could mean "not here yet" or "failed", and a template that treated both the same would show an empty table for an account that does not exist. A throw forces you to decide. The guard is `hasValue()`: it is true exactly when reading `value()` is safe and returns data.
+
+:::worked One page's life
+The history page opens on account 1. Alice presses Next, then Refresh; then the page is handed account 9, which does not exist. After each event, what are `status()` and `hasValue()`, and how many table rows are drawn?
+
+**Solution.** A throwaway spec printed the state after each event (the fake server answered each page with one row):
+
+| Event | `status()` | `hasValue()` | rows | request |
+|---|---|---|---|---|
+| page created | `loading` | false | 0 | `…/1/transactions?page=0&size=10` |
+| answer 200 | `resolved` | true | 1 | |
+| Next | `loading` | false | 0 | `?page=1&size=10` |
+| answer 200 | `resolved` | true | 1 | |
+| Refresh (`reload()`) | `reloading` | true | 1 | the same request again |
+| answer 200 | `resolved` | true | 1 | |
+| id becomes `9` | `loading` | false | 0 | `…/9/transactions?page=1&size=10` |
+| answer 404 | `error` | false | 0 | |
+
+In the last row, reading `transactions.value()` threw `Resource is currently in an error state (see Error.cause for details): Http failure respon…`. Two rows deserve a second look. After Next the table disappears until the answer arrives, while after Refresh it stays: a new question drops the old answer, the same question asked again keeps it. And look at the request for account 9: `page=1`. The page number from account 1 came along to account 9. Keep that in mind; it is the bug of the last section.
+:::
+
+```diagram
+{
+  "figure": "21.4",
+  "caption": "A changed request drops the old value; `reload()` keeps it; an error leaves no value at all.",
+  "look": "Look at the `hasValue()` row: it has a gap after Next, none after reload, and nothing after the 404. The template is written around exactly those gaps.",
   "type": "timeline",
   "width": 520,
   "legend": [
@@ -236,22 +323,22 @@ In the error row `transactions.value()` threw `Resource is currently in an error
 }
 ```
 
-The template is a decision about each of those states, in an order that never reads `value()` unguarded:
+### The template is a decision about each state
 
-**`apps/ledger-web/src/app/transactions/transactions-page.html`**
+With the states in hand, the template is a short list of decisions, in an order that never reads `value()` unguarded. Here it is complete:
 
-```html
-<p><a [routerLink]="['/accounts', id()]">← Account #{{ id() }}</a></p>   <!-- ← link params array: segments joined with / -->
+```html apps/ledger-web/src/app/transactions/transactions-page.html
+<p><a [routerLink]="['/accounts', id()]">← Account #{{ id() }}</a></p>
 <h1>Transactions — account #{{ id() }}</h1>
 
-@if (transactions.isLoading()) {                                          <!-- ← loading AND reloading -->
+@if (transactions.isLoading()) {
   <p class="status">Loading transactions…</p>
 }
 
 @if (transactions.error()) {
   <p class="error" role="alert">Could not load the transactions for account #{{ id() }}.</p>
-} @else if (transactions.hasValue()) {                                    <!-- ← the guard: value() is safe below -->
-  @let result = transactions.value();                                     <!-- ← @let: a read-only template variable -->
+} @else if (transactions.hasValue()) {
+  @let result = transactions.value();
   <table class="transactions">
     <thead>
       <tr>
@@ -265,7 +352,7 @@ The template is a decision about each of those states, in an order that never re
     <tbody>
       @for (transaction of result.content; track transaction.id) {
         <tr>
-          <td>{{ transaction.occurredAt | date: 'medium' }}</td>           <!-- ← ISO string → "Feb 1, 2026, …" -->
+          <td>{{ transaction.occurredAt | date: 'medium' }}</td>
           <td>{{ transaction.type }}</td>
           <td class="num">{{ transaction.amount | money }}</td>
           <td class="num">{{ transaction.balanceAfter | money }}</td>
@@ -283,33 +370,87 @@ The template is a decision about each of those states, in an order that never re
     <button type="button" class="prev" (click)="previous()" [disabled]="!hasPrevious()">← Previous</button>
     <span>Page {{ result.page.number + 1 }} of {{ result.page.totalPages || 1 }}</span>
     <button type="button" class="next" (click)="next()" [disabled]="!hasNext()">Next →</button>
-    <button type="button" class="refresh" (click)="transactions.reload()">Refresh</button>   <!-- ← same request again -->
+    <button type="button" class="refresh" (click)="transactions.reload()">Refresh</button>
   </nav>
 }
 ```
 
-`@let name = expr;` declares a read-only template variable for the current block, re-evaluated when `expr` changes. `[routerLink]="['/accounts', id()]"` is the array form of `routerLink`, one element per path segment.
+Read it as three decisions, top to bottom:
 
-:::trap whenStable() is not a way to wait for a request
-A loading resource registers a pending task, and `fixture.whenStable()` waits for all pending tasks, so a spec that awaits it before `req.flush(…)` waits for a response only the spec can provide: our trace printed `whenStable before flush: still pending after 2000 ms`. The course spec calls `TestBed.tick()` instead, which runs change detection and effects synchronously and so fires the request, and awaits `whenStable()` only after the flush. The http-resource guide's own test does the same (`TestBed.tick(); // Triggers the effect`).
+1. **Waiting?** If a request is out, say so. This block stands on its own, so during a Refresh the "Loading" line and the old table show together.
+2. **Failed?** If the last request failed, show the error and nothing else.
+3. **Have a value?** Only then read `value()` and draw the table and the pager.
+
+Most of the rest is lesson 15 and 16 material: `@for … track` draws one row per transaction and `@empty` covers an account with no rows yet; the `date` pipe turns the server's time stamp into something readable, and lesson 16's `money` pipe formats the amounts. Two pieces are new, and both are small:
+
+- **`@let result = transactions.value();`** gives the value a short name for the rest of the block. It is a read-only template variable, recomputed when the value changes; it saves writing `transactions.value()` six times.
+- **`[routerLink]="['/accounts', id()]"`** is the array form of lesson 18's `routerLink`: one element per piece of the path, joined with `/`, so a changing id can be part of a link.
+
+The Refresh button calls `transactions.reload()`, which asks the same question again. That is the one place your code tells the resource to fetch, and it is the case the board cannot work out alone: nothing on it changed, but the world behind the window may have.
+
+:::yourturn Read this template as a reviewer
+An assistant wrote this shorter template for the page. Name the state in which it breaks, and say what the user sees.
+
+```html
+@if (transactions.isLoading()) {
+  <p>Loading…</p>
+} @else {
+  @for (transaction of transactions.value()?.content ?? []; track transaction.id) { … }
+}
+```
+---
+The error state. After a 404 (or a server that is down), `isLoading()` is false, so the `@else` branch runs and calls `transactions.value()`, which throws in the `error` state. The `?.` and `?? []` do not help: they guard against a value that is `undefined`, and the throw happens inside `value()` before they get a say. When we put this template into the page, the error test of the lesson-21 spec failed with `Error: Resource is currently in an error state (see Error.cause for details): Http failure response for /api/accounts/1/transactions?page=0&size=10: 404 Not Found`. In the browser the user sees no message at all, only whatever rendered before the error. The page needs an `error()` branch before any read of `value()`, and the read itself under `hasValue()`.
+
+Two smaller defects, for a careful reviewer: the table vanishes during a Refresh, because `isLoading()` is also true while reloading; and the `?.` exists only because the compiler refused the plain `value().content` (`TS2532: Object is possibly 'undefined'`), which is the compiler pointing at the missing guard. An assistant that silences a type error with `?.` has often hidden the real question.
 :::
 
-:::tryit Page through Alice's history
-Make sure Alice has more than ten transactions (deposit `1.00` a few times on `/accounts/1`), follow **Transaction history →**, press Next, then Refresh.
+The class needs two more small pieces for the pager. Both are lesson 16 `computed` signals:
 
-**Predict first.** Which query string does each click send? Does the table vanish during Next, during Refresh, both, or neither?
+```ts apps/ledger-web/src/app/transactions/transactions-page.ts (excerpt)
+protected readonly hasPrevious = computed(() => this.page() > 0);
+protected readonly hasNext = computed(() => {
+  if (!this.transactions.hasValue()) return false; // value() would throw in the error state
+  const { number, totalPages } = this.transactions.value().page;
+  return number + 1 < totalPages;
+});
+```
 
-**Where to look.** The Network tab: `?page=0&size=10`, then `?page=1&size=10`, then `page=1` again for Refresh; the pager reads "Page 2 of 2". On localhost the table's disappearance during Next is a flicker at most; Figure 21.3 shows the states underneath.
+`hasNext` makes the same check as the template, for the same reason: it reads the value, so it must first ask whether there is one.
+
+## Why reads get a resource and writes do not
+
+Lessons 19 and 20 sent deposits and transfers with `HttpClient` and a subscription, and they keep doing so. The documentation is direct about it:
+
+:::docs https://angular.dev/guide/http/http-resource
+"Avoid using httpResource for mutations like POST or PUT. Instead, prefer directly using the underlying HttpClient APIs."
+:::
+
+The board picture shows why. The board sends a runner whenever the question on it changes, and it may call off an errand halfway. That is exactly right for "show me page 1" and exactly wrong for "move 40.00 from Alice to Bob". A transfer must be sent once, when Alice presses Send, and never again because some signal it read happened to change. A cancelled read costs nothing; a cancelled or repeated transfer is a bank error.
+
+The rule to carry: a page that **shows** what the server knows uses a resource; an action that **changes** what the server knows uses a plain request, sent on purpose.
+
+:::trap A resource is not a way to send a form
+It is tempting, once resources feel easy, to make a transfer "reactive": put the form's values in signals and let a resource post them. Every edit of the amount field would then be a candidate request, and a slow answer could be cancelled after the server had already moved the money. Keep writes in lesson 19's and lesson 20's shape: a method called by the submit handler.
+:::
+
+:::tryit With your assistant: a list page with a resource
+**Predict first.** Ask your assistant for "an Angular page that lists an account's transactions with httpResource and Next/Previous buttons". Before reading the answer, write down three things it must get right.
+
+**Where to look.** The request function: the query string belongs in `params`, not glued into `url`. The template: an `error()` branch, and every read of `value()` under `hasValue()` (in the template and in any `computed`). And what is absent: no `subscribe`, no `inject(HttpClient)` in the page, no POST through a resource. If the answer keeps the page number in a plain `signal(0)`, keep reading: the next section is about exactly that line.
 :::
 
 ## The page number belongs to the account
 
-Now question 2. The router reuses a component when only a route parameter changes (lesson 18 showed this for the detail page, `/accounts/1` → `/accounts/2`): it keeps the same `TransactionsPage` instance and sets its `id` input to the new value. Ledger has no link today that goes straight from one history to another, but the component must not depend on which links happen to exist, and the course spec simulates the reuse with `setInput('id', '2')`, which is what the router does. The spec's newest test pages Alice forward, switches to Bob, and expects Bob's request to ask for page 0. With the first version's `signal(0)` it fails:
+The first version of the class declared the page number the obvious way, `page = signal(0)`. The worked example above already showed its flaw: after Alice paged to page 1, account 9 was requested at `page=1`. Here is why that happens, and why it matters.
+
+The router reuses a component when only a route parameter changes. Lesson 18 showed it for the detail page: going from account 1's page to account 2's keeps the same component object and only hands it the new id. The history page is reused the same way. Ledger has no link today that goes straight from one history to another, but a component must not rely on which links happen to exist; a "next account" button, a bookmark or the browser's back button can all do it. The lesson-21 spec simulates the reuse by setting the `id` input to `'2'` on the existing page, which is what the router does.
+
+A plain signal holds whatever was last written into it. Nothing connects `page` to `id`.
 
 :::worked Bob's history on page 2
-Alice's history is on page 2 (`page()` is 1). The router reuses the component for account 2. What does the first version request, and what does the screen show?
+Alice's history is on page 2 (`page()` is 1). The router reuses the page for Bob, account 2, who has one transaction. What does the first version request, and what does the screen show?
 
-**Solution.** A plain signal holds whatever was last written to it; nothing connects it to `id`.
+**Solution.**
 
 | Event | `id()` | `page()` | request | screen |
 |---|---|---|---|---|
@@ -317,7 +458,7 @@ Alice's history is on page 2 (`page()` is 1). The router reuses the component fo
 | Next | `'1'` | 1 | `…/1/transactions?page=1&size=10` | Alice, Page 2 of 2 |
 | router: id → `'2'` | `'2'` | **1** | `…/2/transactions?page=1&size=10` | No transactions yet. Page 2 of 1 |
 
-The backend, asked for Bob's page 1, answered `{"content":[],"page":{"number":1,"size":10,"totalElements":1,"totalPages":1}}`: an honest empty page. A throwaway spec rendering it printed `No transactions yet. | Page 2 of 1`. Bob's one transaction exists; the page hides it. The lesson-21 spec reports:
+Asked for Bob's page 1, the real server answered `{"content":[],"page":{"number":1,"size":10,"totalElements":1,"totalPages":1}}`, an honest empty page. A throwaway spec that rendered it printed `No transactions yet. | Page 2 of 1`. Bob's one transaction exists, and the page hides it. The lesson-21 spec catches this:
 
 ```text
 × goes back to the first page when the account id changes
@@ -325,20 +466,28 @@ Error: Expected one matching request for criteria "Match by function: ", found n
 Tests  2 failed | 5 passed (7)
 ```
 
-The second failure is `shows an error state when the API fails`, the collateral echo you met in Your turn 21.1: the leftover `page=1` request fails the `afterEach`, and the next test cannot configure its TestBed.
+The second failure is an echo of the first, as in the trap about `params`.
 :::
 
-What the page needs is a value that is **writable** (Next and Previous set it) and yet **derived** (it starts over when the account changes). Neither tool from lesson 16 is both. A `computed` follows its sources but has no `set()`. A `signal` has `set()` but follows nothing. Angular has a third primitive for exactly this, **`linkedSignal`**: a writable signal whose value is recomputed from a source whenever the source changes. Between changes of the source you can `set()` and `update()` it like any signal; when the source changes, your writes are replaced by the computation's result.
+What the page number needs is a value that is **writable**, because Next and Previous set it, and also **derived**, because it must start over when the account changes. Neither tool from lesson 16 is both. A `computed` follows its sources, but you cannot set it. A `signal` can be set, but follows nothing.
+
+Angular has a third kind for exactly this. Picture the page number as a bookmark that belongs to one customer's statement: Alice can move it forward and back, but when the clerk hands over a different customer's statement, the bookmark goes back to the first page. That is **`linkedSignal`**:
 
 :::docs https://angular.dev/guide/signals/linked-signal
 "The `linkedSignal` function lets you create a signal to hold some state that is intrinsically *linked* to some other state."
 :::
 
-The docs' example is a shipping-method picker whose selection falls back to the first option when the list of options changes. Ledger's case is simpler: the source is `this.id`, and the computation ignores its argument and returns `0`, page one. The object form, `linkedSignal({ source, computation })`, names the source explicitly; the computation also receives the new source value and a `previous` object, which a smarter rule could use (for instance, to keep the page when the new account has that many pages).
+A `linkedSignal` is a writable signal with a source. Between changes of the source you `set()` and `update()` it like any signal. When the source changes, Angular throws your writes away and computes a fresh value. For Ledger the source is `this.id` and the fresh value is always 0, page one:
+
+```ts
+protected readonly page = linkedSignal({ source: this.id, computation: () => 0 });
+```
+
+Read it as the sentence it encodes: "the page, which starts at 0 whenever the account changes". The computation is also handed the new source value and the previous state, so a smarter rule could, for instance, keep the page number when the new account has that many pages; that is lookup for the day you need it.
 
 ```diagram
 {
-  "figure": "21.4",
+  "figure": "21.5",
   "caption": "Of the three ways to hold the page number, only `linkedSignal` both follows the account id and accepts Next and Previous.",
   "look": "Look at `signal(0)`: it is the only box with no arrow from `id()`. That missing arrow is the bug. `computed` has the arrow but refuses the writes; `linkedSignal` has both.",
   "type": "boxes",
@@ -346,8 +495,7 @@ The docs' example is a shipping-method picker whose selection falls back to the 
   "legend": [
     { "role": "frontend", "label": "Angular" },
     { "role": "failure", "label": "cannot do the job" },
-    { "line": "dashed", "label": "not possible" },
-    { "box": "accent", "label": "the answer key" }
+    { "line": "dashed", "label": "not possible" }
   ],
   "nodes": [
     { "id": "id", "label": "id()", "sub": "router input", "role": "frontend", "mono": true, "x": 185, "y": 0, "w": 150, "h": 44 },
@@ -366,15 +514,72 @@ The docs' example is a shipping-method picker whose selection falls back to the 
 }
 ```
 
+With the `linkedSignal`, the same three events give a different third row:
+
+```diagram
+{
+  "figure": "21.6",
+  "caption": "When the router hands the reused page a new account id, a plain signal keeps the old page number, while `linkedSignal` starts over at page 0.",
+  "look": "Look at the two lower panels: same component, same id change, and only the page value differs. The crimson arrow is the request the spec expects.",
+  "type": "panels",
+  "width": 520,
+  "columns": 1,
+  "legend": [
+    { "role": "frontend", "label": "component state" },
+    { "role": "backend", "label": "request sent" },
+    { "role": "failure", "label": "wrong page" }
+  ],
+  "panels": [
+    { "title": "(a) Alice, after Next", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "c", "label": "id '1' · page 1", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
+        { "id": "r", "label": "GET …/1/transactions?page=1", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
+      ],
+      "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 2" } ] } },
+    { "title": "(b) id → '2', `page = signal(0)`", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "c", "label": "id '2' · page 1", "role": "failure", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
+        { "id": "r", "label": "GET …/2/transactions?page=1", "role": "failure", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
+      ],
+      "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 1" } ] } },
+    { "title": "(c) id → '2', `page = linkedSignal`", "spec": { "type": "boxes",
+      "nodes": [
+        { "id": "c", "label": "id '2' · page 0", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
+        { "id": "r", "label": "GET …/2/transactions?page=0", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
+      ],
+      "edges": [ { "from": "c", "to": "r", "label": "Page 1 of 1", "style": "accent" } ] } }
+  ]
+}
+```
+
+When we ran it, the throwaway trace printed `page()=1` after Next, then `after id 2 page()=0`, and the request `GET /api/accounts/2/transactions?page=0&size=10`; the lesson-21 spec reported `Tests 7 passed (7)`.
+
 :::keyidea State that belongs to other state should say so
-A page number is not a free variable; it is "the page *of this account*". `linkedSignal({ source: this.id, computation: () => 0 })` writes that sentence in the declaration: anyone reading the class sees both that the page can be changed and when it starts over.
+A page number is not a free variable; it is "the page of this account". `linkedSignal({ source: this.id, computation: () => 0 })` writes that sentence into the declaration, so anyone reading the class sees both that the page can be changed and when it starts over.
 :::
 
-Here is the answer key's component, with the one changed declaration:
-
-**`apps/ledger-web/src/app/transactions/transactions-page.ts`**
+:::yourturn An assistant's fix
+You show the failing test to an assistant. It keeps `page = signal(0)` and adds, in the class's constructor, an **effect**: a function Angular re-runs whenever a signal it reads changes, used for side effects (lesson 16 named it). The effect reads `this.id()` and sets the page back to 0:
 
 ```ts
+constructor() {
+  effect(() => {
+    this.id();                              // read only to depend on it
+    untracked(() => this.page.set(0));      // set without depending on page
+  });
+}
+```
+
+(a) Predict the spec result. (b) The same `effect(...)` placed as a field directly under `page` (before `transactions`) passed all seven tests when we tried it. Why does the position matter? (c) Why does the answer key use `linkedSignal`?
+---
+(a) It fails: when we ran it, `Tests 2 failed | 5 passed (7)`, with "goes back to the first page when the account id changes" reporting `Expected no open requests, found 1: GET /api/accounts/2/transactions?page=1&size=10`. (b) The resource is a field, and fields are set up before the constructor body runs, so the resource's own internal effect exists first. When `id` becomes `'2'`, the effects run in creation order: the resource runs first, still sees page 1 and sends that request; only then does the reset set page 0. Declared above the resource, the reset effect runs first and the bug disappears. (c) Because a fix that depends on the order of two statements is a fix the next person can break by tidying the class. The Angular documentation says it directly: "Avoid using effects for propagation of state changes", and "Always prefer computed() for derived values and linkedSignal() for values that can be both derived and manually set." The `linkedSignal` declaration has no order to reason about, and the relation is visible where `page` is declared. (`untracked` reads or writes a signal without making it a dependency; it is lookup.)
+:::
+
+### The complete class, the route and the link
+
+Here is the answer key's component with the fix in place:
+
+```ts apps/ledger-web/src/app/transactions/transactions-page.ts
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, input, linkedSignal } from '@angular/core';
@@ -399,7 +604,7 @@ export class TransactionsPage {
    * A linkedSignal is a writable signal that resets itself when its source changes: the router reuses
    * this component when only `:id` changes, so a new account must start again at page 0.
    */
-  protected readonly page = linkedSignal({ source: this.id, computation: () => 0 });   // ← the fix
+  protected readonly page = linkedSignal({ source: this.id, computation: () => 0 });
 
   /**
    * httpResource re-runs this request function whenever a signal it read changes (id or page),
@@ -428,114 +633,97 @@ export class TransactionsPage {
 }
 ```
 
-With it, the lesson-21 spec reports `Tests 7 passed (7)`, and the throwaway trace of the same three events printed `page()=1` after Next, `after id 2 page()=0`, then the request `GET /api/accounts/2/transactions?page=0&size=10` (Figure 21.5).
+Everything in it has now been explained except the frame, which is lesson 15's: the block above the class names the component's tag, its template and style files, and what the template uses (the link directive and the two pipes).
 
-```diagram
-{
-  "figure": "21.5",
-  "caption": "When the router hands the reused page a new account id, a plain signal keeps the old page number, while `linkedSignal` starts over at page 0.",
-  "look": "Look at the two lower panels: same component, same id change, and only the page value differs. The crimson request is the one the spec expects.",
-  "type": "panels",
-  "width": 520,
-  "columns": 1,
-  "legend": [
-    { "role": "frontend", "label": "component state" },
-    { "role": "backend", "label": "request sent" },
-    { "role": "failure", "label": "wrong page" },
-    { "line": "accent", "label": "correct request" }
-  ],
-  "panels": [
-    { "title": "(a) Alice, after Next", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "c", "label": "id '1' · page 1", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
-        { "id": "r", "label": "GET …/1/transactions?page=1", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
-      ],
-      "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 2" } ] } },
-    { "title": "(b) id → '2', `page = signal(0)`", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "c", "label": "id '2' · page 1", "role": "failure", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
-        { "id": "r", "label": "GET …/2/transactions?page=1", "role": "failure", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
-      ],
-      "edges": [ { "from": "c", "to": "r", "label": "Page 2 of 1" } ] } },
-    { "title": "(c) id → '2', `page = linkedSignal`", "spec": { "type": "boxes",
-      "nodes": [
-        { "id": "c", "label": "id '2' · page 0", "role": "frontend", "mono": true, "x": 0, "y": 0, "w": 170, "h": 36 },
-        { "id": "r", "label": "GET …/2/transactions?page=0", "role": "backend", "mono": true, "x": 260, "y": 0, "w": 260, "h": 36 }
-      ],
-      "edges": [ { "from": "c", "to": "r", "label": "Page 1 of 1", "style": "accent" } ] } }
-  ]
-}
+The two new functions come from where their neighbours live: `httpResource` from Angular's HTTP package, beside `HttpClient`, and `linkedSignal` from Angular's core, beside `signal`.
+
+The page needs a route and a way in, both in lesson 18's style. The route goes after the `accounts/:id` route in `app.routes.ts` and is lazy, so the history page's code is downloaded on first visit. The detail page gets a link under the deposit form. Both are in the task.
+
+:::tryit Page through Alice's history
+Do this after the task passes. Start the server and the Angular dev server the way lesson 17 did, each in its own terminal:
+
+```bash
+cd apps/ledger-api && ./mvnw -pl ledger-app -am spring-boot:run
 ```
 
-:::yourturn The reset as an effect
-Another fix: keep `page = signal(0)` and declare, right after `page`, `private readonly resetPage = effect(() => { this.id(); untracked(() => this.page.set(0)); });`. (a) Predict the spec result. (b) Move the same `effect(...)` call into a `constructor() { }` and predict again. (c) Why does the answer key use `linkedSignal`? Revert with `git checkout -- apps/ledger-web/src/app/transactions/transactions-page.ts`.
+```bash
+npx nx serve ledger-web
+```
 
----
+On Alice's account page, deposit 1.00 a dozen times so that she has more than ten transactions. Open the browser's developer tools on the Network tab, follow the history link, press Next, then Refresh.
 
-(a) It passes: when we ran it, `Tests 7 passed (7)`.
+**Predict first.** Which query string does each click send? Does the table vanish during Next, during Refresh, both, or neither?
 
-(b) It fails: `Tests 2 failed | 5 passed (7)`, with "goes back to the first page when the account id changes" reporting `Expected no open requests, found 1: GET /api/accounts/2/transactions?page=1&size=10`, and "shows an error state when the API fails" tripping over the same stray request. Field initializers run before the constructor body, so the `transactions` resource now creates its own effect before the reset effect exists. The two effects ran in creation order: when `id` becomes `'2'`, the resource's effect runs first, still sees page 1 and sends that request; only then does the reset set page 0.
-
-(c) The effect version works only because of when it runs, as (b) showed: the relation "page starts over when id changes" lives in a separate statement whose position in the class decides the outcome, reached through `untracked` so that the effect does not also depend on `page`. The Angular docs are direct about it: "Avoid using effects for propagation of state changes", and "Always prefer computed() for derived values and linkedSignal() for values that can be both derived and manually set." The `linkedSignal` declaration has no ordering to reason about, and the relation is visible where `page` is declared.
+**Where to look.** The Network tab: `?page=0&size=10` on arrival, `?page=1&size=10` for Next, and `?page=1&size=10` again for Refresh; the pager reads "Page 2 of 2". On your own machine the table's disappearance during Next is a flicker at most, because the wait is about a millisecond; Figure 21.4 is what happens underneath. To see it slowed down, choose a slow network preset in the Network tab and press Next again.
 :::
-
-:::yourturn The shorthand
-`linkedSignal` also has a shorthand that takes only a computation: `linkedSignal(() => { this.id(); return 0; })`. (a) Does it pass the spec? (b) What does the object form say that the shorthand hides?
-
----
-
-(a) Yes: `Tests 7 passed (7)` when we ran it. The shorthand's computation runs in a reactive context, so reading `this.id()` makes `id` its source, as in a `computed`.
-
-(b) The source. In the shorthand, `this.id();` is a call whose result is thrown away, kept only for its side effect of being tracked; a later reader may delete it as dead code and silently bring back the bug. `{ source: this.id, computation: () => 0 }` names the dependency as data, and the computation's parameters (`source`, `previous`) are there when the rule needs them.
-:::
-
-Finally, the page needs a route and a way in. The route goes after `accounts/:id` in `app.routes.ts` and is lazy, like lesson 18's detail page; the detail page gets a link under the deposit form.
 
 ## Your task
 
-:::recipe
-Work in `apps/ledger-web/src/app/`. Starting the lesson adds `transactions/transactions-page.lesson-21.spec.ts`.
+:::recipe Build the history page
+Work in `practice/`, in `apps/ledger-web/src/app/`. Pressing Start lesson adds the course's spec `transactions/transactions-page.lesson-21.spec.ts`; you do not edit it.
 
-1. **Type.** Append the `Page<T>` interface to `transactions/transaction.ts`.
-2. **First version.** Create `transactions/transactions-page.ts` from the full listing but with `page = signal(0)` (import `signal` instead of `linkedSignal`), and `transactions/transactions-page.html` from its listing. Keep `class="prev"`, `class="next"`, the `.error` paragraph, the `@empty` row and both pipes.
-3. **Run the spec:** `npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --output-style=static`. Expect `Tests 2 failed | 5 passed (7)`; read the first failure.
-4. **Fix.** Replace the declaration with `linkedSignal({ source: this.id, computation: () => 0 })` and run the spec again: `Tests 7 passed (7)`.
-5. **Styles (optional).** `transactions/transactions-page.css`, e.g. `.num { text-align: right; font-variant-numeric: tabular-nums; }`.
-6. **Route.** In `app.routes.ts`, after the `accounts/:id` route:
-   ```ts
+1. **The page type.** Append the `Page<T>` interface from "What the history page has to keep doing" to `transactions/transaction.ts`. This describes lesson 14's reply.
+
+2. **The first version of the class.** Create `transactions/transactions-page.ts` with the complete class from "The complete class, the route and the link", with one line changed: declare the page number the obvious way, `protected readonly page = signal(0);`. In the import line, import `signal` in place of `linkedSignal`.
+
+3. **The template.** Create `transactions/transactions-page.html` with the template from "The template is a decision about each state". Keep the two button classes, the error paragraph and the empty row: the spec looks for them.
+
+4. **Styles.** Create `transactions/transactions-page.css`. It styles the class names the template uses; the content is up to you. This is the answer key's, if you want it:
+
+   ```css apps/ledger-web/src/app/transactions/transactions-page.css
+   .transactions { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d0d4da; border-radius: 8px; }
+   th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #d0d4da; }
+   .num { text-align: right; font-variant-numeric: tabular-nums; }
+   .empty { color: #5a6472; text-align: center; }
+   .pager { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.75rem; }
+   .refresh { margin-left: auto; }
+   ```
+
+5. **Run the spec and read the first failure.** From `practice/`:
+
+   ```bash
+   npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --output-style=static
+   ```
+
+   This runs only this lesson's spec. Expect `Tests 2 failed | 5 passed (7)`, and the first failure to be "goes back to the first page when the account id changes", exactly as in the worked example "Bob's history on page 2".
+
+6. **The fix.** Replace the page declaration with `protected readonly page = linkedSignal({ source: this.id, computation: () => 0 });` and import `linkedSignal` instead of `signal`. Run the same command: `Tests 7 passed (7)`.
+
+7. **The route.** In `app.routes.ts`, directly after the `accounts/:id` route, add the lazy history route:
+
+   ```ts apps/ledger-web/src/app/app.routes.ts (the new entry)
    {
      path: 'accounts/:id/transactions',
      loadComponent: () => import('./transactions/transactions-page').then((m) => m.TransactionsPage),
      title: 'Transactions · Ledger',
    },
    ```
-7. **Link.** In `accounts/account-detail-page.html`, after `<ledger-deposit-form … />`: `<p><a [routerLink]="['/accounts', id(), 'transactions']">Transaction history →</a></p>`.
-8. **Try it live** as in the Try-it box.
-9. Press **Check my work**, or run `npm run check -- 21 --repo practice`.
-:::
 
-Checked: `npx nx test ledger-web --include='**/*.lesson-21.spec.ts' --skip-nx-cache --output-style=static` → `Test Files 1 passed (1) · Tests 7 passed (7)`; with `page = signal(0)` → `Tests 2 failed | 5 passed (7)`.
+   This makes `/accounts/1/transactions` open the new page.
 
-The checks run the lesson-21 spec, every project's tests, and a shape check: a request object with `params`, `page = linkedSignal({ source: this.id, … })`, no `subscribe(`, the three state signals in the template, `Page<T>`, and the lazy route.
+8. **The link.** In `accounts/account-detail-page.html`, on the line after `<ledger-deposit-form [account]="account" />`, add:
 
-:::answers
-1. Dependency tracking. The request function reads `id()` and `page()`, so `httpResource` re-runs it when either changes, cancels the stale request itself, reports failure through `error()`, and dies with the component.
-2. `signal(0)` remembers Alice's page 1 when the router reuses the component for Bob, so it asks for Bob's page 1, which is empty. `page = linkedSignal({ source: this.id, computation: () => 0 })` is writable for Next and Previous and starts over at 0 when `id` changes.
-3. The template tests `error()` first and reads `value()` only inside `@else if (transactions.hasValue())`; `hasNext` makes the same check before destructuring.
+   ```html
+   <p><a [routerLink]="['/accounts', id(), 'transactions']">Transaction history →</a></p>
+   ```
 
-*Declare what a value depends on, and the framework can keep it right; leave it implicit, and it stays right only until the router reuses your page.*
+   This puts a way in on each account's page.
+
+9. **Check your work.** Press **Check my work**, or run `npm run check -- 21` in the course folder. The checks run this lesson's spec, every web project's tests, and a shape check: a request object with `params`, `page` as a `linkedSignal` with `this.id` as its source, no `subscribe(`, the three state signals in the template, the `Page<T>` type, the lazy route and the link.
+
+10. **Optionally**, page through the history in the browser as in the last Try it.
 :::
 
 ## Takeaways
 
-1. `httpResource(() => ({ url, params }))` turns a request into a function of signals: it refetches when they change, cancels stale requests, and exposes `value()`, `isLoading()`, `error()` and `hasValue()`. Use it for reading; keep `HttpClient` for writes.
-2. Design the template around the states: show loading while `isLoading()`, check `error()` first, and read `value()` only under `hasValue()`, because it throws in the error state.
-3. A value that users can change but that must start over when something else changes is a `linkedSignal`, not a `signal` plus an effect; the router reusing a component is the case where the difference shows.
+1. `httpResource` turns a read into a rule: you write a function from signals to a request, and Angular sends it again when those signals change, cancels an answer that is no longer wanted, and reports the outcome as signals. Use it for pages that show what the server knows; send writes with `HttpClient`, on purpose.
+2. A resource is always in some state, and the template must handle each: show a line while `isLoading()`, check `error()` first, and read `value()` only under `hasValue()`, because in the error state `value()` throws.
+3. A value that the user can change but that must start over when something else changes is a `linkedSignal`, not a plain signal and not a signal plus an effect; a page the router reuses for another account is where the difference shows.
 
 ## Suggested reading
 
-- [Angular — httpResource](https://angular.dev/guide/http/http-resource): request objects, the status signals, and the testing section with `TestBed.tick()`.
-- [Angular — Resources](https://angular.dev/guide/signals/resource): the full status list and why `value()` throws on `error`.
-- [Angular — linkedSignal](https://angular.dev/guide/signals/linked-signal): the shipping-options example, the `source`/`computation` form and `previous`.
-- [Angular — Effects](https://angular.dev/guide/signals/effect): "When not to use effects", the source of Your turn 21.2's quotes.
-- [Angular — Template variables](https://angular.dev/guide/templates/variables): `@let` and its scope.
+- [Angular — httpResource](https://angular.dev/guide/http/http-resource): the URL and request-object forms, the state signals, and the warning about mutations; its testing section is lesson 22's starting point.
+- [Angular — Resources](https://angular.dev/guide/signals/resource): the full list of statuses, including the two this page never reaches, and why `value()` throws in `error`.
+- [Angular — linkedSignal](https://angular.dev/guide/signals/linked-signal): the shipping-options example, the `source` and `computation` form, and how the previous value is passed in.
+- [Angular — Effects](https://angular.dev/guide/signals/effect): read "When not to use effects"; it is the source of the quotes in "An assistant's fix".
+- [Angular — Template variables](https://angular.dev/guide/templates/variables): `@let` and where the variable is visible.

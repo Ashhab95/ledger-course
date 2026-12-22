@@ -1,7 +1,7 @@
 [
   {
     "level": 1,
-    "text": "Don't fetch; declare. TransactionsPage has id = input.required<string>() (bound from the route) and page = linkedSignal({ source: this.id, computation: () => 0 }) (a writable page number that goes back to 0 when the router reuses the page for another account); transactions = httpResource<Page<Transaction>>(() => ({ url: …id…, params: { page: …, size: … } })). The template switches on isLoading(), error() and hasValue(). Docs: https://angular.dev/guide/http/http-resource"
+    "text": "Do not fetch; describe. TransactionsPage has id = input.required<string>() (bound from the route) and a page number; transactions = httpResource<Page<Transaction>>(() => ({ url: …id…, params: { page: …, size: … } })). The template asks, in order: loading? (isLoading()), failed? (error()), have a value? (hasValue(), and only then value()). If the spec reports Bob's request at page=1, the page number is not linked to the account: see \"The page number belongs to the account\". Docs: https://angular.dev/guide/http/http-resource"
   },
   {
     "level": 2,
