@@ -36,15 +36,15 @@ After lesson 32, Nx knows which projects depend on which, skips the ones a chang
 {
   "type": "map",
   "view": "workspace",
-  "highlight": "web",
+  "highlight": "web-libs",
   "builtThrough": "33",
   "figure": "33.1",
-  "caption": "This lesson works on the Angular app, the one box in the workspace that still holds everything the frontend does.",
-  "look": "Look at how few arrows leave the crimson box: one, to the generated client. Everything else the app does is inside it, which is why Nx can only treat it as one unit."
+  "caption": "This lesson cuts the Angular app's reusable parts out into libraries, the new box between the app and the generated client.",
+  "look": "Look at where the crimson box sits: under `apps/ledger-web`, which imports it, and above the generated client, which it imports. Until this lesson the app held all of it, and Nx could only treat the app as one unit."
 }
 ```
 
-Figure 33.1 is lesson 32's workspace map. Today's work happens inside its crimson box, and two new boxes appear beside it under `libs/web`. The map in this course does not yet draw those two libraries; Figure 33.2 does.
+Figure 33.1 is lesson 32's workspace map with one new box, in crimson: `libs/web/*`, the frontend libraries. The map draws them as one box; this lesson makes two of them (lesson 34 adds the "features"), and Figure 33.2 draws the two separately, with every import between them.
 
 ## One big room cannot be partly affected
 

@@ -56,15 +56,14 @@ Lesson 23 described the bank's printed slip form as one master template that bot
   "look": "Look at the two columns: they are mirror images, and the only box they share is the contract at the top. The crimson arrow is this lesson's print run, run by Nx; the matching arrow on the right is lesson 24's, run by Maven.",
   "legend": [
     { "role": "build", "label": "the contract (template)" },
-    { "role": "infra", "label": "printed by a build" },
-    { "role": "frontend", "label": "hand-written, browser" },
-    { "role": "backend", "label": "hand-written, server" },
+    { "role": "frontend", "label": "browser code, printed or hand-written" },
+    { "role": "backend", "label": "server code, printed or hand-written" },
     { "line": "dashed", "label": "printed from" }
   ],
   "nodes": [
     { "id": "y", "label": "ledger-api.yaml", "sub": "libs/api-contract", "role": "build", "mono": true, "x": 175, "y": 0, "w": 170, "h": 44 },
-    { "id": "ts", "label": "libs/api-client", "sub": "AccountsService · account.ts", "role": "infra", "mono": true, "x": 0, "y": 110, "w": 200, "h": 44 },
-    { "id": "j", "label": "ledger-contract", "sub": "AccountsApi · Account.java", "role": "infra", "mono": true, "x": 320, "y": 110, "w": 200, "h": 44 },
+    { "id": "ts", "label": "libs/api-client", "sub": "printed · AccountsService, account.ts", "role": "frontend", "mono": true, "x": 0, "y": 110, "w": 210, "h": 44 },
+    { "id": "j", "label": "ledger-contract", "sub": "printed · AccountsApi, Account.java", "role": "backend", "mono": true, "x": 310, "y": 110, "w": 210, "h": 44 },
     { "id": "a", "label": "AccountsApi (adapter)", "sub": "apps/ledger-web", "role": "frontend", "mono": true, "x": 0, "y": 220, "w": 200, "h": 44 },
     { "id": "c", "label": "AccountController", "sub": "ledger-app", "role": "backend", "mono": true, "x": 320, "y": 220, "w": 200, "h": 44 }
   ],
@@ -276,15 +275,14 @@ The other new line, `"implicitDependencies": ["api-contract"]` at the top of the
   "caption": "`ledger-web`'s build, serve and test each run `api-client:generate` first, and the client is tied to the contract by a dependency declared by hand.",
   "look": "Look at the dashed edge at the top: no file imports the YAML, so Nx could never discover it by reading code. It is declared by hand, and it is the link from a contract edit to the Angular app.",
   "legend": [
-    { "role": "build", "label": "contract" },
-    { "role": "infra", "label": "the print run" },
+    { "role": "build", "label": "contract and print run (tooling)" },
     { "role": "frontend", "label": "Angular app targets" },
     { "line": "dashed", "label": "implicitDependencies" },
     { "line": "muted", "label": "dependsOn" }
   ],
   "nodes": [
     { "id": "contract", "label": "api-contract", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 170, "h": 46 },
-    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "infra", "mono": true, "accent": true, "x": 0, "y": 146, "w": 170, "h": 46 },
+    { "id": "gen", "label": "api-client:generate", "sub": "cache: true", "role": "build", "mono": true, "accent": true, "x": 0, "y": 146, "w": 170, "h": 46 },
     { "id": "build", "label": "ledger-web:build", "role": "frontend", "mono": true, "x": 330, "y": 40, "w": 190, "h": 34 },
     { "id": "serve", "label": "ledger-web:serve", "role": "frontend", "mono": true, "x": 330, "y": 96, "w": 190, "h": 34 },
     { "id": "test", "label": "ledger-web:test", "role": "frontend", "mono": true, "x": 330, "y": 152, "w": 190, "h": 34 }
@@ -380,15 +378,14 @@ Both ends of the wire are printed from `DepositRequest` and `Transaction` in one
   "caption": "Alice's deposit leaves Angular through a printed TypeScript service and arrives in Spring as a printed Java class; the reply makes the same trip back.",
   "look": "Look at messages 4 and 7, the only two that cross the network: the crimson request leaves a printed TypeScript service and lands in a printed Java class built from the same schema. The badges are the worked example's hops.",
   "legend": [
-    { "role": "frontend", "label": "Angular, hand-written" },
-    { "role": "infra", "label": "printed from the contract" },
+    { "role": "frontend", "label": "Angular, printed or hand-written" },
     { "role": "backend", "label": "Spring" },
     { "line": "dashed", "label": "reply" }
   ],
   "actors": [
     { "id": "form", "label": "DepositForm", "sub": "lesson 19", "role": "frontend", "mono": true },
     { "id": "adapter", "label": "AccountsApi", "sub": "adapter", "role": "frontend", "mono": true },
-    { "id": "gen", "label": "AccountsService", "sub": "printed", "role": "infra", "mono": true },
+    { "id": "gen", "label": "AccountsService", "sub": "printed", "role": "frontend", "mono": true },
     { "id": "ctl", "label": "Spring", "sub": ":8080", "role": "backend" }
   ],
   "messages": [
@@ -435,29 +432,31 @@ Nx noticed that an input of the print run had changed, so `api-client:generate` 
   "look": "Look at the bottom row of panel (b): the service, the entity, the form and the store all still compile. Only the server's clerk and the browser's adapter break, because only they touch the printed `DepositRequest`.",
   "legend": [
     { "role": "build", "label": "the contract" },
-    { "role": "infra", "label": "printed" },
+    { "role": "frontend", "label": "printed TypeScript" },
+    { "role": "backend", "label": "printed Java" },
     { "role": "failure", "label": "compile error" },
-    { "role": "neutral", "label": "still compiles" }
+    { "role": "neutral", "label": "still compiles" },
+    { "line": "dashed", "label": "printed from" }
   ],
   "panels": [
     { "title": "(a) the contract says amount: both builds green", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "amount", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 175, "y": 0, "w": 170, "h": 44 },
-        { "id": "t", "label": "deposit-request.ts", "sub": "amount: string", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
-        { "id": "j", "label": "DepositRequest.java", "sub": "getAmount()", "role": "infra", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 }
+        { "id": "t", "label": "deposit-request.ts", "sub": "amount: string", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
+        { "id": "j", "label": "DepositRequest.java", "sub": "getAmount()", "role": "backend", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "t", "label": "nx" }, { "from": "y", "to": "j", "label": "mvn" } ] } },
+      "edges": [ { "from": "y", "to": "t", "label": "nx", "style": "dashed" }, { "from": "y", "to": "j", "label": "mvn", "style": "dashed" } ] } },
     { "title": "(b) the contract says value: both builds red", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "value", "sub": "ledger-api.yaml", "role": "build", "mono": true, "accent": true, "x": 175, "y": 0, "w": 170, "h": 44 },
-        { "id": "t", "label": "deposit-request.ts", "sub": "value: string", "role": "infra", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
-        { "id": "j", "label": "DepositRequest.java", "sub": "getValue()", "role": "infra", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 },
+        { "id": "t", "label": "deposit-request.ts", "sub": "value: string", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 220, "h": 44 },
+        { "id": "j", "label": "DepositRequest.java", "sub": "getValue()", "role": "backend", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 },
         { "id": "te", "label": "accounts-api.ts:26", "sub": "TS2769", "role": "failure", "mono": true, "x": 0, "y": 180, "w": 220, "h": 44 },
         { "id": "je", "label": "AccountController:49", "sub": "cannot find symbol", "role": "failure", "mono": true, "x": 300, "y": 180, "w": 220, "h": 44 },
         { "id": "to", "label": "DepositForm, store", "sub": "unchanged, compile", "role": "neutral", "x": 0, "y": 260, "w": 220, "h": 40 },
         { "id": "jo", "label": "AccountService, entity", "sub": "unchanged, compile", "role": "neutral", "x": 300, "y": 260, "w": 220, "h": 40 }
       ],
-      "edges": [ { "from": "y", "to": "t", "label": "nx" }, { "from": "y", "to": "j", "label": "mvn" }, { "from": "t", "to": "te", "label": "tsc", "style": "muted" }, { "from": "j", "to": "je", "label": "javac", "style": "muted" } ] } }
+      "edges": [ { "from": "y", "to": "t", "label": "nx", "style": "dashed" }, { "from": "y", "to": "j", "label": "mvn", "style": "dashed" }, { "from": "t", "to": "te", "label": "tsc", "style": "muted" }, { "from": "j", "to": "je", "label": "javac", "style": "muted" } ] } }
   ]
 }
 ```

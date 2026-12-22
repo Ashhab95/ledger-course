@@ -71,8 +71,7 @@ Look at the module list. `ledger-contract` is not in it: `-am` builds the module
   "look": "Look at panel (a): nothing connects `AccountController` to anything printed from the contract, so no edit of the contract can ever reach it. Panel (b) adds one line, the crimson `implements`, and that line is the whole lesson.",
   "legend": [
     { "role": "build", "label": "the contract (template)" },
-    { "role": "infra", "label": "printed by the build (ledger-contract)" },
-    { "role": "backend", "label": "hand-written (ledger-app)" },
+    { "role": "backend", "label": "server Java, printed or hand-written" },
     { "line": "dashed", "label": "printed from" },
     { "box": "dashed", "label": "deleted" }
   ],
@@ -80,14 +79,14 @@ Look at the module list. `ledger-contract` is not in it: `-am` builds the module
     { "title": "(a) the start of this lesson", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
+        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "backend", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
         { "id": "c", "label": "AccountController", "sub": "own record DepositRequest", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 170, "h": 44 }
       ],
       "edges": [ { "from": "y", "to": "i", "label": "lesson 24", "style": "dashed" } ] } },
     { "title": "(b) the end of this lesson", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
+        { "id": "i", "label": "AccountsApi", "sub": "DepositRequest (printed)", "role": "backend", "mono": true, "x": 220, "y": 0, "w": 170, "h": 44 },
         { "id": "c", "label": "AccountController", "sub": "uses the printed classes", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 170, "h": 44 },
         { "id": "r", "label": "old record", "sub": "deleted", "role": "backend", "dashed": true, "x": 420, "y": 104, "w": 100, "h": 44 }
       ],
@@ -170,8 +169,7 @@ The method names come from the contract too. Lesson 04 called the clerk's method
   "caption": "Before, the deposit method declared its own path, verb and parameter rules; after, it inherits all of them from the printed checklist and keeps only the call to the officer.",
   "look": "Look at the bottom box of each side: the line that calls `accountService.deposit(…)` is the same on both. Everything above it moved out of your hands and into the printed interface.",
   "legend": [
-    { "role": "backend", "label": "hand-written" },
-    { "role": "infra", "label": "printed from the contract" }
+    { "role": "backend", "label": "server Java, printed or hand-written" }
   ],
   "left": { "title": "lesson 50", "spec": { "type": "stack", "layers": [
     { "label": "@PostMapping(\"/{id}/deposits\")", "role": "backend", "mono": true },
@@ -179,7 +177,7 @@ The method names come from the contract too. Lesson 04 called the clerk's method
     { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
   ] } },
   "right": { "title": "lesson 25", "spec": { "type": "stack", "layers": [
-    { "label": "AccountsApi.deposit(…)", "sub": "path, verb, @Valid @RequestBody", "role": "infra", "mono": true },
+    { "label": "AccountsApi.deposit(…)", "sub": "printed: path, verb, @Valid @RequestBody", "role": "backend", "mono": true },
     { "label": "@Override deposit(…)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
     { "label": "accountService.deposit(…)", "role": "backend", "mono": true }
   ], "arrows": [ { "from": 1, "to": 0, "label": "inherits" } ] } },
@@ -217,25 +215,25 @@ Renaming a whole operation fails the same way, at the class. When we changed `op
   "look": "Look at the only box that changes between the panels besides the contract: the printed getter. The controller's line is identical in (a) and (b); it is the checklist under it that moved, and the crimson arrow is the compiler noticing.",
   "legend": [
     { "role": "build", "label": "the contract" },
-    { "role": "infra", "label": "printed" },
-    { "role": "backend", "label": "hand-written" },
-    { "role": "failure", "label": "compile error" }
+    { "role": "backend", "label": "server Java, printed or hand-written" },
+    { "role": "failure", "label": "compile error" },
+    { "line": "dashed", "label": "printed from" }
   ],
   "panels": [
     { "title": "(a) the contract says amount", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "amount", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "g", "label": "getAmount()", "sub": "printed DepositRequest", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
+        { "id": "g", "label": "getAmount()", "sub": "printed DepositRequest", "role": "backend", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
         { "id": "c", "label": "request.getAmount()", "sub": "AccountController:49", "role": "backend", "mono": true, "x": 220, "y": 104, "w": 180, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "g", "label": "prints" }, { "from": "c", "to": "g", "label": "calls", "style": "muted" } ] } },
+      "edges": [ { "from": "y", "to": "g", "label": "prints", "style": "dashed" }, { "from": "c", "to": "g", "label": "calls", "style": "muted" } ] } },
     { "title": "(b) the contract says value", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "value", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 44 },
-        { "id": "g", "label": "getValue()", "sub": "printed DepositRequest", "role": "infra", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
+        { "id": "g", "label": "getValue()", "sub": "printed DepositRequest", "role": "backend", "mono": true, "x": 220, "y": 0, "w": 180, "h": 44 },
         { "id": "c", "label": "cannot find symbol", "sub": "AccountController:49", "role": "failure", "mono": true, "x": 220, "y": 104, "w": 180, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "g", "label": "prints" }, { "from": "c", "to": "g", "label": "getAmount()?", "style": "accent" } ] } }
+      "edges": [ { "from": "y", "to": "g", "label": "prints", "style": "dashed" }, { "from": "c", "to": "g", "label": "getAmount()?", "style": "accent" } ] } }
   ]
 }
 ```
@@ -274,19 +272,18 @@ When we ran it against the answer key, the reply was `201` with `{"id":1,"accoun
   "type": "stack",
   "width": 520,
   "caption": "Alice's deposit enters as a printed `DepositRequest` and leaves as a printed `Transaction`; the clerk, the officer and the mapper in between are Ledger's own code.",
-  "look": "Look at the two grey layers: they are the only places the printed classes appear. The officer in the middle (`AccountService`, in `ledger-core`) never sees a printed class at all.",
+  "look": "Look at the two layers marked (printed): they are the only places the printed classes appear. The officer in the middle (`AccountService`, in `ledger-core`) never sees a printed class at all.",
   "legend": [
     { "role": "frontend", "label": "on the wire" },
-    { "role": "infra", "label": "printed from the contract" },
-    { "role": "backend", "label": "hand-written Ledger code" }
+    { "role": "backend", "label": "server Java, printed or hand-written" }
   ],
   "layers": [
     { "id": "in", "label": "POST /api/accounts/1/deposits", "sub": "{\"amount\":\"25.00\"}", "role": "frontend", "mono": true },
-    { "id": "req", "label": "DepositRequest (printed)", "sub": "BigDecimal amount · @NotNull @DecimalMin(\"0.01\")", "role": "infra", "mono": true },
+    { "id": "req", "label": "DepositRequest (printed)", "sub": "BigDecimal amount · @NotNull @DecimalMin(\"0.01\")", "role": "backend", "mono": true },
     { "id": "ctrl", "label": "AccountController.deposit(1L, request)", "sub": "implements AccountsApi", "role": "backend", "mono": true, "accent": true },
     { "id": "svc", "label": "AccountService.deposit(1L, 25.00)", "sub": "ledger-core · returns the entity", "role": "backend", "mono": true },
     { "id": "map", "label": "ApiMapper.toApi(…)", "sub": "entity → printed model", "role": "backend", "mono": true },
-    { "id": "out", "label": "Transaction (printed) → 201", "sub": "\"balanceAfter\":\"125.00\"", "role": "infra", "mono": true }
+    { "id": "out", "label": "Transaction (printed) → 201", "sub": "\"balanceAfter\":\"125.00\"", "role": "backend", "mono": true }
   ],
   "arrows": [
     { "from": "in", "to": "req", "label": "Spring reads the body" },
@@ -343,13 +340,12 @@ The printed classes have one convenience worth knowing when you read this: each 
   "caption": "`ApiMapper` is the only class that knows both the bank's index cards and the printed slips, so a change on either side lands in one known place.",
   "look": "Look at the missing line between the two top boxes: the entity never refers to the printed model, and `ledger-core` does not even depend on `ledger-contract`, so a contract change can never break the officer or the archivist.",
   "legend": [
-    { "role": "backend", "label": "hand-written" },
-    { "role": "infra", "label": "printed from the contract" },
+    { "role": "backend", "label": "server Java, printed or hand-written" },
     { "line": "muted", "label": "imports" }
   ],
   "nodes": [
     { "id": "ent", "label": "dev.ledger.account.Account", "sub": "ledger-core · the index card", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
-    { "id": "mod", "label": "dev.ledger.api.model.Account", "sub": "ledger-contract · the printed slip", "role": "infra", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
+    { "id": "mod", "label": "dev.ledger.api.model.Account", "sub": "ledger-contract · the printed slip", "role": "backend", "mono": true, "x": 290, "y": 0, "w": 230, "h": 44 },
     { "id": "map", "label": "ApiMapper", "sub": "ledger-app · dev.ledger.web", "role": "backend", "mono": true, "accent": true, "x": 175, "y": 116, "w": 170, "h": 44 }
   ],
   "edges": [
@@ -410,7 +406,8 @@ When we ran it, all three deposit tests failed with `UnexpectedTypeException: HV
   "look": "Look at the middle box of each row: both annotations compile. Only the request in (a) finds out that nothing can check a text pattern on a `BigDecimal`.",
   "legend": [
     { "role": "build", "label": "the contract's rule" },
-    { "role": "infra", "label": "printed annotation" },
+    { "role": "backend", "label": "printed annotation" },
+    { "line": "dashed", "label": "printed from" },
     { "role": "failure", "label": "error" },
     { "role": "neutral", "label": "a normal refusal" }
   ],
@@ -418,17 +415,17 @@ When we ran it, all three deposit tests failed with `UnexpectedTypeException: HV
     { "title": "(a) lesson 23's template: `amount` → `Money` with a pattern", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "pattern on Money", "role": "build", "mono": true, "x": 0, "y": 0, "w": 140, "h": 44 },
-        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "infra", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
+        { "id": "a", "label": "@Pattern", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
         { "id": "r", "label": "HV000030", "sub": "deposits fail", "role": "failure", "mono": true, "accent": true, "x": 415, "y": 0, "w": 105, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "a", "label": "prints" }, { "from": "a", "to": "r", "label": "use" } ] } },
+      "edges": [ { "from": "y", "to": "a", "label": "prints", "style": "dashed" }, { "from": "a", "to": "r", "label": "use" } ] } },
     { "title": "(b) this lesson's template: `amount` with `minimum: 0.01`", "spec": { "type": "boxes",
       "nodes": [
         { "id": "y", "label": "minimum: 0.01", "role": "build", "mono": true, "x": 0, "y": 0, "w": 140, "h": 44 },
-        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "infra", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
+        { "id": "a", "label": "@DecimalMin(\"0.01\")", "sub": "on BigDecimal", "role": "backend", "mono": true, "x": 200, "y": 0, "w": 150, "h": 44 },
         { "id": "r", "label": "400 problem", "sub": "only for 0.00", "role": "neutral", "x": 415, "y": 0, "w": 105, "h": 44 }
       ],
-      "edges": [ { "from": "y", "to": "a", "label": "prints" }, { "from": "a", "to": "r", "label": "use" } ] } }
+      "edges": [ { "from": "y", "to": "a", "label": "prints", "style": "dashed" }, { "from": "a", "to": "r", "label": "use" } ] } }
   ]
 }
 ```

@@ -204,8 +204,7 @@ Two lines need a word each.
   "caption": "An execution is the booking: it names one goal of the plugin, puts it in one phase, and carries the instructions for that run.",
   "look": "Look at where the instructions hang: on the execution, not on the plugin. A second booking of the same plugin (lesson 38 adds one) gets its own input file and press without touching this one.",
   "legend": [
-    { "role": "build", "label": "Maven / plugin" },
-    { "role": "infra", "label": "files" },
+    { "role": "build", "label": "Maven, plugin, contract" },
     { "role": "backend", "label": "generated Java" },
     { "line": "muted", "label": "file read or written" }
   ],
@@ -214,7 +213,7 @@ Two lines need a word each.
     { "id": "exec", "label": "<execution>", "sub": "id generate-ledger-api", "role": "build", "mono": true, "accent": true, "x": 0, "y": 92, "w": 250, "h": 46 },
     { "id": "goal", "label": "goal: generate", "role": "build", "mono": true, "x": 0, "y": 184, "w": 105, "h": 40 },
     { "id": "phase", "label": "phase: generate-sources", "role": "build", "mono": true, "x": 115, "y": 184, "w": 150, "h": 40 },
-    { "id": "spec", "label": "ledger-api.yaml", "sub": "inputSpec", "role": "infra", "mono": true, "x": 330, "y": 92, "w": 190, "h": 46 },
+    { "id": "spec", "label": "ledger-api.yaml", "sub": "inputSpec", "role": "build", "mono": true, "x": 330, "y": 92, "w": 190, "h": 46 },
     { "id": "out", "label": "dev.ledger.api.*", "sub": "target/generated-sources/openapi", "role": "backend", "mono": true, "x": 325, "y": 184, "w": 195, "h": 40 }
   ],
   "edges": [
@@ -268,19 +267,19 @@ An IDE, Nx or a teammate may start Maven from yet another folder. A path that st
   "caption": "The same three `../` steps land outside the workspace when they start from the shell's folder, and at the workspace root when they start from the module.",
   "look": "Look at the first row of each column: the starting folder is the only difference, and on the left it is chosen by whoever ran Maven, not by the POM.",
   "legend": [
-    { "role": "build", "label": "path resolution" },
-    { "role": "infra", "label": "found" },
+    { "role": "neutral", "label": "path resolution" },
+    { "role": "build", "label": "the contract, found" },
     { "role": "failure", "label": "not found" }
   ],
   "left": { "title": "bare ../../../libs/…", "spec": { "type": "stack", "layers": [
-    { "label": "apps/ledger-api", "sub": "where ./mvnw was run", "role": "build", "mono": true },
-    { "label": "../../../", "role": "build", "mono": true },
+    { "label": "apps/ledger-api", "sub": "where ./mvnw was run", "role": "neutral", "mono": true },
+    { "label": "../../../", "role": "neutral", "mono": true },
     { "label": "outside the workspace", "sub": "failed to read resource listing", "role": "failure" }
   ], "arrows": [ { "from": 0, "to": 1 }, { "from": 1, "to": 2 } ] } },
   "right": { "title": "${project.basedir}/../../../libs/…", "spec": { "type": "stack", "layers": [
-    { "label": "…/ledger-contract", "sub": "the POM's own folder", "role": "build", "mono": true, "accent": true },
-    { "label": "../../../", "role": "build", "mono": true },
-    { "label": "libs/api-contract/…", "sub": "ledger-api.yaml", "role": "infra", "mono": true }
+    { "label": "…/ledger-contract", "sub": "the POM's own folder", "role": "neutral", "mono": true, "accent": true },
+    { "label": "../../../", "role": "neutral", "mono": true },
+    { "label": "libs/api-contract/…", "sub": "ledger-api.yaml", "role": "build", "mono": true }
   ], "arrows": [ { "from": 0, "to": 1 }, { "from": 1, "to": 2 } ] } },
   "verdict": "Anchor every path a plugin reads on ${project.basedir}."
 }

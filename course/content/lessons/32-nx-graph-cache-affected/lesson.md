@@ -31,15 +31,15 @@ After lesson 31, Ledger is a working, secured bank: Alice logs in, sees only her
 {
   "type": "map",
   "view": "workspace",
-  "highlight": "spec",
+  "highlight": "nx",
   "builtThrough": "32",
   "figure": "32.1",
-  "caption": "This lesson is about the folder that holds every other part of Ledger, and about the contract in its middle, which both generated sides come from.",
-  "look": "Look at the two dashed arrows out of the crimson contract. Nx knows about the one to the generated client; by the end of this lesson it also knows about the one into the Java server."
+  "caption": "This lesson is about the folder that holds every other part of Ledger, and about Nx, the tool along its bottom that knows every project in it and runs their tasks.",
+  "look": "Look at the crimson bar along the bottom, and then at the two dashed arrows out of the contract in the middle. Nx knows about the arrow to the generated client; by the end of this lesson it also knows about the one into the Java server."
 }
 ```
 
-Figure 32.1 is the third view of the standing map, the one lesson 07 introduced and lessons 23 to 27 used: where things live on disk. The stack view (your code on Spring Boot on Spring Framework on the JVM, Maven beside it) is still true; it describes one box of this picture, `apps/ledger-api`. Phase 6 is about the outer frame, the box labelled "Nx workspace", which nobody using the bank ever sees.
+Figure 32.1 is the third view of the standing map, the one lesson 07 introduced and lessons 23 to 27 used: where things live on disk. The stack view (your code on Spring Boot on Spring Framework on the JVM, Maven beside it) is still true; it describes one box of this picture, `apps/ledger-api`. Phase 6 is about the outer frame, the box labelled "Nx workspace", and the crimson bar along its bottom, Nx itself, which nobody using the bank ever sees.
 
 ## One folder, four projects
 

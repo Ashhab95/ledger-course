@@ -32,7 +32,7 @@ After lesson 26, Ledger's contract is printed twice on every build, into Java fo
   "builtThrough": "27",
   "figure": "27.1",
   "caption": "This lesson is about the contract itself: it now also travels into the server's jar, where people read it as a page and a test checks the running server against it.",
-  "look": "Look at the crimson contract in the middle and its two printed copies below it. Every box on the map is now built; what this lesson adds is a third use of the contract, inside `apps/ledger-api`, that the map does not draw as a box: a copy people read, and a test that reads it too."
+  "look": "Look at the crimson contract in the middle and its two printed copies below it. Every box of the contract's story is now built (only `apps/notifications`, lesson 37, is still dashed); what this lesson adds is a third use of the contract, inside `apps/ledger-api`, that the map does not draw as a box: a copy people read, and a test that reads it too."
 }
 ```
 
@@ -226,21 +226,20 @@ A brand-new group is different. The print shop writes one checklist per group, s
   "caption": "An operation added to an existing group breaks the build at the clerk who signed that group's checklist; an operation in a new group produces a checklist nobody signed, and the build stays green.",
   "look": "Look at panel (b): `StatementsApi` has no arrow from any controller, and that missing arrow is exactly what the compiler cannot see.",
   "legend": [
-    { "role": "infra", "label": "printed from the contract" },
-    { "role": "backend", "label": "your controllers" },
+    { "role": "backend", "label": "server Java: printed, or your controllers" },
     { "role": "failure", "label": "build fails" },
     { "box": "dashed", "label": "does not exist" }
   ],
   "panels": [
     { "title": "(a) `DELETE /api/accounts/{id}` in Accounts", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "api", "label": "AccountsApi", "sub": "+ closeAccount(Long)", "role": "infra", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
+        { "id": "api", "label": "AccountsApi", "sub": "printed · + closeAccount(Long)", "role": "backend", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
         { "id": "ctl", "label": "AccountController", "sub": "does not override it", "role": "failure", "mono": true, "x": 320, "y": 10, "w": 200, "h": 44 }
       ],
       "edges": [ { "from": "ctl", "to": "api", "label": "implements", "style": "accent" } ] } },
     { "title": "(b) `GET /api/statements` in a new Statements group", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "api", "label": "StatementsApi", "sub": "listStatements()", "role": "infra", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
+        { "id": "api", "label": "StatementsApi", "sub": "printed · listStatements()", "role": "backend", "mono": true, "x": 0, "y": 10, "w": 200, "h": 44 },
         { "id": "ctl", "label": "StatementsController", "sub": "nobody wrote it", "role": "backend", "mono": true, "dashed": true, "x": 320, "y": 10, "w": 200, "h": 44 }
       ],
       "notes": [ { "x": 0, "y": 72, "w": 520, "text": "BUILD SUCCESS · /v3/api-docs has 6 paths · the contract has 7" } ] } }
@@ -409,16 +408,12 @@ That table answers the question from the contract's side. To draw the whole pict
       "label": "the contract and the build tools"
     },
     {
-      "role": "infra",
-      "label": "printed by a build"
-    },
-    {
       "role": "frontend",
-      "label": "Angular"
+      "label": "Angular, printed or yours"
     },
     {
       "role": "backend",
-      "label": "Spring"
+      "label": "Spring, printed or yours"
     },
     {
       "line": "dashed",
@@ -476,7 +471,7 @@ That table answers the question from the contract's side. To draw the whole pict
       "id": "ts",
       "label": "libs/api-client",
       "sub": "printed TypeScript",
-      "role": "infra",
+      "role": "frontend",
       "mono": true,
       "x": 12,
       "y": 130,
@@ -487,7 +482,7 @@ That table answers the question from the contract's side. To draw the whole pict
       "id": "java",
       "label": "ledger-contract",
       "sub": "printed Java",
-      "role": "infra",
+      "role": "backend",
       "mono": true,
       "x": 388,
       "y": 130,
