@@ -297,7 +297,7 @@ CREATE INDEX idx_transactions_account_occurred ON transactions (account_id, occu
 }
 ```
 
-Checked with H2's `EXPLAIN`, which prints the plan the database chose: the query with a date range used the new index (`idx_transactions_account_occurred`). The query with no range chose an index H2 had already made by itself for the account-id column, because that column points at the accounts table: it is a foreign key, declared in lesson 10's third migration.
+Checked with H2's `EXPLAIN`, which prints the plan the database chose: the query with a date range used the new index (`idx_transactions_account_occurred`). The query with no range chose an index H2 had already made by itself for the account-id column, because that column points at the accounts table: it is a **foreign key**, a column whose value must name an existing row of another table, declared with `REFERENCES` in lesson 11's migration V3.
 
 :::trap A foreign key is not an index
 H2 indexes a foreign-key column by itself, so on H2 `V5` seems to change little. PostgreSQL does not: "the declaration of a foreign key constraint does not automatically create an index on the referencing columns". On a real database, `V5` is the only index the history query has. "It was fast in development" is not evidence about production when the two databases make different choices.
@@ -405,7 +405,7 @@ public class TransactionQueryService {
 }
 ```
 
-Two things are new. **`@Transactional(readOnly = true)`** is lesson 11's annotation with a hint that nothing here writes: Hibernate need not keep a snapshot of each row it loads for the dirty checking of lessons 09 and 11, because no update will follow.
+Two things are new. **`@Transactional(readOnly = true)`** is lesson 11's annotation with a hint that nothing here writes: Hibernate need not keep a snapshot of each row it loads for lesson 11's dirty checking, because no update will follow.
 
 The other is the existence check, which answers a question the history query cannot. A brand-new account with no rows and an account that does not exist both give an empty page; the first is a correct answer, "nothing yet", while the second is a mistake by the caller, "nobody by that id". So the service asks first and throws the account-not-found exception that lesson 06 maps to a 404. This is why every history request we logged began with `select count(*) from accounts a1_0 where a1_0.id=?`, even though for Alice the answer is always 1.
 

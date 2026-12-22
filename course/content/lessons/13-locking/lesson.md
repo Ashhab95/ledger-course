@@ -270,7 +270,7 @@ Add the `@Version` field and forget `V4`, and the server does not start at all. 
 
 ### The "page in use" marker: pessimistic locking
 
-Now the other habit. An officer who intends to change a page takes it with a marker on it. A second officer who asks for the same page is made to wait at the desk, not refused, until the first has inked or rubbed out its work and left. Then the second officer reads the page, and what it reads is the first officer's finished result. Think of the washroom with a single key on a hook: you take the key to go in, you hang it back when you leave, and anyone who finds the hook empty waits.
+Now the other habit. An officer who intends to change a page takes it with a marker on it. A second officer who asks for the same page is made to wait at the desk, not refused, until the first has inked or rubbed out its work and left. Then the second officer reads the page, and what it reads is the first officer's finished result.
 
 In the database, the marker is a **row lock**, and the way to take one is to read the row with `select … for update`. The lock is kept until the transaction that took it ends, by commit or by rollback; any other transaction that asks for the same row `for update` waits until then. The Jakarta Persistence specification, the standard that Hibernate implements, says it plainly:
 
