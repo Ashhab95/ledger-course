@@ -45,7 +45,7 @@ Start with a fact lesson 01 did not need. When you started Ledger's server, Tomc
 
 In the branch picture, the back office has several officers, and two of them can be applying the bank's rules at the same moment. Usually they work on different accounts and never meet. The trouble starts when two slips about the same account arrive together.
 
-Here is the example the whole lesson follows. Before it, Alice has 125.00 and Bob has 50.00, the state lesson 11 left them in. Two requests arrive at the same moment:
+Here is the example the whole lesson follows. Before it, Alice has 125.00 and Bob has 50.00, the state lessons 11 and 50 left them in. Two requests arrive at the same moment:
 
 - **T1** is Alice sending Bob 40.00, the transfer from lesson 12.
 - **T2** is Bob sending Alice 15.00.

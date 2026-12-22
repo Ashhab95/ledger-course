@@ -30,7 +30,7 @@ deferred:
   - { what: "whether Alice may deposit into this account at all (ownership)", where: "lesson 31" }
 ---
 
-After lesson 18, Ledger's frontend can show the bank but cannot change it. The accounts page lists Alice's and Bob's accounts, and Alice's own page shows her account with its balance of 100.00, but nothing on any page can send a request that moves money. The server has accepted deposits since lesson 11 (`POST /api/accounts/1/deposits` with an amount), and lesson 06 taught it to refuse a bad one on a standard rejection slip. This lesson adds the first slip Alice can fill in on the counter: a deposit form under her balance. After it, Alice types 25, presses Deposit, and the page shows 125.00 without asking the server for the account again; and when the server refuses, its own sentence appears in red under the form. That one deposit of 25.00 into Alice's account is the example the whole lesson follows.
+After lesson 18, Ledger's frontend can show the bank but cannot change it. The accounts page lists Alice's and Bob's accounts, and Alice's own page shows her account with its balance of 100.00, but nothing on any page can send a request that moves money. The server has accepted deposits since lesson 50 (`POST /api/accounts/1/deposits` with an amount), and lesson 06 taught it to refuse a bad one on a standard rejection slip. This lesson adds the first slip Alice can fill in on the counter: a deposit form under her balance. After it, Alice types 25, presses Deposit, and the page shows 125.00 without asking the server for the account again; and when the server refuses, its own sentence appears in red under the form. That one deposit of 25.00 into Alice's account is the example the whole lesson follows.
 
 ```diagram
 {
@@ -350,7 +350,7 @@ The form now refuses 0 by itself. It is tempting to conclude that the deposit ru
 
 Lesson 00 made the point with the branch: Alice controls the counter. The Angular app runs in her browser, on her computer. She can open the browser's developer tools and edit the page, or skip the page and push her own slip through the window with a tool such as `curl` (lesson 01). Every check that runs in the browser is a check she can step around. So the form's validators are a **courtesy**: they save Alice a wasted trip to the window and tell her at once what to fix, and they decide nothing.
 
-The binding checks are behind the glass, and you built both of them. Lesson 06 gave the window clerk Bean Validation: the `DepositRequest` record from lesson 11 carries a minimum of 0.01 on its amount, and a slip that breaks it is handed back with status 400 before the officer ever sees it. Lessons 11 and 12 gave the officer the bank's rules, the ones that need the ledger book: does this account exist, has the sender enough money. Those come back as 404 or 422. Figure 19.4 puts the three gates on one line.
+The binding checks are behind the glass, and you built both of them. Lesson 06 gave the window clerk Bean Validation: the `DepositRequest` record from lesson 50 carries a minimum of 0.01 on its amount, and a slip that breaks it is handed back with status 400 before the officer ever sees it. Lessons 11 and 12 gave the officer the bank's rules, the ones that need the ledger book: does this account exist, has the sender enough money. Those come back as 404 or 422. Figure 19.4 puts the three gates on one line.
 
 ```diagram
 {
@@ -419,7 +419,7 @@ For each deposit attempt, say which gate refuses it (the form, the clerk, the of
 
 The form refuses 0 and accepts 25. Next, what leaves the browser. Two small pieces arrive first: a type for the reply, and one new method on lesson 17's accounts desk.
 
-The server answers a deposit with the new ledger line, lesson 11's `TransactionResponse`. The frontend describes that shape in TypeScript, copied by hand for now (lesson 26 replaces such copies with types generated from the contract):
+The server answers a deposit with the new ledger line, lesson 50's `TransactionResponse`. The frontend describes that shape in TypeScript, copied by hand for now (lesson 26 replaces such copies with types generated from the contract):
 
 ```ts apps/ledger-web/src/app/transactions/transaction.ts
 /** One ledger entry as the API returns it (`TransactionResponse`). Money fields are strings. */
@@ -447,9 +447,9 @@ import { Transaction } from '../transactions/transaction';
 
 It is the same shape as the method that opens an account in lesson 17: a POST to a URL, a body, and an Observable that delivers the typed reply when someone subscribes. The body `{ amount }` is TypeScript shorthand for an object with one field called amount holding the variable amount.
 
-The interesting word is `string`. Inside the form the amount is a number: that is what the number box produces and what the min rule compares. On the wire it must be a string with exactly two decimals, "25.00", because lesson 11 made money a JSON string.
+The interesting word is `string`. Inside the form the amount is a number: that is what the number box produces and what the min rule compares. On the wire it must be a string with exactly two decimals, "25.00", because lesson 50 made money a JSON string.
 
-The reason is the one lesson 11 gave for the server: a JavaScript number is a binary floating-point number, and most decimal amounts cannot be stored in one exactly. In Node 24, asking for 1.005 with two decimals gives "1.00", because the number stored for 1.005 is a hair below it. A two-decimal string says exactly which amount Alice meant, and Jackson turns it into a `BigDecimal` on the other side.
+The reason is the one lesson 50 gave for the server: a JavaScript number is a binary floating-point number, and most decimal amounts cannot be stored in one exactly. In Node 24, asking for 1.005 with two decimals gives "1.00", because the number stored for 1.005 is a hair below it. A two-decimal string says exactly which amount Alice meant, and Jackson turns it into a `BigDecimal` on the other side.
 
 So the amount changes form exactly once, at the edge, in `submit()`. There, `getRawValue()` reads the whole slip as a plain object, { amount: 25 }, and `toFixed(2)` writes the number with two decimals, "25.00". Because the new method declares its amount as a string, passing it a number by mistake is a compile error.
 
@@ -518,7 +518,7 @@ AssertionError: expected { amount: '25' } to deeply equal { amount: '25.00' }
 
 (b) "25.50" and "25.5". Only the first has the two decimals Ledger promises.
 
-(c) The test is the frontend's half of the agreement "money is a two-decimal string" (lesson 11; lesson 23 writes it into the contract). That today's server is lenient does not make "25" a valid amount; a stricter server, or another program reading these requests, would be entitled to refuse it.
+(c) The test is the frontend's half of the agreement "money is a two-decimal string" (lesson 50; lesson 23 writes it into the contract). That today's server is lenient does not make "25" a valid amount; a stricter server, or another program reading these requests, would be entitled to refuse it.
 :::
 
 ### After the 201: tell the store, not the page

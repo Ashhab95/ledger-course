@@ -40,7 +40,7 @@ After lesson 13, Ledger moves money correctly even when forty transfers collide,
 
 Figure 14.1 is the click path again. The request comes in through a new controller, passes a new, read-only service, and reaches the repository, which lesson 09 introduced and which this lesson teaches to fetch one slice of a list. Lesson 09 parked "queries a method name cannot express and reading a long history page by page", lesson 11 parked its history method `findByAccountIdOrderByOccurredAtDesc` for the same reason, and lesson 13 parked the hand-written query inside `findByIdForUpdate`. All three arrive here.
 
-The example throughout is Alice's history at the end of phase 2. She deposited 25.00 (lesson 11) and sent Bob 40.00 (lesson 12); then she deposited 10.00, Bob sent her 15.00, and she deposited 5.00. Five rows, ending at a balance of 115.00:
+The example throughout is Alice's history at the end of phase 2. She deposited 25.00 (lesson 50) and sent Bob 40.00 (lesson 12); then she deposited 10.00, Bob sent her 15.00, and she deposited 5.00. Five rows, ending at a balance of 115.00:
 
 | Row id | Type | Amount | Balance after |
 |---|---|---|---|
@@ -473,9 +473,9 @@ public record PageResponse<T>(List<T> content, PageMeta page) {
 }
 ```
 
-Read it as "a list of rows, and a small record of four numbers". Its one method copies the four numbers out of Spring Data's `Page` and converts each row with the function it is given. The controller passes `TransactionResponse::from`, lesson 11's conversion from a ledger row to the JSON a caller sees, with amounts as strings. The angle-bracket type letters only say "rows of one type in, rows of another type out"; you will read such notation more often than write it.
+Read it as "a list of rows, and a small record of four numbers". Its one method copies the four numbers out of Spring Data's `Page` and converts each row with the function it is given. The controller passes `TransactionResponse::from`, lesson 50's conversion from a ledger row to the JSON a caller sees, with amounts as strings. The angle-bracket type letters only say "rows of one type in, rows of another type out"; you will read such notation more often than write it.
 
-There is one consequence for the code you already have. Lesson 11 put that response record in the account package, beside the deposit endpoint, and its conversion method is visible only inside that package. The new controller lives in the transaction package, so the record moves there and the method becomes public. Your task does this move with `git mv`, which renames the file and tells git it is the same file.
+There is one consequence for the code you already have. Lesson 50 put that response record in the account package, beside the deposit endpoint, and its conversion method is visible only inside that package. The new controller lives in the transaction package, so the record moves there and the method becomes public. Your task does this move with `git mv`, which renames the file and tells git it is the same file.
 
 ```diagram
 {

@@ -248,7 +248,7 @@ The third row is the click: it re-ran `selected` and left `total` alone, because
 ```
 
 :::trap The browser's total is not the bank's total
-Lesson 11 set a rule: the browser displays money and never does arithmetic on it, because JavaScript numbers are binary floating-point and 0.1 + 0.2 comes out as 0.30000000000000004. The total is the one place where this lesson bends that rule, and it bends it carefully. Each balance is turned into whole cents first (`Math.round(… * 100)`), whole numbers add exactly, and only the final sum is divided by 100. Even so, the total is a display convenience: it is never sent to the server, and no decision is made from it. The bank's figures are the ones the server computes with `BigDecimal`. An assistant asked for "a total of the balances" will usually write a plain sum of the numbers; that is the line to change.
+Lesson 50 set a rule: the browser displays money and never does arithmetic on it, because JavaScript numbers are binary floating-point and 0.1 + 0.2 comes out as 0.30000000000000004. The total is the one place where this lesson bends that rule, and it bends it carefully. Each balance is turned into whole cents first (`Math.round(… * 100)`), whole numbers add exactly, and only the final sum is divided by 100. Even so, the total is a display convenience: it is never sent to the server, and no decision is made from it. The bank's figures are the ones the server computes with `BigDecimal`. An assistant asked for "a total of the balances" will usually write a plain sum of the numbers; that is the line to change.
 :::
 
 :::yourturn A third computed
@@ -663,7 +663,7 @@ Read it in two bands. The label `@Pipe({ name: 'money' })` gives the pipe the na
 
 That method, `transform`, is the whole pipe: empty values become empty text, and anything else goes to Angular's own currency formatter with Ledger's settings. Those settings (the locale, the symbol, the currency code, and "exactly two decimals") are lookup: you will not memorise them.
 
-Lesson 11 parked the question of how the browser shows the money strings it receives without doing arithmetic on them. This is the answer. The pipe turns the string into a number only to print it with two decimals, and amounts like Ledger's print exactly. Nothing it produces is stored or sent anywhere; the string from the server stays the value, and the pipe only decides how it looks.
+Lesson 50 parked the question of how the browser shows the money strings it receives without doing arithmetic on them. This is the answer. The pipe turns the string into a number only to print it with two decimals, and amounts like Ledger's print exactly. Nothing it produces is stored or sent anywhere; the string from the server stays the value, and the pipe only decides how it looks.
 
 Like a component, a pipe can be used only in templates whose component lists it in `imports`: the card and the page both import `MoneyPipe`, as the listings above show.
 

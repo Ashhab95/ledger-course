@@ -97,7 +97,7 @@
       {
         "text": "HttpClient converts `balance` from a string to a number to match the type.",
         "correct": false,
-        "explanation": "No conversion happens, and `balance` is declared `string` anyway, matching the wire format from lesson 11."
+        "explanation": "No conversion happens, and `balance` is declared `string` anyway, matching the wire format from lesson 50."
       },
       {
         "text": "It makes the request use `Accept: application/json` only when the type is an array.",

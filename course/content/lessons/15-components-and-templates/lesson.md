@@ -222,7 +222,7 @@ It is not a class: nothing is constructed from it, and it disappears completely 
 
 `export` makes the name available to other files, which bring it in with `import { Account } from './account'`, the same idea as Python's from-import.
 
-The four fields are the four fields of the JSON that lesson 04's account list sends for each account. Look at `balance: string`. Lesson 11 decided that money travels as a JSON string, "100.00" in quotes, because a JSON number is a binary floating-point number and 100.10 cannot be stored exactly in one. The interface copies that decision: on the counter, a balance is the text the server sent. (In phase 4 this interface is generated from the contract instead of being copied by hand.)
+The four fields are the four fields of the JSON that lesson 04's account list sends for each account. Look at `balance: string`. Lesson 50 decided that money travels as a JSON string, "100.00" in quotes, because a JSON number is a binary floating-point number and 100.10 cannot be stored exactly in one. The interface copies that decision: on the counter, a balance is the text the server sent. (In phase 4 this interface is generated from the contract instead of being copied by hand.)
 
 ```diagram
 {
