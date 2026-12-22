@@ -1,528 +1,633 @@
 {
   "lessons": {
     "10": {
-      "file": "11-lesson-10-flyway-migrations.pdf",
-      "order": 11,
-      "title": "Schema migrations with Flyway",
-      "pages": 19,
-      "solutions": "end",
-      "hash": {
-        "light": "bea8aa06082335f9",
-        "dark": "6deed3f5062c8640"
-      },
-      "bytes": {
-        "light": 1041549,
-        "dark": 1041630
-      }
-    },
-    "11": {
-      "file": "12-lesson-11-deposits-transactions-money.pdf",
-      "order": 12,
-      "title": "Deposits, @Transactional, and money on the wire",
-      "pages": 28,
-      "solutions": "end",
-      "hash": {
-        "light": "8334fc218daa5047",
-        "dark": "e99d80a76ec9cae7"
-      },
-      "bytes": {
-        "light": 1323918,
-        "dark": 1323966
-      }
-    },
-    "12": {
-      "file": "13-lesson-12-transfers.pdf",
+      "file": "13-lesson-10-flyway-migrations.pdf",
       "order": 13,
-      "title": "Transfers",
-      "pages": 26,
-      "solutions": "end",
-      "hash": {
-        "light": "3d569c2e860558a0",
-        "dark": "918e1eac8ef51196"
-      },
-      "bytes": {
-        "light": 1316501,
-        "dark": 1316710
-      }
-    },
-    "13": {
-      "file": "14-lesson-13-locking.pdf",
-      "order": 14,
-      "title": "Locking: making transfers safe under concurrency",
-      "pages": 21,
-      "solutions": "end",
-      "hash": {
-        "light": "a6e5268dd7973397",
-        "dark": "5cae1262a170ed79"
-      },
-      "bytes": {
-        "light": 1061842,
-        "dark": 1061865
-      }
-    },
-    "14": {
-      "file": "15-lesson-14-transaction-history-paging.pdf",
-      "order": 15,
-      "title": "Transaction history with paging and queries",
-      "pages": 21,
-      "solutions": "end",
-      "hash": {
-        "light": "9a72b1a50b7c7077",
-        "dark": "ac71ca4d703ea0ee"
-      },
-      "bytes": {
-        "light": 1176232,
-        "dark": 1176434
-      }
-    },
-    "15": {
-      "file": "16-lesson-15-components-and-templates.pdf",
-      "order": 16,
-      "title": "Standalone components and templates",
-      "pages": 22,
-      "solutions": "end",
-      "hash": {
-        "light": "9b65b564223e8dca",
-        "dark": "89a02c8d0740ffe9"
-      },
-      "bytes": {
-        "light": 1283720,
-        "dark": 1283711
-      }
-    },
-    "16": {
-      "file": "17-lesson-16-signals-services-di.pdf",
-      "order": 17,
-      "title": "Signals, services, DI — and events",
+      "title": "Schema migrations with Flyway",
       "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "cee87b822beabf58",
-        "dark": "e3735875e4f95e50"
+        "light": "0441935d5aa383d3",
+        "dark": "4695c771120ab517"
       },
       "bytes": {
-        "light": 1214180,
-        "dark": 1214117
+        "light": 1098333,
+        "dark": 1098306
       }
     },
-    "17": {
-      "file": "18-lesson-17-httpclient-and-proxy.pdf",
-      "order": 18,
-      "title": "HttpClient, the dev proxy, and your first project.json edit",
-      "pages": 26,
-      "solutions": "end",
-      "hash": {
-        "light": "1def5c425257b5b5",
-        "dark": "f3e5158bf7dc318c"
-      },
-      "bytes": {
-        "light": 1422717,
-        "dark": 1422660
-      }
-    },
-    "18": {
-      "file": "19-lesson-18-routing.pdf",
-      "order": 19,
-      "title": "Routing",
-      "pages": 22,
-      "solutions": "end",
-      "hash": {
-        "light": "0b53a13ca7ec981d",
-        "dark": "d09c5f5616daefca"
-      },
-      "bytes": {
-        "light": 1190003,
-        "dark": 1189806
-      }
-    },
-    "19": {
-      "file": "20-lesson-19-reactive-forms-deposit.pdf",
-      "order": 20,
-      "title": "Reactive forms: the deposit form",
+    "11": {
+      "file": "14-lesson-11-deposits-transactions-money.pdf",
+      "order": 14,
+      "title": "A deposit is two writes: the journal, a transaction, @Transactional and the proxy",
       "pages": 27,
       "solutions": "end",
       "hash": {
-        "light": "f54634768680103e",
-        "dark": "517e32d34653f40e"
+        "light": "a230c86ec07d803e",
+        "dark": "cf1bb47032250c6e"
       },
       "bytes": {
-        "light": 1367962,
-        "dark": 1367771
+        "light": 1194155,
+        "dark": 1194256
+      }
+    },
+    "12": {
+      "file": "16-lesson-12-transfers.pdf",
+      "order": 16,
+      "title": "Transfers",
+      "pages": 31,
+      "solutions": "end",
+      "hash": {
+        "light": "182f12c5086214e8",
+        "dark": "00a4433a952ff2c2"
+      },
+      "bytes": {
+        "light": 1310906,
+        "dark": 1311005
+      }
+    },
+    "13": {
+      "file": "17-lesson-13-locking.pdf",
+      "order": 17,
+      "title": "Locking: making transfers safe under concurrency",
+      "pages": 28,
+      "solutions": "end",
+      "hash": {
+        "light": "5052048afd67fee1",
+        "dark": "e1e5d896bc5f9cf2"
+      },
+      "bytes": {
+        "light": 1224905,
+        "dark": 1224823
+      }
+    },
+    "14": {
+      "file": "18-lesson-14-transaction-history-paging.pdf",
+      "order": 18,
+      "title": "Transaction history with paging and queries",
+      "pages": 27,
+      "solutions": "end",
+      "hash": {
+        "light": "568b0190bbb20d55",
+        "dark": "5c6bcf2a275d5aa2"
+      },
+      "bytes": {
+        "light": 1157158,
+        "dark": 1157147
+      }
+    },
+    "15": {
+      "file": "19-lesson-15-components-and-templates.pdf",
+      "order": 19,
+      "title": "Standalone components and templates",
+      "pages": 33,
+      "solutions": "end",
+      "hash": {
+        "light": "3b8f84b7f7c77158",
+        "dark": "be4ce57a2433a625"
+      },
+      "bytes": {
+        "light": 1297799,
+        "dark": 1297712
+      }
+    },
+    "16": {
+      "file": "20-lesson-16-signals-services-di.pdf",
+      "order": 20,
+      "title": "Signals, services, DI — and events",
+      "pages": 30,
+      "solutions": "end",
+      "hash": {
+        "light": "8348ee194ec28969",
+        "dark": "c6fb83a82f99097e"
+      },
+      "bytes": {
+        "light": 1240687,
+        "dark": 1240581
+      }
+    },
+    "17": {
+      "file": "21-lesson-17-httpclient-and-proxy.pdf",
+      "order": 21,
+      "title": "HttpClient, the dev proxy, and your first project.json edit",
+      "pages": 36,
+      "solutions": "end",
+      "hash": {
+        "light": "b89620c78cc5c48d",
+        "dark": "0b5b854824664272"
+      },
+      "bytes": {
+        "light": 1480370,
+        "dark": 1480063
+      }
+    },
+    "18": {
+      "file": "22-lesson-18-routing.pdf",
+      "order": 22,
+      "title": "Routing",
+      "pages": 27,
+      "solutions": "end",
+      "hash": {
+        "light": "5d342079677a837d",
+        "dark": "b3c35683dda7c61f"
+      },
+      "bytes": {
+        "light": 1198086,
+        "dark": 1197815
+      }
+    },
+    "19": {
+      "file": "23-lesson-19-reactive-forms-deposit.pdf",
+      "order": 23,
+      "title": "Reactive forms: the deposit form",
+      "pages": 30,
+      "solutions": "end",
+      "hash": {
+        "light": "4d6d93a7457e9e8a",
+        "dark": "f8d0d35f7712b07b"
+      },
+      "bytes": {
+        "light": 1347895,
+        "dark": 1347718
       }
     },
     "20": {
-      "file": "21-lesson-20-signal-forms-transfer.pdf",
-      "order": 21,
+      "file": "24-lesson-20-signal-forms-transfer.pdf",
+      "order": 24,
       "title": "Signal Forms: the transfer form",
-      "pages": 23,
+      "pages": 30,
       "solutions": "end",
       "hash": {
-        "light": "a098bfdad47fae06",
-        "dark": "b3b21adbfe3e880c"
+        "light": "bdd888157d652857",
+        "dark": "dd323018b13a614c"
       },
       "bytes": {
-        "light": 1266365,
-        "dark": 1266435
+        "light": 1233731,
+        "dark": 1233577
       }
     },
     "21": {
-      "file": "22-lesson-21-httpresource-history.pdf",
-      "order": 22,
+      "file": "25-lesson-21-httpresource-history.pdf",
+      "order": 25,
       "title": "httpResource and the transaction history view",
-      "pages": 23,
+      "pages": 29,
       "solutions": "end",
       "hash": {
-        "light": "f528e3a93ee08989",
-        "dark": "b08c470bd5439fe6"
+        "light": "00d9afdb8173372a",
+        "dark": "a381d1842a9b8950"
       },
       "bytes": {
-        "light": 1157761,
-        "dark": 1157678
+        "light": 1316823,
+        "dark": 1316530
       }
     },
     "22": {
-      "file": "23-lesson-22-angular-testing.pdf",
-      "order": 23,
+      "file": "26-lesson-22-angular-testing.pdf",
+      "order": 26,
       "title": "Testing Angular: TestBed, fixtures, harnesses",
-      "pages": 20,
+      "pages": 27,
       "solutions": "end",
       "hash": {
-        "light": "3c3d849447351a04",
-        "dark": "9b32cf9e78c2617f"
+        "light": "c0d1b5a186343230",
+        "dark": "60a6f7346f54dbfa"
       },
       "bytes": {
-        "light": 1152050,
-        "dark": 1152178
+        "light": 1254294,
+        "dark": 1254289
       }
     },
     "23": {
-      "file": "24-lesson-23-openapi-contract.pdf",
-      "order": 24,
+      "file": "27-lesson-23-openapi-contract.pdf",
+      "order": 27,
       "title": "Writing the OpenAPI contract",
-      "pages": 21,
+      "pages": 33,
       "solutions": "end",
       "hash": {
-        "light": "8c850e1e4ac870b7",
-        "dark": "adb84f6de983164e"
+        "light": "540a576745cf8c15",
+        "dark": "e05a6a7e0d65784f"
       },
       "bytes": {
-        "light": 1178890,
-        "dark": 1178792
+        "light": 1281196,
+        "dark": 1280859
       }
     },
     "24": {
-      "file": "25-lesson-24-generate-spring-interfaces.pdf",
-      "order": 25,
+      "file": "28-lesson-24-generate-spring-interfaces.pdf",
+      "order": 28,
       "title": "Plugins and executions: generating Spring interfaces",
-      "pages": 20,
+      "pages": 27,
       "solutions": "end",
       "hash": {
-        "light": "84de6ca86396d6cc",
-        "dark": "89d7035f45bee38c"
+        "light": "0ae31ffefff8c93b",
+        "dark": "ce5f2fdad87b4c81"
       },
       "bytes": {
-        "light": 1178258,
-        "dark": 1178101
+        "light": 1219621,
+        "dark": 1219407
       }
     },
     "25": {
-      "file": "26-lesson-25-implement-the-contract.pdf",
-      "order": 26,
+      "file": "29-lesson-25-implement-the-contract.pdf",
+      "order": 29,
       "title": "Implementing the contract",
-      "pages": 21,
+      "pages": 30,
       "solutions": "end",
       "hash": {
-        "light": "cc36230ca34ac543",
-        "dark": "14a280fe9b337ce8"
+        "light": "ae8cf7a7fd75bbea",
+        "dark": "16de63b57e073cb4"
       },
       "bytes": {
-        "light": 1135340,
-        "dark": 1135519
+        "light": 1317828,
+        "dark": 1317841
       }
     },
     "26": {
-      "file": "27-lesson-26-generate-angular-client.pdf",
-      "order": 27,
+      "file": "30-lesson-26-generate-angular-client.pdf",
+      "order": 30,
       "title": "Generating the Angular client as a cached Nx target",
-      "pages": 22,
+      "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "5076eae33d521d4f",
-        "dark": "d412eb4d4d01f80a"
+        "light": "e1fd09f0c329fdbe",
+        "dark": "db73bd1580094392"
       },
       "bytes": {
-        "light": 1238289,
-        "dark": 1238141
+        "light": 1219955,
+        "dark": 1219875
       }
     },
     "27": {
-      "file": "28-lesson-27-swagger-ui-springdoc.pdf",
-      "order": 28,
+      "file": "31-lesson-27-swagger-ui-springdoc.pdf",
+      "order": 31,
       "title": "Swagger UI with springdoc and drift detection",
-      "pages": 21,
-      "solutions": "end",
-      "hash": {
-        "light": "3cddb8622559ccd9",
-        "dark": "a3bbe48f327bccba"
-      },
-      "bytes": {
-        "light": 1125591,
-        "dark": 1125503
-      }
-    },
-    "28": {
-      "file": "29-lesson-28-spring-security-users.pdf",
-      "order": 29,
-      "title": "Spring Security fundamentals and users",
       "pages": 22,
       "solutions": "end",
       "hash": {
-        "light": "7557136250cb3ca5",
-        "dark": "2db026967e7f8d28"
+        "light": "a3c2c2cbd2bc1830",
+        "dark": "407fa9b15697da93"
       },
       "bytes": {
-        "light": 1209364,
-        "dark": 1209337
+        "light": 1116687,
+        "dark": 1116596
+      }
+    },
+    "28": {
+      "file": "32-lesson-28-spring-security-users.pdf",
+      "order": 32,
+      "title": "Spring Security fundamentals and users",
+      "pages": 33,
+      "solutions": "end",
+      "hash": {
+        "light": "78a333311884d7d7",
+        "dark": "c4b04175facb061c"
+      },
+      "bytes": {
+        "light": 1303884,
+        "dark": 1303755
       }
     },
     "29": {
-      "file": "30-lesson-29-jwt-login-resource-server.pdf",
-      "order": 30,
+      "file": "33-lesson-29-jwt-login-resource-server.pdf",
+      "order": 33,
       "title": "Issuing and validating JWTs",
-      "pages": 21,
+      "pages": 31,
       "solutions": "end",
       "hash": {
-        "light": "af05332209f8c2b6",
-        "dark": "b836b3cdfcc20337"
+        "light": "9db19d97c4124190",
+        "dark": "2fd2d7a3510d8c8a"
       },
       "bytes": {
-        "light": 1135863,
-        "dark": 1135830
+        "light": 1272222,
+        "dark": 1272243
       }
     },
     "30": {
-      "file": "31-lesson-30-angular-auth.pdf",
-      "order": 31,
+      "file": "34-lesson-30-angular-auth.pdf",
+      "order": 34,
       "title": "Angular authentication: login, interceptor, guard",
-      "pages": 26,
+      "pages": 36,
       "solutions": "end",
       "hash": {
-        "light": "c69d310053196313",
-        "dark": "a0f3da3a80fa0b08"
+        "light": "dd3bac82fcebe4a5",
+        "dark": "9aa68f3ae6410f66"
       },
       "bytes": {
-        "light": 1269139,
-        "dark": 1269139
+        "light": 1503161,
+        "dark": 1503122
       }
     },
     "31": {
-      "file": "32-lesson-31-authorization-ownership.pdf",
-      "order": 32,
+      "file": "35-lesson-31-authorization-ownership.pdf",
+      "order": 35,
       "title": "Authorization: ownership and method security",
-      "pages": 21,
+      "pages": 35,
       "solutions": "end",
       "hash": {
-        "light": "b235f5f807489e5f",
-        "dark": "7d94e9d28b17356a"
+        "light": "5e5fdccd04f5a2b6",
+        "dark": "84c0ca16654ca806"
       },
       "bytes": {
-        "light": 1153767,
-        "dark": 1154126
+        "light": 1365731,
+        "dark": 1365888
       }
     },
     "32": {
-      "file": "33-lesson-32-nx-graph-cache-affected.pdf",
-      "order": 33,
+      "file": "36-lesson-32-nx-graph-cache-affected.pdf",
+      "order": 36,
       "title": "The project graph, caching and affected",
-      "pages": 21,
+      "pages": 31,
       "solutions": "end",
       "hash": {
-        "light": "51998968b3f19327",
-        "dark": "b3745c79f9d71785"
+        "light": "66a70f9796a0f9fb",
+        "dark": "392a95e6073b98ea"
       },
       "bytes": {
-        "light": 1182651,
-        "dark": 1182577
+        "light": 1275608,
+        "dark": 1275262
       }
     },
     "33": {
-      "file": "34-lesson-33-nx-libraries-ui-data-access.pdf",
-      "order": 34,
+      "file": "37-lesson-33-nx-libraries-ui-data-access.pdf",
+      "order": 37,
       "title": "Libraries and generators I: ui and data-access",
-      "pages": 19,
+      "pages": 26,
       "solutions": "end",
       "hash": {
-        "light": "b4c451ee8d845118",
-        "dark": "b9918c70457df168"
+        "light": "347ff9c474b68503",
+        "dark": "1abe8041e19de1bf"
       },
       "bytes": {
-        "light": 966230,
-        "dark": 966151
+        "light": 1067690,
+        "dark": 1067512
       }
     },
     "34": {
-      "file": "35-lesson-34-nx-feature-libraries.pdf",
-      "order": 35,
+      "file": "38-lesson-34-nx-feature-libraries.pdf",
+      "order": 38,
       "title": "Libraries and generators II: feature libraries and the thin shell",
-      "pages": 19,
+      "pages": 25,
       "solutions": "end",
       "hash": {
-        "light": "ec777e5740c2ce42",
-        "dark": "4a6d7d6df3a7e42c"
+        "light": "316fbb1a99268847",
+        "dark": "ecc4f1ee9f3b3e86"
       },
       "bytes": {
-        "light": 996449,
-        "dark": 996325
+        "light": 1132528,
+        "dark": 1132315
       }
     },
     "35": {
-      "file": "36-lesson-35-nx-module-boundaries.pdf",
-      "order": 36,
+      "file": "39-lesson-35-nx-module-boundaries.pdf",
+      "order": 39,
       "title": "Module boundaries",
-      "pages": 20,
+      "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "bed05fbaa3aa5fe6",
-        "dark": "c054058bcff32576"
+        "light": "3541ab0288cd9465",
+        "dark": "9b430d721c128855"
       },
       "bytes": {
-        "light": 1070518,
-        "dark": 1070341
+        "light": 1102366,
+        "dark": 1102145
       }
     },
     "36": {
-      "file": "37-lesson-36-nx-plugins-inferred-tasks.pdf",
-      "order": 37,
+      "file": "40-lesson-36-nx-plugins-inferred-tasks.pdf",
+      "order": 40,
       "title": "Plugins and inferred tasks (incl. the experimental @nx/maven)",
       "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "3ca5d50042cc0b0f",
-        "dark": "c3a393cf7ce10cc6"
+        "light": "cec82e2f94055ca7",
+        "dark": "5396ee4adb551b0e"
       },
       "bytes": {
-        "light": 1156116,
-        "dark": 1155977
+        "light": 1142928,
+        "dark": 1142708
       }
     },
     "37": {
-      "file": "38-lesson-37-express-notifications.pdf",
-      "order": 38,
+      "file": "41-lesson-37-express-notifications.pdf",
+      "order": 41,
       "title": "A contract-first Express 5 microservice (generated TypeScript models)",
-      "pages": 27,
+      "pages": 44,
       "solutions": "end",
       "hash": {
-        "light": "632f17e99959da82",
-        "dark": "eff7abbd144cb257"
+        "light": "8cef4e0975e2802c",
+        "dark": "68c3adb98af837ca"
       },
       "bytes": {
-        "light": 1343402,
-        "dark": 1343383
+        "light": 1623209,
+        "dark": 1622942
       }
     },
     "38": {
-      "file": "39-lesson-38-http-interface-clients-events.pdf",
-      "order": 39,
+      "file": "42-lesson-38-http-interface-clients-events.pdf",
+      "order": 42,
       "title": "Calling the microservice from Spring with a generated Java client, after the commit",
-      "pages": 25,
+      "pages": 33,
       "solutions": "end",
       "hash": {
-        "light": "75be47eb469c6f6a",
-        "dark": "8352e00b808b4dfd"
+        "light": "5ef56bd1fd1f9b73",
+        "dark": "d4a37db689008f15"
       },
       "bytes": {
-        "light": 1229048,
-        "dark": 1229023
+        "light": 1332000,
+        "dark": 1331817
       }
     },
     "39": {
-      "file": "40-lesson-39-statements-notifications-panel.pdf",
-      "order": 40,
+      "file": "43-lesson-39-statements-notifications-panel.pdf",
+      "order": 43,
       "title": "Statements and a notifications panel through a second generated Angular client",
-      "pages": 25,
+      "pages": 34,
       "solutions": "end",
       "hash": {
-        "light": "55df928998960520",
-        "dark": "b8ab91f2f5598238"
+        "light": "0c9ac0a357e7a378",
+        "dark": "2a1a5d0621c660c1"
       },
       "bytes": {
-        "light": 1301525,
-        "dark": 1301637
+        "light": 1413853,
+        "dark": 1413790
       }
     },
     "40": {
-      "file": "42-lesson-40-playwright-e2e.pdf",
-      "order": 42,
+      "file": "45-lesson-40-playwright-e2e.pdf",
+      "order": 45,
       "title": "End-to-end tests with Playwright",
-      "pages": 23,
+      "pages": 34,
       "solutions": "end",
       "hash": {
-        "light": "cd7d162ce4c0b8ca",
-        "dark": "ce09da80b57ad3e9"
+        "light": "2a4219c5ba74be77",
+        "dark": "edb68e5e4f3bff16"
       },
       "bytes": {
-        "light": 1186049,
-        "dark": 1186087
+        "light": 1379381,
+        "dark": 1379237
       }
     },
     "41": {
-      "file": "43-lesson-41-profiles-filtering-spa-jar.pdf",
-      "order": 43,
+      "file": "46-lesson-41-profiles-filtering-spa-jar.pdf",
+      "order": 46,
       "title": "Profiles and resource filtering: one jar that serves the SPA",
-      "pages": 26,
+      "pages": 32,
       "solutions": "end",
       "hash": {
-        "light": "368713c26cdfce10",
-        "dark": "d3b3d2f84f5a0773"
+        "light": "f93fe4e187618257",
+        "dark": "9d4ca210e3366267"
       },
       "bytes": {
-        "light": 1276399,
-        "dark": 1276382
+        "light": 1406876,
+        "dark": 1406685
       }
     },
     "42": {
-      "file": "44-lesson-42-repositories-settings-release.pdf",
-      "order": 44,
+      "file": "47-lesson-42-repositories-settings-release.pdf",
+      "order": 47,
       "title": "Repositories, settings.xml, and SNAPSHOT vs release",
-      "pages": 19,
-      "solutions": "end",
-      "hash": {
-        "light": "492e94734293d90f",
-        "dark": "8f94357df8ef94ee"
-      },
-      "bytes": {
-        "light": 1044884,
-        "dark": 1044836
-      }
-    },
-    "43": {
-      "file": "09-lesson-43-maven-troubleshooting-lab.pdf",
-      "order": 9,
-      "title": "Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh",
       "pages": 26,
       "solutions": "end",
       "hash": {
-        "light": "d8b5bcca27f2ffd5",
-        "dark": "2f8bbfc4baa96107"
+        "light": "5a68412208234f27",
+        "dark": "4407ae5419409232"
       },
       "bytes": {
-        "light": 1316829,
-        "dark": 1316790
+        "light": 1159903,
+        "dark": 1155507
       }
     },
-    "44": {
-      "file": "41-lesson-44-one-transfer-end-to-end.pdf",
-      "order": 41,
-      "title": "One transfer end to end: generated models in three tiers and a correlation id",
+    "43": {
+      "file": "11-lesson-43-maven-troubleshooting-lab.pdf",
+      "order": 11,
+      "title": "Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh",
       "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "818abc488806d7a7",
-        "dark": "207ca9d35e60a907"
+        "light": "0877e1696bcbf480",
+        "dark": "1aceba766ac9f81d"
       },
       "bytes": {
-        "light": 1240732,
-        "dark": 1240760
+        "light": 1085750,
+        "dark": 1085784
+      }
+    },
+    "44": {
+      "file": "44-lesson-44-one-transfer-end-to-end.pdf",
+      "order": 44,
+      "title": "One transfer end to end: generated models in three tiers and a correlation id",
+      "pages": 35,
+      "solutions": "end",
+      "hash": {
+        "light": "bc98d6c657d6e2ab",
+        "dark": "9ebe08e2a4306805"
+      },
+      "bytes": {
+        "light": 1417853,
+        "dark": 1417706
+      }
+    },
+    "45": {
+      "file": "48-lesson-45-shared-parent-pom.pdf",
+      "order": 48,
+      "title": "A shared parent POM: published, inherited, overridden, bumped",
+      "pages": 40,
+      "solutions": "end",
+      "hash": {
+        "light": "5489a506cf1b1dcd",
+        "dark": "71d7e719a213012d"
+      },
+      "bytes": {
+        "light": 1437552,
+        "dark": 1437170
+      }
+    },
+    "46": {
+      "file": "49-lesson-46-presentation-service-over-microservices.pdf",
+      "order": 49,
+      "title": "A second microservice: its own contract, a generated server on its side and a generated client on the caller's",
+      "pages": 34,
+      "solutions": "end",
+      "hash": {
+        "light": "ceb26d141facdc67",
+        "dark": "cb12eebd895d7fd4"
+      },
+      "bytes": {
+        "light": 1350693,
+        "dark": 1350657
+      }
+    },
+    "47": {
+      "file": "51-lesson-47-security-across-services.pdf",
+      "order": 51,
+      "title": "Security across services: token relay, and every microservice checks the token itself",
+      "pages": 38,
+      "solutions": "end",
+      "hash": {
+        "light": "f8cea93045c73fe7",
+        "dark": "fba6c9a959cba545"
+      },
+      "bytes": {
+        "light": 1465543,
+        "dark": 1465642
+      }
+    },
+    "48": {
+      "file": "52-lesson-48-one-feature-through-the-whole-workspace.pdf",
+      "order": 52,
+      "title": "One feature through the whole workspace: a transfer memo from the contract to the browser",
+      "pages": 34,
+      "solutions": "end",
+      "hash": {
+        "light": "33b7cba44028a9fb",
+        "dark": "9c5a08e08be0dc02"
+      },
+      "bytes": {
+        "light": 1366767,
+        "dark": 1366533
+      }
+    },
+    "49": {
+      "file": "04-lesson-49-the-pom-properly.pdf",
+      "order": 4,
+      "title": "The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases",
+      "pages": 29,
+      "solutions": "end",
+      "hash": {
+        "light": "0168a64ad0e00c1a",
+        "dark": "bb3ae1379de5af43"
+      },
+      "bytes": {
+        "light": 1206073,
+        "dark": 1205844
+      }
+    },
+    "50": {
+      "file": "15-lesson-50-exact-money-and-the-deposit-endpoint.pdf",
+      "order": 15,
+      "title": "Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint",
+      "pages": 26,
+      "solutions": "end",
+      "hash": {
+        "light": "20ac1422f97abf38",
+        "dark": "84046f4375728e44"
+      },
+      "bytes": {
+        "light": 1093780,
+        "dark": 1093803
+      }
+    },
+    "51": {
+      "file": "50-lesson-51-composing-one-reply-from-several-services.pdf",
+      "order": 50,
+      "title": "Composing one reply from several services: the overview, parallel calls, timeouts and partial answers",
+      "pages": 34,
+      "solutions": "end",
+      "hash": {
+        "light": "f143781c397e4631",
+        "dark": "9fffc2c1f831313c"
+      },
+      "bytes": {
+        "light": 1428561,
+        "dark": 1428483
       }
     },
     "00": {
@@ -532,12 +637,12 @@
       "pages": 23,
       "solutions": "end",
       "hash": {
-        "light": "702117eaf0611487",
-        "dark": "23a61a4da7b93a20"
+        "light": "2291786afd80b2d2",
+        "dark": "e462beb955de49b6"
       },
       "bytes": {
-        "light": 859688,
-        "dark": 859610
+        "light": 859592,
+        "dark": 859514
       }
     },
     "01": {
@@ -547,12 +652,12 @@
       "pages": 25,
       "solutions": "end",
       "hash": {
-        "light": "a90a721ad93a6134",
-        "dark": "cdb96b6146381f6e"
+        "light": "89921a3cbf8a2a5e",
+        "dark": "0bad7d92223a7eb0"
       },
       "bytes": {
-        "light": 1039644,
-        "dark": 1043901
+        "light": 1039562,
+        "dark": 1043813
       }
     },
     "02": {
@@ -562,131 +667,131 @@
       "pages": 24,
       "solutions": "end",
       "hash": {
-        "light": "8147704b3b037c03",
-        "dark": "bb1ca8705998041c"
+        "light": "7750d8832572253c",
+        "dark": "3c5e1e9409d74d93"
       },
       "bytes": {
-        "light": 1033559,
-        "dark": 1033441
+        "light": 1033550,
+        "dark": 1033432
       }
     },
     "03": {
-      "file": "03-lesson-03-beans-and-di.pdf",
-      "order": 3,
+      "file": "05-lesson-03-beans-and-di.pdf",
+      "order": 5,
       "title": "Inversion of Control: beans, the ApplicationContext and DI",
-      "pages": 25,
+      "pages": 32,
       "solutions": "end",
       "hash": {
-        "light": "7339ca0c6a4872db",
-        "dark": "8face27602552ce3"
+        "light": "3119f5ed1560b3f3",
+        "dark": "0bb8fa03fd4f7f00"
       },
       "bytes": {
-        "light": 1214629,
-        "dark": 1214636
+        "light": 1464633,
+        "dark": 1464459
       }
     },
     "04": {
-      "file": "04-lesson-04-rest-controllers.pdf",
-      "order": 4,
+      "file": "06-lesson-04-rest-controllers.pdf",
+      "order": 6,
       "title": "REST controllers: exposing accounts over HTTP",
-      "pages": 21,
+      "pages": 32,
       "solutions": "end",
       "hash": {
-        "light": "2588bde614b40362",
-        "dark": "4fe312561aea6ff4"
+        "light": "efce7e5c6636a84e",
+        "dark": "8b57527ef2c22379"
       },
       "bytes": {
-        "light": 1075019,
-        "dark": 1075158
+        "light": 1189207,
+        "dark": 1189153
       }
     },
     "05": {
-      "file": "05-lesson-05-configuration-and-profiles.pdf",
-      "order": 5,
+      "file": "07-lesson-05-configuration-and-profiles.pdf",
+      "order": 7,
       "title": "Configuration, profiles and conditional beans",
-      "pages": 25,
+      "pages": 28,
       "solutions": "end",
       "hash": {
-        "light": "2c7876a9f4a088a5",
-        "dark": "26e85bf4b68f16b1"
+        "light": "5e2f9f60972dd07a",
+        "dark": "a5dde47d831e8375"
       },
       "bytes": {
-        "light": 1214829,
-        "dark": 1214851
+        "light": 1116260,
+        "dark": 1116089
       }
     },
     "06": {
-      "file": "06-lesson-06-validation-and-problemdetail.pdf",
-      "order": 6,
+      "file": "08-lesson-06-validation-and-problemdetail.pdf",
+      "order": 8,
       "title": "Validation and error handling with ProblemDetail",
-      "pages": 22,
+      "pages": 29,
       "solutions": "end",
       "hash": {
-        "light": "13ffcd00227f6b9f",
-        "dark": "6389def498277f71"
+        "light": "d501297e87d2def3",
+        "dark": "03f57d37a2808dcb"
       },
       "bytes": {
-        "light": 1101389,
-        "dark": 1101597
+        "light": 1215132,
+        "dark": 1215133
       }
     },
     "07": {
-      "file": "07-lesson-07-maven-reactor.pdf",
-      "order": 7,
+      "file": "09-lesson-07-maven-reactor.pdf",
+      "order": 9,
       "title": "The reactor: multi-module builds and module selection",
-      "pages": 26,
+      "pages": 27,
       "solutions": "end",
       "hash": {
-        "light": "31c4c2987488c058",
-        "dark": "bde5107f88c3dc96"
+        "light": "ac5f8dc161986130",
+        "dark": "5e2de2fa0bfa41f1"
       },
       "bytes": {
-        "light": 1230782,
-        "dark": 1230597
+        "light": 1262126,
+        "dark": 1261851
       }
     },
     "08": {
-      "file": "08-lesson-08-dependency-mechanism.pdf",
-      "order": 8,
+      "file": "10-lesson-08-dependency-mechanism.pdf",
+      "order": 10,
       "title": "The dependency mechanism: scopes, transitives, conflicts and BOMs",
-      "pages": 22,
+      "pages": 29,
       "solutions": "end",
       "hash": {
-        "light": "16cf9585d6317505",
-        "dark": "523954ac209c4dbc"
+        "light": "6ecbd7d522a26e36",
+        "dark": "51f0febd06ef6632"
       },
       "bytes": {
-        "light": 1164598,
-        "dark": 1164583
+        "light": 1278923,
+        "dark": 1278734
       }
     },
     "09": {
-      "file": "10-lesson-09-jpa-and-h2.pdf",
-      "order": 10,
+      "file": "12-lesson-09-jpa-and-h2.pdf",
+      "order": 12,
       "title": "Spring Data JPA and H2",
-      "pages": 23,
+      "pages": 32,
       "solutions": "end",
       "hash": {
-        "light": "8e90ce2b6f24f20e",
-        "dark": "1cd3fed66e128c36"
+        "light": "f29ce8041060c4a7",
+        "dark": "23a3957b88c50000"
       },
       "bytes": {
-        "light": 1146805,
-        "dark": 1146835
+        "light": 1252509,
+        "dark": 1252418
       }
     }
   },
   "book": {
-    "pages": 1012,
+    "pages": 1561,
     "hash": {
-      "light": "84e732ff8b4d3b55",
-      "dark": "e0d8123d26755287"
+      "light": "84130cd92fba2ad4",
+      "dark": "b738306d69c774fa"
     },
     "bytes": {
-      "light": 28269612,
-      "dark": 28269367
+      "light": 38598650,
+      "dark": 38589035
     }
   },
-  "generated": "2026-12-21",
-  "commit": "5599126"
+  "generated": "2026-12-22",
+  "commit": "b16e3f1"
 }

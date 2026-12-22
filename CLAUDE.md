@@ -14,12 +14,12 @@ they help (e.g. `pip`/`pyproject` ↔ Maven, decorators ↔ annotations, FastAPI
 1. PROGRESS.md is the source of truth; update it after every meaningful step.
 2. Never ask the user anything. Make the most reasonable choice, log it in DECISIONS.md, keep going.
 3. If something truly cannot be done, log it in BLOCKERS.md with what was tried, build the best workaround, move on.
-4. Commit early and often in every repo with clear messages.
+4. Commit in coherent units with clear messages (user, 2026-12-22: "not every change has to be a commit and a push"): one commit per finished piece of work (a lesson, a feature, a review pass over a phase), not per file or per fix. Push at checkpoints (end of a phase or a session), not after every commit. The course repo history was squashed to about 100 commits on 2026-12-22.
 5. Use subagents for parallelizable work; each gets a self-contained brief that says "read CLAUDE.md first".
    Never let two agents write the same file.
 6. Ground everything in official docs fetched live. Never guess APIs. Mark anything unverified as such.
 7. **Subagent models.** Use Fable only for planning (P1), building the answer key (P2), and the course app/UI build (P3).
-   Launch all other subagents with model **"opus"**: the curriculum critic, design reviewer, lesson-writing agents (P4),
+   Launch all other subagents with **Opus 5.6** (user, 2026-12-22; pass model `"opus"` to the Agent tool, which is how Opus is selected there): the curriculum critic, design reviewer, lesson-writing agents (P4),
    the learner test (P5), fact-checkers, validator fixes, and screenshot passes. Use model **"sonnet"** for purely
    mechanical tasks (running commands, renaming, formatting). If a cheaper model's output fails a gate twice, retry
    that task with Fable.

@@ -476,7 +476,7 @@ Real replies from the builder's run, the rates service running, then stopped:
 {"account":{…},"unavailable":["RATES"],"recentActivity":[]}
 ```
 
-and in Ledger's log, on the worker that handled the request: `WARN … [nio-8080-exec-2] [354a5e40-…] d.l.overview.AccountOverviewService : Overview without rates: I/O error on GET request for "http://localhost:8081/rates": null`. A refused connection is quick: that partial answer took 0.313 s.
+and in Ledger's log, on the pool thread that made the call: `WARN … [task-2] [354a5e40-…] d.l.overview.AccountOverviewService : Overview without rates: I/O error on GET request for "http://localhost:8081/rates": null`. A refused connection is quick: the rates call fails in a few milliseconds, so the partial answer takes as long as the notifications call does (0.005 s on our run with no delay set).
 
 ### Absent is not null, and not empty
 
@@ -593,7 +593,7 @@ Work in `practice/`. Start lesson adds the course-owned tests: `AccountOverviewT
          description: One screen's worth of data, composed by this service from its own data and from other services
      ```
 
-   - Under `paths:`, after the `/api/accounts/{id}` path and before `/api/accounts/{id}/transactions`:
+   - Under `paths:`, after the `/api/accounts/{id}/deposits` path and before `/api/accounts/{id}/transactions`:
 
      ```yaml libs/api-contract/openapi/ledger-api.yaml (under paths:)
        /api/accounts/{id}/overview:
@@ -834,7 +834,7 @@ Work in `practice/`. Start lesson adds the course-owned tests: `AccountOverviewT
    cd ../..
    ```
 
-   It prints nothing when `AccountOverviewTest` and the earlier tests pass.
+   It prints a few hundred lines of Spring log, some of them `WARN` lines the tests provoke on purpose; `AccountOverviewTest` and the earlier tests passed if it exits 0 with no `[ERROR]` line.
 
 **Part B: the page, the knob and the end-to-end run**
 

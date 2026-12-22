@@ -66,6 +66,18 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
+## ✅ ROLLOUT CLOSED (2026-12-22)
+- [x] Lesson 46 split in the answer key (D-P2M-14): 46 = second service + contract, 51 = composition; 102 tags; full quiet verify-all over 52 entries (one unreproduced flag: lesson 12 at lesson-16-solution)
+- [x] Lesson 46 text cut into 46 + 51; references in 37–40, 42, 44, 47, 48 repointed
+- [x] Cold reader for 46, 51, 47, 48 (report: .course-state/rewrite/COLD-READER-PHASE-8B.md)
+- [x] Fact-check of the open items (03, 13, 17, 25, 36, 43 corrected)
+- [x] By-hand learner on 50, 45, 46, 51, 47, 48: all finished from text alone, all checks pass; eight text defects fixed
+- [x] Validator 52/52, render-check 52/52 (against a fresh instance on port 4320; port 4300 is the user's and was stale)
+- [x] PDFs regenerated, light and dark, with the combined book
+- [x] README tables synced; MORNING_REPORT.md rewritten; pushed
+- [ ] USER: force-push the answer key; restart npm start; decide on the stray lesson-13 artifact
+- [ ] Offered, not requested: npm run setup for a second machine, progress export/import
+
 ## ▶ ROLLOUT (2026-12-22 → 12-23): user approved the pilot; ALL lessons are now written in format 3
 Shared files: `course/content/_shared/` (REWRITE-ROLLOUT.md, WRITER-BRIEF-V3.md, pictures.md, DEFERRALS-PILOT.md); reviews and ledgers in `.course-state/rewrite/` (COLD-READER-PHASE-*.md, DEFERRALS-*.md, **followups.md = the open-items list**).
 - [x] Writers (opus): 49, 03-10, 11 (split: transactions only), 50 (new: exact money + deposit endpoint, after 11), 12-44, 45, 46, 47, 48. Each task re-done from the text in a scratch worktree, checks pass (47/48: solution files placed on the start tag, not retyped).

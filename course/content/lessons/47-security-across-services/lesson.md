@@ -963,7 +963,7 @@ Work in `practice/`. Commands run from `practice/` unless a step says otherwise.
     - add the `requireOwnAccount` method listed in "A valid card does not say which accounts are yours" between the constructor and `forward`, with this comment above it: `/** OWNERSHIP is decided here, not downstream (lesson 47): the service can verify WHO is calling, not WHICH accounts are theirs. */`
     - in `forward`, right after the line that computes `path`, add `requireOwnAccount(path, request);`
 
-    Run the backend's tests for this lesson: `cd apps/ledger-api && ./mvnw -q test -Dgroups=lesson-47 && cd ../..`. It takes a few minutes.
+    Run the backend's tests for this lesson: `cd apps/ledger-api && ./mvnw -q test -Dgroups=lesson-47 && cd ../..`. It takes well under a minute once Maven has its libraries.
 
 11. **The statement download carries the card.** In `libs/web/feature-accounts/src/lib/notifications-panel.ts`:
     - change the import to `import { BASE_PATH, NotificationsService, StatementsService } from '@ledger/notifications-client';`

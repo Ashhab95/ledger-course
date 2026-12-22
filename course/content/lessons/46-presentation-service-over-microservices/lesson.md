@@ -969,7 +969,7 @@ Work in `practice/`. Start lesson adds two course-owned tests: `RatesControllerT
     cd ../..
     ```
 
-    It prints nothing when `RatesClientTest` and the tests of lessons 38, 41 and 44 pass.
+    It prints a few hundred lines of Spring log, some of them `WARN` lines the tests provoke on purpose; `RatesClientTest` and the tests of lessons 38, 41 and 44 passed if it exits 0 with no `[ERROR]` line.
 
 11. (Optional) Add the rates service to `README.md`: a row in the table of programs (`apps/rates-service`, port 8081), `npx nx serve rates-service` in the development commands, and `libs/rates-contract` in the folder list. Not checked; the answer key has it.
 

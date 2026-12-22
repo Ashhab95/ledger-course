@@ -36,11 +36,11 @@ files:
   - "apps/ledger-api/project.json"
   - "apps/ledger-web-e2e/project.json"
 prereqs: ["47", "51", "46", "44", "40", "36", "32", "25", "10"]
-figures: 8
+figures: 9
 deferred: []
 ---
 
-Ledger is now a complete bank: Alice logs in, sends money, reads her history, gets notices from the office across the street, sees her balance in three currencies, and every program that serves her checks her card. Each of those abilities arrived in its own lesson, one room at a time. This last lesson adds no new tool. It adds one small feature, an optional note on a transfer (Alice writes "rent" when she pays Bob), and carries it through every room in the order a team would. You will direct the work: for each room the lesson first asks where the change belongs and what would break without it, then gives the few lines that carry it. At the end the word typed into a form comes back from four places on the screen, and you can read from the project graph exactly which parts of the workspace the feature touched.
+Ledger is now a complete bank: Alice logs in, sends money, reads her history, gets notices from the office across the street, sees her balance in three other currencies, and every program that serves her checks her card. Each of those abilities arrived in its own lesson, one room at a time. This last lesson adds no new tool. It adds one small feature, an optional note on a transfer (Alice writes "rent" when she pays Bob), and carries it through every room in the order a team would. You will direct the work: for each room the lesson first asks where the change belongs and what would break without it, then gives the few lines that carry it. At the end the word typed into a form comes back from four places on the screen, and you can read from the project graph exactly which parts of the workspace the feature touched.
 
 ```diagram
 {
@@ -49,11 +49,11 @@ Ledger is now a complete bank: Alice logs in, sends money, reads her history, ge
   "builtThrough": "48",
   "figure": "48.1",
   "caption": "The memo is the first change in the course that touches every box of the click path at once, from the browser down to the database and across to the notifications service.",
-  "look": "Look at every box in turn for one the memo does not pass through: there is none. Every lesson so far changed one or two of these boxes; this one changes all of them, which is why the order of the work matters."
+  "look": "Look at every box in turn for one the memo does not pass through: there is exactly one, the rates service at the bottom right. Every lesson so far changed one or two of these boxes; this one changes all the others, which is why the order of the work matters."
 }
 ```
 
-Figure 48.1 has no box in crimson, because the lesson is about all of them. The rates office of lesson 46 is the one room the memo does not enter; keep it in mind, because the last section uses it to check that the project graph knows that too.
+Figure 48.1 has no box in crimson, because the lesson is about nearly all of them. The rates office of lesson 46 is the one room the memo does not enter; keep it in mind, because the last section uses it to check that the project graph knows that too.
 
 ## What the feature is, said precisely
 
@@ -305,7 +305,7 @@ Either revert the changes to the migration, or run repair to update the schema h
 | 3 | they differ, so the file no longer describes what was done to this database |
 | 4 | refused to go on rather than guess |
 
-Now the reason this is a trap: with the in-memory development database, the same edit goes unnoticed, because every start is a brand-new database that runs all migrations from V1. Your tests stay green. The failure waits for the first database that already exists, which is the bank's real one (lesson 41's file database). Lesson 10 promised you would see this message; this is where it appears.
+Now the reason this is a trap: with the in-memory development database, the same edit goes unnoticed, because every start is a brand-new database that runs all migrations from V1. Your tests stay green. The failure waits for the first database that already exists, which is the bank's real one (lesson 41's file database). Lesson 10 showed the same message for an edited seed file; here a schema change meets it.
 :::
 
 :::tryit With your assistant: ask for the migration
@@ -487,7 +487,7 @@ Two honest notes. The new arrow `ledger-api → dev.ledger:ledger-app` closes a 
 :::yourturn Predict the blast radius
 Before running anything, predict which projects are affected by a change to each file, after the repair. (a) `libs/notifications-contract/openapi/notifications-api.yaml`. (b) `libs/api-contract/openapi/ledger-api.yaml`. (c) `apps/rates-service/src/main/resources/application.yaml`. For each, also say whether `ledger-web` is in the list, and why or why not.
 ---
-From the builder's run: (a) `notifications-contract`, `notifications-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `notifications`, `ledger-api` and the `dev.ledger:*` modules. `ledger-web` is in it because lesson 39's panel uses the office's own generated client, the more coupled style lesson 51 described. (b) `api-contract`, `api-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `web-feature-auth`, `web-data-access`, `ledger-api` and the `dev.ledger:*` modules: the presentation contract reaches every screen. (c) `rates-service` and `ledger-web-e2e` only, and not `ledger-web`: the browser never talks to the rates office, because the presentation contract absorbs it (lesson 46). The lesson's `blast-radius` check asks exactly these questions, one file per room. Neither contract drags in the other's client.
+From the builder's run: (a) `notifications-contract`, `notifications-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `notifications`, `ledger-api` and the `dev.ledger:*` modules. `ledger-web` is in it because lesson 39's panel uses the office's own generated client, the more coupled style lesson 51 described. (b) `api-contract`, `api-client`, `web-feature-accounts`, `ledger-web`, `ledger-web-e2e`, `web-feature-auth`, `web-data-access`, `ledger-api` and the `dev.ledger:*` modules: the presentation contract reaches every screen. (c) `rates-service` and `ledger-web-e2e` only, and not `ledger-web`: the browser never talks to the rates office, because the presentation contract absorbs it (lessons 46 and 51). The lesson's `blast-radius` check asks exactly these questions, one file per room. Neither contract drags in the other's client.
 :::
 
 The e2e suite itself is the last gate. A cold first run, right after both contracts were regenerated on a busy machine, hit Playwright's limit for starting the four programs (`Error: Timed out waiting 180000ms from config.webServer`) and passed when run again; a warm run took `7 passed (21.6s)`.
@@ -527,12 +527,12 @@ curl -s -X POST localhost:8080/api/transfers -H "Authorization: Bearer $TOKEN" -
 
 **Predict first.** For each reply: is there a `memo` key, and if so, exactly what does it contain? Then predict what this month's statement line for the first transfer ends with.
 
-**Where to look.** Our run: the first reply ended `…,"fromBalanceAfter":"47.50","toBalanceAfter":"102.50","memo":"rent"}`, trimmed; the second had no `memo` key at all. Then `curl -s "localhost:3001/statements/1?month=$(date -u +%Y-%m)" -H "Authorization: Bearer $TOKEN"` printed the line `2026-12-22        -12.50  LDG-97D3-1  You sent 12.50 to account 2  (memo: rent)`, and the 1.00 line had nothing after its message. Open Alice's history page in the browser: the Memo column is filled on one row only. Stop the four programs with Ctrl+C.
+**Where to look.** Our run: the first reply, on freshly started programs (Alice 100.00, Bob 50.00), ended `…,"fromBalanceAfter":"87.50","toBalanceAfter":"62.50","memo":"rent"}`, trimmed; the second had no `memo` key at all. Then `curl -s "localhost:3001/statements/1?month=$(date -u +%Y-%m)" -H "Authorization: Bearer $TOKEN"` printed the line `2026-12-22        -12.50  LDG-97D3-1  You sent 12.50 to account 2  (memo: rent)`, and the 1.00 line had nothing after its message. Open Alice's history page in the browser: the Memo column is filled on one row only. Stop the four programs with Ctrl+C.
 :::
 
 ## The complete map
 
-This was the course's last addition. Here is the workspace as it now stands, every part built:
+This was the course's last addition. Here is the workspace as it now stands, every folder built:
 
 ```diagram
 {
@@ -545,13 +545,28 @@ This was the course's last addition. Here is the workspace as it now stands, eve
 }
 ```
 
+The workspace view draws folders, and it has no room for the second and third contracts. The services view draws the same finished system as running programs and the contracts between each pair:
+
+```diagram
+{
+  "type": "map",
+  "view": "services",
+  "builtThrough": "48",
+  "figure": "48.7",
+  "caption": "The finished system as programs: one Angular app, one Spring server that the browser talks to, two services behind it, and one contract for every pair that talks.",
+  "look": "Look at the dashed lines: every one of them starts at a violet contract, and no solid arrow joins two programs without a contract between them. That is how Spring, OpenAPI and Angular fit together in Ledger."
+}
+```
+
+Read Figure 48.7 as the answer to the question the course has been building towards: how do Spring, OpenAPI and Angular fit together in one workspace? Each program is written in its own framework: Angular in the browser, Spring for the server and the rates service, Express for the notifications office. None of them knows another's code. What joins each pair is an OpenAPI contract, printed into code on both sides (lessons 23 to 26, 37 and 46), so the two ends of every arrow agree field by field before anything runs. The browser talks only to `ledger-api` and its contract; that server composes the other two behind it (lesson 51), and every program checks the same card itself (lesson 47). Nx sits around all of it: it knows each program and each contract as a project, and today's memo showed it reading the graph to pick what a change can break.
+
 ```diagram
 {
   "type": "map",
   "view": "stack",
   "builtThrough": "48",
-  "figure": "48.7",
-  "caption": "The server's stack, unchanged since lesson 00 drew it: your code on Spring Boot on Spring Framework on libraries on the JVM, with Maven beside it.",
+  "figure": "48.8",
+  "caption": "The server's stack has the layers lesson 00 drew: your code on Spring Boot on Spring Framework on libraries on the JVM, with Maven beside it and, since lesson 45, the shared parent POM it inherits from.",
   "look": "Look at how thin the top layer still is. The memo added about a hundred lines of your code and no new layer; everything under them was already there."
 }
 ```
@@ -562,7 +577,7 @@ This was the course's last addition. Here is the workspace as it now stands, eve
   "view": "click-path",
   "highlight": "service",
   "builtThrough": "48",
-  "figure": "48.8",
+  "figure": "48.9",
   "caption": "The path of one click, with the service in crimson as in lesson 00: the memo's one rule, blank means none, lives there, exactly where lesson 00 said rules live.",
   "look": "Look at the crimson box and compare it with lesson 00's Figure 0.7: the same box, for the same reason, at the end of the course."
 }
@@ -596,7 +611,7 @@ Work in `practice/`. Commands run from `practice/` unless a step says otherwise.
 
    Do not add `memo` to any `required` list. Regenerate the office's types: `npx nx run notifications-contract:generate-ts`.
 
-3. **The office reads and keeps it.** In `apps/notifications/src/routes/notifications.ts`, inside `parseNewNotification`: add `memo` to the destructuring line; add the memo check from "Step 2" after the `occurredAt` check; replace the last line (`return { accountId, … } as NewNotification;`) with:
+3. **The office reads and keeps it.** In `apps/notifications/src/routes/notifications.ts`, inside `parseNewNotification`: add `memo` to the destructuring line; add the memo check from "Step 2" after the `occurredAt` check; replace the last two lines (the `// Build the object…` comment and `return { accountId, … } as NewNotification;`) with:
 
    ```ts apps/notifications/src/routes/notifications.ts (end of parseNewNotification)
      // Build the object from the checked fields only: unknown extra properties in the body are dropped, not stored.
@@ -668,7 +683,7 @@ Work in `practice/`. Commands run from `practice/` unless a step says otherwise.
 
    Run `npx nx test web-feature-accounts`. Check: `vitest-angular`.
 
-9. **The end-to-end page object and the graph.** In `apps/ledger-web-e2e/src/pages/transfer.page.ts`: add a field `readonly memo: Locator;`, set it in the constructor with `this.memo = page.getByLabel('Memo');` (a substring match, so it finds "Memo (optional)"), and give `send` a fourth parameter `memo?: string` that fills it when present: `if (memo !== undefined) await this.memo.fill(memo);` before the click. In `apps/ledger-api/project.json` add `"dev.ledger:ledger-app"` as the last entry of `implicitDependencies`; in `apps/ledger-web-e2e/project.json` add `"rates-service"` as the last entry of its `implicitDependencies`. Run `npx nx show projects --affected --files=apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java --withTarget=test` and expect `ledger-api`. Then `npx nx e2e ledger-web-e2e`; if the first run times out with `Timed out waiting 180000ms from config.webServer`, run it again. Checks: `blast-radius`, `e2e`.
+9. **The end-to-end page object and the graph.** In `apps/ledger-web-e2e/src/pages/transfer.page.ts`: add a field `readonly memo: Locator;`, set it in the constructor with `this.memo = page.getByLabel('Memo');` (a substring match, so it finds "Memo (optional)"), and give `send` a fourth parameter `memo?: string` that fills it when present: `if (memo !== undefined) await this.memo.fill(memo);` before the click. In `apps/ledger-api/project.json` add `"dev.ledger:ledger-app"` as the last entry of `implicitDependencies`; in `apps/ledger-web-e2e/project.json` add `"rates-service"` as the last entry of its `implicitDependencies`. Run `npx nx show projects --affected --files=apps/ledger-api/ledger-core/src/main/java/dev/ledger/transfer/TransferService.java --withTarget=test` and expect `["ledger-api"]`. Then `npx nx e2e ledger-web-e2e`; if the first run times out with `Timed out waiting 180000ms from config.webServer`, run it again. Checks: `blast-radius`, `e2e`.
 
 10. **Check your work.** Press **Check my work** at the top of the lesson (from a terminal in the course folder: `npm run check -- 48`). The six checks read where the memo is in every file, run the backend's memo tests with lessons 12, 13, 38, 44, 46, 51 and 47, the office's and the web's specs, ask Nx for the blast radius of one file per room, and run the end-to-end suite. The backend and e2e checks take several minutes.
 :::

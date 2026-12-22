@@ -346,13 +346,13 @@ generated from the curriculum by `node scripts/sync-docs.mjs`; do not edit them 
 | 41 | Profiles and resource filtering: one jar that serves the SPA | 120 |
 | 42 | Repositories, settings.xml, and SNAPSHOT vs release | 110 |
 | 45 | A shared parent POM: published, inherited, overridden, bumped | 110 |
-| 46 | A second microservice: its own contract, a generated server on its side and a generated client on the caller's | 120 |
-| 51 | Composing one reply from several services: the overview, parallel calls, timeouts and partial answers | — |
+| 46 | A second microservice: its own contract, a generated server on its side and a generated client on the caller's | 80 |
+| 51 | Composing one reply from several services: the overview, parallel calls, timeouts and partial answers | 110 |
 | 47 | Security across services: token relay, and every microservice checks the token itself | 120 |
 | 48 | One feature through the whole workspace: a transfer memo from the contract to the browser | 120 |
 <!-- lessons:end -->
 
-The <!--n:lessons-->52<!--/n--> lessons add up to <!--n:minutes-->4,855<!--/n--> minutes, about <!--n:hours-->81<!--/n--> hours.
+The <!--n:lessons-->52<!--/n--> lessons add up to <!--n:minutes-->4,925<!--/n--> minutes, about <!--n:hours-->82<!--/n--> hours.
 
 ## Troubleshooting
 

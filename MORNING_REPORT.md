@@ -1,6 +1,8 @@
 # Morning report — Ledger full-stack course
 
-Written 2026-12-16. The course is built: 44 lessons, one bank app, a course app with an embedded IDE, and a verified answer key.
+Written 2026-12-22. It replaces the report of 2026-12-16, which described the 44-lesson course in the earlier style.
+
+The course is rewritten: 52 lessons (00–51), all in the intuition-first style you approved on lessons 00, 01 and 02, building one bank app, with a verified answer key and PDFs of every lesson in light and true-black dark.
 
 ## Where to start
 
@@ -9,68 +11,58 @@ cd "sb-angular"
 npm start
 ```
 
-This opens the course at http://localhost:4300 on lesson 01, with the IDE (port 4310) on `practice/`. `README.md` has the tour, the CLI commands and troubleshooting. Demo logins for the finished app: `alice` / `password` (account 1, admin) and `bob` / `password` (account 2).
+This opens the course at http://localhost:4300, with the IDE (port 4310) on `practice/`. **If `npm start` is already running from before, stop it and start it again**: the running copy predates the rewrite and draws the map figures and the lesson list wrongly. `README.md` has the tour, the CLI commands and troubleshooting. Demo logins for the finished app: `alice` / `password` (account 1, admin) and `bob` / `password` (account 2).
 
-Two things need you:
+Three things need you:
 
-1. **Force-push the answer key.** Its history was rewritten locally; the GitHub mirror is stale until you run
+1. **Force-push the answer key.** Its history was rewritten locally (lessons 11 and 46 were each split in two, lessons 45–48 added); the GitHub mirror is stale until you run
    `git -C reference push --force origin main maven-lab 'refs/tags/lesson-*'`. The permission system blocks me from force pushing. The course repo itself is pushed.
-2. **Optional cleanup.** `~/.m2/repository/dev/ledger` holds a few dozen small bookkeeping files (no jars, no POMs) left by Maven runs during the build. Deleting it was declined when an agent tried, so it is still there. `rm -rf ~/.m2/repository/dev/ledger` gives a clean slate; nothing depends on it.
+2. **A stray private artifact.** A lesson writer published lesson 13's Markdown as a private claude.ai artifact by mistake: https://claude.ai/artifact/YXN8mLGY3uZMTaUJEEQyB8. It is visible only to you. Tell me to delete it, or delete it yourself.
+3. **Optional cleanup.** `~/.m2/repository/dev/ledger` holds small bookkeeping files left by Maven runs during the build. `rm -rf ~/.m2/repository/dev/ledger` gives a clean slate; nothing depends on it. From lesson 45 on, the lessons themselves cache the shared parent under `~/.m2/repository/dev/ledger-platform/`; that is intended and explained in lesson 45.
 
-## What was built
+## What changed since the last report
 
-- **Ledger, the app the course builds** (`reference/`, the answer key, tags `lesson-NN-start` / `lesson-NN-solution`): Angular 22 frontend, Spring Boot 4.1 multi-module Maven backend (parent POM, contract, core, app), two OpenAPI contracts generating Spring interfaces, an Angular client, a Java client and TypeScript models, JPA + Flyway on H2, Spring Security with JWT, an Express 5 notifications service, Nx 24 libraries with enforced boundaries, Playwright end-to-end tests, and a single production jar that serves the Angular bundle.
-- **The course app** (`course/`): dashboard, lesson pages in the professor-notes style, right pane (On this page / Build / IDE), Check my work with comparison against the answer key, Reveal solution, hints, shuffled quizzes, manual highlighting with notes, a Settings page, light theme and true-black dark theme, page and pane animations.
-- **44 lessons** (`course/content/lessons/`), each with lesson text, 5–9 figures, a quiz, three hint levels and automated checks.
-- **CLI**: `npm run lesson -- init | start | hint | diff | apply | reset NN`, `npm run check -- NN`, `npm run compare -- NN`.
+- **Every lesson is rewritten** to the INTUITION FIRST rules in `CLAUDE.md`: say what the thing is before showing it, place it on the standing map, one idea per section, park detail explicitly (with a ledger of what is parked and which lesson picks it up), run something first, keep understanding separate from "Your task". No three opening questions, no answers panel.
+- **Eight new lessons.** 00 (the map, reading only), 49 (the POM properly), 50 (exact money and the deposit endpoint, split out of 11), 45 (a shared parent POM in its own repository: where it lives, how a service finds it, bumping and overriding versions), 46 (a second microservice with its own contract), 51 (a presentation service composing one reply from several services, split out of 46), 47 (security across services) and 48 (one feature through the whole workspace, the capstone on how Spring, OpenAPI, Angular and Nx fit together).
+- **The standing map** recurs in every lesson with that lesson's piece highlighted, in five views: the stack, the path of a click, the workspace on disk, the services, and the dashboard's architecture. Contracts are violet; generated code takes the colour of the tier it runs in and is marked by a dashed "generated" arrow.
+- **PDFs** of every lesson and one combined book are in `pdf/light/` and `pdf/dark/` (true black). `npm run pdf` regenerates the ones whose content changed.
 
-## Lessons per phase
+## Lessons per phase, in reading order
 
 | Phase | Lessons |
 |---|---|
-| 1. Backend foundations: Maven and Spring Boot core | 9 (01–08, 43) |
-| 2. Persistence: JPA, Flyway, transactions, locking and money | 6 (09–14) |
-| 3. The Angular frontend | 8 (15–22) |
-| 4. OpenAPI contract-first | 5 (23–27) |
-| 5. Security: Spring Security, JWT and Angular auth | 4 (28–31) |
-| 6. Nx deep-dive: tasks, caching, libraries and boundaries | 5 (32–36) |
-| 7. Node.js, Express and microservices | 4 (37–39, 44) |
-| 8. Ship it: e2e tests, profiles, packaging and release | 3 (40–42) |
+| 1. Backend foundations: Maven and Spring Boot core | 00, 01, 02, 49, 03–08, 43 |
+| 2. Persistence: JPA, Flyway, transactions, locking and money | 09, 10, 11, 50, 12, 13, 14 |
+| 3. The Angular frontend | 15–22 |
+| 4. OpenAPI contract-first | 23–27 |
+| 5. Security: Spring Security, JWT and Angular auth | 28–31 |
+| 6. Nx deep-dive: tasks, caching, libraries and boundaries | 32–36 |
+| 7. Node.js, Express and microservices | 37, 38, 39, 44 |
+| 8. Ship it: end-to-end tests, profiles, packaging and release (then the shared parent and more services) | 40, 41, 42, 45, 46, 51, 47, 48 |
 
-Reading order follows `course/content/curriculum.json`, not the number: lesson 43 (Maven troubleshooting lab) comes after 08, and lesson 44 (one transfer end to end) after 39. About 60 hours of material.
+Reading order follows `course/content/curriculum.json`, not the number.
 
 ## Gate results
 
 | Gate | Result |
 |---|---|
-| P2 answer key | Every lesson fails its checks at the start tag and passes at the solution tag; all 44 lessons' checks pass at the final state. Lessons 18 and 40 each timed out once under load and passed when re-run alone. |
-| End-to-end run from a clean clone | Passed in dev mode (three processes) and packaged (jar + notifications service): Alice sends 40.00 to Bob, the notification appears, the statement downloads, one correlation id is visible in all three tiers. |
-| P3 course app | 127 unit tests, build clean, no glass effects, true black asserted on every surface. Design review round 5: pass. |
-| P4 content | Validator: 44 of 44 lessons pass. Render-check: all figures fit, unclipped, both themes, at 2560×1440 and 1512×982 with the IDE open and closed. |
-| P5 fact-check | All 44 lessons checked against live official docs and the answer key; every finding fixed or rejected with a reason. |
-| P5 learner test | Every lesson was completed by hand from the lesson text alone by a test learner (8 in round 1, 36 in a second pass), with no hints and no blockers in the second pass. Round 1 found one blocker (below), since fixed. |
-| Fresh `npm start` | Confirmed after the last fix: from a plain terminal with Homebrew Node 23 and system Java 23 first on PATH, the launcher switches to Node 24 / JDK 25, answers in about 2 s and creates `practice/` at lesson 01. |
+| Answer key | Full `scripts/verify-all.sh` over all 52 entries on 2026-12-22: every lesson fails its checks at the start tag and passes at the solution tag, and earlier lessons' checks still pass, with one exception below. 102 tags. |
+| Content validator | 52 of 52 lessons, 0 errors. Remaining warnings are "many new terms in one paragraph" on task steps and quoted terminal output. |
+| Figures | Render-check passes for all 52 lessons on 2026-12-22: every figure fits its column, unclipped, with no label collisions, in both themes, at 2560×1440 and 1512×982, IDE open and closed. |
+| Cold reader | Every lesson was read by a reviewer told to know only Python and basic Java; terms used before they were explained, wrong back-references and unpicked-up parked items were fixed. |
+| Task proof | Each rewritten lesson's task was followed in a scratch copy and its checks run. Lessons 50, 45, 46, 51, 47 and 48 were additionally completed by a test learner from the lesson text alone, with no hints: all checks passed. |
+| Fact-check | Open items checked against live docs and by running them; six lessons corrected. |
+| PDFs | 52 lessons and one combined book (1,561 pages) per theme; the check confirms every PDF is current, nothing is wider than the page, and dark pages are black to the edge. |
 
-**What the learner tests found and what was done.** Round 1 found a blocker (checks failing on correct code while the IDE was open) and predictable quiz answers; both were fixed and confirmed in a second round run with the IDE open. The by-hand pass found about fifteen places where a lesson's stated output or command was wrong (for example a `git mv` into a folder that did not exist, a command that broke on the space in this folder's path, and lesson 28's claim about which logins are slow); each was reproduced and corrected. Round 2 found that words in angle brackets (`<parent>`) were being stripped from quiz and hint text; the renderer now shows them as code.
-
-## Notable decisions (full list in DECISIONS.md)
-
-- **Maven Wrapper, Java release 21 on JDK 25**, Spring Boot 4.1.2, Angular 22.2 (zoneless, signals, Vitest), Nx 24.0.5. All versions were checked live.
-- **`@nx/maven` is experimental**, so Nx drives Maven through plain run-commands targets; the plugin gets its own lesson (36) with warnings.
-- **Contract-first for both services.** The notifications service's Java client is generated, not a hand-written `@HttpExchange` interface; lesson 39 uses `rxResource` because the generated Angular service returns an Observable.
-- **`ledger-contract` declares that it has no tests** (lesson 24). Without this, the IDE's Java support creates an empty test folder and every later lesson-filtered check failed on correct code. This was the learner test's blocker; fixing it meant rewriting answer-key history from lesson 24.
-- **Checks are course-owned.** Tests arrive with each lesson's start step; the learner never edits them.
-- **UI**: flat, angular.dev-like layout; dark theme is pure `#000000`; body text 17–22 px depending on screen; figures scale with the text.
-- **Lesson style** follows the COMP 310 professor notes: three opening questions, claim-style section titles, one Ledger action carried through the lesson, Your-turn exercises with solutions, a common trap, an answers panel and three takeaways.
+**The one verification flag.** In the full run, lesson 12's tests failed once when re-run at lesson 16's solution. Ten direct re-runs and three repeat runs of that step were clean and the cause was not found. The script now keeps the output of such a failure in `.course-state/verify/earlier-failures.log`. One known source of rare flakiness exists in that test class (two random 4-hex references colliding, about 1 in 61,000), too rare to be the likely cause.
 
 ## Open items
 
-- **Answer-key mirror** needs your force push (above).
-- **Motion check in a headless browser** still reports dropped frames on some transitions. On the real 2560×1440 display every transition averages 4–6 ms per frame with at most one or two longer frames, so the check gates only in headed mode.
-- **Compare limits**: `npm run check` does not record its result for a later `npm run compare` (use `compare --run-checks`); the same methods in a different order read as "differs, but the checks pass".
-- **Highlighting limits**: a selection across two paragraphs becomes two highlights; figures and code blocks cannot be highlighted.
-- **Two answer-key suggestions not applied** because they change behaviour the lessons describe: dropping `FACTOR_PASSWORD` from the token's roles, and a deliberate startup check on the production JWT secret (today the jar fails on a missing secret only because the unresolved placeholder is too short; lesson 41 teaches this as a trap).
-- **The notifications service has no authentication** by design; lessons 37 and 39 say so.
-- **Blockers logged in BLOCKERS.md** (both worked around): `@nx/maven` targets can install into `~/.m2`; the Nx Express generator could not be used with the installed dependency set, so the service's targets are hand-written.
-- **Leftover local branches** in `reference/` (`backup/pre-b1-*`, `wip33`–`35`, `angular-phase`) can be deleted once you are happy with the rewritten history.
-- **Not tested**: Safari and Firefox, screen readers, and a machine without a system `mvn`.
+- **Not re-measured:** lesson 51's timing table, timeout figure and sample JSON replies come from the answer-key builder's notes for the same code; the learner run confirmed the parallel and sequential timings (about 0.32 s and 0.64 s) and the composed JSON. Lesson 44's sentence that Micrometer Tracing produces the `traceparent` header was not checked against Micrometer's docs.
+- **Lesson length.** Lesson 45 (about 6,300 words) and 47 (about 5,700) are the longest. Reviewers judged both long but not padded and advised against splitting; each report names the section to cut first if you want them shorter.
+- **A gap the lessons state openly:** from lesson 36 until lesson 48, `nx affected` does not select the backend tests for a Java change. Lesson 36 says so and lesson 48 fixes it with two lines.
+- **`ARCHITECTURE.md` part 1** describes the application as of lesson 42 and says so; lessons 45–48 and 51 add the shared parent, the rates service, the overview and the memo.
+- **By-hand learner coverage.** Only the six lessons above were retyped by a separate test learner after the rewrite; the others were proven by their writers following their own task text.
+- **Setup on a second machine** (`npm run setup`, progress export/import) was offered and is not built.
+- **Leftover local branches** in `reference/` (`backup/*`, `wip33`–`35`, `angular-phase`) can be deleted once you are happy with the rewritten history.
+- Earlier limits still stand: `npm run check` does not record its result for a later `npm run compare`; a selection across two paragraphs becomes two highlights; Safari, Firefox and screen readers are untested.
