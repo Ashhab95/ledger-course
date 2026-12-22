@@ -88,7 +88,7 @@ Here is the whole trip as one table, the stage table lesson 00 promised. Each ro
 | # | Stage | Who, in the branch | What they hold | Built in |
 |---|---|---|---|---|
 | 1 | The transfer form | the slip at the lobby counter, with courtesy checks | a form model with `amount: 40`, a number | lessons 15, 19, 20 |
-| 2 | `TransfersApi` → printed `TransfersService` | the counter's slip pad | a `TransferRequest` with `amount: "40.00"`, a string | lessons 11, 26 |
+| 2 | `TransfersApi` → printed `TransfersService` | the counter's slip pad | a `TransferRequest` with `amount: "40.00"`, a string | lessons 11, 20, 26 |
 | 3 | The interceptor | the clip that attaches Alice's ID card | the request plus an `Authorization` header | lessons 29, 30 |
 | 4 | `HttpClient` | the runner who carries the slip | the request on its way | lesson 17 |
 | 5 | The dev-server proxy | the forwarding desk at the counter's door (4200) | bytes, sent on to window 8080 | lesson 17 |
@@ -106,7 +106,7 @@ Here is the whole trip as one table, the stage table lesson 00 promised. Each ro
 | 17 | Back at the counter | the runner returns; the display boards change | `TransferResponse`; two new balances | lessons 16, 17, 20 |
 | 18 | Later: the notice tray | the tray, filled from the office across the street when Alice asks | `Notification[]` | lesson 39 |
 
-Read the "what they hold" column top to bottom and one thing stands out: the same 40.00 changes form five times without changing value. It is a number in the form, a string on the wire, a `BigDecimal` in Java, a `NUMERIC(19,4)` in the book, and a string again on its way to the office. Lesson 11 made that so, and the contract (lesson 23) keeps the two ends agreeing about it.
+Read the "what they hold" column top to bottom and one thing stands out: the same 40.00 takes five forms without changing value. It is a number in the form, a string on the wire, a `BigDecimal` in Java, a `NUMERIC(19,4)` in the book, and a string again on its way to the office. Lesson 11 made that so, and the contract (lesson 23) keeps the two ends agreeing about it.
 
 ### At the counter (stages 1 to 5)
 
@@ -128,7 +128,7 @@ Then the assistant at the door inks everything at once: the transaction commits.
 
 ### Across the street and back (stages 14 to 18)
 
-Inside the pencil session the officer also posted a note: "transfer LDG-… completed". Lesson 38 made sure the messenger acts on that note only after the ink is dry, so no one is ever told about money that did not move. The messenger is `TransferNotifier`, and he carries the office's printed form, the Java client printed from the office's contract. He makes two trips across the street to window 3001, one notice for Alice and one for Bob. The office (lesson 37) checks each form by hand, because its TypeScript types vanish when it runs, and files it.
+Inside the pencil session the officer also pinned a slip to the till: "transfer LDG-… completed", lesson 38's application event. Lesson 38 made sure the messenger acts on that slip only after the ink is dry, so no one is ever told about money that did not move. The messenger is `TransferNotifier`, and he carries the office's printed form, the Java client printed from the office's contract. He makes two trips across the street to window 3001, one notice for Alice and one for Bob. The office (lesson 37) checks each form by hand, because its TypeScript types vanish when it runs, and files it.
 
 Then the clerk copies the officer's answer onto a reply slip in the bank's standard layout (lesson 04), using the desk that copies between the two `Transfer` objects (lesson 25), with the status `201 Created` in the corner (lesson 01). The reply goes back through the guard's door, through the forwarding desk, and the runner hands it to the form. The form shows "Sent $40.00 from #1 to #2 — reference LDG-86D6-1." and asks the accounts desk for fresh balances, so the display boards (lesson 16) show Alice 60.00 and Bob 90.00. Later, when Alice presses Refresh on her notice tray, a separate request goes through the desk's `/notify` rule straight to the office (lesson 39).
 
@@ -213,7 +213,7 @@ A click is a chain of requests, and at every border between programs the same da
 :::worked 40.00 through every form it takes
 Follow only the amount. What is it at each stage, and where can you see that?
 
-**Solution.** The value never changes; its form does five times.
+**Solution.** The value never changes; it takes five forms.
 
 | Stage | Form | Where you see it |
 |---|---|---|
@@ -228,9 +228,9 @@ When we ran it, the response body was `{"reference":"LDG-2F63-1",…,"amount":"4
 
 ## Spring answers only after the office has answered
 
-Stage 14 comes before stage 16, and that is not obvious. Lesson 38's listener is, in the Spring docs' words, "bound to the commit phase of the transaction by default". That says when it runs. It does not say who runs it. Ledger's listener asks for no separate worker, so it runs on the same worker who carried the slip in: after the commit, before the clerk gets the officer's result back.
+Stage 14 comes before stage 16, and that is not obvious from the picture of a messenger. Lesson 38 showed why, in "Alice waits for the messenger": an after-commit listener is, in the Spring docs' words, "bound to the commit phase of the transaction by default", which says when it runs and not who runs it. Ledger's listener asks for no separate worker, so the worker who carried the slip in runs it: after the commit, before the clerk gets the officer's result back.
 
-The log proves it. Both lines below name the same worker, `nio-8095-exec-2` (Tomcat's thread for this request; our run used the spare port 8095):
+The log of this lesson's run shows it again. Both lines below name the same worker, `nio-8095-exec-2` (Tomcat's thread for this request; our run used the spare port 8095):
 
 ```terminal
 2026-12-16T04:20:57.682-05:00  INFO 27823 --- [ledger] [nio-8095-exec-2] [10a1b1b8-1bfb-42ca-b0cb-e9d3a014cabe] dev.ledger.support.ReferenceGenerator    : ReferenceGenerator ready (prefix LDG-2F63)
@@ -422,7 +422,7 @@ Spring's side has three jobs: read the number from the incoming request (or stam
 
 Go back to the worker of stage 6. One worker carries one slip through every desk, from the guard to the messenger and back (lesson 13, and the log above showed it). So the number can travel in the worker's pocket: a card the worker carries while handling this slip, which every day-book line they write copies automatically, and which is wiped before they take the next slip. The logging library Spring uses offers exactly that pocket, called the **MDC**, the Mapped Diagnostic Context. Logback's manual: "The MDC manages contextual information on a per thread basis." It is a small map of strings per thread, and the log pattern can print an entry from it. In Python terms it is a `threading.local()` dictionary that the logging formatter reads.
 
-Something must fill the pocket when the slip arrives. Lesson 28 showed that the guard is one desk in a row of **filters**, small pieces of code that see every request before the sorter does. Ledger adds one more filter, at the very front of the row, in front of even the guard:
+Something must fill the pocket when the slip arrives. Lesson 28 showed that the guard is one desk in a row of filters, small pieces of code that see every request before the sorter does. Ledger adds one more filter, at the very front of the row, in front of even the guard:
 
 ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/web/CorrelationIdFilter.java
 package dev.ledger.web;
@@ -539,7 +539,7 @@ Neither the printed `NotificationsApi` nor the messenger's own code had to chang
     log.info("Transfer {} committed: notifying accounts {} and {}", event.reference(), event.fromAccountId(), event.toAccountId());
 ```
 
-**But why does it work at all?** `MDC.get` reads the current worker's pocket. It finds the number because of the previous section's discovery: the messenger runs on the same worker who carried the slip in. The relay depends on that fact and says nothing about it.
+**But why does it work at all?** `MDC.get` reads the current worker's pocket. It finds the number because of the fact lesson 38 found and this lesson's log showed again: the messenger runs on the same worker who carried the slip in. The relay depends on that fact and says nothing about it.
 
 ```diagram
 {
@@ -578,7 +578,7 @@ Someone proposes putting `@Async` on the messenger's method, a Spring annotation
 
 ## The office writes the number in its day-book
 
-The last relay is in Express, and you know its shape from lesson 37: a **middleware**, a function every request passes through in the order the `app.use` lines are written. This one goes first:
+The last relay is in Express, and you know its shape from lesson 37: a middleware, a function every request passes through in the order the `app.use` lines are written. This one goes first:
 
 ```ts apps/notifications/src/middleware/correlation.ts
 import { randomUUID } from 'node:crypto';

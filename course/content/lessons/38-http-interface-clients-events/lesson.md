@@ -40,7 +40,7 @@ After lesson 37, Ledger is two programs. The bank on port 8080 moves money; the 
   "highlight": "notifications",
   "builtThrough": "38",
   "figure": "38.1",
-  "caption": "This lesson builds the arrow from the service to the notifications office: a call from one program to another, made after the transfer is done.",
+  "caption": "This lesson builds the arrow from the Service box to the notifications office: a call from one program to another, made after the transfer is done.",
   "look": "Look at the label on the muted arrow: 'afterwards'. The whole lesson is about that one word: when the call is made, and why the transfer above it must not depend on its answer."
 }
 ```
@@ -217,7 +217,7 @@ The method you will call, exactly as printed: `public Notification createNotific
 
 The models are filled in with chained setters, one per field, and `amount` is a `BigDecimal`, lesson 11's exact type for money.
 
-The printed classes need one library the module did not have: the client imports Jackson 3's JSON mapper directly, so `ledger-contract` declares `tools.jackson.core:jackson-databind`, following lesson 08's rule "declare what you import" (its version comes from the parent's list).
+The printed classes need one library the module did not have: the client imports Jackson 3's JSON mapper directly, so `ledger-contract` declares `tools.jackson.core:jackson-databind`, following lesson 08's rule: declare what your own code imports instead of relying on a jar that happens to arrive transitively (its version comes from the parent's list).
 
 :::yourturn Why its own output folder?
 Suppose you delete the second execution's `<output>` line. (a) Where would it write? (b) What could go wrong? (c) Why must the two `<id>`s differ?
@@ -608,7 +608,7 @@ So the 201 survived without the `catch`: Spring itself does not let an after-com
 
 ### Alice waits for the messenger
 
-"After the commit" means after the money moved. It does not mean after Alice got her answer. The listener runs on the same thread that is handling Alice's request (the log showed it on Tomcat's `exec-8` thread), after the commit and before the controller writes the 201.
+"After the commit" means after the money moved. It does not mean after Alice got her answer. The listener runs on the same worker that is handling Alice's request (lesson 13's worker, a Tomcat thread; the log showed it on `exec-8`), after the commit and before the controller writes the 201.
 
 ```diagram
 {
@@ -670,6 +670,8 @@ Spring's console: two lines like `WARN … TransferNotifier : Transfer LDG-74FB-
 :::
 
 That last observation is the honest limit of this design: a notification that fails is logged and lost, not retried. For a "you sent 40.00" message that is acceptable; for anything that must arrive, it is not, and that is where queues and outboxes come in.
+
+With this, the backend's microservice layer is complete, and it fits in three sentences. The office exists as a second program so that a broken or closed message service can never stop money from moving (lesson 37). The bank reaches it only through the office's contract, as an HTTP call made by a client printed from that contract and sent after the commit (this lesson). When the office is down, the transfer still succeeds, Alice still waits for the two failed trips (at once when the connection is refused, up to the timeouts when the office hangs), and the notices are lost.
 
 ## Rehearsing without the office
 

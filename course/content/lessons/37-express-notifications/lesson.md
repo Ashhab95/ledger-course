@@ -51,7 +51,7 @@ After lesson 36, Ledger is one bank behind one window. Alice can log in, open th
   "builtThrough": "37",
   "figure": "37.1",
   "caption": "The notifications service sits beside the path of a click, not on it: a transfer goes down to the database and back without passing through it.",
-  "look": "Look at the muted arrow labelled 'afterwards' from the service to the crimson box. It is lesson 38's job; today nothing travels along it, and you will post to the new box by hand."
+  "look": "Look at the muted arrow labelled 'afterwards' from the Service box to the crimson box. It is lesson 38's job; today nothing travels along it, and you will post to the new box by hand."
 }
 ```
 
@@ -175,11 +175,11 @@ Treat the settings as the standard opening of a TypeScript service on Node 24, c
 
 ### One thread that never waits
 
-Lesson 04 showed Tomcat's log lines on `exec-1`, one of its worker threads: Tomcat hands each request a thread for its whole life, and while a transfer waits for H2, that thread sleeps. Two hundred requests waiting at once means two hundred sleeping threads.
+Lesson 04 showed Tomcat's log lines on `exec-1`, and lesson 13 said what that is: one of Tomcat's workers, a thread, who carries one slip through every desk and back. Tomcat hands each request a worker for its whole life, and while a transfer waits for H2, that worker's thread sleeps. Two hundred requests waiting at once means two hundred sleeping threads.
 
 Node runs all of your JavaScript on **one thread**. When your code would have to wait, for the network or a file, Node hands the wait to the operating system and moves on to whatever else is ready; when the answer arrives, the operating system puts a "your answer is here" note in a queue, and Node calls the code that was waiting for it. The loop that takes the next note and runs its code is called the **event loop**. The Node documentation: "Node.js runs JavaScript code in the Event Loop (initialization and callbacks), and offers a Worker Pool to handle expensive tasks like file I/O."
 
-Picture two ways of running a front counter. Tomcat's clerks each serve one customer from start to finish; when a customer's question needs a phone call to the vault, the clerk holds the line, and the customer behind waits for another clerk. Node's single clerk leaves a callback number with the vault and turns to the next customer; when the vault rings back, the clerk finishes that customer's business.
+Picture two ways of staffing the windows. Tomcat's workers (lesson 13) each carry one customer's slip from start to finish; when the slip needs a phone call to the vault, the worker holds the line, and the customer behind waits for another worker. Node has a single worker, who leaves a callback number with the vault and turns to the next customer; when the vault rings back, that worker finishes the first customer's business.
 
 ```diagram
 {
@@ -477,7 +477,7 @@ export type NotificationType = typeof NotificationType[keyof typeof Notification
 Three pieces of plumbing connect this file to the service, each a habit you have met.
 
 - The generated folder is git-ignored, because printed code is reprinted rather than committed (lesson 26).
-- The workspace's base tsconfig gains an alias, `@ledger/notifications-contract`, pointing at the file, the way lesson 34's libraries got their names.
+- The workspace's base tsconfig gains an alias, `@ledger/notifications-contract`, pointing at the file, the way lessons 26 and 33 gave the printed client and the web libraries their names.
 - The service's build depends on `generate-ts`, so the types exist before the compiler checks anything (lesson 32).
 
 ```diagram
@@ -852,7 +852,7 @@ The office is a new project in the workspace, and Nx must know about it, exactly
 }
 ```
 
-The service's `project.json` declares three targets with `nx:run-commands`, as lesson 36 concluded for Maven when an inferred or generated setup does not fit:
+The service's `project.json` declares three targets with `nx:run-commands`: the same choice lesson 36 made for Maven, where Ledger kept its hand-written targets over the inferred ones:
 
 | Target | What it runs | What it achieves |
 |---|---|---|
@@ -863,7 +863,7 @@ The service's `project.json` declares three targets with `nx:run-commands`, as l
 Nx does have a generator for Express applications. Tried for real in this workspace, it either demanded a bundler the workspace does not have or failed during `npm install` and left a half-made project, so the answer key writes the forty lines of `project.json` by hand. The `lint` target is inferred, as in lesson 36. The flags on the `esbuild` line are lookup.
 
 :::trap A tagged project is not an allowed one
-Lesson 35's module-boundary rule needs a constraint for every tag. The service is tagged `type:service` and `scope:notifications`, two tags the rule has never seen.
+Lesson 35 parked a tag and a rule for this service; here they are. Lesson 35's module-boundary rule needs a constraint for every tag. The service is tagged `type:service` and `scope:notifications`, two tags the rule has never seen.
 
 Until the root lint configuration has a constraint for each, linting the service fails on every file that imports the printed types, with "A project without tags matching at least one constraint cannot depend on any libraries". The recipe adds the two lines: a service may depend only on contracts, and the notifications scope only on itself and the shared scope.
 :::

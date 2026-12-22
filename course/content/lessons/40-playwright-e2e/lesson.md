@@ -143,7 +143,7 @@ For each bug, name the cheapest kind of test that can see it.
 |---|---|---|
 | The account card's "Low balance" badge appears above 10.00 instead of below | the card component | a component test (lesson 22's card spec; you watched it fail on exactly this) |
 | A transfer goes through when Alice has too little money | `TransferService` and its accounts | a JUnit test of the service (lesson 12) |
-| The server sends the amount as the number `40.0` instead of the string `"40.00"` | the controller and the JSON conversion | a controller test that reads the JSON (lessons 04 and 11) |
+| The server sends the amount as the number `40.0` instead of the string `"40.00"` | the controller and the JSON conversion | a controller test that reads the JSON (lessons 04 and 50) |
 | The dev-server proxy file has no `/notify` rule | the dev server, the proxy file, Express, the panel | only an end-to-end test: the panel's notification never appears |
 
 Look at the last column. Only one row needs the mystery shopper, because only one bug lives in a connection rather than in a piece.

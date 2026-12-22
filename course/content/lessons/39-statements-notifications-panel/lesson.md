@@ -46,11 +46,11 @@ After lesson 38, Alice's 40.00 transfer to Bob does one more thing once the ink 
   "builtThrough": "39",
   "figure": "39.1",
   "caption": "This lesson connects the counter to the notifications service, which until now only the server's messenger could reach.",
-  "look": "Look at the one arrow into the crimson box: it comes from the service, the messenger of lesson 38. The map has no arrow from the browser to it yet; this lesson adds that path, through the forwarding desk, and Figure 39.2 draws it."
+  "look": "Look at the one arrow into the crimson box: it comes from the Service box, where lesson 38's messenger is sent once the officer's work is inked. The map has no arrow from the browser to it yet; this lesson adds that path, through the forwarding desk, and Figure 39.2 draws it."
 }
 ```
 
-On the standing map the notifications service sits off to the side of the click path, because a transfer never waits for it on the browser's account. This lesson reads from it, so a second, later path appears: from Alice's browser, through the dev server's forwarding desk, straight to the office, without passing the branch's guard, clerk or officer at all.
+On the standing map the notifications service sits off to the side of the click path, because a transfer's slip never passes through it: the slip goes down to the ledger book and back, and the office hears about it only from the messenger. (Alice's reply does wait for the messenger's two trips, as lesson 38 found; they are side trips, not stages of her slip.) This lesson reads from the office, so a second, later path appears: from Alice's browser, through the dev server's forwarding desk, straight to the office, without passing the branch's guard, clerk or officer at all.
 
 ## Where the notices are, and why Alice cannot see them
 
@@ -447,7 +447,7 @@ The template follows lesson 21's order of states: the error first, then the valu
 
 The account page shows the tray with one line, under its history link: `<ledger-notifications-panel [accountId]="account.id" />`.
 
-**Why does the panel use the printed service directly, with no adapter?** Lesson 26 put adapters such as AccountsApi in the data-access library in front of the branch's pad, because many pages share those calls and a store sits on them. One read-only list on one page does not justify a store, and lesson 35's rules allow a feature library to import a client library. A reasonable reviewer could ask for an adapter anyway; it would change nothing that runs.
+**Why does the panel use the printed service directly, with no adapter?** The branch's pad has adapters in front of it, such as AccountsApi (lesson 17 made it, lesson 26 put it over the printed service, lesson 33 moved it into the data-access library), because many pages share those calls and a store sits on them. One read-only list on one page does not justify a store, and lesson 35's rules allow a feature library to import a client library. A reasonable reviewer could ask for an adapter anyway; it would change nothing that runs.
 
 ```diagram
 {
@@ -783,7 +783,7 @@ Work in `practice/`, in the IDE tab's terminal, from the workspace root (the fol
    - in `.gitignore`, under the `libs/api-client/src/generated/` line: `libs/notifications-client/src/generated/`
    - in `tsconfig.base.json`, inside `"paths"`, under the `@ledger/api-client` line: `"@ledger/notifications-client": ["./libs/notifications-client/src/index.ts"],`
    - in `apps/ledger-web/project.json`, in each of the three `dependsOn` blocks that list `"api-client"` (the `build`, `serve` and `test` targets): change `"api-client"` to `"api-client", "notifications-client"`
-   - in `libs/web/feature-accounts/package.json`, inside `peerDependencies`: `"@ledger/notifications-client": "0.0.1",` (a lint rule from phase 6 demands that a library declare what it imports)
+   - in `libs/web/feature-accounts/package.json`, inside `peerDependencies`: `"@ledger/notifications-client": "0.0.1",` (lesson 36's dependency-checks lint rule demands that a library declare what it imports)
 
 7. Print the pad twice: `npx nx run notifications-client:generate --output-style=static`, then the same again. The second run must say it read the output from the cache. Look at `libs/notifications-client/src/generated/api/notifications.service.ts` and find `listNotifications`.
 
