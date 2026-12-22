@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import matter from 'gray-matter';
 import { denseParagraphs, scanTerms } from './lib/terms.mjs';
+import { fenceTracker } from './lib/fences.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -73,8 +74,6 @@ const SKIP_HOST_RE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|[^/]*\.local|e
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 LedgerCourseValidator/1.0';
 
 // Markdown syntax the server recognises (marked GFM + the callout block extension)
-const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
 const CALLOUT_OPEN_RE = /^:::([a-z]+)(.*)$/;
 const CALLOUT_CLOSE_RE = /^:::[ \t]*$/;
 const HEADING_RE = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
@@ -265,6 +264,7 @@ function scanMarkdown(lines, firstLineNo) {
   const out = { headings: [], callouts: [], fences: [], prose: [], solutionProse: [], errors: [], warnings: [] };
   let fence = null;
   let callout = null;
+  const fences = fenceTracker();
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -284,25 +284,26 @@ function scanMarkdown(lines, firstLineNo) {
     }
 
     if (fence) {
-      const m = FENCE_CLOSE_RE.exec(line);
-      if (m && m[1][0] === fence.char && m[1].length >= fence.len) {
+      if (fences.closes(line, fence.opened)) {
         fence.end = ln;
         out.fences.push(fence);
         if (callout) callout.fences++;
         fence = null;
       } else {
-        fence.code.push(line);
+        fence.code.push(fences.strip(line, fence.opened));
       }
       continue;
     }
 
-    const fo = FENCE_OPEN_RE.exec(line);
-    if (fo && !(fo[1][0] === '`' && fo[2].includes('`'))) {
-      const info = fo[2].trim();
-      fence = { char: fo[1][0], len: fo[1].length, info, lang: info.split(/\s+/)[0] ?? '', start: ln, code: [], inCallout: callout ? callout.kind : null };
+    // a fence indented under a list item ("10. …" puts its content at column 4) is still a fence: see lib/fences.mjs
+    const fo = fences.open(line);
+    if (fo) {
+      const info = fo.info.trim();
+      fence = { char: fo.fence[0], len: fo.fence.length, info, lang: info.split(/\s+/)[0] ?? '', start: ln, code: [], inCallout: callout ? callout.kind : null, opened: fo };
       if (callout) (callout.sep ? callout.solutionFences++ : callout.questionFences++);
       continue;
     }
+    fences.see(line);
 
     if (line.startsWith(':::')) {
       const co = CALLOUT_OPEN_RE.exec(line);
@@ -430,18 +431,22 @@ function checkFrontmatter(data, ctx, curriculum, rep, diagramCount, noTask = fal
 
 /**
  * The deferral ledger: `deferred: [{ what: "the <relativePath/> line", where: "lesson 07" }]`. Everything a lesson names
- * and parks must be picked up by a real lesson that comes LATER in reading order.
+ * and parks must be picked up by a real lesson that comes LATER in reading order — or be marked `where: "lookup"`, a
+ * detail the reader looks up when needed and no lesson promises to explain.
  */
+const LOOKUP_RE = /^look[ -]?up$/i;
 function checkDeferred(deferred, ctx, curriculum, rep) {
   const R = 'deferred';
-  if (!Array.isArray(deferred)) { rep.error(R, 'deferred must be a list of { what, where: "lesson NN" }'); return; }
+  if (!Array.isArray(deferred)) { rep.error(R, 'deferred must be a list of { what, where: "lesson NN" | "lookup" }'); return; }
   rep.stats.deferred = deferred.length;
   deferred.forEach((d, i) => {
     const w = `deferred[${i}]`;
-    if (!isObj(d) || !isStr(d.what)) { rep.error(R, `${w}: needs what (the thing that was named but not explained) and where ("lesson NN")`); return; }
-    if (!isStr(d.where) && typeof d.where !== 'number') { rep.error(R, `${w} ("${short(d.what, 40)}"): where is required, e.g. where: "lesson 07"`); return; }
+    if (!isObj(d) || !isStr(d.what)) { rep.error(R, `${w}: needs what (the thing that was named but not explained) and where ("lesson NN" or "lookup")`); return; }
+    if (!isStr(d.where) && typeof d.where !== 'number') { rep.error(R, `${w} ("${short(d.what, 40)}"): where is required, e.g. where: "lesson 07" (or "lookup")`); return; }
+    // "lookup" = named here, never drilled: the reader asks or looks it up when needed (no lesson owes an explanation)
+    if (LOOKUP_RE.test(String(d.where).trim())) { rep.stats.deferredLookup = (rep.stats.deferredLookup ?? 0) + 1; return; }
     const m = /^(?:lessons?\s+)?(\d{1,2})$/i.exec(String(d.where).trim());
-    if (!m) { rep.error(R, `${w} ("${short(d.what, 40)}"): where must name ONE lesson as "lesson NN"; found ${JSON.stringify(d.where)}`); return; }
+    if (!m) { rep.error(R, `${w} ("${short(d.what, 40)}"): where must name ONE lesson as "lesson NN", or be "lookup" for a detail no lesson comes back to; found ${JSON.stringify(d.where)}`); return; }
     const id = m[1].padStart(2, '0');
     const target = curriculum.byId.get(id);
     if (!target) rep.error(R, `${w} ("${short(d.what, 40)}"): lesson ${id} is not in curriculum.json`);
@@ -1162,14 +1167,24 @@ function validateLesson(ctx, curriculum, kit, opts, refDir, linkUsage) {
   const format3 = isObj(data) && data.format === 3;
   const newStyle = !format3 && scan.callouts.some((c) => c.kind === 'questions');
   rep.stats.style = format3 ? 'format 3' : newStyle ? 'prof-notes' : 'old';
-  const words = countWords(scan.prose);
+  let words = countWords(scan.prose);
   rep.stats.words = words;
   if (format3) {
+    // the recipe is a list of steps to follow, not explanation to read: "## Your task" (up to the next "##") is counted
+    // on its own and left out of the split limit
+    const h2 = scan.headings.filter((h) => h.depth <= 2 && !h.inCallout);
+    const task = h2.find((h) => h.depth === 2 && normHeading(h.text) === 'your task');
+    const taskEnd = task ? h2.find((h) => h.line > task.line)?.line ?? Infinity : 0;
+    const taskWords = task ? countWords(scan.prose.filter((p) => p.line >= task.line && p.line < taskEnd)) : 0;
+    rep.stats.totalWords = words;
+    rep.stats.taskWords = taskWords;
+    words -= taskWords;
+    rep.stats.words = words;
     const diagramSpecs = diagrams.map((f) => { try { return { line: f.start, spec: JSON.parse(f.code.join('\n')) }; } catch { return { line: f.start, spec: undefined }; } });
     checkFormat3(scan, lines.slice(bodyStart), bodyStart + 1, rep, noTask, diagramSpecs);
     checkCallouts(scan, null, rep, true);
     if (words < FORMAT3.wordsFloor) rep.error('structure', `prose word count ${words} is below the sanity floor of ${FORMAT3.wordsFloor}`);
-    else if (words > FORMAT3.wordsSplit) rep.warn('structure', `prose word count ${words} is above ${FORMAT3.wordsSplit}: consider splitting the lesson in two (CLAUDE.md "INTUITION FIRST": split rather than compress)`);
+    else if (words > FORMAT3.wordsSplit) rep.warn('structure', `prose word count ${words} (not counting the ${taskWords} words of "Your task") is above ${FORMAT3.wordsSplit}: consider splitting the lesson in two (CLAUDE.md "INTUITION FIRST": split rather than compress)`);
     lintDensity(lines.slice(bodyStart), bodyStart + 1, rep);
   } else if (newStyle) {
     checkNewStyle(scan, lines.slice(bodyStart), bodyStart + 1, rep);
@@ -1265,7 +1280,7 @@ function printHuman(reports, linkResults, linkUsage, opts, refDir) {
     const mark = r.errors.length ? red('✘') : green('✔');
     const counts = `${r.errors.length ? red(plural(r.errors.length, 'error')) : dim('0 errors')}, ${r.warnings.length ? yellow(plural(r.warnings.length, 'warning')) : dim('0 warnings')}`;
     const s = r.stats;
-    const stats = dim(`words ${s.words ?? '?'} · diagrams ${s.diagrams ?? '?'} · quiz ${s.quiz ?? '-'} · hints ${s.hints ?? '-'} · checks ${s.checks ?? '-'} · files ${s.filesChecked ?? '-'} · links ${s.links ?? 0}`);
+    const stats = dim(`words ${s.words ?? '?'}${s.taskWords !== undefined ? ` + task ${s.taskWords}` : ''} · diagrams ${s.diagrams ?? '?'} · quiz ${s.quiz ?? '-'} · hints ${s.hints ?? '-'} · checks ${s.checks ?? '-'} · files ${s.filesChecked ?? '-'} · links ${s.links ?? 0}`);
     out.push(`${mark} ${r.id} ${r.slug} — ${counts}  ${stats}`);
   }
 

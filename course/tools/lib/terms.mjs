@@ -2,7 +2,8 @@
 // Deterministic text scan of a lesson body: every inline-code token, CLI flag and bold term in reading order, the line
 // of its first appearance, the paragraphs they sit in, and sentences that name several flags in a row.
 
-const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+import { fenceTracker } from './fences.mjs';
+
 const SHELL_LANGS = new Set(['sh', 'bash', 'shell', 'zsh', 'console', 'terminal', 'shellsession']);
 /** -q, --also-make, -Dmaven=3.9.15, -pl … (a dash that starts a word, then a letter). */
 export const FLAG_RE = /(?<![\w`.:/=-])--?[A-Za-z][\w.:-]*(?:=[^\s`'"|)]+)?/g;
@@ -29,7 +30,8 @@ export function scanTerms(lines, first = 1) {
   const seen = new Set();
   const paragraphs = [];
   const flagRuns = [];
-  let fence = null; // { char, len, lang }
+  let fence = null; // { opened, lang }
+  const fences = fenceTracker();
   let para = null;
   let section = '(opening)';
   const add = (kind, text, line, where) => {
@@ -67,13 +69,14 @@ export function scanTerms(lines, first = 1) {
   lines.forEach((raw, i) => {
     const line = first + i;
     if (fence) {
-      const close = new RegExp(`^ {0,3}${fence.char}{${fence.len},}[ \\t]*$`);
-      if (close.test(raw)) { fence = null; return; }
+      if (fences.closes(raw, fence.opened)) { fence = null; return; }
       if (SHELL_LANGS.has(fence.lang) || (fence.lang === 'text' && /^\s*\$ /.test(raw))) for (const f of raw.match(FLAG_RE) ?? []) add('flag', f, line, 'command');
       return;
     }
-    const fo = FENCE_OPEN.exec(raw);
-    if (fo) { closePara(); fence = { char: fo[1][0], len: fo[1].length, lang: fo[2].trim().split(/\s+/)[0].toLowerCase() }; return; }
+    // a fence indented under a list item (recipe steps 10 and up put their content at column 4) is still a fence
+    const fo = fences.open(raw);
+    if (fo) { closePara(); fence = { opened: fo, lang: fo.info.trim().split(/\s+/)[0].toLowerCase() }; return; }
+    fences.see(raw);
     const text = raw.trim();
     if (!text || text === '---') { closePara(); return; }
     const callout = /^:::([a-z]*)\s*(.*)$/.exec(text);

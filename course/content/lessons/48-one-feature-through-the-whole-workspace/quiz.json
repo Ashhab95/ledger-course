@@ -1,0 +1,137 @@
+[
+  {
+    "id": "48-q1",
+    "question": "The front desk (Ledger API) is deployed with the memo before the notifications office knows about it. Alice sends 12.50 with the memo \"rent\". What happens?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "The transfer fails with a 500, because the office rejects an unknown field.",
+        "correct": false,
+        "explanation": "The office does not reject unknown fields: parseNewNotification builds its result from the fields it names and drops the rest. Nothing fails anywhere."
+      },
+      {
+        "text": "Everything returns success and the office silently drops the memo, so the panel and the overview never show it.",
+        "correct": true,
+        "explanation": "Correct: the writer went live before the reader. That is why readers of a new optional field are deployed first; silent loss is worse than an error because nobody is told to fix it."
+      },
+      {
+        "text": "The transfer succeeds and the office stores the memo, because the generated types include it.",
+        "correct": false,
+        "explanation": "Generated TypeScript types vanish when the program runs (lesson 37). Only the hand-written check decides what is kept, and it does not name the memo yet."
+      },
+      {
+        "text": "The transfer is a 400, because the memo is not in the office's contract.",
+        "correct": false,
+        "explanation": "The 400 for a bad memo comes from Ledger's own contract at Ledger's window. The office's reply goes to the notifier, which logs and swallows failures anyway (lesson 38)."
+      }
+    ]
+  },
+  {
+    "id": "48-q2",
+    "question": "Where does the rule \"a blank memo counts as none, and a memo is trimmed\" belong, and why there?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "In the Angular form, because that is where Alice types it.",
+        "correct": false,
+        "explanation": "The form also trims, as a courtesy, but other clients (curl, a future app) skip the form. A rule that protects the data cannot live only at the counter."
+      },
+      {
+        "text": "In the controller, because it is the first Java code that sees the request.",
+        "correct": false,
+        "explanation": "Other callers of the service would bypass it. The controller translates HTTP; it does not own rules."
+      },
+      {
+        "text": "In the service, once, so that both rows, the event and the receipt all receive the same normalised value.",
+        "correct": true,
+        "explanation": "Correct: normaliseMemo in TransferService. A normalisation in one mapper would let the stored row and the receipt disagree."
+      },
+      {
+        "text": "In ApiMapper, because that is where the memo becomes JSON.",
+        "correct": false,
+        "explanation": "Then the database row would keep the untrimmed or blank value while the receipt showed the trimmed one; the event to the office would also skip it."
+      }
+    ]
+  },
+  {
+    "id": "48-q3",
+    "question": "An assistant adds the memo column by appending `ALTER TABLE transactions ADD COLUMN memo VARCHAR(140);` to V3__create_transactions.sql. Every test passes. What happens later?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "Nothing: Flyway runs V3 again and adds the column.",
+        "correct": false,
+        "explanation": "Flyway never runs an applied migration again. It records each migration's checksum and compares it on every start."
+      },
+      {
+        "text": "The first start against a database that already ran V3 fails with \"Migration checksum mismatch for migration version 3\".",
+        "correct": true,
+        "explanation": "Correct, and the builder reproduced it. Tests stay green because the in-memory database is new at every start and runs V1 to V7 from scratch. The column belongs in a new file, V8."
+      },
+      {
+        "text": "The column is added but every existing row is deleted.",
+        "correct": false,
+        "explanation": "Flyway refuses to start rather than change anything; no rows are touched."
+      },
+      {
+        "text": "Flyway silently repairs the history to the new checksum.",
+        "correct": false,
+        "explanation": "Repair is a separate command someone must run on purpose, and running it would hide the problem: the real database would still have no memo column."
+      }
+    ]
+  },
+  {
+    "id": "48-q4",
+    "question": "After step 5 changes TransferService.transfer's signature, the compiler names TransferController. You fix it and everything compiles. The receipt shows \"rent\", but the history page's Memo column is empty. Which class did you forget?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "TransferService: the memo is not stored on the rows.",
+        "correct": false,
+        "explanation": "The receipt is built from the service's result, which carries the same normalised note the rows get; if the service had dropped it, the receipt would be empty too."
+      },
+      {
+        "text": "ApiMapper.toApi(Transaction): it copies the row's fields into the history's JSON and compiles fine without the new .memo(tx.getMemo()) line.",
+        "correct": true,
+        "explanation": "Correct. The compiler finds missing arguments, not missing fields; every class that copies fields (both ApiMapper methods, the notifier, OverviewMapper) needs its line added by hand."
+      },
+      {
+        "text": "OverviewMapper: it feeds the history page.",
+        "correct": false,
+        "explanation": "OverviewMapper feeds the overview's activity list from the office's notices; the history page reads Ledger's own rows through ApiMapper."
+      },
+      {
+        "text": "TransferNotifier: the history comes from the notifications office.",
+        "correct": false,
+        "explanation": "The history comes from Ledger's database (transactions table). The office feeds the notices panel and, through OverviewMapper, the overview."
+      }
+    ]
+  },
+  {
+    "id": "48-q5",
+    "question": "Before this lesson's repair, `npx nx show projects --affected --files=…/TransferService.java --withTarget=test` printed `[]`. Why?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "Nx does not look at Java files at all.",
+        "correct": false,
+        "explanation": "It does: the same command without --withTarget listed dev.ledger:ledger-core and dev.ledger:ledger-app, the inferred Maven projects that own the file."
+      },
+      {
+        "text": "The .java file belongs to the inferred Maven project dev.ledger:ledger-core, and nothing said that ledger-api, the project whose test target the course runs, depends on it.",
+        "correct": true,
+        "explanation": "Correct. One implicitDependencies entry, ledger-api → dev.ledger:ledger-app, connects them; a second, rates-service, completes the e2e project's list of the four programs it starts."
+      },
+      {
+        "text": "The Nx cache was stale and replayed an old result.",
+        "correct": false,
+        "explanation": "The cache was never wrong: ledger-api:test's inputs cover every source file of the server. Only the affected selection was blind."
+      },
+      {
+        "text": "Java changes only affect the e2e suite.",
+        "correct": false,
+        "explanation": "The e2e suite was not selected either; it depended on ledger-api, which was not affected."
+      }
+    ]
+  }
+]

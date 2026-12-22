@@ -66,13 +66,12 @@ Run started: 2026-11-08 19:35 (local). Model: Claude Fable 5.1.
 - [ ] MORNING_REPORT.md
 - [ ] DEFINITION OF DONE: all gates pass; `npm start` from a fresh terminal opens lesson 1 with the IDE on practice/
 
-## ▶ ROLLOUT (2026-12-22): user approved the pilot ("this is perfect, apply the change for all of them")
-Shared instructions: `course/content/_shared/REWRITE-ROLLOUT.md` (+ WRITER-BRIEF-V3, pictures.md with planned mappings for 03-48, DEFERRALS-PILOT.md).
-Waves (opus writers, two lessons each; a lesson is done when committed as "Lesson NN: intuition-first rewrite"):
-- Wave 1 RUNNING: 49+03, 04+05, 06+07, 08+43, 09+10, 11+12, 13+14; Fable answer-key builder (L45 comment fix, L48 capstone, verify 45-48).
-- Wave 2: 15+16, 17+18, 19+20, 21+22, 23+24, 25+26+27, 28+29, 30+31.
-- Wave 3: 32+33, 34+35+36, 37+38, 39+44, 40+41+42, then 45+46, 47+48 (after the builder reports).
-- Then: deferral reconciliation (every `deferred.where` is picked up), cold-reader pass per phase (opus), by-hand learner + fact-check on changed tasks, curriculum titles, full `npm run pdf -- --combined --all`, README/ARCHITECTURE/MORNING_REPORT, push.
+## ▶ ROLLOUT (2026-12-22 → 12-23): user approved the pilot; ALL lessons are now written in format 3
+Shared files: `course/content/_shared/` (REWRITE-ROLLOUT.md, WRITER-BRIEF-V3.md, pictures.md, DEFERRALS-PILOT.md); reviews and ledgers in `.course-state/rewrite/` (COLD-READER-PHASE-*.md, DEFERRALS-*.md, **followups.md = the open-items list**).
+- [x] Writers (opus): 49, 03-10, 11 (split: transactions only), 50 (new: exact money + deposit endpoint, after 11), 12-44, 45, 46, 47, 48. Each task re-done from the text in a scratch worktree, checks pass (47/48: solution files placed on the start tag, not retyped).
+- [x] Cold-reader + continuity passes: 00-14, 15-22, 23-31, 32-36, 37-39+44. "lesson 11 → 50" reference sweep done.
+- [ ] RUNNING: Fable answer-key builder a24fd36bc87c24661: split lesson 46 → 46 + new 51 (composition), then FULL quiet verify-all + lesson-25 test count. Fable app builder a47678bbe0cb30ac0: map.json additions, validator leniencies, lesson counts, screenshots.
+- [ ] THEN: opus writer cuts lesson 46 text into 46 + 51 and fixes 47/48 references; opus cold reader for 40-42, 45-48, 50, 51; opus editor applies MAP-CHANGES.md to lesson figures + unifies generated-code/contract colours; fact-check items in followups.md; by-hand learner on 45-48, 50, 51; full `npm run pdf -- --combined --all`; README/ARCHITECTURE/MORNING_REPORT; push. Remind user: answer-key force push; stray artifact from lesson 13.
 
 ## (was) ⏳ WAITING FOR THE USER (2026-12-20 ~21:20): pilot handed over
 Pilot lessons 00, 01, 02 written (format 3), cold-reader review applied (`.course-state/pilot/COLD-READER.md`), picture family in `course/content/_shared/pictures.md`, PDFs in `pdf/light|dark/01-lesson-00…, 02-lesson-01…, 03-lesson-02…`. practice/ recreated from the new lesson-01-start (old one in `.course-state/old/`). DO NOT rewrite any other lesson until the user approves the pilot's style.

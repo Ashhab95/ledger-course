@@ -53,9 +53,9 @@ export interface LessonPayload {
   deferred: Deferred[];
 }
 
-export interface Deferred { what: string; where: string; lesson?: string; title?: string }
+export interface Deferred { what: string; where: string; lesson?: string; title?: string; /** `where: "lookup"`: no lesson comes back to it; the reader looks it up when needed. */ lookup?: boolean }
 
-/** Frontmatter `deferred: [{what, where: "lesson NN"}]`, with the target lesson resolved when `where` names one. */
+/** Frontmatter `deferred: [{what, where: "lesson NN" | "lookup"}]`, with the target lesson resolved when `where` names one. */
 export function readDeferred(data: Record<string, unknown>): Deferred[] {
   if (!Array.isArray(data['deferred'])) return [];
   const out: Deferred[] = [];
@@ -63,9 +63,10 @@ export function readDeferred(data: Record<string, unknown>): Deferred[] {
     if (typeof d !== 'object' || d === null) continue;
     const what = (d as Record<string, unknown>)['what'], where = (d as Record<string, unknown>)['where'];
     if (typeof what !== 'string' || !what.trim() || (typeof where !== 'string' && typeof where !== 'number')) continue;
-    const m = /(\d{1,2})\s*$/.exec(String(where).trim());
+    const lookup = /^look[ -]?up$/i.test(String(where).trim());
+    const m = lookup ? null : /(\d{1,2})\s*$/.exec(String(where).trim());
     const target = m ? lessonMeta(m[1]!) : undefined;
-    out.push({ what: what.trim(), where: String(where).trim(), lesson: target?.id, title: target?.title });
+    out.push({ what: what.trim(), where: String(where).trim(), lesson: target?.id, title: target?.title, ...(lookup ? { lookup } : {}) });
   }
   return out;
 }
@@ -73,8 +74,15 @@ export function readDeferred(data: Record<string, unknown>): Deferred[] {
 /** The "Parked for later" list a format-3 lesson ends with: what was named but not explained, and where it is picked up. */
 export function parkedHtml(deferred: Deferred[]): string {
   if (!deferred.length) return '';
-  const items = deferred.map((d) => `<li><span class="parked__what">${renderInline(d.what)}</span><span class="parked__where">${d.lesson ? `<a href="/lesson/${d.lesson}" data-lesson="${d.lesson}">lesson ${d.lesson}</a>${d.title ? ` · ${escapeHtml(d.title)}` : ''}` : escapeHtml(d.where)}</span></li>`).join('');
-  return `<aside class="parked" aria-label="Parked for later"><p class="parked__title">Parked for later</p><p class="parked__lead">Named in this lesson and deliberately not explained yet. Each one comes back where it is needed.</p><ul class="parked__list">${items}</ul></aside>`;
+  const where = (d: Deferred) => d.lookup ? '<span class="parked__lookup">look it up when needed</span>'
+    : d.lesson ? `<a href="/lesson/${d.lesson}" data-lesson="${d.lesson}">lesson ${d.lesson}</a>${d.title ? ` · ${escapeHtml(d.title)}` : ''}` : escapeHtml(d.where);
+  const items = deferred.map((d) => `<li${d.lookup ? ' class="parked__item--lookup"' : ''}><span class="parked__what">${renderInline(d.what)}</span><span class="parked__where">${where(d)}</span></li>`).join('');
+  // a lookup item is not a promise: say so, instead of "each one comes back"
+  const lookups = deferred.filter((d) => d.lookup).length;
+  const lead = lookups === 0 ? 'Named in this lesson and deliberately not explained yet. Each one comes back where it is needed.'
+    : lookups === deferred.length ? 'Named in this lesson and deliberately not explained. These are details to ask for or look up when you need them; no lesson drills them.'
+    : 'Named in this lesson and deliberately not explained yet. Most come back in the lesson shown; the ones marked “look it up when needed” are details to ask for or look up, and no lesson drills them.';
+  return `<aside class="parked" aria-label="Parked for later"><p class="parked__title">Parked for later</p><p class="parked__lead">${lead}</p><ul class="parked__list">${items}</ul></aside>`;
 }
 
 function lessonFile(meta: LessonMeta, name: string): string {

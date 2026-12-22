@@ -104,6 +104,7 @@
         "42",
         "45",
         "46",
+        "51",
         "47",
         "48"
       ]
@@ -297,7 +298,7 @@
     },
     "46": {
       "slug": "46-presentation-service-over-microservices",
-      "title": "A presentation service over several microservices: three contracts, generated clients, one composed answer"
+      "title": "A second microservice: its own contract, a generated server on its side and a generated client on the caller's"
     },
     "47": {
       "slug": "47-security-across-services",
@@ -314,6 +315,10 @@
     "50": {
       "slug": "50-exact-money-and-the-deposit-endpoint",
       "title": "Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint"
+    },
+    "51": {
+      "slug": "51-composing-one-reply-from-several-services",
+      "title": "Composing one reply from several services: the overview, parallel calls, timeouts and partial answers"
     }
   }
 }

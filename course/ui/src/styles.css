@@ -535,6 +535,7 @@ html[data-theme='light'] .callout .lead { color: var(--c); }
 .parked__list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 4px 18px; margin: 0; padding: 0.45em 0; border-top: 1px solid var(--border); font-size: 0.9em; line-height: 1.45; }
 .parked__where { color: var(--text-2); }
 .parked__where::before { content: '→ '; color: var(--muted); }
+.parked__lookup { font-style: italic; }
 @container (max-width: 560px) { .parked__list > li { grid-template-columns: 1fr; } }
 
 /* ---- answers: a dark panel in both themes */

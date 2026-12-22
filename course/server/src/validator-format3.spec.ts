@@ -109,4 +109,38 @@ describe('validator, format 3 (intuition first)', () => {
     write('01-first-server', lesson01().replace(para(25), 'Short.').replace(para(6), 'Lead.'));
     expect(errs(run()[1]!)).toMatch(/below the sanity floor of 400/);
   });
+  it('counts "## Your task" separately: a long recipe never triggers the split warning', () => {
+    // under 6,500 words of explanation and a long task: over 6,500 together, under it without the task
+    const steps = Array.from({ length: 40 }, (_, i) => `${i + 1}. ${para(3)}`).join('\n');
+    write('01-first-server', lesson01('', `\n${Array.from({ length: 8 }, () => para(32)).join('\n\n')}\n`).replace('1. Run the wrapper. It starts the server.', steps));
+    const r = run()[1]!;
+    expect(errs(r)).toBe('');
+    expect(Number(r.stats['taskWords'])).toBeGreaterThan(1500);
+    expect(Number(r.stats['words'])).toBeLessThan(6500);
+    expect(Number(r.stats['totalWords'])).toBe(Number(r.stats['words']) + Number(r.stats['taskWords']));
+    expect(Number(r.stats['totalWords'])).toBeGreaterThan(6500);
+    expect(warns(r)).not.toMatch(/consider splitting/);
+  });
+  it('accepts where: "lookup" in the deferral ledger (a detail no lesson comes back to) and still rejects other text', () => {
+    write('01-first-server', lesson01('deferred:\n  - { what: "the generator option list", where: "lookup" }\n  - { what: "the `<relativePath/>` line", where: "lesson 02" }\n'));
+    const ok = run()[1]!;
+    expect(errs(ok)).toBe('');
+    expect(ok.stats['deferred']).toBe(2);
+    expect(ok.stats['deferredLookup']).toBe(1);
+    write('01-first-server', lesson01('deferred:\n  - { what: "the generator option list", where: "some day" }\n'));
+    expect(errs(run()[1]!)).toMatch(/where must name ONE lesson as "lesson NN", or be "lookup"/);
+  });
+  it('a code fence indented under a list item (recipe step 10 and up) is code, not prose', () => {
+    // step 10's content starts at column 4, so its fence is indented four spaces
+    const code = ['    ```java', '    @RestController', '    public class AccountController {', '        private final AccountService accountService;', '        private final OverviewMapper overviewMapper;', '        private final RatesClient ratesClient;', '    }', '    ```'].join('\n');
+    const steps = Array.from({ length: 9 }, (_, i) => `${i + 1}. Do the small step number ${i + 1}.`).join('\n') + `\n10. Paste the class.\n\n${code}\n\n11. Run the check.`;
+    write('01-first-server', lesson01().replace('1. Run the wrapper. It starts the server.', steps));
+    const r = run()[1]!;
+    expect(errs(r)).toBe('');
+    expect(warns(r)).not.toMatch(/density|new terms/);
+    expect(Number(r.stats['codeFences'])).toBe(1);
+    const plain = lesson01().replace('1. Run the wrapper. It starts the server.', Array.from({ length: 9 }, (_, i) => `${i + 1}. Do the small step number ${i + 1}.`).join('\n') + '\n10. Paste the class.\n\n11. Run the check.');
+    write('01-first-server', plain);
+    expect(run()[1]!.stats['taskWords']).toBe(r.stats['taskWords']); // the code added no words
+  });
 });

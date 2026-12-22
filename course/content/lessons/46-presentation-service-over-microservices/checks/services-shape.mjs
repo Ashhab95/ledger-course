@@ -1,4 +1,4 @@
-// Lesson 46 check (structure): a presentation service composing two microservices, each behind its own contract.
+// Lesson 46 check (structure): a second microservice with its own contract; a generated server on its side, a generated client on the caller's.
 // Run after generate-sources in apps/ledger-api (ledger-contract) and apps/rates-service (the check command does both).
 // Global across later lessons (47 adds security to the contracts, 48 a field).
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -23,10 +23,6 @@ const spec = Object.fromEntries(Object.entries(contracts).map(([k, f]) => [k, re
 for (const [name, f] of Object.entries(contracts)) spec[name] ? ok(`${name} contract: ${f}`) : bad(`${f} missing`);
 /operationId:\s*getRates\b/.test(spec.rates) && /^\s{4}RateTable:\s*$/m.test(spec.rates) ? ok('rates contract: operation getRates, schema RateTable') : bad('rates-api.yaml needs GET /rates (operationId: getRates) answering a RateTable');
 Object.values(spec).every((s) => !/\$ref:\s*['"]?[^#'"\s]/.test(s)) ? ok('no contract $refs another file: each service owns a complete document') : bad('a contract must not $ref another contract\'s file — that would couple the services through a shared file');
-/operationId:\s*getAccountOverview\b/.test(spec.presentation) ? ok('presentation contract: operation getAccountOverview') : bad('ledger-api.yaml needs GET /api/accounts/{id}/overview with operationId: getAccountOverview');
-for (const schema of ['AccountOverview', 'ConvertedBalance', 'ActivityItem']) new RegExp(`^\\s{4}${schema}:\\s*$`, 'm').test(spec.presentation) ? ok(`presentation model ${schema}`) : bad(`ledger-api.yaml: schema ${schema} missing`);
-!/^\s{4}(RateTable|Rate|Notification|NewNotification):\s*$/m.test(spec.presentation) ? ok('the presentation contract does not copy a downstream model (RateTable, Rate, Notification)') : bad('ledger-api.yaml must not declare RateTable/Rate/Notification — the presentation contract has its OWN models');
-/unavailable:/.test(spec.presentation) && /convertedBalances:/.test(spec.presentation) && !/required:\s*\[[^\]]*convertedBalances/.test(spec.presentation) ? ok('partial failure is in the contract: `unavailable` is listed, `convertedBalances`/`recentActivity` are optional') : bad('AccountOverview: add `unavailable` and keep convertedBalances/recentActivity OUT of `required`');
 
 // 2. The rates service: its own Maven project, a generated server, no Ledger code.
 const ratesPom = xml(p('apps/rates-service/pom.xml'));
@@ -56,7 +52,6 @@ const out = (e) => (e.match(/<output>([^<]+)<\/output>/) ?? [])[1];
 inv(ratesExec) && inv(ratesExec) !== inv(notifExec) && out(ratesExec) && out(ratesExec) !== out(notifExec) ? ok(`its own invokerPackage (${inv(ratesExec)}) and output folder: two ApiClient classes, no collision`) : bad('give the rates client its own <invokerPackage> and <output> — both generated clients contain a class called ApiClient');
 const gen = p('apps/ledger-api/ledger-contract/target/generated-sources');
 find(gen, 'RatesApi.java').some((f) => f.includes(path.join('dev', 'ledger', 'rates', 'api'))) && find(gen, 'RateTable.java').some((f) => f.includes(path.join('dev', 'ledger', 'rates', 'model'))) ? ok('generated in ledger-contract: dev.ledger.rates.api.RatesApi (a CLASS that calls the service) + dev.ledger.rates.model.RateTable') : bad('dev/ledger/rates/api/RatesApi.java and model/RateTable.java were not generated in ledger-contract');
-find(gen, 'OverviewApi.java').length > 0 ? ok('generated from the presentation contract: OverviewApi') : bad('OverviewApi.java was not generated — is the overview operation tagged Overview in ledger-api.yaml?');
 const appMain = p('apps/ledger-api/ledger-app/src/main/java/dev/ledger');
 const mainFiles = walk(appMain, (f) => f.endsWith('.java')).map((f) => ({ f: path.relative(appMain, f), s: java(read(f)) }));
 const builders = mainFiles.filter(({ s }) => /RestClient\.Builder/.test(s)).map(({ f }) => f);
@@ -64,20 +59,7 @@ builders.length === 1 ? ok(`exactly one place builds a RestClient from RestClien
 const ratesCfg = mainFiles.find(({ f }) => /RatesClientConfig\.java$/.test(f))?.s ?? '';
 /new\s+ApiClient\(\s*[^)\s]/.test(ratesCfg) && /setBasePath\(/.test(ratesCfg) && /RatesApi/.test(ratesCfg) ? ok('RatesClientConfig: new ApiClient(<the shared RestClient>).setBasePath(ledger.rates.base-url), RatesApi bean') : bad('dev/ledger/rates/RatesClientConfig.java must build the generated ApiClient from the shared RestClient, set the base path from configuration, and expose a RatesApi bean');
 /^\s+rates:\s*\n(\s+#.*\n)*\s+base-url:/m.test(read(p('apps/ledger-api/ledger-app/src/main/resources/application.yaml'))) ? ok('application.yaml: ledger.rates.base-url') : bad('application.yaml needs ledger.rates.base-url');
-const controllers = mainFiles.filter(({ f }) => /Controller\.java$/.test(f));
-const leaking = controllers.filter(({ s }) => /import\s+dev\.ledger\.(rates|notifications)\.model\./.test(s)).map(({ f }) => f);
-leaking.length === 0 ? ok('no controller imports a downstream model (dev.ledger.rates.model / dev.ledger.notifications.model)') : bad(`controllers must speak presentation models only; these import downstream models: ${leaking.join(', ')}`);
-const both = mainFiles.filter(({ s }) => /import\s+dev\.ledger\.rates\.model\./.test(s) && /import\s+dev\.ledger\.api\.model\./.test(s)).map(({ f }) => f);
-both.length >= 1 && both.length <= 2 ? ok(`the seam between downstream and presentation models is ${both.join(' and ')}`) : bad(`keep the downstream → presentation mapping in one or two classes (found ${both.length}: ${both.join(', ')})`);
-/implements\s+OverviewApi\b/.test(mainFiles.map(({ s }) => s).join('\n')) ? ok('a controller implements the generated OverviewApi') : bad('implement the generated OverviewApi in a controller');
 
-// 4. The browser knows one contract.
-const overviewTs = read(p('libs/web/feature-accounts/src/lib/account-overview.ts'));
-/import\s+\{[^}]*\bOverviewService\b[^}]*\}\s+from\s+['"]@ledger\/api-client['"]/.test(overviewTs) && /getAccountOverview\(/.test(overviewTs) ? ok('AccountOverview (Angular) calls the generated OverviewService.getAccountOverview') : bad('libs/web/feature-accounts/src/lib/account-overview.ts must use OverviewService from @ledger/api-client');
-!existsSync(p('libs/rates-client')) ? ok('there is no Angular client for the rates contract: the browser never calls that service') : bad('delete libs/rates-client — the browser reaches rates only through the presentation API');
-const webTs = walk(p('libs/web'), (f) => /\.(ts|html)$/.test(f) && !/\.spec\.ts$/.test(f)).concat(walk(p('apps/ledger-web/src'), (f) => /\.(ts|html)$/.test(f) && !/\.spec\.ts$/.test(f))).map(read).join('\n');
-!/8081|rates-api|\/rates\b/.test(webTs) ? ok('no web source mentions the rates service, its port or its paths') : bad('the web code must not reference the rates service (port 8081, /rates)');
-/<ledger-account-overview\b/.test(read(p('libs/web/feature-accounts/src/lib/account-detail-page.html'))) ? ok('the account page shows the overview') : bad('render <ledger-account-overview [accountId]="account.id" /> on the account detail page');
 
 // 5. Nx: projects, tags, and who is affected by which contract.
 const ratesContract = json(p('libs/rates-contract/project.json')); const ratesService = json(p('apps/rates-service/project.json'));
@@ -91,5 +73,6 @@ const byRates = affected(contracts.rates);
 const byPresentation = affected(contracts.presentation);
 ['api-client', 'ledger-api', 'ledger-web'].every((x) => byPresentation.includes(x)) && !byPresentation.includes('rates-service') && !byPresentation.includes('notifications') ? ok('editing ledger-api.yaml affects ledger-api, api-client and ledger-web — not the two microservices') : bad(`editing ledger-api.yaml should affect ledger-api, api-client, ledger-web and neither microservice (got ${byPresentation.filter((x) => !x.startsWith('dev.')).join(', ')})`);
 
-console.log(failures === 0 ? '\nChecked: three contracts, two generated clients, one generated server each side, one composed answer.' : `\n${failures} problem(s) found.`);
+
+console.log(failures === 0 ? '\nChecked: three contracts, each with one owner; a generated server on one side and a generated client on the other.' : `\n${failures} problem(s) found.`);
 process.exit(failures === 0 ? 0 : 1);
