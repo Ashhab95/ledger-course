@@ -438,7 +438,7 @@ The central schema is what Spring will send for each side of a transfer (excerpt
           format: date-time                               # the bank's clock, not the office's
 ```
 
-Everything in it comes from lessons you have done. `Money` is lesson 11's rule, a string with two decimals, so 40.00 never becomes 39.999999 on the way. The reference is lesson 12's cheque number.
+Everything in it comes from lessons you have done. `Money` is lesson 50's rule, a string with two decimals, so 40.00 never becomes 39.999999 on the way. The reference is lesson 12's cheque number.
 
 Errors are declared as lesson 06's standard rejection slip, the `ProblemDetail`.
 

@@ -289,7 +289,7 @@ The rest of the copy is the same paperwork lesson 26 did for the first client, o
 }
 ```
 
-The office's contract has three groups of operations, so the pad has three services; the panel uses one, `NotificationsService`. The model `Notification` has the fields the office files (an id, the account, the type, the amount, the transfer's reference, the message and the time), and its amount is a string, as money is everywhere in Ledger since lesson 11.
+The office's contract has three groups of operations, so the pad has three services; the panel uses one, `NotificationsService`. The model `Notification` has the fields the office files (an id, the account, the type, the amount, the transfer's reference, the message and the time), and its amount is a string, as money is everywhere in Ledger since lesson 50.
 
 :::yourturn Cached or not?
 (a) Run `npx nx run notifications-client:generate --output-style=static` twice in a row. What does the second run print? (b) Now edit only the description text near the top of notifications-api.yaml and run it again. Cache hit or miss? (c) Which other print job in the workspace reacts to the same edit? Revert with `git checkout -- libs/notifications-contract/openapi/notifications-api.yaml`.
@@ -626,7 +626,7 @@ The figure draws message 4 straight to the browser; it passes back through the d
 
 ## Adding money in whole cents
 
-The statement's totals are the one piece of arithmetic in the office, and they meet a problem lesson 11 solved on the branch's side. A JavaScript number is a binary floating-point number, like Java's double: 0.10 + 0.20 prints 0.30000000000000004, and December's three amounts, added as numbers, give 40.300000000000004. Lesson 11 made the branch write money as exact digits, BigDecimal in Java and a string such as "40.00" on the wire, never as a rounded estimate. The office receives those strings, and it must keep them exact when it adds them up.
+The statement's totals are the one piece of arithmetic in the office, and they meet a problem lesson 50 solved on the branch's side. A JavaScript number is a binary floating-point number, like Java's double: 0.10 + 0.20 prints 0.30000000000000004, and December's three amounts, added as numbers, give 40.300000000000004. Lesson 50 made the branch write money as exact digits, BigDecimal in Java and a string such as "40.00" on the wire, never as a rounded estimate. The office receives those strings, and it must keep them exact when it adds them up.
 
 JavaScript has no BigDecimal, but it has **`BigInt`**: an integer of any size, written with an n after the digits (4000n is forty dollars in cents), the counterpart of Python's int. Money in whole cents is an integer, so the route turns each amount string into cents, adds integers, and turns the total back into a string:
 
@@ -657,13 +657,13 @@ Trace the totals for the three notices above, oldest first. What are `sent` and 
 
 Converting 4020n back gives 40 units and 20 cents, printed "40.20"; converting 10n gives 0 units and 10 cents, printed "0.10". The statement printed `Sent: 40.20` and `Received: 0.10`, and the course's test checks exactly that.
 
-One honest note: for these particular amounts, adding them as numbers and rounding with `toFixed(2)` would also print `40.20`, so the test alone does not force the cents. The reason to write it this way is the rule from lesson 11, which does not depend on getting lucky with the rounding.
+One honest note: for these particular amounts, adding them as numbers and rounding with `toFixed(2)` would also print `40.20`, so the test alone does not force the cents. The reason to write it this way is the rule from lesson 50, which does not depend on getting lucky with the rounding.
 :::
 
 :::yourturn Edges of a month and of a number
 (a) toCents("40.5") would return 4005n, that is 40.05. Why can that input never reach it? (b) Alice in Montreal (UTC−5 in December) opens her page at 20:00 on 31 December 2026. Which month does the statement link ask for, and what does the statement contain? (c) A notice's time is 2026-12-31T23:30:00Z. In which month's statement does it appear?
 ---
-(a) Lesson 37's check on incoming notices accepts only amounts with exactly two decimals, and the branch always sends two (lesson 11). `toCents` relies on that check; it would be wrong without it. (b) 20:00 in Montreal is 01:00 UTC on 1 January, and the panel's toISOString() gives UTC, so the link asks for `2027-01` and the statement says "No entries for this month." The office contract defines the month as UTC ("Calendar month, YYYY-MM (UTC)"); computing it in Alice's time zone would be a contract change. (c) December: the filter compares the first seven characters of the UTC string, `2026-12`. In Montreal it was 18:30 on 31 December, which agrees.
+(a) Lesson 37's check on incoming notices accepts only amounts with exactly two decimals, and the branch always sends two (lesson 50). `toCents` relies on that check; it would be wrong without it. (b) 20:00 in Montreal is 01:00 UTC on 1 January, and the panel's toISOString() gives UTC, so the link asks for `2027-01` and the statement says "No entries for this month." The office contract defines the month as UTC ("Calendar month, YYYY-MM (UTC)"); computing it in Alice's time zone would be a contract change. (c) December: the filter compares the first seven characters of the UTC string, `2026-12`. In Montreal it was 18:30 on 31 December, which agrees.
 :::
 
 ## What this arrangement does not do yet

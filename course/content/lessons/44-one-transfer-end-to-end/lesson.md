@@ -88,7 +88,7 @@ Here is the whole trip as one table, the stage table lesson 00 promised. Each ro
 | # | Stage | Who, in the branch | What they hold | Built in |
 |---|---|---|---|---|
 | 1 | The transfer form | the slip at the lobby counter, with courtesy checks | a form model with `amount: 40`, a number | lessons 15, 19, 20 |
-| 2 | `TransfersApi` → printed `TransfersService` | the counter's slip pad | a `TransferRequest` with `amount: "40.00"`, a string | lessons 11, 20, 26 |
+| 2 | `TransfersApi` → printed `TransfersService` | the counter's slip pad | a `TransferRequest` with `amount: "40.00"`, a string | lessons 50, 20, 26 |
 | 3 | The interceptor | the clip that attaches Alice's ID card | the request plus an `Authorization` header | lessons 29, 30 |
 | 4 | `HttpClient` | the runner who carries the slip | the request on its way | lesson 17 |
 | 5 | The dev-server proxy | the forwarding desk at the counter's door (4200) | bytes, sent on to window 8080 | lesson 17 |
@@ -106,13 +106,13 @@ Here is the whole trip as one table, the stage table lesson 00 promised. Each ro
 | 17 | Back at the counter | the runner returns; the display boards change | `TransferResponse`; two new balances | lessons 16, 17, 20 |
 | 18 | Later: the notice tray | the tray, filled from the office across the street when Alice asks | `Notification[]` | lesson 39 |
 
-Read the "what they hold" column top to bottom and one thing stands out: the same 40.00 takes five forms without changing value. It is a number in the form, a string on the wire, a `BigDecimal` in Java, a `NUMERIC(19,4)` in the book, and a string again on its way to the office. Lesson 11 made that so, and the contract (lesson 23) keeps the two ends agreeing about it.
+Read the "what they hold" column top to bottom and one thing stands out: the same 40.00 takes five forms without changing value. It is a number in the form, a string on the wire, a `BigDecimal` in Java, a `NUMERIC(19,4)` in the book, and a string again on its way to the office. Lesson 50 made that so, and the contract (lesson 23) keeps the two ends agreeing about it.
 
 ### At the counter (stages 1 to 5)
 
 Alice stands at the lobby counter, the Angular app in her browser (lesson 15). The transfer form is a slip with courtesy checks (lessons 19 and 20): it refuses an empty amount or the same account twice before anything leaves the counter, and lesson 20 was blunt about what that is worth: nothing, as a rule. Alice controls her browser and can send any slip she likes with curl. The checks that count are behind the glass.
 
-When she presses Send, the form's action hands the three values to `TransfersApi`, the counter's adapter over the slip pad printed from the contract (lesson 26). The pad writes the request the contract describes, with the amount as the string `"40.00"` (lesson 11: money is never a floating-point number on the wire). On its way out, the request passes the interceptor of lesson 30, the clip that attaches Alice's ID card, the token she was given at login (lesson 29). `HttpClient`, the runner of lesson 17, carries it to the counter's own door, port 4200, where the forwarding desk reads the path, sees `/api`, and sends it on to window 8080. The browser never talks to 8080 itself; lesson 17's same-origin rule would seal the answer.
+When she presses Send, the form's action hands the three values to `TransfersApi`, the counter's adapter over the slip pad printed from the contract (lesson 26). The pad writes the request the contract describes, with the amount as the string `"40.00"` (lesson 50: money is never a floating-point number on the wire). On its way out, the request passes the interceptor of lesson 30, the clip that attaches Alice's ID card, the token she was given at login (lesson 29). `HttpClient`, the runner of lesson 17, carries it to the counter's own door, port 4200, where the forwarding desk reads the path, sees `/api`, and sends it on to window 8080. The browser never talks to 8080 itself; lesson 17's same-origin rule would seal the answer.
 
 ### Behind the glass (stages 6 to 13)
 
@@ -223,7 +223,7 @@ Follow only the amount. What is it at each stage, and where can you see that?
 | the `accounts.balance` column | `NUMERIC(19, 4)` | the 422 below says "short by 440.0000" |
 | the notice sent to the office | `"40.00"`, checked against "digits, a dot, two digits" | the office's hand check (lesson 37) |
 
-When we ran it, the response body was `{"reference":"LDG-2F63-1",…,"amount":"40.00",…,"fromBalanceAfter":"60.00","toBalanceAfter":"90.00"}`. A second transfer of 500.00 from the remaining 60.00 answered `422` with `"detail":"Account 1 is short by 440.0000"`. The message prints the book's four decimal places, while the JSON field `"shortfall":"440.00"` went through lesson 11's money serializer, an honest leak of the database's form into a message.
+When we ran it, the response body was `{"reference":"LDG-2F63-1",…,"amount":"40.00",…,"fromBalanceAfter":"60.00","toBalanceAfter":"90.00"}`. A second transfer of 500.00 from the remaining 60.00 answered `422` with `"detail":"Account 1 is short by 440.0000"`. The message prints the book's four decimal places, while the JSON field `"shortfall":"440.00"` went through lesson 50's money serializer, an honest leak of the database's form into a message.
 :::
 
 ## Spring answers only after the office has answered

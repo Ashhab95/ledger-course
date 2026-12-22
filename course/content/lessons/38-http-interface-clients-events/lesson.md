@@ -215,7 +215,7 @@ Compiling the contract module (`./mvnw -pl ledger-contract compile`) prints 20 J
 
 The method you will call, exactly as printed: `public Notification createNotification(@jakarta.annotation.Nonnull NewNotification newNotification) throws RestClientResponseException`.
 
-The models are filled in with chained setters, one per field, and `amount` is a `BigDecimal`, lesson 11's exact type for money.
+The models are filled in with chained setters, one per field, and `amount` is a `BigDecimal`, lesson 50's exact type for money.
 
 The printed classes need one library the module did not have: the client imports Jackson 3's JSON mapper directly, so `ledger-contract` declares `tools.jackson.core:jackson-databind`, following lesson 08's rule: declare what your own code imports instead of relying on a jar that happens to arrive transitively (its version comes from the parent's list).
 
@@ -302,7 +302,7 @@ The `RestClient` comes from `RestClient.Builder`, a bean that Spring Boot create
 
 The Boot documentation: "Spring Boot creates and pre-configures a prototype RestClient.Builder bean for you. It is strongly advised to inject it in your components and use it to create RestClient instances." Prototype is lesson 03's temp: every injection gets a fresh builder, so what this configuration does to its copy cannot leak into anybody else's.
 
-Why insist on the builder? Because of money. The printed model holds the amount as a `BigDecimal`, and lesson 37's office accepts only a string with two decimals. The class that writes a `BigDecimal` that way is lesson 11's `MoneySerializer`, registered on the application's own JSON mapper. The pre-configured builder uses that mapper, and the two timeouts from the previous section, and the test fake described at the end of this lesson. A client built from it speaks the bank's dialect.
+Why insist on the builder? Because of money. The printed model holds the amount as a `BigDecimal`, and lesson 37's office accepts only a string with two decimals. The class that writes a `BigDecimal` that way is lesson 50's `MoneySerializer`, registered on the application's own JSON mapper. The pre-configured builder uses that mapper, and the two timeouts from the previous section, and the test fake described at the end of this lesson. A client built from it speaks the bank's dialect.
 
 ```diagram
 {
@@ -316,7 +316,7 @@ Why insist on the builder? Because of money. The printed model holds the amount 
     { "role": "infra", "label": "configuration" }
   ],
   "nodes": [
-    { "id": "mapper", "label": "JSON mapper", "sub": "+ MoneySerializer (L11)", "role": "backend", "x": 0, "y": 0, "w": 165, "h": 44 },
+    { "id": "mapper", "label": "JSON mapper", "sub": "+ MoneySerializer (L50)", "role": "backend", "x": 0, "y": 0, "w": 165, "h": 44 },
     { "id": "time", "label": "spring.http.clients", "sub": "connect 1s, read 2s", "role": "infra", "mono": true, "x": 177, "y": 0, "w": 165, "h": 44 },
     { "id": "props", "label": "LedgerProperties", "sub": "notifications.base-url", "role": "infra", "mono": true, "x": 355, "y": 0, "w": 165, "h": 44 },
     { "id": "builder", "label": "RestClient.Builder", "sub": "made by Boot, prototype", "role": "backend", "mono": true, "x": 0, "y": 130, "w": 200, "h": 44 },
