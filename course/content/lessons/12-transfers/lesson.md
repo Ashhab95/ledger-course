@@ -68,7 +68,7 @@ Ledger already has the two kinds of line. Lesson 11's enum of line types has thr
     { "box": "accent", "label": "the pair this lesson adds" }
   ],
   "panels": [
-    { "title": "(a) before: after lesson 11's deposit", "spec": { "type": "boxes", "nodes": [
+    { "title": "(a) before: after lesson 50's deposit", "spec": { "type": "boxes", "nodes": [
       { "id": "a", "label": "Alice", "sub": "125.0000", "role": "infra", "mono": true, "x": 4, "y": 6, "w": 100, "h": 44 },
       { "id": "b", "label": "Bob", "sub": "50.0000", "role": "infra", "mono": true, "x": 114, "y": 6, "w": 100, "h": 44 },
       { "id": "t", "label": "transactions", "sub": "1 line: DEPOSIT 25.00", "role": "infra", "mono": true, "x": 4, "y": 84, "w": 210, "h": 44 } ] } },

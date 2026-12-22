@@ -59,7 +59,7 @@ Lesson 39 had exactly such a mistake. A dev-server proxy file without a `/notify
 
 Picture a bank that hires a **mystery shopper**. She is not an inspector with a clipboard in the back room. She walks in through the front door like any customer, takes a slip at the counter, fills it in, pushes it through the window, waits for the reply, and checks that her account shows the right number afterwards. She knows nothing about how the staff are organised. If the window clerk, the officer, the archivist and the office across the street are each fine on their own but one of them is not connected to the next, she is the one who notices, because her transfer never arrives.
 
-An **end-to-end test** is Ledger's mystery shopper: a test that drives the whole running application from the outside, through a real browser, with nothing replaced. Its "front door" is the Angular page on its port; behind it run the real Spring server with its real database, and the real Express notifications service. Lesson 22 parked "a test that drives the whole running app, browser to database, with nothing faked" for this lesson; here it is.
+An **end-to-end test** is Ledger's mystery shopper: a test that drives the whole running application from the outside, through a real browser, with nothing replaced. Its "front door" is the Angular page on its port; behind it run the real Spring server with its real database, and the real Express notifications service. Lesson 22 parked "a test that drives the whole running app, browser to database, with nothing faked" for this lesson, and the transfer you walked by hand through three programs in lesson 44 is exactly the walk she automates; here she is.
 
 ```diagram
 {

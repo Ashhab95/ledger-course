@@ -52,7 +52,7 @@ Figure 45.1 is the stack of lessons 00, 02 and 42, with one new box under Maven:
 
 Start with the problem lesson 46 is about to create. A second Java service, `apps/rates-service`, needs a POM. The quick way is to copy the `<properties>` and the `<build>` section of `apps/ledger-api/pom.xml` into it. That works on the first day. On the ninetieth day someone raises the Java level in one copy, or adds an enforcer rule to the other, and the two services quietly disagree about rules that were meant to be the same. Nobody decided that they should differ; the copies drifted. A rule written in two places is two rules.
 
-Lesson 49 already gave the picture for a parent: head office's standard plan, which a branch's own plan builds on, changing only the lines that are special to it. Until now, Ledger's "head office plan" was simply the file one folder up. For several services that is not enough, because a second service does not live one folder up from anything of Ledger's. So head office does what it does with every other standard part: it keeps the plan in the **company warehouse**, the repository of lesson 42, under **edition numbers**. A branch's plan names the edition it builds on, "head office's standard plan, edition 1.1.0", and the contractor fetches exactly that edition. When head office improves the plan, it files a new edition; each branch moves to it when it chooses.
+Lesson 49 parked "a parent POM of your own, published and shared by several projects" for this lesson; here it is. That lesson already gave the picture for a parent: head office's standard plan, which a branch's own plan builds on, changing only the lines that are special to it. Until now, Ledger's "head office plan" was simply the file one folder up. For several services that is not enough, because a second service does not live one folder up from anything of Ledger's. So head office does what it does with every other standard part: it keeps the plan in the **company warehouse**, the repository of lesson 42, under **edition numbers**. A branch's plan names the edition it builds on, "head office's standard plan, edition 1.1.0", and the contractor fetches exactly that edition. When head office improves the plan, it files a new edition; each branch moves to it when it chooses.
 
 That is all a **shared parent POM** is: a parent with its own coordinates and its own version line, published to a repository and inherited by coordinates, the same way Spring Boot's starter parent has been inherited since lesson 01. Python teams solve the same problem the same way when they publish their shared tool configuration as a versioned package and pin it in every project; nobody copies the file.
 
@@ -365,7 +365,7 @@ That gives a method you can hand to anyone, including an assistant: **to find wh
 :::yourturn Three more authors
 Use the same file. (a) Which POM writes the `<skip>true</skip>` of the Spring Boot plugin? (b) Which writes the enforcer's `<version>[21,)</version>`? (c) `ledger-app` runs the Boot plugin, so its effective POM must say `<skip>false</skip>`. Which command would show you who wrote that, and what would the comment name?
 ---
-(a) `ledger-parent:1.1.0`, line 44, inside `<pluginManagement>`: lesson 07's "a module is a library unless it says otherwise", now a company rule. (b) `ledger-parent:1.1.0`, line 78, inside the `enforce-java` execution. (c) The same command for the module: `./mvnw -B -pl ledger-app help:effective-pom -Dverbose -Doutput=target/eff-app.xml` (without `-N`, which means "the outer POM only"). Ours named `dev.ledger:ledger-app:1.1.0-SNAPSHOT, line 152`, the module's own POM, while the `<skip>true</skip>` it beat is still listed under `<pluginManagement>` with `ledger-parent`'s name: the lowest POM won, which is the next section's rule.
+(a) `ledger-parent:1.1.0`, line 44, inside `<pluginManagement>`: lesson 07's rule that a module is a library unless it says otherwise, now a company rule. (b) `ledger-parent:1.1.0`, line 78, inside the `enforce-java` execution. (c) The same command for the module: `./mvnw -B -pl ledger-app help:effective-pom -Dverbose -Doutput=target/eff-app.xml` (without `-N`, which means "the outer POM only"). Ours named `dev.ledger:ledger-app:1.1.0-SNAPSHOT, line 152`, the module's own POM, while the `<skip>true</skip>` it beat is still listed under `<pluginManagement>` with `ledger-parent`'s name: the lowest POM won, which is the next section's rule.
 :::
 
 ## Overriding one line
@@ -663,7 +663,7 @@ Whenever Maven talks to the repository with id `ledger-platform`, fetching the p
 
 ## Parent or BOM?
 
-Lesson 08 imported Guava's list of editions as a **BOM** because "a project can only inherit from a single parent". The server's POM now uses both mechanisms side by side, and the difference decides where a shared setting can travel.
+Lesson 08 imported Guava's list of editions as a **BOM** because a POM has exactly one parent, and Ledger's was already Spring Boot's. The server's POM now uses both mechanisms side by side, and the difference decides where a shared setting can travel.
 
 ```diagram
 {
@@ -711,6 +711,10 @@ The house rules of lesson 35 need one line too: the parent carries the tag `type
 With the arrow, `npx nx show projects --affected --files=platform/repo/dev/ledger-platform/ledger-parent/maven-metadata.xml` printed `ledger-parent, ledger-api, dev.ledger:ledger-contract, dev.ledger:ledger-app, dev.ledger:ledger-core, ledger-web-e2e`, and not `ledger-web` or `notifications`.
 
 In lesson 32's renovation picture: a new edition of head office's plan means re-inspecting every room built from that plan, and only those. Because the server's cache inputs include its dependencies, publishing a parent also invalidates the server's cached `build` and `test`: a parent bump is a change CI must build.
+
+## The whole life of a shared parent
+
+Put the pieces of this lesson side by side and the life of a company parent fits in one paragraph. It lives as a released POM in the company warehouse, under its coordinates and edition numbers; its source is somewhere else, and no service ever reads that source. A service finds it the way Maven finds any part: its `<parent>` names the coordinates and edition, the empty `<relativePath/>` forbids a search on disk, and a repository declared in settings tells Maven which warehouse to ask after the shelf. A service overrides a line by writing the same line lower down, a property, a managed version, a plugin setting or an execution with the same id, and the lowest POM in the chain wins, but only for the POMs that inherit from the one where the override is written. And the parent is bumped in two steps by two teams: the platform team publishes a new edition and never touches an old one; each service moves its one `<parent>` version line when it chooses, after diffing the effective POM to see what the new edition brings.
 
 ## Your task
 

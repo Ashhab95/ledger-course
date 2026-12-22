@@ -181,7 +181,7 @@ In the stockroom picture, the POM is the plan for the job; `settings.xml` is the
 
 Maven 3.9 reads that card from two places: the **global** settings inside the Maven installation (`conf/settings.xml`), and the **user** settings in your home folder, `~/.m2/settings.xml`. If both exist they are merged, "with the user-specific `settings.xml` being dominant". Neither is in the project or in git.
 
-That leaves a problem for a course: a mirror written into your user settings would exist on your machine only, and the checks could not see it. So Ledger ships its settings with the project and tells Maven to use them. Maven's command line has the option `-s <file>`, "alternate path for the user settings file", and lesson 49's wrapper reads a file of standard command-line options on every run, `.mvn/maven.config`, which has said `--no-transfer-progress` since lesson 01. Your task adds two lines:
+That leaves a problem for a course: a mirror written into your user settings would exist on your machine only, and the checks could not see it. So Ledger ships its settings with the project and tells Maven to use them. Maven's command line has the option `-s <file>`, "alternate path for the user settings file", and Maven reads a file of standard command-line options on every run in this project, lesson 49's `.mvn/maven.config`, which so far holds only `--no-transfer-progress`. Your task adds two lines:
 
 ```text apps/ledger-api/.mvn/maven.config
 --no-transfer-progress
@@ -242,7 +242,7 @@ So far the shelf and the warehouses only supplied parts to Ledger. The other dir
 
 In the picture, install is putting your own sealed box on your own stockroom shelf; deploy is delivering it to the company warehouse, labelled with its catalogue number, where every branch of the company can order it.
 
-Lesson 07 warned against `install` and parked its real uses for this lesson. Here they are. Inside one reactor nobody needs it: lesson 07 showed that Maven uses a sibling module's current code only when the same command builds it, and that an installed `ledger-core` is a copy from the moment you installed, which a `-pl` build will silently use instead of today's code. Lesson 43's troubleshooting lab met that stale copy as a real failure. Installing is for handing a module to builds *outside* this folder on the same machine, a second project that depends on `ledger-core` for example. Ledger has no such project, and its rule stays: never install Ledger.
+Lesson 07 warned against `install` and parked its real uses for this lesson, and lesson 36 parked them again, together with cleaning up afterwards. Here they are. Inside one reactor nobody needs it: lesson 07 showed that Maven uses a sibling module's current code only when the same command builds it, and that an installed `ledger-core` is a copy from the moment you installed, which a `-pl` build will silently use instead of today's code. Lesson 43's troubleshooting lab met that stale copy as a real failure. Installing is for handing a module to builds *outside* this folder on the same machine, a second project that depends on `ledger-core` for example. Ledger has no such project, and its rule stays: never install Ledger.
 
 That rule collides with `deploy`. Lesson 02's lifecycle rule says that asking for a phase runs every phase before it, and `install` comes right before `deploy`. A plain deploy would therefore install every module on the way. The install plugin has a switch for exactly this, and Ledger's parent POM sets it once for all four modules:
 

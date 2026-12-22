@@ -75,7 +75,7 @@ chunk-DNFTvfly.js  chunk-…js  chunk-…js  favicon.ico  index.html  main-ZZIYL
 
 Seven files (the three `chunk-…` files are lesson 34's lazily loaded feature libraries). This is the whole counter in its shipping form: an `index.html` that is an empty counter frame, plus the JavaScript that builds the counter inside the browser, exactly what lesson 15 said the dev server hands out. Nothing here needs a server that understands Angular. Any program that can hand out files can serve them.
 
-Spring Boot can. Lesson 27 used the rule to publish the contract: "By default, Spring Boot serves static content from a directory called `/static` … in the classpath." The **classpath** is the set of places the running server loads classes and files from: `target/classes` during a build, `BOOT-INF/classes` inside the jar. A file at `static/index.html` on the classpath is served at `/index.html`, and for the bare address `/` Boot "first looks for an `index.html` file in the configured static content locations" and serves it as the welcome page.
+Spring Boot can. Lesson 27 used the rule to publish the contract: "By default, Spring Boot serves static content from a directory called `/static` … in the classpath." The classpath, lesson 08's list of places the JVM looks in, is also where the running server loads files from: `target/classes` during a build, `BOOT-INF/classes` inside the jar. A file at `static/index.html` on the classpath is served at `/index.html`, and for the bare address `/` Boot "first looks for an `index.html` file in the configured static content locations" and serves it as the welcome page.
 
 So the plan is a copy: before the jar is packed, put the seven files into `target/classes/static`, and they travel inside the container to `BOOT-INF/classes/static`. In the picture, the counter is folded flat and packed in the container with the staff; when the foreman unpacks, the counter is standing in the lobby again, on the same building's front door.
 
@@ -301,7 +301,7 @@ So two different machines are called "profile", and this lesson uses both:
 `./mvnw -Pprod spring-boot:run` still starts Spring on the dev day: lesson 05's plugin setting adds `--spring.profiles.active=dev`, and that outranks anything in a file. The other way round, `java -jar … --spring.profiles.active=prod` cannot add what the build left out: a jar built without `-Pprod` contains no Angular pages at all. One chooses what goes into the container; the other chooses which binder page is read when it is opened.
 :::
 
-Ledger's Maven profile, at the bottom of `ledger-app/pom.xml`, does two things when it is active. It books the counter copy of the first section. And it changes the value of one POM **property**, a named value the POM can use elsewhere, the way lesson 08 used `<guava.version>`. The property is called `activated.profile`; the POM declares it near the top with the value `default`, and the profile overrides it with `prod`:
+Ledger's Maven profile, at the bottom of `ledger-app/pom.xml`, does two things when it is active. It books the counter copy of the first section. And it changes the value of one POM **property**, a named value the POM can use elsewhere, like the `<java.version>` that lesson 49 watched Ledger's POM override. The property is called `activated.profile`; the POM declares it near the top with the value `default`, and the profile overrides it with `prod`:
 
 ```xml apps/ledger-api/ledger-app/pom.xml (excerpt: the property and the profile, copy job folded)
   <properties>

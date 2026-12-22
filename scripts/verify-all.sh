@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
 done
 mkdir -p "$WORK"
 LESSONS=$(node -e 'const c=require("'"$ROOT"'/course/content/curriculum.json");console.log(c.phases.flatMap(p=>p.lessons).join(" "))')
-report="$WORK/report.md"; : > "$report"
+report="$WORK/report.md"; : > "$report"; : > "$WORK/earlier-failures.log"
 echo "# verify-all report — $(date)" >> "$report"
 fail_total=0
 
@@ -65,9 +65,10 @@ for NN in $LESSONS; do
     bad_earlier=""
     for PP in $LESSONS; do
       [ "$PP" = "$NN" ] && break   # LESSONS is in curriculum order: everything before NN is "earlier"
-      run_lesson "$PP" "$ddir" || bad_earlier="$bad_earlier $PP"
+      # keep the failing earlier lesson's output: an intermittent failure cannot be diagnosed from its name alone
+      run_lesson "$PP" "$ddir" || { bad_earlier="$bad_earlier $PP"; { echo "--- earlier lesson $PP at lesson-$NN-solution ($(date)) ---"; cat "$WORK/last.log"; } >> "$WORK/earlier-failures.log"; }
     done
-    if [ -n "$bad_earlier" ]; then printf "[earlier broken:%s]" "$bad_earlier"; echo "- lesson $NN: earlier lessons broken at solution:$bad_earlier" >> "$report"; fail_total=$((fail_total+1)); else printf "[earlier ✔]"; fi
+    if [ -n "$bad_earlier" ]; then printf "[earlier broken:%s]" "$bad_earlier"; echo "- lesson $NN: earlier lessons broken at solution:$bad_earlier" >> "$report"; cat "$WORK/earlier-failures.log" >> "$report" 2>/dev/null; fail_total=$((fail_total+1)); else printf "[earlier ✔]"; fi
   fi
   cleanup_tag "lesson-$NN-solution"
   echo
