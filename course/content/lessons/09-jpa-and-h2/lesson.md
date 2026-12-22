@@ -325,7 +325,7 @@ Every annotation is visible in it: the table name, the exact decimal with four p
     { "line": "accent", "label": "the money column" }
   ],
   "groups": [
-    { "label": "class Account (@Entity)", "nodes": ["fid", "fown", "fbal", "fopen"], "role": "backend" },
+    { "label": "@Entity Account", "nodes": ["fid", "fown", "fbal", "fopen"], "role": "backend" },
     { "label": "table accounts", "nodes": ["cid", "cown", "cbal", "copen"], "role": "infra" }
   ],
   "nodes": [

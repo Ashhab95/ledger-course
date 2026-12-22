@@ -28,6 +28,24 @@ describe('curriculum order (flattened phase arrays, not lesson numbers)', () => 
       expect(startBaseRef('40')).toBe('lesson-44-solution');
     }
   });
+  it('lessons inserted later (49 after 02, 50 after 11, 51 after 46) start from the lesson before them in READING order', () => {
+    const ids = orderedLessons().map((l) => l.id);
+    // [inserted lesson, the lesson it follows]: each is checked only once curriculum.json really lists the pair that way
+    for (const [id, after] of [['49', '02'], ['50', '11'], ['51', '46']] as const) {
+      if (!ids.includes(id) || ids[ids.indexOf(after) + 1] !== id) continue;
+      const next = ids[ids.indexOf(id) + 1];
+      expect(previousInOrder(id)?.id).toBe(after);
+      expect(neighbours(after).next?.id).toBe(id);
+      expect(startBaseRef(id)).toBe(`lesson-${after}-solution`);
+      if (next) {
+        expect(neighbours(id).next?.id).toBe(next);
+        expect(neighbours(next).prev?.id).toBe(id);
+        expect(startBaseRef(next)).toBe(`lesson-${id}-solution`); // the lesson after it builds on IT, not on the lower number
+      }
+    }
+    // nothing in the order relies on ids being ascending
+    expect(ids).not.toEqual([...ids].sort());
+  });
   it('prev/next follow the same order', () => {
     const ids = orderedLessons().map((l) => l.id);
     if (ids.includes('43')) {

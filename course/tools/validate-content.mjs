@@ -1383,6 +1383,7 @@ async function main() {
       const r = kit.validateMapData(m.data, kit.validateDiagram);
       for (const e of r.errors) sharedProblems.push(`${rel(mapFile)}: ${e}`);
       for (const view of Object.values(m.data?.views ?? {})) for (const n of view.nodes ?? []) for (const l of n.lessons ?? []) if (!curriculum.byId.has(l)) sharedProblems.push(`${rel(mapFile)}: part "${n.id}" lists lesson ${l}, which is not in curriculum.json`);
+      for (const view of Object.values(m.data?.views ?? {})) for (const e of view.edges ?? []) for (const l of e.lessons ?? []) if (!curriculum.byId.has(l)) sharedProblems.push(`${rel(mapFile)}: arrow ${e.from} → ${e.to} lists lesson ${l}, which is not in curriculum.json`);
     }
   } else kit.registerMap(undefined, curriculum.order.map((c) => c.id));
   const linkUsage = new Map();
@@ -1408,6 +1409,12 @@ async function main() {
   else {
     printHuman(reports, linkResults, linkUsage, opts, refDir);
     if (sharedProblems.length) process.stdout.write(`\n✘ shared map (course/content/_shared/map.json)\n${[...new Set(sharedProblems)].map((x) => `    ${x}`).join('\n')}\n`);
+    // README.md and ARCHITECTURE.md carry lesson counts and the lesson tables generated from curriculum.json: say so
+    // when they have fallen behind (a note, not a failure: the lessons themselves are fine)
+    if (!opts.content && !opts.lessons?.length) {
+      try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'sync-docs.mjs'), '--check'], { stdio: 'pipe' }); }
+      catch { process.stdout.write('\n! README.md / ARCHITECTURE.md are behind curriculum.json (lesson counts, lesson tables) — run: node scripts/sync-docs.mjs\n'); }
+    }
   }
   return reports.some((r) => r.errors.length) || sharedProblems.length ? 1 : 0;
 }

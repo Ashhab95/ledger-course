@@ -436,11 +436,11 @@ export function anchorOnRect(r: Rect, toward: Point): Point {
 }
 
 /** A labelled group rectangle (drawn behind its member nodes). */
-export function group(r: Rect, label: string, role?: Role): string {
+export function group(r: Rect, label: string, role?: Role, align: 'left' | 'right' = 'left'): string {
   const fill = role ? fillFor(role) : 'var(--dk-fill-box)';
   return `<g class="dk-group">` +
     `<rect x="${fmt(r.x)}" y="${fmt(r.y)}" width="${fmt(r.w)}" height="${fmt(r.h)}" rx="5" fill="${fill}" fill-opacity="${role ? 0.35 : 0.6}" stroke="var(--dk-rule)" stroke-width="1" stroke-dasharray="4 3"/>` +
-    textLines(r.x + 8, r.y + 11, [label], { size: FONT.tiny, anchor: 'start', fill: 'var(--dk-slate)', weight: 600, letterSpacing: '0.06em', upper: true }) +
+    textLines(align === 'right' ? r.x + r.w - 8 : r.x + 8, r.y + 11, [label], { size: FONT.tiny, anchor: align === 'right' ? 'end' : 'start', fill: 'var(--dk-slate)', weight: 600, letterSpacing: '0.06em', upper: true }) +
     `</g>`;
 }
 

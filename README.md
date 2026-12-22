@@ -1,6 +1,6 @@
 # Ledger: a full-stack course that builds one bank
 
-This folder is a local, self-contained course. Across 44 lessons in 8 phases you build one application, **Ledger**, a
+This folder is a local, self-contained course. Across <!--n:lessons-->52<!--/n--> lessons in <!--n:phases-->8<!--/n--> phases you build one application, **Ledger**, a
 small bank: accounts, deposits, transfers with locking, a paged transaction history, JWT logins with ownership rules,
 an OpenAPI contract that generates code for three tiers, an Express notifications service that hears about every
 transfer, end-to-end tests, a single packaged jar, and a rehearsed Maven release.
@@ -9,9 +9,11 @@ The stack: Spring Boot 4.1 on Java 21 (built with Maven), Angular 22 (zoneless, 
 workspace tool, OpenAPI Generator, Express 5 in TypeScript, Playwright. Every lesson continues the code of the previous
 one, so the last lesson leaves you with the complete, running application.
 
-Each lesson has the same parts: the lesson text (three opening questions, figures, worked examples, "Your turn"
-exercises with solutions, a task), automated checks that fail when you start and pass when your work is done, three
-levels of hints, a short quiz, and an answer key you can compare your work against.
+Each lesson has the same parts: the lesson text (a short opening that says where the app stands and what the lesson
+adds, the course's standing map with this lesson's piece highlighted, then one idea at a time with figures, worked
+examples and "Your turn" exercises with solutions, and a task), automated checks that fail when you start and pass when
+your work is done, three levels of hints, a short quiz, and an answer key you can compare your work against. The first
+lesson, <!--n:first-->00<!--/n-->, is reading only: it introduces the map and has nothing to build.
 
 ## Prerequisites
 
@@ -80,9 +82,14 @@ solution), a Continue button, and a Ledger architecture map whose parts light up
 does not exist yet, the dashboard offers "Prepare practice repo".
 
 **Lesson page** (`/lesson/NN`). The header shows the lesson number and title, status chips, a **Highlighter** toggle
-and the main **Check my work** button. The lesson text opens with three questions, which the "Answers" panel near the
-end answers; "Your turn" exercises have a collapsed "Show solution"; figures are numbered per lesson (Figure 17.3 is
-lesson 17's third figure). The quiz is at the bottom; every option has an explanation.
+and the main **Check my work** button. The lesson text opens with a lead paragraph and the standing map (the same picture
+of Ledger throughout the course, with the part this lesson teaches in crimson and the parts not built yet dashed), and
+ends with three takeaways, suggested reading and a "Parked for later" list: what the lesson named without explaining,
+each with a link to the lesson that comes back to it, or the note "look it up when needed" for details no lesson
+drills. "Your turn" exercises have a collapsed "Show solution"; figures are numbered per lesson (Figure 17.3 is lesson
+17's third figure). The quiz is at the bottom; every option has an explanation. A reading-only lesson (lesson
+<!--n:first-->00<!--/n-->) has no task, checks or solution: its page shows the text and the quiz, and it counts as done
+once read.
 
 The right-hand pane has three modes, switched with pill tabs:
 
@@ -210,8 +217,9 @@ sb-angular/                 the course repo: course app, lesson content, scripts
 ```
 
 - **`reference/`** holds two tags per lesson: `lesson-NN-start` (the previous lesson's solution plus this lesson's
-  check files and stubs) and `lesson-NN-solution` (the completed step). 88 tags in all. Lesson 43's tags are on the
-  side branch `maven-lab`, which starts from `lesson-08-solution`. `lesson-42-solution` is the finished application;
+  check files and stubs) and `lesson-NN-solution` (the completed step), for each of the <!--n:tasks-->51<!--/n--> lessons that have something to build:
+  <!--n:tags-->102<!--/n--> tags in all. Lesson 43's tags are on the
+  side branch `maven-lab`, which starts from `lesson-08-solution`. `lesson-<!--n:lastTask-->48<!--/n-->-solution` is the finished application;
   its own `README.md` explains how to run, test, package and release it. Read the answer key freely, but do not commit
   to it: the course app computes every lesson start and solution from it.
 - **`practice/`** is where you work. The course app commits there only when you start a lesson or apply a solution
@@ -219,7 +227,7 @@ sb-angular/                 the course repo: course app, lesson content, scripts
 
 ## Running the finished application
 
-The finished Ledger is the answer key at `lesson-42-solution` (or your `practice/` once lesson 42 passes). Its own
+The finished Ledger is the answer key at `lesson-<!--n:lastTask-->48<!--/n-->-solution` (or your `practice/` once lesson <!--n:lastTask-->48<!--/n--> passes). Its own
 `README.md` has the full instructions; in short, from the workspace root, with `source scripts/env.sh` done first:
 
 ```sh
@@ -227,6 +235,8 @@ npx nx serve notifications     # Express on :3001
 npx nx serve ledger-api        # Spring Boot on :8080, profile "dev", in-memory database
 npx nx serve ledger-web        # Angular on :4200, proxies /api and /notify
 ```
+
+From lesson 46 on there is a fourth program, the rates service: `npx nx serve rates-service` (Spring Boot on :8081).
 
 Open <http://localhost:4200> and log in with a demo user. Both are seeded by the Flyway migrations
 `V6__create_users.sql` and `V7__accounts_owner_user.sql` in `ledger-core`; the password is `password` for both.
@@ -240,98 +250,109 @@ The packaged jar (`npx nx run ledger-api:package-prod`, lesson 41) uses the same
 
 ## Lesson order
 
-Lesson order comes from `course/content/curriculum.json`, not from the numbers. Two lessons were added later and sit
-out of numeric order: **lesson 43** (Maven troubleshooting lab) comes right after lesson 08, and **lesson 44** (one
-transfer end to end) comes right after lesson 39. Previous/next, the start deltas and "earlier lessons" all follow this
-order.
+Lesson order comes from `course/content/curriculum.json`, not from the numbers. Lessons that were added or split off
+later keep the number they were given and sit where they belong in the reading order: <!--n:outOfOrder-->lesson 49 after 02, lesson 43 after 08, lesson 50 after 11, lesson 44 after 39 and lesson 51 after 46<!--/n-->.
+Previous/next, the sidebar, the start deltas ("Start this lesson" applies the difference from the previous lesson *in
+this order*) and "earlier lessons" all follow this order.
 
-Minutes are each lesson's own estimate (`minutes` in its `lesson.md`).
+Minutes are each lesson's own estimate (`minutes` in its `lesson.md`). The tables and every count in this file are
+generated from the curriculum by `node scripts/sync-docs.mjs`; do not edit them by hand.
 
+<!-- lessons:start -->
 **Phase 1. Backend foundations: Maven and Spring Boot core**
 
 | # | Lesson | Min |
 |---|---|---|
-| 01 | The POM: your project's contract with Maven | 60 |
-| 02 | Your first Spring Boot application — and the build lifecycle | 70 |
-| 03 | Inversion of Control: beans, the ApplicationContext and DI | 75 |
-| 04 | REST controllers: exposing accounts over HTTP | 70 |
-| 05 | Configuration, profiles and conditional beans | 75 |
-| 06 | Validation and error handling with ProblemDetail | 75 |
+| 00 | The map: what you are going to build and what sits on what *(reading only: nothing to build)* | 45 |
+| 01 | A running web server: your first Spring Boot application | 60 |
+| 02 | What Maven did: the POM, where jars come from, the lifecycle and a jar you can run | 70 |
+| 49 | The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases | 75 |
+| 03 | Inversion of Control: beans, the ApplicationContext and DI | 90 |
+| 04 | REST controllers: exposing accounts over HTTP | 90 |
+| 05 | Configuration, profiles and conditional beans | 95 |
+| 06 | Validation and error handling with ProblemDetail | 85 |
 | 07 | The reactor: multi-module builds and module selection | 90 |
-| 08 | The dependency mechanism: scopes, transitives, conflicts and BOMs | 90 |
-| 43 | Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh | 95 |
+| 08 | The dependency mechanism: scopes, transitives, conflicts and BOMs | 85 |
+| 43 | Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh | 90 |
 
 **Phase 2. Persistence: JPA, Flyway, transactions, locking and money**
 
 | # | Lesson | Min |
 |---|---|---|
-| 09 | Spring Data JPA and H2 | 75 |
-| 10 | Schema migrations with Flyway | 65 |
-| 11 | Deposits, @Transactional, and money on the wire | 85 |
-| 12 | Transfers | 75 |
-| 13 | Locking: making transfers safe under concurrency | 85 |
-| 14 | Transaction history with paging and queries | 70 |
+| 09 | Spring Data JPA and H2 | 90 |
+| 10 | Schema migrations with Flyway | 80 |
+| 11 | A deposit is two writes: the journal, a transaction, @Transactional and the proxy | 75 |
+| 50 | Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint | 75 |
+| 12 | Transfers | 90 |
+| 13 | Locking: making transfers safe under concurrency | 95 |
+| 14 | Transaction history with paging and queries | 90 |
 
 **Phase 3. The Angular frontend**
 
 | # | Lesson | Min |
 |---|---|---|
-| 15 | Standalone components and templates | 75 |
-| 16 | Signals, services, DI — and events | 80 |
-| 17 | HttpClient, the dev proxy, and your first project.json edit | 70 |
-| 18 | Routing | 75 |
-| 19 | Reactive forms: the deposit form | 75 |
-| 20 | Signal Forms: the transfer form | 75 |
-| 21 | httpResource and the transaction history view | 75 |
-| 22 | Testing Angular: TestBed, fixtures, harnesses | 80 |
+| 15 | Standalone components and templates | 110 |
+| 16 | Signals, services, DI — and events | 120 |
+| 17 | HttpClient, the dev proxy, and your first project.json edit | 90 |
+| 18 | Routing | 90 |
+| 19 | Reactive forms: the deposit form | 90 |
+| 20 | Signal Forms: the transfer form | 90 |
+| 21 | httpResource and the transaction history view | 90 |
+| 22 | Testing Angular: TestBed, fixtures, harnesses | 95 |
 
 **Phase 4. OpenAPI contract-first**
 
 | # | Lesson | Min |
 |---|---|---|
-| 23 | Writing the OpenAPI contract | 80 |
-| 24 | Plugins and executions: generating Spring interfaces | 75 |
-| 25 | Implementing the contract | 85 |
-| 26 | Generating the Angular client as a cached Nx target | 85 |
-| 27 | Swagger UI with springdoc and drift detection | 60 |
+| 23 | Writing the OpenAPI contract | 95 |
+| 24 | Plugins and executions: generating Spring interfaces | 85 |
+| 25 | Implementing the contract | 95 |
+| 26 | Generating the Angular client as a cached Nx target | 95 |
+| 27 | Swagger UI with springdoc and drift detection | 80 |
 
 **Phase 5. Security: Spring Security, JWT and Angular auth**
 
 | # | Lesson | Min |
 |---|---|---|
-| 28 | Spring Security fundamentals and users | 75 |
-| 29 | Issuing and validating JWTs | 80 |
-| 30 | Angular authentication: login, interceptor, guard | 85 |
-| 31 | Authorization: ownership and method security | 90 |
+| 28 | Spring Security fundamentals and users | 110 |
+| 29 | Issuing and validating JWTs | 110 |
+| 30 | Angular authentication: login, interceptor, guard | 100 |
+| 31 | Authorization: ownership and method security | 110 |
 
 **Phase 6. Nx deep-dive: tasks, caching, libraries and boundaries**
 
 | # | Lesson | Min |
 |---|---|---|
-| 32 | The project graph, caching and affected | 75 |
-| 33 | Libraries and generators I: ui and data-access | 85 |
-| 34 | Libraries and generators II: feature libraries and the thin shell | 75 |
-| 35 | Module boundaries | 75 |
-| 36 | Plugins and inferred tasks (incl. the experimental @nx/maven) | 80 |
+| 32 | The project graph, caching and affected | 90 |
+| 33 | Libraries and generators I: ui and data-access | 100 |
+| 34 | Libraries and generators II: feature libraries and the thin shell | 90 |
+| 35 | Module boundaries | 85 |
+| 36 | Plugins and inferred tasks (incl. the experimental @nx/maven) | 85 |
 
 **Phase 7. Node.js, Express and microservices: the notifications service**
 
 | # | Lesson | Min |
 |---|---|---|
-| 37 | A contract-first Express 5 microservice (generated TypeScript models) | 95 |
-| 38 | Calling the microservice from Spring with a generated Java client, after the commit | 95 |
-| 39 | Statements and a notifications panel through a second generated Angular client | 90 |
-| 44 | One transfer end to end: generated models in three tiers and a correlation id | 90 |
+| 37 | A contract-first Express 5 microservice (generated TypeScript models) | 120 |
+| 38 | Calling the microservice from Spring with a generated Java client, after the commit | 120 |
+| 39 | Statements and a notifications panel through a second generated Angular client | 110 |
+| 44 | One transfer end to end: generated models in three tiers and a correlation id | 120 |
 
 **Phase 8. Ship it: end-to-end tests, profiles, packaging and release**
 
 | # | Lesson | Min |
 |---|---|---|
-| 40 | End-to-end tests with Playwright | 95 |
-| 41 | Profiles and resource filtering: one jar that serves the SPA | 110 |
-| 42 | Repositories, settings.xml, and SNAPSHOT vs release | 100 |
+| 40 | End-to-end tests with Playwright | 110 |
+| 41 | Profiles and resource filtering: one jar that serves the SPA | 120 |
+| 42 | Repositories, settings.xml, and SNAPSHOT vs release | 110 |
+| 45 | A shared parent POM: published, inherited, overridden, bumped | 110 |
+| 46 | A second microservice: its own contract, a generated server on its side and a generated client on the caller's | 120 |
+| 51 | Composing one reply from several services: the overview, parallel calls, timeouts and partial answers | — |
+| 47 | Security across services: token relay, and every microservice checks the token itself | 120 |
+| 48 | One feature through the whole workspace: a transfer memo from the contract to the browser | 120 |
+<!-- lessons:end -->
 
-The 44 lessons add up to 3,540 minutes, about 59 hours.
+The <!--n:lessons-->52<!--/n--> lessons add up to <!--n:minutes-->4,855<!--/n--> minutes, about <!--n:hours-->81<!--/n--> hours.
 
 ## Troubleshooting
 
@@ -452,6 +473,8 @@ npm test                               # course unit tests (diagram kit, helper 
 npm run validate                       # lesson content validator (course/tools/README.md)
 npm run render-check                   # every figure, both themes, target screen sizes (needs the course app running)
 npm run screenshots                    # screenshots/ in both themes
+node scripts/sync-docs.mjs             # lesson counts and the lesson tables in README.md / ARCHITECTURE.md, from curriculum.json
+npx tsx course/tools/map-preview.mjs --out <dir>   # the standing map (course/content/_shared/map.json) drawn at each step
 bash scripts/verify-all.sh [--from NN] [--to NN] [--skip-earlier]   # every lesson fails at start, passes at solution
 ```
 

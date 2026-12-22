@@ -203,18 +203,27 @@ paragraph, then the map), and again wherever the reader needs "you are here".
 
 | Field | Meaning |
 |---|---|
-| `view` | Which picture: `stack` (your code → Spring Boot → Spring Framework → libraries → the JVM, Maven beside it), `click-path` (browser → Angular → HTTP → security → controller → service → repository → database, plus the notifications service), `workspace` (the folders and what is generated from what). `architecture` is the dashboard's wide map and does not fit a lesson column. |
+| `view` | Which picture: `stack` (your code → Spring Boot → Spring Framework → libraries → the JVM, Maven beside it), `click-path` (browser → Angular → HTTP → security → controller → service → repository → database, plus the other servers), `workspace` (the folders and what is generated from what), `services` (the programs that run, who calls whom, and the contract between each pair; for lessons 37 on). `architecture` is the dashboard's wide map and does not fit a lesson column. |
 | `highlight` | The id of ONE part of that view: the piece this lesson teaches. It becomes the figure's accent and "this lesson" is added to the legend. More than one is an error. |
 | `dim` | Optional list of part ids to draw pale (present, but not today's subject). |
-| `builtThrough` | Optional lesson id. Every part first built by a LATER lesson in reading order is drawn dashed and pale, its arrows dashed, and "not built yet" is added to the legend. Normally the lesson's own id (the map as it stands after this lesson) or the previous lesson's (before it). |
+| `builtThrough` | Optional lesson id. Every part first built by a LATER lesson in reading order is drawn dashed and pale, its arrows dashed, and "not built yet" is added to the legend. Normally the lesson's own id (the map as it stands after this lesson) or the previous lesson's (before it). It also decides which *optional* parts are in the figure at all (below): give it in every lesson figure. |
+| `show` | Optional list of optional part ids to draw although they are not built yet (dashed, "not built yet"): a look ahead. |
 | `figure`, `caption`, `look` | As for every figure. The caption and the "Look at" sentence are the lesson's own: say why the map is shown here. |
 | `width`, `legend` | Optional overrides; leave them out. |
 
-Part ids per view (from `map.json`; the validator lists them when you misspell one):
+Part ids per view (from `map.json`; the validator lists them when you misspell one). A part marked *(from NN)* is
+**optional**: it is left out of the figure until `builtThrough` reaches that lesson (and when no `builtThrough` is
+given), so it never appears in an earlier lesson's map. Highlighting it or naming it in `show` draws it regardless.
 
-- `stack`: `your-code`, `spring-boot`, `spring-framework`, `libraries`, `jvm`, `maven`
-- `click-path`: `browser`, `angular`, `http`, `security`, `controller`, `service`, `repository`, `database`, `notifications`
-- `workspace`: `web`, `notifications`, `api`, `api-client`, `spec`, `contract`, `core`, `app`
+- `stack`: `your-code`, `spring-boot`, `spring-framework`, `libraries`, `jvm`, `maven`, `platform-parent` *(from 45)*
+- `click-path`: `browser`, `angular`, `http`, `security`, `controller`, `service`, `repository`, `database`,
+  `notifications`, `dev-server` *(from 17; its arrow to `notifications` from 39)*, `rates` *(from 46)*
+- `workspace`: `web`, `notifications`, `api`, `api-client`, `spec`, `contract`, `core`, `app` (the last three inside the
+  group "modules"), `nx` *(from 32)*, `web-libs` *(from 33)*; the arrow `web → api` "built pages copied in" from 41
+- `services`: `web`, `spec`, `api`, `notifications`, `notifications-contract`, `rates`, `rates-contract` (none optional:
+  parts not built yet are dashed); the call `api → notifications` and the generated client beside it from 38
+
+`course/content/_shared/MAP-CHANGES.md` says which lessons each part is meant for.
 
 A lesson may not put `nodes`, `edges`, `groups` or `notes` in a map figure. To change what the map shows (a label, a new
 part, which lesson builds a part), edit `map.json` once; every lesson and the dashboard follow.
@@ -222,8 +231,26 @@ part, which lesson builds a part), edit `map.json` once; every lesson and the da
 ### Editing `map.json`
 
 ```
-{ "version": 1, "views": { "<name>": { "title", "caption", "look", "width", "legend": […], "groups": […], "nodes": […], "edges": […] } } }
+{ "version": 2, "views": { "<name>": { "title", "caption", "look", "width", "legend": […], "groups": […], "nodes": […], "edges": […] } } }
 ```
+
+Adding to the map without changing earlier lessons' figures:
+
+| In `map.json` | Effect |
+|---|---|
+| node `"optional": true` (with `lessons`) | The part is left out until the first of its lessons in reading order; without `builtThrough` it is left out too. Arrows to or from it, and its place in a group, go with it. |
+| edge `"lessons": ["41"]` | The arrow is left out until that lesson. |
+| edge `"unless": "<part id>"` | The arrow is drawn only while that part is NOT in the figure: a direct arrow that a later part replaces (`web → api-client` until `web-libs` stands between them). |
+| legend item `"part": "<part id>"` | Listed only when that part is in the figure. |
+| group `"align": "right"` | The group's label sits at the right end of its top strip (when an arrow enters at the top left). Works in any `boxes` figure. |
+
+Groups may nest: a group whose members include all of another group's is drawn around it with its border 8px further
+out, so the two dashed borders never coincide. A group label is one line; the validator warns when it is wider than
+the group (it would run past the border), which is what went wrong when the three Maven modules were first grouped.
+
+Check a change with `npx tsx course/tools/map-preview.mjs --out <dir>` (every view at each step, both themes), then
+render-check the lessons that draw the view. Never rename or remove a part id, and keep an existing part's box where
+it is: lessons refer to them.
 
 Each view is a `boxes` drawing without `figure`. Every node has an `id` (the part id lessons use), a `label`, a `role`,
 its box (`x`, `y`, `w`, `h`), optionally `sub` and `mono`, and `lessons`: the lessons that build that part. The FIRST of
@@ -234,7 +261,7 @@ what the dashboard shows under the `architecture` view.
 
 ## The existing types (unchanged)
 
-- `boxes`: `nodes:[{id,label,role,x,y,w,h,mono?,accent?,sub?,dashed?}]`, `edges:[{from,to,label?,style?,dir?,via?,labelPos?,labelOffset?,mono?,step?,curve?,loop?}]`, `groups:[{label,nodes:[…],role?}]`, `notes:[{x,y,text,w?}]`
+- `boxes`: `nodes:[{id,label,role,x,y,w,h,mono?,accent?,sub?,dashed?}]`, `edges:[{from,to,label?,style?,dir?,via?,labelPos?,labelOffset?,mono?,step?,curve?,loop?}]`, `groups:[{label,nodes:[…],role?,align?}]` (may nest), `notes:[{x,y,text,w?}]`
 - `stack`: `layers:[{label,role?,sub?,mono?,accent?,id?}]` (top→bottom), `arrows:[{from,to,label?,style?,dir?,mono?,step?}]`, `side:[{layer,text}]`
 - `timeline`: `rows:[{label,segments:[{from,to,label?,role?,accent?}]}]`, `ticks:[…]`, `markers:[{t,label,accent?}]`, `axis?`
 - `panels`: `panels:[{title,spec}]` (2–6 sub-specs without figure/caption/look), `columns?`, `links?`

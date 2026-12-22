@@ -63,6 +63,8 @@ export interface BoxGroup {
   label: string;
   nodes: string[];
   role?: Role;
+  /** Which end of the top strip the label sits at (default left); use "right" when an arrow enters the group at its top left. */
+  align?: 'left' | 'right';
 }
 
 export interface Note {

@@ -6,6 +6,12 @@
 // main column, cards, code blocks and the IDE panes.
 //
 //   node course/tools/screenshots.mjs [--base http://localhost:4300] [--out screenshots] [--real 17] [--compare 01]
+//   node course/tools/screenshots.mjs --quick [--base …] [--real 17] [--reading 00]
+//
+// --quick retakes only the dashboard, the architecture map and the reading pages of one format-3 lesson and of the
+// reading-only lesson (both themes, both target viewports, plus the OLED assertions for them). It needs no IDE and no
+// practice repo, runs nothing, seeds the progress file like the full pass, and leaves every other PNG in place — for
+// use against a second instance (LEDGER_PORT=4320 LEDGER_STATE_DIR=<tmp> LEDGER_NO_IDE=1 npm run server).
 //
 // The server must be running. Progress is seeded for the pass and restored afterwards (.course-state/progress.json).
 import { chromium } from 'playwright';
@@ -19,6 +25,8 @@ const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return
 const BASE = arg('base', 'http://localhost:4300');
 const REAL = arg('real', '17');
 const COMPARE = arg('compare', '01');
+const QUICK = process.argv.includes('--quick');
+const READING = arg('reading', '00');
 const OUT = path.resolve(ROOT, arg('out', 'screenshots'));
 // the same folders the server under test uses (LEDGER_PRACTICE_DIR / LEDGER_STATE_DIR / LEDGER_IDE_PORT), so a pass can run
 // against a scratch practice repo and state folder without touching the learner's
@@ -28,7 +36,9 @@ const IDE_PORT = process.env.LEDGER_IDE_PORT ?? '4310';
 const SIZES = [[2560, 1440], [1512, 982]];
 const THEMES = ['dark', 'light'];
 mkdirSync(OUT, { recursive: true });
-for (const f of readdirSync(OUT)) if (f.endsWith('.png')) unlinkSync(path.join(OUT, f)); // never leave shots of an older design behind
+if (!QUICK) for (const f of readdirSync(OUT)) if (f.endsWith('.png')) unlinkSync(path.join(OUT, f)); // never leave shots of an older design behind
+// names from the prof-notes format that the format-3 pass no longer produces
+for (const f of readdirSync(OUT)) if (/^lesson-\d+-answers-takeaways-/.test(f)) unlinkSync(path.join(OUT, f));
 
 const markerFiles = ['exists.txt', 'also-exists.txt'].map((f) => path.join(PRACTICE, f));
 const setMarkers = (present) => { for (const f of markerFiles) { if (present) writeFileSync(f, 'created by the screenshot pass\n'); else if (existsSync(f)) unlinkSync(f); } };
@@ -90,6 +100,26 @@ async function assertBlack(page, tag, targets) {
   }
 }
 
+/** The reading pages of the real format-3 lesson (and, when it exists, of the reading-only lesson): the same shots in the full and the quick pass. */
+async function lessonReadingShots(page, theme, tag, shot) {
+  await openLesson(page, REAL, theme, 'toc');
+  await shot(page, `lesson-${REAL}-top`);
+  if (theme === 'dark') await assertBlack(page, tag, [['lesson column', '.pane--lesson'], ['lesson header card', '.lesson__head'], ['side pane (On this page)', '.pane--side'], ['code block', '.lesson-body .code-block:not(.code-block--terminal)'], ['code block header', '.lesson-body .code-block:not(.code-block--terminal) .code-block__bar']]);
+  await scrollTo(page, '.lesson-body .dk-figure');
+  await shot(page, `lesson-${REAL}-figure`);
+  await scrollTo(page, '.lesson-body .callout--worked');
+  await shot(page, `lesson-${REAL}-boxes`);
+  await scrollTo(page, '.lesson-body #takeaways');
+  await shot(page, `lesson-${REAL}-takeaways-parked`);
+  // a reading-only lesson: no Build tab, no "Check my work", "Mark as read" instead
+  const reading = await fetch(`${BASE}/api/lessons/${READING}?track=0`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (reading && reading.hasTask === false) {
+    await openLesson(page, READING, theme, 'toc');
+    await shot(page, `lesson-${READING}-reading-only`);
+    if (theme === 'dark') await assertBlack(page, tag, [['reading-only lesson column', '.pane--lesson']]);
+  }
+}
+
 async function ideColours(page, tag, theme) {
   const frame = page.frames().find((f) => f.url().includes(`:${IDE_PORT}`));
   if (!frame) { problems.push(`${tag}: IDE iframe not found`); return; }
@@ -121,6 +151,36 @@ async function runChecks(page) {
   await dismissToasts(page);
 }
 
+if (QUICK) {
+  try {
+    seed();
+    for (const theme of THEMES) for (const size of SIZES) {
+      const tag = `${theme}-${size[0]}`;
+      const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
+      const { ctx, page } = await newPage(theme, size);
+      await page.goto(url('/', theme), { waitUntil: 'networkidle' });
+      await page.waitForSelector('.phase-grid', { timeout: 30000 });
+      await settle(page, 700);
+      await shot(page, 'dashboard');
+      if (theme === 'dark') await assertBlack(page, tag, [['body', 'body'], ['rail', 'app-rail .rail'], ['sidebar', 'app-sidebar .side'], ['main column', '.shell__main'], ['card', '.phase.card'], ['stats card', '.hero__stats']]);
+      await page.evaluate(() => document.querySelector('.map')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await settle(page, 400);
+      await shot(page, 'dashboard-map');
+      await lessonReadingShots(page, theme, tag, shot);
+      await ctx.close();
+      console.log(`  ${tag}: dashboard, dashboard-map, lesson ${REAL} (top, figure, boxes, takeaways + parked), lesson ${READING}`);
+    }
+  } finally {
+    if (realProgress !== undefined) writeFileSync(PROGRESS, realProgress); else if (existsSync(PROGRESS)) unlinkSync(PROGRESS);
+    await browser.close();
+  }
+  console.log('\nOLED / theme assertions:');
+  for (const a of assertions) console.log(' ', a);
+  console.log(`\nSaved to ${OUT} (quick pass: the other screenshots were left as they were)`);
+  if (problems.length) { console.log('\nProblems:'); for (const p of [...new Set(problems)]) console.log(' -', p); }
+  process.exit(problems.length ? 1 : 0);
+}
+
 try {
   seed();
   for (const theme of THEMES) {
@@ -149,16 +209,8 @@ try {
       await shot(page, 'settings');
       if (theme === 'dark') await assertBlack(page, tag, [['settings page', 'app-settings-page .page'], ['settings card', 'app-settings-page .group'], ['settings preview', 'app-settings-page .preview__frame']]);
 
-      // ---- a real new-style lesson, IDE closed: header + question cards, a figure, boxes, answers + takeaways
-      await openLesson(page, REAL, theme, 'toc');
-      await shot(page, `lesson-${REAL}-top`);
-      if (theme === 'dark') await assertBlack(page, tag, [['lesson column', '.pane--lesson'], ['lesson header card', '.lesson__head'], ['side pane (On this page)', '.pane--side'], ['code block', '.lesson-body .code-block:not(.code-block--terminal)'], ['code block header', '.lesson-body .code-block:not(.code-block--terminal) .code-block__bar']]);
-      await scrollTo(page, '.lesson-body .dk-figure');
-      await shot(page, `lesson-${REAL}-figure`);
-      await scrollTo(page, '.lesson-body .callout--worked');
-      await shot(page, `lesson-${REAL}-boxes`);
-      await scrollTo(page, '.lesson-body .answers');
-      await shot(page, `lesson-${REAL}-answers-takeaways`);
+      // ---- a real format-3 lesson, IDE closed: header + lead + the standing map, a figure, boxes, takeaways + "Parked for later"
+      await lessonReadingShots(page, theme, tag, shot);
 
       // ---- the Maven lifecycle timeline (the figure that was clipped with a scrollbar in the old layout; it moved from
       //      lesson 01 to lesson 02, figure 2.4, in the prof-notes rewrite), IDE closed and open

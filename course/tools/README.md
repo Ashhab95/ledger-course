@@ -120,15 +120,18 @@ they are rewritten.
   `hints.json` and `checks.json` are optional (an empty `checks` list is allowed).
 - A `:::yourturn` without the `---` line or without a solution; a `:::tryit` without bold `**Predict first.**` and
   `**Where to look.**`. There is no minimum number of any box.
-- Fewer than 400 prose words (a sanity floor; there is no upper limit).
+- Fewer than 400 prose words (a sanity floor; there is no upper limit). The words of `## Your task` are not counted
+  here: the summary line prints them separately (`words 4513 + task 612`; JSON: `stats.words`, `stats.taskWords`,
+  `stats.totalWords`).
 - Figures as before: caption, look, legend when colour carries meaning, one accent per figure or per panel, and numbers
   `NN.M` in reading order.
-- `deferred` (the deferral ledger) is not a list of `{ what, where: "lesson NN" }`, or a `where` names a lesson that is
-  missing from `curriculum.json`, is this lesson, or comes EARLIER in reading order.
+- `deferred` (the deferral ledger) is not a list of `{ what, where: "lesson NN" | "lookup" }`, or a `where` names a
+  lesson that is missing from `curriculum.json`, is this lesson, or comes EARLIER in reading order.
 
 **Warnings**
 
-- More than 6,500 prose words: "consider splitting".
+- More than 6,500 prose words of explanation, not counting `## Your task` (the recipe is steps to follow, not text to
+  read): "consider splitting".
 - No map figure (```` ```diagram {"type":"map",…} ````), or the first one comes after the first `##` section.
 - **Density lint** (`[density]`): a paragraph or list item that introduces more than 2 new inline-code tokens or bold
   terms (first appearance in the lesson; bare numbers and versions do not count), and a sentence that names 3 or more
@@ -140,10 +143,18 @@ they are rewritten.
 deferred:
   - { what: "the `<relativePath/>` line of the parent block", where: "lesson 07" }
   - { what: "what `-pl` and `-am` select", where: "lesson 07" }
+
+  - { what: "the generator's option list", where: "lookup" }
 ```
 
 Everything a lesson names but parks goes here. The lesson page ends with a "Parked for later" list built from it (each
-entry links to the lesson that picks it up) and the PDF prints the same list.
+entry links to the lesson that picks it up) and the PDF prints the same list. `where: "lookup"` is for a detail that no
+lesson comes back to (CLAUDE.md, "leave the rest to lookup"): it is listed as "look it up when needed", not as a
+promise, and nothing is checked against the curriculum.
+
+**Code fences inside list items.** A fence under a list item is indented to the item's content column, which is 4 or
+more spaces from recipe step 10 on (`10. ` is four characters wide). Both the validator and the term scan recognise it
+as a fence (`lib/fences.mjs`), so its code is neither counted as words nor listed as new terms.
 
 ## terms-first-use.mjs — the cold reader's list
 
@@ -188,6 +199,14 @@ blocks and a short body). Use it to review rendering, not as a gate.
 - `node course/tools/screenshots.mjs` regenerates `screenshots/` (both themes × both target viewports, plus a 1280×800
   sanity pair) and asserts the OLED contract in dark mode: computed `rgb(0, 0, 0)` for body, rail, sidebar, main column,
   cards, code blocks, the build pane and the IDE panes. It seeds `.course-state/progress.json` for the pass and restores it.
+
+## map-preview.mjs — the standing map at every step
+
+`npx tsx course/tools/map-preview.mjs --out <dir> [--map <file>] [--figures "view:highlight:builtThrough,…"]` draws the
+lesson-width views of `course/content/_shared/map.json` as they stand before and after each lesson at which a part or
+an arrow appears, six figures to a sheet, in both themes, and prints every kit warning. No server needed; `--map` lets
+you try an edited copy before replacing the real file. After changing the map, also run render-check for the lessons
+that draw the view.
 
 ## How to extend
 

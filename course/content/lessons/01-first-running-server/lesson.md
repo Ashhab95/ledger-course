@@ -73,9 +73,9 @@ The address of your own machine, seen from your own machine, has a name: `localh
   "groups": [ { "label": "your machine: localhost", "nodes": ["p8080", "p4300", "p5432"] } ],
   "nodes": [
     { "id": "client", "label": "curl or a browser", "sub": "the client", "role": "neutral", "x": 0, "y": 92, "w": 130, "h": 44 },
-    { "id": "p8080", "label": "port 8080", "sub": "Ledger's server", "role": "backend", "x": 330, "y": 30, "w": 150, "h": 44, "accent": true },
-    { "id": "p4300", "label": "port 4300", "sub": "this course's app", "role": "backend", "x": 330, "y": 100, "w": 150, "h": 44 },
-    { "id": "p5432", "label": "port 5432", "sub": "nothing here", "role": "neutral", "x": 330, "y": 170, "w": 150, "h": 44, "dashed": true }
+    { "id": "p8080", "label": "port 8080", "sub": "Ledger's server", "role": "backend", "x": 296, "y": 30, "w": 190, "h": 44, "accent": true },
+    { "id": "p4300", "label": "port 4300", "sub": "this course's app", "role": "backend", "x": 296, "y": 100, "w": 190, "h": 44 },
+    { "id": "p5432", "label": "port 5432", "sub": "nothing here", "role": "neutral", "x": 296, "y": 170, "w": 190, "h": 44, "dashed": true }
   ],
   "edges": [
     { "from": "client", "to": "p8080", "label": "request", "step": 1, "curve": 18 },

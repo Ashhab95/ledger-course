@@ -7,6 +7,14 @@
  * A view is a `boxes` drawing without figure/caption/look. `expandMap` turns a map spec into an ordinary boxes spec:
  * the highlighted part becomes the figure's ONE accent, dimmed parts are drawn pale, and parts first built by a lesson
  * after `builtThrough` are drawn dashed and pale ("not built yet"), with the matching legend entries added.
+ *
+ * Gating (so a part added for a late lesson never changes an early lesson's figure):
+ *   node  `optional: true`   left OUT of the figure until it is built (per `builtThrough`); also out when the figure gives
+ *                            no `builtThrough`. Highlighting it, or naming it in the figure's `show`, always draws it.
+ *   edge  `lessons: [...]`   left out until the first of those lessons (reading order); needs `builtThrough` like a node.
+ *   edge  `unless: "<id>"`   drawn only while that part is NOT in the figure (a direct arrow that a later part replaces).
+ *   legend `part: "<id>"`    listed only when that part is in the figure.
+ * An arrow to or from a part that is left out is left out with it; a group keeps only the members that are drawn.
  */
 import type { BoxEdge, BoxGroup, BoxNode, BoxesSpec, DiagramBase, LegendItem, Note } from './types.js';
 
@@ -18,13 +26,18 @@ export interface MapView {
   look?: string;
   width?: number;
   height?: number;
-  legend?: LegendItem[];
+  legend?: MapLegendItem[];
   groups?: BoxGroup[];
   /** `lessons` on a node = the lessons that build that part; the first one in reading order decides "built so far". */
-  nodes: BoxNode[];
-  edges?: BoxEdge[];
+  nodes: MapNode[];
+  edges?: MapEdge[];
   notes?: Note[];
 }
+/** A part of a view. `optional` parts are left out of a figure until they are built (see the gating rules above). */
+export type MapNode = BoxNode & { optional?: boolean };
+/** An arrow of a view: `lessons` gates it like an optional part; `unless` drops it once the named part is drawn. */
+export type MapEdge = BoxEdge & { lessons?: string[]; unless?: string };
+type MapLegendItem = LegendItem & { part?: string };
 export interface MapData { version: number; views: Record<string, MapView> }
 
 export interface MapSpec extends DiagramBase {
@@ -37,6 +50,8 @@ export interface MapSpec extends DiagramBase {
   dim?: string[];
   /** Lesson id: parts first built by a later lesson (reading order) are drawn dashed and pale. */
   builtThrough?: string;
+  /** Optional parts to draw even though they are not built yet (they are then drawn dashed, "not built yet"). */
+  show?: string[];
 }
 
 export interface MapContext { data?: MapData; lessonOrder?: string[] }
@@ -69,6 +84,8 @@ export function validateMapSpec(spec: Record<string, unknown>, ctx: MapContext =
   if (hi.length > 1) errors.push(`map: highlight ONE part, the piece this lesson teaches (found ${hi.length}: ${hi.join(', ')}); use "dim" to push the rest back`);
   if (spec['dim'] !== undefined && !(Array.isArray(spec['dim']) && spec['dim'].every(isStr))) errors.push('map: dim must be a list of part ids');
   else list(spec['dim']).forEach((id) => { known(id, 'dim'); if (hi.includes(id)) errors.push(`map: "${id}" is both highlighted and dimmed`); });
+  if (spec['show'] !== undefined && !(Array.isArray(spec['show']) && spec['show'].every(isStr))) errors.push('map: show must be a list of part ids');
+  else list(spec['show']).forEach((id) => known(id, 'show'));
   if (spec['builtThrough'] !== undefined) {
     if (!isStr(spec['builtThrough'])) errors.push('map: builtThrough must be a lesson id string such as "02"');
     else if (ctx.lessonOrder && !ctx.lessonOrder.includes(spec['builtThrough'])) errors.push(`map: builtThrough "${spec['builtThrough']}" is not a lesson in curriculum.json`);
@@ -89,29 +106,51 @@ export function notBuiltYet(node: BoxNode, through: string | undefined, order?: 
   return Math.min(...node.lessons.map((l) => position(l, order))) > position(through, order);
 }
 
+/** True when the first of `lessons` (reading order) comes after `through`; with no `through`, a gated thing is not there. */
+function gatedOut(lessons: string[] | undefined, through: string | undefined, order?: string[]): boolean {
+  if (!lessons?.length) return false;
+  if (!through) return true;
+  return Math.min(...lessons.map((l) => position(l, order))) > position(through, order);
+}
+
+/** The ids of the parts a figure draws: every ordinary part, and the optional ones that are built, highlighted or asked for. */
+export function drawnParts(view: MapView, spec: Pick<MapSpec, 'highlight' | 'builtThrough' | 'show'>, order?: string[]): Set<string> {
+  const forced = new Set([...list(spec.highlight), ...list(spec.show)]);
+  return new Set(view.nodes.filter((n) => !n.optional || forced.has(n.id) || !gatedOut(n.lessons, spec.builtThrough, order)).map((n) => n.id));
+}
+
 /** A map spec as the ordinary boxes spec it stands for. Call validateMapSpec first. */
 export function expandMap(spec: MapSpec, ctx: MapContext = registered): BoxesSpec {
   const view = ctx.data!.views[spec.view]!;
   const hi = new Set(list(spec.highlight));
   const dim = new Set(list(spec.dim));
+  const drawn = drawnParts(view, spec, ctx.lessonOrder);
   const missing = new Set<string>();
-  const nodes = view.nodes.map((n): BoxNode => {
-    const node: BoxNode = { ...n };
-    delete node.state; delete node.accent;
+  const nodes = view.nodes.filter((n) => drawn.has(n.id)).map((n): BoxNode => {
+    const node: MapNode = { ...n };
+    delete node.state; delete node.accent; delete node.optional;
     if (hi.has(n.id)) { node.accent = true; return node; }
     if (notBuiltYet(n, spec.builtThrough, ctx.lessonOrder)) { missing.add(n.id); node.dashed = true; node.state = 'muted'; return node; }
     if (dim.has(n.id)) node.state = 'muted';
     return node;
   });
-  // an arrow to or from a part that does not exist yet is a plan, not a fact: dashed
-  const edges = (view.edges ?? []).map((e): BoxEdge => (missing.has(e.from) || missing.has(e.to) ? { ...e, style: 'dashed' } : { ...e }));
-  const legend: LegendItem[] = [...(view.legend ?? [])];
+  const edges = (view.edges ?? [])
+    .filter((e) => drawn.has(e.from) && drawn.has(e.to) && !(e.unless && drawn.has(e.unless)) && !gatedOut(e.lessons, spec.builtThrough, ctx.lessonOrder))
+    .map((e): BoxEdge => {
+      const edge: MapEdge = { ...e };
+      delete edge.lessons; delete edge.unless;
+      // an arrow to or from a part that does not exist yet is a plan, not a fact: dashed
+      if (missing.has(e.from) || missing.has(e.to)) edge.style = 'dashed';
+      return edge;
+    });
+  const groups = (view.groups ?? []).map((g) => ({ ...g, nodes: g.nodes.filter((id) => drawn.has(id)) })).filter((g) => g.nodes.length);
+  const legend: LegendItem[] = (view.legend ?? []).filter((l) => !l.part || drawn.has(l.part)).map(({ part: _part, ...l }) => l as LegendItem);
   if (hi.size && !legend.some((l) => l.box === 'accent')) legend.push({ box: 'accent', label: 'this lesson' });
   if ((missing.size || nodes.some((n) => n.dashed)) && !legend.some((l) => l.box === 'dashed')) legend.push({ box: 'dashed', label: 'not built yet' });
   return {
     type: 'boxes', figure: spec.figure, caption: spec.caption, look: spec.look,
     width: spec.width ?? view.width, ...(view.height ? { height: view.height } : {}), ...(spec.size ? { size: spec.size } : {}),
-    legend: spec.legend ?? legend, nodes, edges, groups: view.groups, notes: view.notes,
+    legend: spec.legend ?? legend, nodes, edges, groups, notes: view.notes,
   };
 }
 
@@ -124,6 +163,14 @@ export function validateMapData(data: unknown, validate: (spec: unknown) => { ok
     const v = validate({ type: 'boxes', figure: '0.1', caption: 'map', look: 'Look at the map.', ...view, legend: [...((view['legend'] as LegendItem[] | undefined) ?? []), { box: 'dashed', label: 'not built yet' }] });
     for (const e of v.errors) errors.push(`view "${name}": ${e}`);
     for (const w of v.warnings ?? []) warnings.push(`view "${name}": ${w}`);
+    const ids = new Set((view['nodes'] as Array<Record<string, unknown>>).map((n) => String(n['id'])));
+    for (const n of view['nodes'] as Array<Record<string, unknown>>) if (n['optional'] === true && !(Array.isArray(n['lessons']) && n['lessons'].length)) errors.push(`view "${name}": part "${String(n['id'])}": an optional part needs "lessons" (the lesson that builds it decides when it appears)`);
+    for (const e of (Array.isArray(view['edges']) ? view['edges'] : []) as Array<Record<string, unknown>>) {
+      const w = `view "${name}": edge ${String(e['from'])} → ${String(e['to'])}`;
+      if (e['lessons'] !== undefined && !(Array.isArray(e['lessons']) && e['lessons'].every((l) => typeof l === 'string'))) errors.push(`${w}: lessons must be a list of quoted lesson ids`);
+      if (e['unless'] !== undefined && !ids.has(String(e['unless']))) errors.push(`${w}: unless "${String(e['unless'])}" is not a part of this view`);
+    }
+    for (const l of (Array.isArray(view['legend']) ? view['legend'] : []) as Array<Record<string, unknown>>) if (l['part'] !== undefined && !ids.has(String(l['part']))) errors.push(`view "${name}": legend "${String(l['label'])}": part "${String(l['part'])}" is not a part of this view`);
     for (const n of view['nodes'] as Array<Record<string, unknown>>) if (n['lessons'] !== undefined && !(Array.isArray(n['lessons']) && n['lessons'].every((l) => typeof l === 'string'))) errors.push(`view "${name}": part "${String(n['id'])}": lessons must be a list of quoted lesson ids`);
   }
   return { errors, warnings };

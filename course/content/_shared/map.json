@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "about": "The standing map of Ledger. Lessons draw a view with ```diagram {\"type\":\"map\",\"view\":\"stack\",\"highlight\":\"spring-boot\",…}; the dashboard draws \"architecture\". Each view is a boxes drawing (see course/diagrams/README.md, \"map\"): nodes carry `lessons`, the lessons that build that part, which decides what \"builtThrough\" draws as not built yet. Edit the content here, once; never copy a view into a lesson.",
+  "version": 2,
+  "about": "The standing map of Ledger. Lessons draw a view with ```diagram {\"type\":\"map\",\"view\":\"stack\",\"highlight\":\"spring-boot\",…}; the dashboard draws \"architecture\". Each view is a boxes drawing (see course/diagrams/README.md, \"map\"): nodes carry `lessons`, the lessons that build that part, which decides what \"builtThrough\" draws as not built yet. A part with `optional: true` (and an arrow with `lessons`) is left OUT of a figure until that lesson, so adding it never changes an earlier lesson's figure; an arrow with `unless` is drawn only while that part is absent. Edit the content here, once; never copy a view into a lesson. Preview: npx tsx course/tools/map-preview.mjs --out <dir>. Changes are logged in MAP-CHANGES.md.",
   "views": {
     "stack": {
       "title": "What sits on what: your code on Spring Boot on Spring Framework on libraries on the JVM, with Maven beside the stack assembling it.",
@@ -102,6 +102,20 @@
             "02",
             "49"
           ]
+        },
+        {
+          "id": "platform-parent",
+          "label": "Shared parent POM",
+          "sub": "from platform/repo",
+          "role": "build",
+          "optional": true,
+          "lessons": [
+            "45"
+          ],
+          "x": 380,
+          "y": 304,
+          "w": 140,
+          "h": 48
         }
       ],
       "edges": [
@@ -152,6 +166,22 @@
             }
           ],
           "labelPos": 0.3
+        },
+        {
+          "from": "maven",
+          "to": "platform-parent",
+          "label": "inherits",
+          "via": [
+            {
+              "x": 480,
+              "y": 242
+            },
+            {
+              "x": 480,
+              "y": 303
+            }
+          ],
+          "labelPos": 0.66
         }
       ]
     },
@@ -172,6 +202,11 @@
         {
           "role": "infra",
           "label": "database"
+        },
+        {
+          "role": "build",
+          "label": "development tooling",
+          "part": "dev-server"
         }
       ],
       "nodes": [
@@ -297,6 +332,36 @@
             "38",
             "39"
           ]
+        },
+        {
+          "id": "dev-server",
+          "label": "Dev server",
+          "sub": "the proxy · port 4200",
+          "role": "build",
+          "optional": true,
+          "lessons": [
+            "17",
+            "39"
+          ],
+          "x": 365,
+          "y": 88,
+          "w": 145,
+          "h": 44
+        },
+        {
+          "id": "rates",
+          "label": "Rates service",
+          "sub": "Spring · a third server",
+          "role": "backend",
+          "optional": true,
+          "lessons": [
+            "46",
+            "47"
+          ],
+          "x": 365,
+          "y": 358,
+          "w": 145,
+          "h": 44
         }
       ],
       "edges": [
@@ -340,6 +405,48 @@
           "to": "notifications",
           "label": "afterwards",
           "style": "muted"
+        },
+        {
+          "from": "angular",
+          "to": "dev-server",
+          "label": "in development",
+          "style": "muted",
+          "labelOffset": {
+            "x": 0,
+            "y": -14
+          }
+        },
+        {
+          "from": "dev-server",
+          "to": "http",
+          "label": "forwards /api",
+          "style": "muted",
+          "labelOffset": {
+            "x": 0,
+            "y": 14
+          }
+        },
+        {
+          "from": "dev-server",
+          "to": "notifications",
+          "label": "forwards /notify",
+          "style": "muted",
+          "lessons": [
+            "39"
+          ]
+        },
+        {
+          "from": "service",
+          "to": "rates",
+          "label": "asks",
+          "style": "muted",
+          "via": [
+            {
+              "x": 318,
+              "y": 324
+            }
+          ],
+          "labelPos": 0.7
         }
       ]
     },
@@ -377,7 +484,18 @@
             "spec",
             "contract",
             "core",
-            "app"
+            "app",
+            "web-libs",
+            "nx"
+          ]
+        },
+        {
+          "label": "modules",
+          "align": "right",
+          "nodes": [
+            "contract",
+            "app",
+            "core"
           ]
         }
       ],
@@ -493,6 +611,38 @@
           "lessons": [
             "01"
           ]
+        },
+        {
+          "id": "web-libs",
+          "label": "libs/web/*",
+          "sub": "ui · data · features",
+          "role": "frontend",
+          "mono": true,
+          "optional": true,
+          "lessons": [
+            "33",
+            "34",
+            "35"
+          ],
+          "x": 20,
+          "y": 140,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "nx",
+          "label": "Nx",
+          "sub": "knows every project · runs and caches their tasks",
+          "role": "build",
+          "optional": true,
+          "lessons": [
+            "32",
+            "36"
+          ],
+          "x": 20,
+          "y": 456,
+          "w": 480,
+          "h": 40
         }
       ],
       "edges": [
@@ -500,7 +650,8 @@
           "from": "web",
           "to": "api-client",
           "label": "imports",
-          "style": "muted"
+          "style": "muted",
+          "unless": "web-libs"
         },
         {
           "from": "spec",
@@ -517,7 +668,7 @@
         {
           "from": "api",
           "to": "contract",
-          "label": "modules",
+          "label": "has three",
           "style": "muted"
         },
         {
@@ -531,6 +682,213 @@
           "to": "contract",
           "label": "implements",
           "style": "muted"
+        },
+        {
+          "from": "web",
+          "to": "web-libs",
+          "label": "imports",
+          "style": "muted"
+        },
+        {
+          "from": "web-libs",
+          "to": "api-client",
+          "label": "import",
+          "style": "muted"
+        },
+        {
+          "from": "web",
+          "to": "api",
+          "label": "built pages copied in",
+          "style": "muted",
+          "lessons": [
+            "41"
+          ],
+          "curve": -24
+        }
+      ]
+    },
+    "services": {
+      "title": "The programs that run, who calls whom, and the contract between each pair (lessons 37 to 48).",
+      "caption": "Ledger is several programs, and between every two that talk there is one contract that both ends are generated from.",
+      "look": "Look at the dashed lines: every solid call has a contract beside it, and both ends of the call are generated from that one file.",
+      "width": 520,
+      "legend": [
+        {
+          "role": "frontend",
+          "label": "frontend"
+        },
+        {
+          "role": "backend",
+          "label": "a server"
+        },
+        {
+          "role": "build",
+          "label": "a contract"
+        },
+        {
+          "line": "dashed",
+          "label": "code generated from the contract"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "label": "apps/ledger-web",
+          "sub": "Angular · in the browser",
+          "role": "frontend",
+          "mono": true,
+          "lessons": [
+            "15"
+          ],
+          "x": 190,
+          "y": 10,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "spec",
+          "label": "libs/api-contract",
+          "sub": "the bank's contract",
+          "role": "build",
+          "mono": true,
+          "lessons": [
+            "23"
+          ],
+          "x": 380,
+          "y": 80,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "api",
+          "label": "apps/ledger-api",
+          "sub": "Spring · port 8080",
+          "role": "backend",
+          "mono": true,
+          "lessons": [
+            "01"
+          ],
+          "x": 190,
+          "y": 150,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "notifications",
+          "label": "apps/notifications",
+          "sub": "Express · port 3001",
+          "role": "backend",
+          "mono": true,
+          "lessons": [
+            "37"
+          ],
+          "x": 0,
+          "y": 150,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "rates",
+          "label": "apps/rates-service",
+          "sub": "Spring · port 8081",
+          "role": "backend",
+          "mono": true,
+          "lessons": [
+            "46"
+          ],
+          "x": 380,
+          "y": 150,
+          "w": 140,
+          "h": 46
+        },
+        {
+          "id": "notifications-contract",
+          "label": "notifications-contract",
+          "sub": "a contract in libs/",
+          "role": "build",
+          "mono": true,
+          "lessons": [
+            "37"
+          ],
+          "x": 81,
+          "y": 262,
+          "w": 168,
+          "h": 46
+        },
+        {
+          "id": "rates-contract",
+          "label": "libs/rates-contract",
+          "sub": "the rates contract",
+          "role": "build",
+          "mono": true,
+          "lessons": [
+            "46"
+          ],
+          "x": 271,
+          "y": 262,
+          "w": 168,
+          "h": 46
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "api",
+          "label": "HTTP /api"
+        },
+        {
+          "from": "api",
+          "to": "notifications",
+          "label": "tells",
+          "lessons": [
+            "38"
+          ],
+          "labelOffset": {
+            "x": 0,
+            "y": -15
+          }
+        },
+        {
+          "from": "api",
+          "to": "rates",
+          "label": "asks",
+          "labelOffset": {
+            "x": 0,
+            "y": -15
+          }
+        },
+        {
+          "from": "spec",
+          "to": "web",
+          "style": "dashed"
+        },
+        {
+          "from": "spec",
+          "to": "api",
+          "style": "dashed"
+        },
+        {
+          "from": "notifications-contract",
+          "to": "notifications",
+          "style": "dashed"
+        },
+        {
+          "from": "notifications-contract",
+          "to": "api",
+          "style": "dashed",
+          "lessons": [
+            "38"
+          ]
+        },
+        {
+          "from": "rates-contract",
+          "to": "api",
+          "style": "dashed"
+        },
+        {
+          "from": "rates-contract",
+          "to": "rates",
+          "style": "dashed"
         }
       ]
     },
@@ -667,7 +1025,22 @@
           "lessons": [
             "37",
             "38",
-            "39"
+            "39",
+            "44"
+          ]
+        },
+        {
+          "id": "rates",
+          "label": "Rates service",
+          "sub": "apps/rates-service · :8081",
+          "role": "backend",
+          "x": 354,
+          "y": 124,
+          "w": 200,
+          "h": 42,
+          "lessons": [
+            "46",
+            "51"
           ]
         },
         {
@@ -681,7 +1054,9 @@
           "h": 46,
           "lessons": [
             "23",
-            "27"
+            "27",
+            "46",
+            "48"
           ]
         },
         {
@@ -748,7 +1123,8 @@
             "11",
             "12",
             "13",
-            "14"
+            "14",
+            "50"
           ]
         },
         {
@@ -801,7 +1177,8 @@
             "28",
             "29",
             "30",
-            "31"
+            "31",
+            "47"
           ]
         },
         {
@@ -818,7 +1195,8 @@
             "49",
             "07",
             "08",
-            "43"
+            "43",
+            "45"
           ]
         }
       ],
@@ -989,6 +1367,12 @@
           "label": "validate · generate targets",
           "style": "dashed",
           "dir": "none"
+        },
+        {
+          "from": "app",
+          "to": "rates",
+          "label": "asks",
+          "style": "muted"
         }
       ]
     }

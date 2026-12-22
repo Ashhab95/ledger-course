@@ -1,7 +1,16 @@
 # ARCHITECTURE — Ledger (the app) and the course platform that teaches it
 
 Final state as built. Part 1 describes the application at `reference@lesson-42-solution` (the answer key); part 2
-describes the course platform in this repository. Sources: the answer key itself, the lessons' `NOTES.md`
+describes the course platform in this repository.
+
+> **Part 1 stops at lesson 42.** The lessons read after it (45 to <!--n:lastTask-->48<!--/n--> in reading order) add to the application and are
+> not folded into part 1 yet: a shared parent POM published from `platform/ledger-parent` into the file repository
+> `platform/repo` (lesson 45); a fourth program, `apps/rates-service` (Spring, port 8081), with its own contract in
+> `libs/rates-contract` (lesson 46); the overview endpoint that composes the server's own data with the rates and
+> notifications services (lesson 51); token relay, with every service checking the token itself (lesson 47); and one
+> feature carried from the contract to the browser (lesson 48). Until part 1 is extended, those lessons' `NOTES.md`
+> and the answer key at `lesson-<!--n:lastTask-->48<!--/n-->-solution` are the reference for them. The `services` view of the standing map
+> (`course/content/_shared/map.json`) shows the programs and their contracts. Sources: the answer key itself, the lessons' `NOTES.md`
 (`course/content/lessons/NN-*/NOTES.md`), DECISIONS.md (D-P2M-01…06 for lessons 37–44) and `course/P3-NOTES.md`.
 
 ## 1. Ledger: the application the learner builds
@@ -314,10 +323,12 @@ targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HO
 
 ### 2.1 Repos and state
 - `reference/` — the answer key, an independent git repo (git-ignored by the course repo); tags `lesson-NN-start` /
-  `lesson-NN-solution` for all 44 lessons (88 tags); lesson 43's tags on branch `maven-lab` (from `lesson-08-solution`).
+  `lesson-NN-solution` for all <!--n:tasks-->51<!--/n--> lessons with a task (<!--n:tags-->102<!--/n--> tags; reading-only lessons have none); lesson 43's tags on branch `maven-lab` (from `lesson-08-solution`).
   `scripts/verify-all.sh` walks the tags in git worktrees under `.course-state/verify/` and asserts fail@start /
   pass@solution / earlier lessons still pass. Lesson order (and so the "previous lesson" of every start delta) comes
-  from `course/content/curriculum.json`: 43 follows 08, 44 follows 39.
+  from `course/content/curriculum.json`, never from the lesson number (<!--n:lessons-->52<!--/n--> lessons in <!--n:phases-->8<!--/n--> phases;
+  out of numeric order: <!--n:outOfOrder-->lesson 49 after 02, lesson 43 after 08, lesson 50 after 11, lesson 44 after 39 and lesson 51 after 46<!--/n-->). `startBaseRef()` in `course/server/src/curriculum.ts` skips
+  reading-only lessons when it looks for the previous solution.
 - `practice/` — the learner's repo: a copy of `reference@lesson-01-start` with fresh history. The helper server never
   rewrites learner commits; it commits (author "Ledger Course") only on start-lesson and apply-solution, and tags
   `lesson-NN-start`.
@@ -405,17 +416,31 @@ UI, text output, uses the last recorded check result). Env overrides: `LEDGER_PO
   thing taught, slate for annotations). The SVG scales with the reading text size (viewBox scaling) and shrinks to fit
   the column; nothing scrolls sideways.
 - Used in two places: the helper server turns ```` ```diagram ```` fences into inline SVG + "Figure N.M — caption" +
-  the "Look at …" paragraph; the dashboard renders `course/content/ledger-map.json` with built parts highlighted.
+  the "Look at …" paragraph; the dashboard renders the `architecture` view of the standing map with built parts
+  highlighted.
+- **The standing map** (`course/content/_shared/map.json`, drawn by `type: "map"`): one shared description of Ledger
+  in five views. `stack` (what sits on what), `click-path` (the path of one click), `workspace` (what lives where on
+  disk) and `services` (the programs and the contract between each pair) are lesson-width; `architecture` is the
+  dashboard's wide map. A lesson figure only names a view, the ONE part to highlight and `builtThrough`; parts built by
+  later lessons are drawn dashed, and parts marked `optional` (or arrows with `lessons`) are left out entirely until
+  their lesson, so the map can grow without changing an earlier lesson's figure. `course/content/_shared/MAP-CHANGES.md`
+  lists the parts per view; `npx tsx course/tools/map-preview.mjs --out <dir>` draws every view at each step.
 
 ### 2.5 Lesson content package (`course/content`)
 ```
-course/content/curriculum.json         phases[] (ordered lesson ids) + lessons{ id → slug, title }
+course/content/curriculum.json         phases[] (ordered lesson ids = THE reading order) + lessons{ id → slug, title, code? }
+course/content/_shared/map.json        the standing map (views × parts); MAP-CHANGES.md lists the part ids
 course/content/lessons/NN-slug/
   lesson.md      frontmatter {id, slug, title, phase, minutes, concepts:[{name,url}], files:[], prereqs:[], figures}
-                 body in the prof-notes style (CLAUDE.md): :::questions (three opening questions) → claim-style ## sections
-                 with figures, :::keyidea, :::worked, :::yourturn (question --- solution, collapsed), :::trap, :::tryit
-                 (Predict first / Where to look) → "Your task" :::recipe → :::answers → ## Takeaways (3) → ## Suggested reading.
+                 + format: 3, optional task: none, deferred:[{what, where: "lesson NN" | "lookup"}].
+                 Body in format 3 (CLAUDE.md "INTUITION FIRST"): a lead paragraph (where the app stands, what this lesson
+                 adds) → the standing map with this lesson's part highlighted → plain ## sections, one idea each, with
+                 figures, :::keyidea, :::worked, :::yourturn (question --- solution, collapsed), :::trap, :::tryit
+                 (Predict first / Where to look) → "## Your task" with one :::recipe (absent when task: none)
+                 → ## Takeaways (3) → ## Suggested reading. The server appends "Parked for later" from `deferred`:
+                 each item links to the lesson that picks it up, or reads "look it up when needed" for `where: lookup`.
                  Also :::jargon :::definition :::docs <url> :::intuition. Figures and boxes are numbered per lesson (17.3).
+                 A reading-only lesson (curriculum entry `"code": false`, or `task: none`) has no tags, checks or reveal.
   quiz.json      3–5 questions, an explanation for every option
   hints.json     levels 1–3, progressive
   checks.json    { checks: [{ id, title, cwd, cmd, timeoutSec }] }   cwd relative to the repo root; run after scripts/env.sh

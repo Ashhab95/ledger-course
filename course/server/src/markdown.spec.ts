@@ -228,7 +228,8 @@ describe('tag-like words in quiz, hint and lesson text are shown, not swallowed 
       }
     }
     expect(strings).toBeGreaterThan(500);
-    expect(tagged).toBeGreaterThan(100);
+    // sanity only: the course really contains such strings (164 before the format-3 rewrite of the quizzes, 64 after it)
+    expect(tagged).toBeGreaterThan(20);
   });
   it('lesson bodies: a tag written outside backticks (prose, heading, box title) is shown as code, never emitted as an element', () => {
     const html = render('## The <parent> block is not optional\n\nMaven reads <relativePath/> first and the <modules> list second.\n\n:::trap <packaging>pom</packaging> is not a default\nA <dependency> without a version.\n:::\n');

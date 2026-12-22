@@ -89,6 +89,7 @@ function checkSub(spec: unknown, where: string, errors: string[], tally: Tally, 
           if (!Array.isArray(g['nodes']) || g['nodes'].length === 0) errors.push(`${w}: nodes[] required`);
           else for (const id of g['nodes']) if (!ids.has(String(id))) errors.push(`${w}: "${id}" is not a node id`);
           checkRole(g['role'], w, errors, tally);
+          if (g['align'] !== undefined && g['align'] !== 'left' && g['align'] !== 'right') errors.push(`${w}: align must be left|right`);
         });
       }
       const notes = spec['notes'];
