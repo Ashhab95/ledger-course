@@ -28,7 +28,7 @@
       { "text": "ledger-app has not been installed into ~/.m2 yet", "correct": false, "explanation": "-pl selects from the reactor, not from ~/.m2. Installing would not add ledger-app to the reactor." },
       { "text": "The parent POM's <modules> no longer lists ledger-app, so it is not in the reactor; validate's 'Reactor Build Order:' shows only the parent and Ledger Core", "correct": true, "explanation": "The reactor is the parent plus its <modules>. validate is green because the two projects it does read are healthy. Running without -q shows the short build order; help:evaluate -Dexpression=project.modules confirms it." },
       { "text": "-am is not allowed together with -pl", "correct": false, "explanation": "-pl … -am is the standard pairing from lesson 07: build the listed project plus the projects it requires." },
-      { "text": "The lesson-02 test tag does not exist in ledger-app", "correct": false, "explanation": "A missing tag would run zero tests (allowed by -Dsurefire.failIfNoSpecifiedTests=false); it cannot cause a reactor-selection error that happens before any build starts." }
+      { "text": "The lesson-02 test tag does not exist in ledger-app", "correct": false, "explanation": "A missing tag would run zero tests, which Surefire allows with -Dgroups; it cannot cause a reactor-selection error that happens before any build starts." }
     ],
     "multiple": false
   },

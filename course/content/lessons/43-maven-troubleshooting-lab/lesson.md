@@ -304,7 +304,7 @@ The course's own check for this lab builds the app module and the module it lean
 ./mvnw -pl ledger-app -am test -Dgroups=lesson-02 -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Read it as "build `ledger-app` and what it needs, and run only lesson 02's test". The last two options select the test by its tag and tell the test runner not to complain about modules where no test has that tag; you copy them, you do not need to remember them.
+Read it as "build `ledger-app` and what it needs, and run only lesson 02's test". The last two options select the test by its tag and silence a complaint the test runner makes only when tests are picked by name (`-Dtest`), so the second changes nothing here; you copy them, you do not need to remember them.
 
 :::yourturn Break two
 Run that command. (a) Copy the first line that names a cause. (b) Which stage failed? (c) `ledger-app/pom.xml` is still on disk. Find out, without downloading anything, why Maven cannot find the module. (d) Fix it.

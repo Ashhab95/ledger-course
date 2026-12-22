@@ -144,7 +144,8 @@ These are called **stereotype annotations**. To the container, all of them mean 
     { "role": "backend", "label": "becomes a bean" },
     { "role": "neutral", "label": "plain class, not a bean" }
   ],
-  "root": { "label": "dev.ledger", "sub": "LedgerApplication, DemoDataLoader", "role": "infra", "mono": true, "children": [
+  "root": { "label": "dev.ledger", "sub": "LedgerApplication", "role": "infra", "mono": true, "children": [
+    { "label": "DemoDataLoader", "sub": "@Component", "role": "backend", "mono": true },
     { "label": "account", "role": "infra", "mono": true, "children": [
       { "label": "AccountService", "sub": "@Service", "role": "backend", "mono": true, "accent": true },
       { "label": "InMemory…Repository", "sub": "@Repository", "role": "backend", "mono": true },

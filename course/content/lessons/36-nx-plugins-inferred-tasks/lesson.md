@@ -343,6 +343,8 @@ For each arrow in the listing, find the POM element it came from. Then explain w
 An Nx arrow means "needs that one first". A module needs its parent's plan, and `ledger-app` needs `ledger-core`'s classes. An aggregator needs nothing from the folders it lists and gives them nothing; it only lists them. That is row 5 of the reactor table, in graph form.
 :::
 
+The new projects have one side effect that is easy to miss. Nx gives each file to the project whose folder holds it most closely, so every Java file now belongs to one of the modules, not to `ledger-api`, and the table above has no arrow from a module to `ledger-api`. Lesson 32's affected command follows arrows to the projects that depend on a change, so a change to `TransferService` no longer selects the server's `test` target. We asked Nx for the affected projects of that one file: before this lesson the answer was `ledger-api`; after it, only the two modules, neither of which has a target called `test`. The cache is not fooled, because the inputs of `ledger-api`'s `test` target still cover every source file of the server; only the choice of what to run is blind. Lesson 48 measures this and repairs it with one `implicitDependencies` line.
+
 ## Every phase becomes a job, and the chain runs through install
 
 Now look inside one of the new projects. `npx nx show project dev.ledger:ledger-app --json` lists **105 targets**, every one of them run by the same executor, `@nx/maven:maven`. Lesson 17 called the executor the tool that does a target's job; this one starts Maven with a phase or a goal. The 105 are, roughly:

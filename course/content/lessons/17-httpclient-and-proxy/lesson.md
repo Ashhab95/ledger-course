@@ -182,7 +182,7 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-The new line is `provideHttpClient()`: one `HttpClient` for the whole app. (Since Angular 21 the docs say `HttpClient` is available without this line; Ledger keeps it because lesson 30 adds an option inside it. Older tutorials write `provideHttpClient(withFetch())`; that option is now the default and deprecated, and this lesson's check rejects it.)
+The new line is `provideHttpClient()`: one `HttpClient` for the whole app. (Since Angular 21 the docs say `HttpClient` is available without this line; Ledger keeps it because lesson 30 adds an option inside it. Older tutorials write `provideHttpClient(withFetch())`; fetch is now the default, so that option is deprecated, and this lesson's check rejects it.)
 
 Who should call `HttpClient`? Not the page. If every component wrote its own URLs, a renamed endpoint would mean hunting strings through every file. Ledger gives all account requests one home, a service called `AccountsApi`. In the branch picture it is the counter's accounts desk: the only desk that knows how account slips are addressed. Components ask the desk for "the list" or "account 2"; the desk fills in the slip and gives it to the runner.
 

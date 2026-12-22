@@ -521,7 +521,7 @@ Ledger has two such addresses: the server's, in `ledger-app`, and the one `ledge
 
 ### A lock lasts as long as its transaction
 
-One more fact decides whether the lock protects anything: the database releases a row lock when the transaction that took it ends. In `TransferService.transfer`, that transaction is the one `@Transactional` opened in lesson 11, so both locks are held from the two `findByIdForUpdate` calls, through `withdraw`, `deposit` and the two ledger rows, until commit. That is exactly the stretch that must not be interleaved: the officer's whole pencil-and-ink job.
+One more fact decides whether the lock protects anything: the database releases a row lock when the transaction that took it ends. In `TransferService.transfer`, that transaction is the one `@Transactional` opens, the annotation lesson 11 introduced and lesson 12 put on the transfer method, so both locks are held from the two `findByIdForUpdate` calls, through `withdraw`, `deposit` and the two ledger rows, until commit. That is exactly the stretch that must not be interleaved: the officer's whole pencil-and-ink job.
 
 ```diagram
 {
@@ -573,7 +573,7 @@ Work in `practice/` with the IDE tab's terminal.
 
 4. In `ledger-core/src/main/java/dev/ledger/account/Account.java`, add the `@Version private Long version;` field after `openedAt`, the `getVersion()` getter at the end of the class, and `import jakarta.persistence.Version;` with the other imports (the `Account` excerpt above). This tells Hibernate to stamp and check every account write.
 
-5. Run the lesson's test (`-Dgroups=lesson-13` picks only this lesson's tests; the last flag stops Maven complaining that other modules have none):
+5. Run the lesson's test (`-Dgroups=lesson-13` picks only this lesson's tests. The last flag matters only when tests are picked by name with `-Dtest`; a module with no test in the group already passes with zero tests run. It is there because the course's check runs the same command):
 
    ```bash
    ./mvnw -q test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false

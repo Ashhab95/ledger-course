@@ -366,7 +366,7 @@ On the finished code, make each change to `ledger-api.yaml` on its own, predict 
 
 (b) `TransferController.java`, at the line that calls `request.getAmount()`: `cannot find symbol`, `symbol: method getAmount()`, `location: variable request of type dev.ledger.api.model.TransferRequest`. It is the only class that reads a `TransferRequest`; a request field fails in the clerk that reads it. That is the output we got with the task's listing.
 
-(c) Nothing fails: `BUILD SUCCESS`. The server only receives a `DepositRequest`; no Java code in Ledger builds one, so a new field breaks no line. It breaks the requests instead. When we ran the deposit tests (`./mvnw -pl ledger-app -am test -Dgroups=lesson-50`), all three failed, for example `expected: 201 but was: 400`, because every deposit without a `memo` is now an invalid slip. The compiler protects you where your code builds or reads a printed class; lesson 26 shows that the browser's compiler catches (c), because the browser is the side that builds the request.
+(c) Nothing fails: `BUILD SUCCESS`. The server only receives a `DepositRequest`; no Java code in Ledger builds one, so a new field breaks no line. It breaks the requests instead. When we ran lesson 50's tests (`./mvnw -pl ledger-app -am test -Dgroups=lesson-50`), two of the three deposit tests failed with a 400 where they expected a 201 or a 404 (`expected: 201 but was: 400`), because every deposit without a `memo` is now an invalid slip. The third already expects a 400 for a zero amount, and the eight money tests in the same group send no deposit, so they passed: eleven tests ran and two failed. The compiler protects you where your code builds or reads a printed class; lesson 26 shows that the browser's compiler catches (c), because the browser is the side that builds the request.
 :::
 
 ## The contract now writes the rules too
@@ -698,7 +698,7 @@ Work in `practice/`, in the IDE tab's terminal. Every command runs in the server
     ./mvnw -B test -Dgroups=lesson-25,lesson-04,lesson-06,lesson-11,lesson-50,lesson-12,lesson-14 -Dsurefire.failIfNoSpecifiedTests=false
     ```
 
-    It runs the tests tagged for those seven lessons (the last part tells Maven not to complain about modules that have none). Expect `Tests run: 28, Failures: 0, Errors: 0` for Ledger App and `BUILD SUCCESS`.
+    It runs the tests tagged for those seven lessons. (The last part matters only when tests are picked by name with `-Dtest`; a module with none of these tags already passes with zero tests run. It is there because the course's check runs the same command.) Expect `Tests run: 28, Failures: 0, Errors: 0` for Ledger App and `BUILD SUCCESS`.
 
 11. Press **Check my work** (or, from the course folder, `npm run check -- 25`). The checks run the same tests, then read your code: the dependency, `implements` and `@Override` in all four controllers, no class-level path and no `@GetMapping`/`@PostMapping` left, none of the eight records, `ApiMapper` present, and the five contract fixes.
 :::
