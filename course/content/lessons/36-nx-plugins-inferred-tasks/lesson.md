@@ -3,116 +3,130 @@ id: "36"
 slug: "36-nx-plugins-inferred-tasks"
 title: "Plugins and inferred tasks (incl. the experimental @nx/maven)"
 phase: 6
-minutes: 80
+minutes: 85
+format: 3
 concepts:
   - { name: "Nx — Nx plugins", url: "https://nx.dev/docs/features/nx-plugins" }
-  - { name: "Nx — Run tasks: inferred tasks and the configuration layers", url: "https://nx.dev/docs/features/run-tasks#inferred-tasks" }
-  - { name: "Nx — Reducing configuration boilerplate", url: "https://nx.dev/docs/getting-started/tutorials/reducing-configuration-boilerplate" }
+  - { name: "Nx — Run tasks: inferred tasks and the configuration layers", url: "https://nx.dev/docs/features/run-tasks" }
   - { name: "Nx — Nx with Maven (experimental @nx/maven)", url: "https://nx.dev/docs/technologies/java/maven/introduction" }
-  - { name: "Nx — @nx/maven executors", url: "https://nx.dev/docs/technologies/java/maven/executors" }
-  - { name: "Maven — Project aggregation vs inheritance", url: "https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-aggregation" }
+  - { name: "Maven — Project aggregation vs inheritance", url: "https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-inheritance-vs-project-aggregation" }
 files:
   - "pom.xml"
   - "nx.json"
-prereqs: ["35", "32", "07", "43"]
+prereqs: ["35", "32", "17", "07", "08", "43"]
 figures: 7
+deferred:
+  - { what: "`install` used for real: handing a module to builds outside this one, and cleaning up afterwards", where: "lesson 42" }
 ---
 
-:::questions
-1. **105 targets nobody wrote.** After one new 29-line `pom.xml` at the workspace root and one entry in `nx.json`, `npx nx show projects` lists 12 projects instead of 8, and `dev.ledger:ledger-app` has 105 targets. No file in the repository names a single one of them. Where do they come from?
-2. **One task, or eighty-one.** `npx nx run ledger-api:test --graph=tasks.json` plans 1 task. `npx nx run dev.ledger:ledger-app:mvn-test --graph=tasks.json` plans 81, and three of them are called `mvn-install`. What would running the second one leave in `~/.m2`, and why did lessons 07 and 43 warn you about exactly that?
-3. **The parent is an edge; the aggregator is an island.** In the new graph `dev.ledger:ledger-core → ledger-api` is an edge, yet the new root POM, whose `<modules>` lists `apps/ledger-api`, has no edges at all. Why does Nx draw one Maven relationship and not the other?
+Since lesson 17 you have known how Nx runs a job: each project has a `project.json`, a list of named jobs called targets, and `npx nx test ledger-api` reads the job sheet called `test` and starts the tool it names, a `./mvnw` command in the server's folder. Lesson 35 then ran a job that is on no sheet at all: `lint`, on six projects whose `project.json` files never mention it. This lesson explains where such jobs come from. They are worked out by a **plugin** that reads the files your tools already have. You then point the same mechanism at Maven, with Nx's official but experimental Maven plugin, and read what it works out from Ledger's POMs: lesson 07's modules appear in Nx's project graph, with more than a hundred jobs nobody wrote. Ledger's behaviour does not change, and you will not run any of those new jobs, for a reason lesson 07 already gave you.
 
-*Write a guess down. The first answer is a program that reads your tools' own files; the second, one Maven phase you have never run on purpose; the third, the two arrows of Figure 1.6 in lesson 01.*
-:::
+```diagram
+{
+  "type": "map",
+  "view": "workspace",
+  "highlight": "api",
+  "builtThrough": "36",
+  "figure": "36.1",
+  "caption": "This lesson is about how Nx learns what lives inside a folder; its new subject is the server, which Nx has seen as one sealed box since lesson 01.",
+  "look": "Look at the crimson box and the three boxes under it, ledger-contract, ledger-core and ledger-app. The map has always drawn them; Nx has never seen them. After this lesson it does."
+}
+```
 
-Since lesson 01, Nx has known the backend as one project, `ledger-api`, whose five hand-written targets each run a `./mvnw` command (Figure 1.8 in lesson 01; lesson 32 made three cacheable). Nx sees nothing inside: not lesson 07's modules, not lesson 08's dependency tree. Yet lesson 35 ran `lint` on six projects whose `project.json` files never mention it. This lesson explains where that target comes from, a **plugin** that infers tasks, and points the same mechanism at Maven with the official but **experimental** `@nx/maven`, which needs a root aggregator POM. Ledger's behaviour does not change. The honest outcome: you add the plugin, read what it infers, and keep running your own targets, for a reason lessons 07 and 43 already gave you.
+Figure 36.1 is the workspace map. The crimson box is the server's folder. Lesson 07 split it into modules, and lesson 32 drew a hand-made arrow from it to the contract because Nx could not read a POM. This lesson gives Nx a way to read one.
 
-## A target that no project.json declares
+## A job that is on no job sheet
 
-`libs/web/ui/project.json` declares two targets, `build` and `test`. Ask Nx for the resolved project:
+Lesson 17's picture: Nx is the site office that keeps each project's job sheets and sends the right contractor when you name a project and a job. The job sheet is `project.json`. Here is what the ui library's sheet declares, in short: two targets, `build` and `test`.
 
-```text
+Now ask Nx what it knows about the same project. `npx nx show project web-ui --json` prints the project as Nx resolved it (shortened here):
+
+```terminal
 $ npx nx show project web-ui --json
 … "targets": { "lint": { "executor": "nx:run-commands",
                          "options": { "cwd": "libs/web/ui", "command": "eslint ." },
                          "cache": true,
-                         "inputs": ["default", "^default", "{workspaceRoot}/eslint.config.mjs",
-                                    "{workspaceRoot}/libs/web/ui/eslint.config.mjs", …,
-                                    { "externalDependencies": ["eslint"] }],
                          "metadata": { "technologies": ["eslint"], "description": "Runs ESLint on project" } },
                "build": { … }, "test": { … } } …
 ```
 
-The `lint` target came from a plugin listed in `nx.json` since the workspace was created:
+Three targets. The third, `lint`, runs `eslint .` in the library's folder, and is cached. No file you can open in `libs/web/ui` declares it. It came from this entry in `nx.json`, which has been there since the workspace was created:
 
-```json
+```json nx.json (the plugins list, at the start of the lesson)
 "plugins": [
   { "plugin": "@nx/eslint/plugin", "options": { "targetName": "lint" } }
 ]
 ```
 
-An **Nx plugin** is a package that teaches Nx about one tool: it reads files the tool already owns and returns projects and targets; a target produced that way is an **inferred task**. `@nx/eslint/plugin` finds ESLint configuration files (`**/eslint.config.*`), and every project at or below one that contains lintable files gets a target named by `targetName`, running `eslint .` in the project folder with inputs derived from the configs (Figure 36.1). So `api-contract` (YAML) and `ledger-api` (Java) have no `lint`; the six TypeScript projects do.
+## What a plugin is: the surveyor
+
+Picture a surveyor who walks through the building before anyone writes job sheets. In each room the surveyor reads the plans that are already pinned to the wall (the wiring diagram, the plumbing drawing) and writes down which jobs exist there: "this room has wiring, so it can have an electrical inspection". Nobody has to keep a second list of jobs that drifts away from the plans, because the list is worked out from the plans every time.
+
+An **Nx plugin** is that surveyor for one tool. It looks for the files that tool already owns, reads them, and tells Nx which projects and targets exist. A target worked out this way is an **inferred task**. Nx's docs describe the point of it: a plugin "works out which files a task reads and where it writes output. Otherwise you write that configuration yourself and keep it in sync with the tool's own config."
+
+`@nx/eslint/plugin` is the surveyor for ESLint. It looks for ESLint configuration files anywhere in the workspace, and every project at or below one that contains code ESLint can read gets a target called `lint` (the name comes from `targetName` in the entry above). That is why the six TypeScript projects have `lint`, and why `api-contract` (a YAML file) and `ledger-api` (Java) do not.
 
 ```diagram
 {
-  "figure": "36.1",
-  "caption": "web-ui's three targets come from two sources: two from the project.json you can read, and one that a plugin derives from the ESLint configuration on every graph computation.",
-  "look": "Look at the crimson arrow: it starts at a file that belongs to ESLint, not to Nx. Edit or delete that configuration and the target changes with it; no Nx file has to be touched.",
+  "figure": "36.2",
+  "caption": "web-ui's three targets come from two sources: two from the job sheet you can read, and one that a plugin works out from ESLint's own configuration every time Nx draws the graph.",
+  "look": "Look at the crimson arrow: it starts at a file that belongs to ESLint, not to Nx. Edit or delete that configuration and the target changes with it, without any Nx file being touched.",
   "type": "boxes",
   "width": 520,
   "legend": [
     { "role": "build", "label": "Nx" },
     { "role": "infra", "label": "files in the repository" },
-    { "role": "frontend", "label": "resolved project" }
+    { "role": "frontend", "label": "the project as Nx sees it" }
   ],
   "nodes": [
     { "id": "pj", "label": "libs/web/ui/project.json", "sub": "build, test", "role": "infra", "mono": true, "x": 0, "y": 0, "w": 210, "h": 44 },
     { "id": "esl", "label": "eslint.config.mjs", "sub": "root + libs/web/ui", "role": "infra", "mono": true, "x": 0, "y": 120, "w": 210, "h": 44 },
-    { "id": "plugin", "label": "@nx/eslint/plugin", "sub": "registered in nx.json", "role": "build", "mono": true, "x": 0, "y": 230, "w": 210, "h": 44 },
+    { "id": "plugin", "label": "@nx/eslint/plugin", "sub": "listed in nx.json", "role": "build", "mono": true, "x": 0, "y": 230, "w": 210, "h": 44 },
     { "id": "proj", "label": "web-ui", "sub": "lint, build, test", "role": "frontend", "mono": true, "x": 360, "y": 120, "w": 160, "h": 44 }
   ],
   "edges": [
     { "from": "pj", "to": "proj", "label": "declares", "via": [ { "x": 440, "y": 22 } ] },
-    { "from": "esl", "to": "plugin", "label": "found by glob", "style": "muted" },
+    { "from": "esl", "to": "plugin", "label": "found and read", "style": "muted" },
     { "from": "plugin", "to": "proj", "label": "infers lint", "style": "accent", "via": [ { "x": 440, "y": 252 } ] }
   ]
 }
 ```
 
-:::keyidea Inferred means derived from the tool's own file
-A plugin reads configuration that a tool already needs (an ESLint config, a `vite.config.ts`, a `pom.xml`) and turns it into Nx targets, recomputed whenever the project graph is. Nothing is written into `project.json`. A clerk who reads the branch's existing ledgers to draw up the duty roster saves you writing a second roster that drifts from the first.
+:::keyidea Inferred means worked out from the tool's own files
+A plugin reads configuration a tool already needs (an ESLint config, a Vite config, a `pom.xml`) and turns it into Nx projects and targets. Nothing is written into `project.json`, and the result is worked out again whenever Nx recomputes the project graph, so it cannot drift from the tool's file.
 :::
 
-:::yourturn Delete the lint config
-Commit first. Delete `libs/web/ui/eslint.config.mjs` and run `npx nx show project web-ui --json`. (a) Is `lint` still listed? (b) Why? (c) What would remove it? Restore with `git checkout -- libs/web/ui/eslint.config.mjs`.
-
+:::yourturn Delete the ui library's ESLint config
+Commit first. Delete `libs/web/ui/eslint.config.mjs` and run `npx nx show project web-ui --json`. (a) Is `lint` still there? (b) Why? (c) What would make it disappear? Restore with `git checkout -- libs/web/ui/eslint.config.mjs`.
 ---
+(a) Yes. When we ran it, the targets were still `lint`, `build` and `test`, and `npx nx run-many -t lint` still ran on six projects.
 
-(a) Yes; when we ran it the targets were still `lint build test`, and `npx nx run-many -t lint` still ran on 6 projects. (b) The root `eslint.config.mjs` also covers `libs/web/ui`: the plugin adds `lint` to every project at or below a config file that has lintable files, which is how `api-client`, with no config of its own, got one in lesson 35. Only the Angular-specific rules (`flat/angular`, `@nx/dependency-checks`) were lost. (c) Removing `@nx/eslint/plugin` from `nx.json` (every inferred `lint` disappears), or leaving the project without lintable files.
+(b) The root `eslint.config.mjs` also covers `libs/web/ui`: the plugin adds `lint` to every project at or below a config file, as long as the project has code ESLint reads. That is also how `api-client`, which has no config of its own, has a `lint` target. What the deletion lost were the Angular-specific rules and lesson 33's package check, which lived in the library's own config.
+
+(c) Removing `@nx/eslint/plugin` from `nx.json` (every inferred `lint` would disappear at once), or a project with no code ESLint reads.
 :::
 
-## Three layers, and the file you wrote wins
+## Three layers, and the job sheet you wrote wins
 
-A target can now come from three places. The docs fix the order:
+A target can now come from three places: a plugin, the shared defaults in `nx.json` that lesson 32 used to make tests cacheable (`targetDefaults`), and the project's own `project.json`. When two of them describe the same target, which one counts? The Nx docs fix the order:
 
-:::docs https://nx.dev/docs/features/run-tasks#inferred-tasks
+:::docs https://nx.dev/docs/features/run-tasks
 "Nx merges task configuration from three sources, from lowest to highest precedence: Task configuration inferred by plugins registered in nx.json. targetDefaults in nx.json. The project's own configuration in package.json or project.json."
 :::
 
-Lesson 32 used the middle layer (`targetDefaults`), lesson 17 the top one. When a plugin infers a target with the same name as one in `project.json`, the `project.json` values override it (Figure 36.2).
+So the surveyor's list is the bottom layer, the office's house defaults go on top of it, and the job sheet you wrote for a project has the last word. This order matters for the rest of the lesson: when a plugin infers a target with the same name as one you wrote, yours wins. A surveyor can never quietly replace `ledger-api:test`, the target from lesson 17 that lesson 32 made cacheable.
 
 ```diagram
 {
-  "figure": "36.2",
+  "figure": "36.3",
   "caption": "A target's final configuration is merged from three layers, and project.json, the one you wrote, has the last word.",
-  "look": "Look at the crimson layer at the bottom: it overrides both layers above it. That is why a plugin can never silently replace `ledger-api:test`, which you wrote in lesson 01 and made cacheable in lesson 32.",
+  "look": "Look at the crimson layer at the bottom: it overrides both layers above it. That is why a plugin cannot silently replace a target you wrote.",
   "type": "stack",
   "width": 520,
   "legend": [ { "role": "build", "label": "Nx configuration" }, { "role": "infra", "label": "your file" } ],
   "layers": [
-    { "id": "inf", "label": "1. inferred by plugins", "sub": "@nx/eslint/plugin, @nx/maven", "role": "build" },
-    { "id": "td", "label": "2. targetDefaults in nx.json", "sub": "by target name or executor (lesson 32)", "role": "build" },
+    { "id": "inf", "label": "1. inferred by plugins", "sub": "@nx/eslint/plugin, later @nx/maven", "role": "build" },
+    { "id": "td", "label": "2. targetDefaults in nx.json", "sub": "shared defaults (lesson 32)", "role": "build" },
     { "id": "pj", "label": "3. project.json", "sub": "ledger-api: test = ./mvnw -B -ntp test", "role": "infra", "accent": true }
   ],
   "arrows": [
@@ -126,45 +140,63 @@ Lesson 32 used the middle layer (`targetDefaults`), lesson 17 the top one. When 
 }
 ```
 
-## Maven needs a root to stand on
+## A surveyor for Maven needs a front door
 
-`@nx/maven` does for `pom.xml` what `@nx/eslint/plugin` does for ESLint configs. Its page opens with "The @nx/maven plugin is currently experimental. Features and APIs may change." It requires Java ≥ 17, Maven ≥ 3.6.0, and one file Ledger lacks: "A root pom.xml at the workspace root is required so the analyzer can resolve the Maven project tree." Ledger's POMs start one level down, in `apps/ledger-api`. The new root `pom.xml`:
+Nx sees the server as one project, `ledger-api`, with five hand-written targets that each run a `./mvnw` command (lesson 17). It does not see lesson 07's three modules, and lesson 32 had to draw the server's arrow to the contract by hand. A surveyor that can read POMs would change that.
 
-```xml
-<project xmlns="http://maven.apache.org/POM/4.0.0" …>
+Nx has one: **`@nx/maven`**. Its documentation opens with a warning worth taking at face value:
+
+:::docs https://nx.dev/docs/technologies/java/maven/introduction
+"The @nx/maven plugin is currently experimental. Features and APIs may change." … "The plugin infers targets from Maven phases and plugin goals defined in your pom.xml files." … "A root pom.xml at the workspace root is required so the analyzer can resolve the Maven project tree."
+:::
+
+"Experimental" means what it says: the plugin works on Ledger, but its behaviour may change between Nx versions, and this lesson shows one place where it does something Ledger must not allow.
+
+Read the last sentence of the quote with lesson 07 in mind. Ledger's POMs start one level down, in `apps/ledger-api`. Maven can only find a family of POMs by starting at one of them and following its module list, so the surveyor needs a POM at the top of the workspace that points down at the server. Ledger needs a front door.
+
+### The front door: an aggregator, not a parent
+
+Lesson 07 drew two arrows between POMs that point in opposite directions (Figure 7.3). **Aggregation** points down: a POM's module list says "when Maven runs here, build these folders too". **Inheritance** points up: a module's `<parent>` block says "my plan builds on that one" (lesson 49). They are independent; a POM can do one without the other.
+
+The new root POM does only the first. Here it is, as the answer key has it before the plugin touches it:
+
+```xml pom.xml (at the workspace root)
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <!-- Workspace aggregator. It builds nothing itself … It is NOT a parent:
-       apps/ledger-api/pom.xml still inherits from spring-boot-starter-parent, not from this file. -->
+
+  <!--
+    Workspace aggregator. It builds nothing itself: its only job is to tell Maven (and the @nx/maven plugin, which
+    needs a pom.xml at the workspace root) where the Maven projects of this repository live.
+    It is NOT a parent: apps/ledger-api/pom.xml still inherits from spring-boot-starter-parent, not from this file.
+  -->
   <groupId>dev.ledger</groupId>
   <artifactId>ledger-workspace</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <packaging>pom</packaging>                    <!-- required for any POM with <modules> -->
+  <packaging>pom</packaging>
   <name>Ledger workspace (aggregator)</name>
 
   <modules>
-    <module>apps/ledger-api</module>           <!-- a directory, relative to this file -->
+    <module>apps/ledger-api</module>
   </modules>
+
 </project>
 ```
 
-This is lesson 01's **aggregation** without **inheritance**: nothing names the root as its `<parent>`.
-
-:::docs https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-aggregation
-"Project Aggregation is similar to Project Inheritance. But instead of specifying the parent POM from the module, it specifies the modules from the parent POM. By doing so, the parent project now knows its modules, and if a Maven command is invoked against the parent project, that Maven command will then be executed to the parent's modules as well."
-:::
+The opening lines are lesson 49's standard opening of every POM. The coordinates name the file (lesson 02). `<packaging>pom</packaging>` says "this project produces no jar, only a plan", which every POM with a module list must say (lesson 07). And the module list has one entry: the server's folder. There is no `<parent>`, so nothing inherits from this file, and `apps/ledger-api/pom.xml` keeps building on Spring Boot's parent exactly as before.
 
 ```diagram
 {
-  "figure": "36.3",
-  "caption": "The new root POM adds one downward arrow to lesson 07's POM family and no upward one: it aggregates apps/ledger-api but is nobody's parent.",
-  "look": "Look at the crimson arrow and the arrow that is missing: there is no inherit arrow from `apps/ledger-api/pom.xml` up to the root. Its settings still come from `spring-boot-starter-parent`, exactly as in lesson 01.",
+  "figure": "36.4",
+  "caption": "The new root POM adds one downward arrow to lesson 07's family of POMs and no upward one: it aggregates the server but is nobody's parent.",
+  "look": "Look at the crimson arrow and at the arrow that is missing: there is no inherit arrow from apps/ledger-api/pom.xml up to the root. Its settings still come from spring-boot-starter-parent.",
   "type": "boxes",
   "width": 520,
   "legend": [
     { "role": "build", "label": "POM in this repository" },
     { "role": "infra", "label": "POM from Maven Central" },
-    { "line": "primary", "label": "<modules>: build too" },
-    { "line": "dashed", "label": "<parent>: inherit" }
+    { "line": "primary", "label": "modules: build these too" },
+    { "line": "dashed", "label": "parent: inherit from" }
   ],
   "nodes": [
     { "id": "root", "label": "pom.xml", "sub": "ledger-workspace, new", "role": "build", "mono": true, "x": 0, "y": 0, "w": 200, "h": 44 },
@@ -175,44 +207,44 @@ This is lesson 01's **aggregation** without **inheritance**: nothing names the r
     { "id": "app", "label": "ledger-app", "role": "build", "mono": true, "x": 370, "y": 250, "w": 150, "h": 40 }
   ],
   "edges": [
-    { "from": "root", "to": "api", "label": "<module>", "mono": true, "style": "accent" },
-    { "from": "api", "to": "boot", "label": "<parent>", "mono": true, "style": "dashed" },
+    { "from": "root", "to": "api", "label": "module", "style": "accent" },
+    { "from": "api", "to": "boot", "label": "parent", "style": "dashed" },
     { "from": "api", "to": "contract" },
     { "from": "api", "to": "core" },
     { "from": "api", "to": "app" }
   ],
-  "notes": [ { "x": 0, "y": 305, "w": 520, "text": "Each module also names apps/ledger-api/pom.xml as its <parent> (lesson 07); not drawn." } ]
+  "notes": [ { "x": 0, "y": 305, "w": 520, "text": "Each module also names apps/ledger-api/pom.xml as its parent (lesson 07); not drawn." } ]
 }
 ```
 
-:::worked The reactor seen from the root
-Run plain Maven from the workspace root: `mvn -B -ntp validate`. How many projects are in the reactor, and in what order?
+:::worked The reactor seen from the front door
+Run plain Maven from the workspace root: `mvn -B -ntp validate` (the system-wide Maven, with the two quieting flags you know from lesson 17's job sheets). How many projects are in the reactor, and in what order?
 
-**Solution.** Apply lesson 07's rules. The root aggregates `apps/ledger-api`, which aggregates three modules: five projects. Modules depend on their parent; `ledger-app` depends on core and contract; the root depends on nothing and nothing depends on it.
+**Solution.** Apply lesson 07's rule: the reactor builds the sections in the order they lean on each other. The root aggregates the server, which aggregates three modules: five projects. Each module leans on its parent, `ledger-app` leans on core and contract, and nothing leans on the root.
 
 | Position | Project | Why there |
 |---|---|---|
-| 1 | Ledger API (parent) `[pom]` | parent of the three modules |
-| 2–3 | Ledger Contract, Ledger Core `[jar]` | depend only on the parent |
-| 4 | Ledger App `[jar]` | depends on core and contract |
-| 5 | Ledger workspace (aggregator) `[pom]` | no edge places it; Maven put it last |
+| 1 | Ledger API (parent) `[pom]` | the three modules build on it |
+| 2–3 | Ledger Contract, Ledger Core `[jar]` | lean only on the parent |
+| 4 | Ledger App `[jar]` | leans on core and contract |
+| 5 | Ledger workspace (aggregator) `[pom]` | leans on nothing, and nothing leans on it; Maven put it last |
 
-When we ran it: `Reactor Build Order:` exactly those five, each `SUCCESS`, then `BUILD SUCCESS`. Look at row 5: aggregation adds the root to the run but creates no ordering edge, which is the third opening question in Maven's own words.
+When we ran it, Maven printed `Reactor Build Order:` with exactly those five, and `BUILD SUCCESS`. Row 5 is the one to look at: aggregation brought the root into the run, but it created no ordering arrow. Keep that in mind for the graph below.
 :::
 
-:::yourturn Does the root's dependencyManagement reach ledger-core?
-Suppose someone adds a `<dependencyManagement>` block to the root `pom.xml` that pins `commons-lang3` to an older version. (a) Does lesson 08's `dependency:tree` for `ledger-core` change? (b) Why does this lesson's check forbid dependencies in the root POM anyway?
-
+:::yourturn Does the root reach ledger-core's versions?
+Someone adds a `<dependencyManagement>` block to the new root `pom.xml` that pins `commons-lang3` to an older edition. (a) Does lesson 08's dependency tree for `ledger-core` change? (b) Why does this lesson's check forbid dependencies in the root POM anyway?
 ---
+(a) No. Managed versions travel down `<parent>` arrows only (lesson 08, "The list behind the parent: a BOM"), and `apps/ledger-api/pom.xml` inherits from `spring-boot-starter-parent`, not from the root. The root's block would govern only the root, which has no dependencies.
 
-(a) No. Managed versions travel down `<parent>` links only, and `apps/ledger-api/pom.xml` inherits from `spring-boot-starter-parent`, not from the root. The root's block would govern only the root itself, which has no dependencies. This is lesson 01's rule: inheritance points up, aggregation points down, and the two are independent. (b) Because it misleads: a reader sees a version pin that has no effect. Ledger's versions live in `apps/ledger-api/pom.xml` and in Boot's BOM (lesson 08), and the aggregator stays a list of directories.
+(b) Because it would mislead: a reader would see a version pin that changes nothing. Ledger's versions live in `apps/ledger-api/pom.xml` and in Spring Boot's list (lesson 08); the front door stays a list of folders.
 :::
 
-## The plugin turns POMs into projects
+## The surveyor turns POMs into projects
 
-`@nx/maven` has been in `devDependencies` since lesson 01, so `npx nx add` only registers it. The builder's run:
+`@nx/maven` has been in the workspace's `package.json` since lesson 01, so registering it is one command, which the course's answer key ran:
 
-```text
+```terminal
 $ npx nx add @nx/maven
 Installing @nx/maven@24.0.5...
 Initializing @nx/maven...
@@ -224,47 +256,43 @@ UPDATE nx.json
  NX   Package @nx/maven added successfully.
 ```
 
-The root POM gained a `<build><plugins>` entry for `dev.nx.maven:nx-maven-plugin` `0.0.19`, the analyzer, which Maven downloads into `~/.m2/repository/dev/nx/` the first time Nx computes the graph. `nx.json` gained the string `"@nx/maven"`, which you turn into an object (the last section explains why):
+It made two edits. The root POM gained a `<build>` block naming one Maven plugin, `dev.nx.maven:nx-maven-plugin`: the analyzer, a small program that runs inside Maven and reports the project tree to Nx. Maven downloads it from Maven Central onto your shelf, `~/.m2/repository/dev/nx/`, the first time Nx draws the graph. And `nx.json` gained the plain string `"@nx/maven"` in its plugin list, which the task turns into an entry with one option; the section "The prefix is what keeps it harmless" explains why.
 
-```json
-{ "plugin": "@nx/maven", "options": { "targetNamePrefix": "mvn-" } }
-```
+Now ask Nx for its projects, before and after, as we ran it:
 
-Now compare the project lists, before and after, as we ran them:
-
-```text
+```terminal
 before: ["web-feature-accounts","web-feature-auth","web-data-access","api-contract","api-client","ledger-api","ledger-web","web-ui"]
 after:  ["dev.ledger:ledger-contract","dev.ledger:ledger-core","dev.ledger:ledger-app", …the same eight…, "dev.ledger:ledger-workspace"]
 ```
 
-Four POMs became four names, each a `groupId:artifactId` coordinate from lesson 01. `apps/ledger-api/pom.xml` did not become a fifth: its directory already holds `ledger-api`'s `project.json`, so Nx merged both sources into one project, now tagged `maven:dev.ledger`, `maven:pom`, `type:api`, `scope:api`. The plugin tags every Maven project with its group and packaging; lesson 35's check reports the four inferred projects, which have no `type:`/`scope:` tags, without grading them: they have no `project.json` and no TypeScript for ESLint to read.
+Eight projects became twelve. Three are lesson 07's modules and the fourth is the front door, each named by its Maven group and artifact, the first two parts of its coordinates (lesson 02). The server's own POM did not become a thirteenth: its folder already holds `ledger-api`'s `project.json`, so Nx merged the two descriptions into one project. That project now carries the plugin's labels next to lesson 35's: `maven:dev.ledger`, `maven:pom`, `type:api`, `scope:api`. The plugin labels every Maven project with its group and its packaging. Lesson 35's check reports the four purely inferred projects without grading their tags: they have no `project.json` and no TypeScript for the boundary rule to read.
 
 ## The graph reads `<parent>` and `<dependency>`, not `<modules>`
 
-The new project graph's backend half, from `npx nx graph --file=graph.json` (Figure 36.4):
+Here is the server's half of the new project graph, from `npx nx graph --file=graph.json`:
 
-```text
+```terminal
 dev.ledger:ledger-app      → dev.ledger:ledger-core, dev.ledger:ledger-contract, ledger-api
 dev.ledger:ledger-core     → ledger-api
 dev.ledger:ledger-contract → ledger-api
 ledger-api                 → api-contract (implicit)
-dev.ledger:ledger-workspace  (no edges)
+dev.ledger:ledger-workspace  (no arrows)
 ```
 
 ```diagram
 {
-  "figure": "36.4",
-  "caption": "Before the plugin, Nx saw the backend as one box; after it, the Maven reactor appears inside the graph, with module-to-parent and module-to-module edges.",
-  "look": "Look at the root aggregator in (b): it is in the graph and connected to nothing. And look at the dashed edge to the contract: it is still lesson 32's hand-written implicit dependency, because the plugin did not discover the `<inputSpec>` path.",
+  "figure": "36.5",
+  "caption": "Before the plugin, Nx saw the server as one box; after it, lesson 07's modules appear inside the graph, with arrows from each module to its parent and between modules.",
+  "look": "Look at the front door in (b): it is in the graph and connected to nothing. And look at the dashed arrow to the contract: it is still lesson 32's hand-drawn arrow, because the plugin did not find that link in any POM.",
   "type": "panels",
   "width": 520,
   "columns": 1,
   "legend": [
     { "role": "backend", "label": "Maven project" },
     { "role": "infra", "label": "OpenAPI contract" },
-    { "line": "primary", "label": "<dependency>" },
-    { "line": "muted", "label": "<parent>" },
-    { "line": "dashed", "label": "implicit dependency" }
+    { "line": "primary", "label": "dependency" },
+    { "line": "muted", "label": "parent" },
+    { "line": "dashed", "label": "drawn by hand (lesson 32)" }
   ],
   "panels": [
     { "title": "(a) lesson 35: one project, five hand-written targets", "spec": { "type": "boxes",
@@ -276,8 +304,8 @@ dev.ledger:ledger-workspace  (no edges)
     } },
     { "title": "(b) lesson 36: the reactor, inferred from four POMs", "spec": { "type": "boxes",
       "nodes": [
-        { "id": "ws", "label": "dev.ledger:ledger-workspace", "sub": "root, maven:pom", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
-        { "id": "api", "label": "ledger-api", "sub": "5 explicit + 54 mvn-*", "role": "backend", "mono": true, "x": 100, "y": 100, "w": 230, "h": 44 },
+        { "id": "ws", "label": "dev.ledger:ledger-workspace", "sub": "front door", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
+        { "id": "api", "label": "ledger-api", "sub": "5 written + 54 mvn-*", "role": "backend", "mono": true, "x": 100, "y": 100, "w": 230, "h": 44 },
         { "id": "contract", "label": "api-contract", "role": "infra", "mono": true, "x": 400, "y": 100, "w": 120, "h": 44 },
         { "id": "lc", "label": "ledger-contract", "role": "backend", "mono": true, "x": 0, "y": 220, "w": 140, "h": 40 },
         { "id": "core", "label": "ledger-core", "role": "backend", "mono": true, "x": 190, "y": 220, "w": 140, "h": 40 },
@@ -297,37 +325,33 @@ dev.ledger:ledger-workspace  (no edges)
 }
 ```
 
-:::worked Which POM line made which edge?
-For each edge in the listing, find the POM element it came from. Then explain why the root has none.
+:::worked Which POM line made which arrow?
+For each arrow in the listing, find the POM element it came from. Then explain why the front door has none.
 
 **Solution.** Read each module's POM as in lessons 07 and 08.
 
-| Edge | POM element in the source | Lesson |
+| Arrow | Where it comes from | Lesson |
 |---|---|---|
-| `ledger-app → ledger-core` | `<dependency>` `dev.ledger:ledger-core` in `ledger-app/pom.xml` | 07 |
-| `ledger-app → ledger-contract` | `<dependency>` `dev.ledger:ledger-contract` | 25 |
-| `ledger-core → ledger-api` (and the other two) | `<parent>` `ledger-api` in each module | 07 |
+| `ledger-app → ledger-core` | a `<dependency>` on `dev.ledger:ledger-core` in `ledger-app/pom.xml` | 07 |
+| `ledger-app → ledger-contract` | a `<dependency>` on `dev.ledger:ledger-contract` | 25 |
+| `ledger-core → ledger-api` (and the other two) | the `<parent>` block in each module | 07 |
 | `ledger-api → api-contract` | `implicitDependencies` in `project.json`, not a POM | 32 |
-| root: none | `<modules>` is not a dependency in either direction | 01 |
+| front door: none | a module list is not a dependency in either direction | 07 |
 
-Nx edges mean "needs that one first": a module needs its parent's POM, `ledger-app` needs `ledger-core`'s classes. An aggregator needs nothing from its modules and gives them nothing; it only lists them, which is Figure 1.6 in graph form.
+An Nx arrow means "needs that one first". A module needs its parent's plan, and `ledger-app` needs `ledger-core`'s classes. An aggregator needs nothing from the folders it lists and gives them nothing; it only lists them. That is row 5 of the reactor table, in graph form.
 :::
 
-The plugin read more than edges: `ledger-app`'s `mvn-test` inputs end with 103 `externalDependencies`, among them `maven:org.apache.commons:commons-text` and `maven:org.apache.commons:commons-lang3`, lesson 08's library and its transitive dependency, now part of a task hash.
+## Every phase becomes a job, and the chain runs through install
 
-:::yourturn A BOM bump and the cache
-A Spring Boot upgrade changes the managed `commons-lang3` version (lesson 08, Question 1). (a) Which inferred `mvn-test` targets would have a new hash? (b) Would your explicit `ledger-api:test` from lesson 32 notice?
+Now look inside one of the new projects. `npx nx show project dev.ledger:ledger-app --json` lists **105 targets**, every one of them run by the same executor, `@nx/maven:maven`. Lesson 17 called the executor "the tool a target starts"; this one starts Maven with a phase or a goal. The 105 are, roughly:
 
----
+- one target per lifecycle phase, from `mvn-validate` through `mvn-compile`, `mvn-test` and `mvn-package` to `mvn-install` and `mvn-deploy` (lesson 02's phases, plus the ones lesson 49 named);
+- one per plugin goal booked in the plan, such as `mvn-surefire:test@default-test` or `mvn-spring-boot:run` (lesson 49's bookings);
+- variants meant for build servers, and one target per test class.
 
-(a) Those whose `externalDependencies` list contains `commons-lang3`: `dev.ledger:ledger-core` (55 entries, including it) and `dev.ledger:ledger-app` (103, including it). (This follows from the inferred inputs; we did not run a version bump.) (b) Yes, by a different route: its `maven` named input hashes `{projectRoot}/**/pom.xml`, and a Boot upgrade is an edit to `apps/ledger-api/pom.xml`. The explicit target is coarser: any POM edit invalidates the whole reactor's test run.
-:::
+You will not memorise any of these names; `nx show project … --json` lists them when you need one. The thing to own is how they are chained. Here is the inferred `mvn-test`, shortened:
 
-## Every phase becomes a task, and the chain ends in install
-
-`npx nx show project dev.ledger:ledger-app --json` lists 105 targets, all run by the executor `@nx/maven:maven`: one per lifecycle phase (`mvn-validate` through `mvn-deploy`, plus the clean and site lifecycles), one per plugin goal in the effective POM (`mvn-surefire:test@default-test`, `mvn-spring-boot:run`, `mvn-enforcer:enforce@enforce-java`, …), `-ci` variants, and 21 per-test-class targets for 23 test classes, seven misnamed after a comment word (`…--dev.ledger.account.runs.runs`, from "this class runs"): the experimental analyzer takes the first `class <word>` in each file. `mvn-test` is:
-
-```json
+```json dev.ledger:ledger-app, target mvn-test (excerpt)
 "mvn-test": {
   "executor": "@nx/maven:maven",
   "options": { "phase": "test", "goals": ["surefire:test@default-test"], "project": "dev.ledger:ledger-app" },
@@ -335,27 +359,28 @@ A Spring Boot upgrade changes the managed `commons-lang3` version (lesson 08, Qu
   "dependsOn": [
     { "target": "mvn-install", "dependencies": true, "params": "forward" },
     { "target": "mvn-process-test-classes", "params": "forward" }
-  ],
-  "outputs": ["{projectRoot}/target/surefire-reports", "{projectRoot}/target/nx-build-state.json"]
+  ]
 }
 ```
 
-Lesson 02's lifecycle runs every earlier phase when you ask for `test`; the plugin makes each phase its own Nx task and chains them with `dependsOn`. Read the first entry: before testing `ledger-app`, run **`mvn-install`** on every project it depends on.
+`dependsOn` is lesson 32's "tasks wait for the tasks they need". Read its first entry in plain words: before testing `ledger-app`, run **`mvn-install`** in every project `ledger-app` depends on. Lesson 02's lifecycle ran every earlier phase inside one Maven run when you asked for `test`. The plugin cuts the lifecycle into one Nx task per phase and per project, and joins the projects through `install`.
+
+Compare that with the job sheet you have run since lesson 17. `ledger-api:test` is one task: one `./mvnw -B -ntp test` in the server's folder, which builds the whole reactor in a single Maven run.
 
 :::tryit Plan the task graph without running it
-In the practice repo after the task below, run `npx nx run dev.ledger:ledger-app:mvn-test --graph=tasks.json`, then `node -p "Object.keys(require('./tasks.json').tasks.tasks).length"`. Delete `tasks.json` afterwards.
+In `practice/` after the task, run `npx nx run dev.ledger:ledger-app:mvn-test --graph=tasks.json`, then count the planned tasks with `node -p "Object.keys(require('./tasks.json').tasks.tasks).length"`. Do the same for `npx nx run ledger-api:test --graph=tasks.json`. Delete `tasks.json` afterwards.
 
-**Predict first.** How many tasks, and how many of them install something? Then do the same for `ledger-api:test`.
+**Predict first.** How many tasks does each plan contain, and how many tasks in the first plan install something?
 
-**Where to look.** The count (81 when we ran it, versus 1 for `ledger-api:test`) and the task names containing `install`: `ledger-api:mvn-install`, `dev.ledger:ledger-contract:mvn-install`, `dev.ledger:ledger-core:mvn-install`. `--graph=<file>` writes the plan and runs nothing; `find ~/.m2/repository/dev/ledger -name '*.jar' -o -name '*.pom'` still lists no file. (The folder may exist with only resolver bookkeeping such as `maven-metadata-local.xml`; the check tolerates that.)
+**Where to look.** The two counts, and the task names that contain `install`. When we ran it: 81 tasks against 1, and three installs, `ledger-api:mvn-install`, `dev.ledger:ledger-contract:mvn-install` and `dev.ledger:ledger-core:mvn-install`. The `--graph=<file>` option writes the plan and runs nothing, so your shelf is untouched: `find ~/.m2/repository/dev/ledger -name '*.jar' -o -name '*.pom'` prints nothing. (The folder may exist with Maven's bookkeeping files only; the check accepts that.)
 :::
 
 :::worked Counting the 81 tasks
 Why 81? Count the phases each project must pass through.
 
-**Solution.** The `default` lifecycle from `validate` to `install` has 22 phases. Each upstream project needs all of them; `ledger-app` needs only those up to `test`.
+**Solution.** The lifecycle from `validate` to `install` has 22 phases. Each project `ledger-app` depends on must go all the way to `install`; `ledger-app` itself only up to `test`.
 
-| Project | Phases run | Tasks |
+| Project | Phases planned | Tasks |
 |---|---|---|
 | `ledger-api` (parent POM) | validate … install | 22 |
 | `ledger-contract` | validate … install | 22 |
@@ -363,45 +388,20 @@ Why 81? Count the phases each project must pass through.
 | `ledger-app` | validate … test | 15 |
 | total | | 81 |
 
-The builder ran it once, on a throwaway copy: `Successfully ran target mvn-test for project dev.ledger:ledger-app and 80 tasks it depends on`, 28.0 s, `Tests run: 73, Failures: 0`. Your `nx test ledger-api` runs the whole reactor in one task, 29.5 s on a cold cache in lesson 32. Figure 36.5 draws where the three installs go.
+The course's builder ran it once, on a throwaway copy: `Successfully ran target mvn-test for project dev.ledger:ledger-app and 80 tasks it depends on`, 28.0 s, `Tests run: 73, Failures: 0`. The tests are the same tests your one-task `nx test ledger-api` runs. What differs is what the 80 other tasks leave behind.
 :::
 
-```diagram
-{
-  "figure": "36.5",
-  "caption": "The inferred mvn-test reaches ledger-app only after installing the parent POM, ledger-contract and ledger-core into the local repository.",
-  "look": "Look at the crimson arrow: `ledger-core` ends its chain by installing a jar into `~/.m2`, and `ledger-app` then resolves it from there. Lesson 43's lab depends on that folder holding no Ledger jar or POM.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [
-    { "role": "backend", "label": "Nx tasks for one Maven project" },
-    { "role": "infra", "label": "local repository" }
-  ],
-  "nodes": [
-    { "id": "api", "label": "ledger-api", "sub": "22 tasks → mvn-install", "role": "backend", "mono": true, "x": 0, "y": 0, "w": 230, "h": 44 },
-    { "id": "lc", "label": "ledger-contract", "sub": "22 tasks → mvn-install", "role": "backend", "mono": true, "x": 0, "y": 90, "w": 230, "h": 44 },
-    { "id": "core", "label": "ledger-core", "sub": "22 tasks → mvn-install", "role": "backend", "mono": true, "x": 0, "y": 180, "w": 230, "h": 44 },
-    { "id": "app", "label": "ledger-app", "sub": "15 tasks → mvn-test", "role": "backend", "mono": true, "x": 0, "y": 290, "w": 230, "h": 44 },
-    { "id": "m2", "label": "~/.m2/repository/dev/ledger", "sub": "parent POM + 2 jars", "role": "infra", "mono": true, "x": 300, "y": 90, "w": 220, "h": 44 }
-  ],
-  "edges": [
-    { "from": "api", "to": "m2", "label": "install" },
-    { "from": "lc", "to": "m2", "label": "install" },
-    { "from": "core", "to": "m2", "label": "install", "style": "accent" },
-    { "from": "m2", "to": "app", "label": "resolved from here", "style": "muted", "via": [ { "x": 410, "y": 312 } ] }
-  ]
-}
-```
+## Why this lesson reads the jobs instead of running them
 
-## Why this lesson reads the plugin instead of running it
+Lesson 07 showed you where Maven looks for a sibling module (Figure 7.6): first among the projects of the current run, then on your shelf, `~/.m2/repository`, then in Maven Central. It ended with a trap, "A passing -pl build is not proof": once a copy of `ledger-core` sits on your shelf, `./mvnw -pl ledger-app test` without `-am` finds it there and silently tests the app against that copy, which may be days old.
 
-The builder's run left `~/.m2/repository/dev/ledger/{ledger-api,ledger-contract,ledger-core}/0.1.0-SNAPSHOT/` behind. Lesson 07's trap ("A passing -pl build is not proof") and lesson 43's lab rest on that folder never holding a Ledger `.jar` or `.pom`: once a `ledger-core` jar is installed, `./mvnw -pl ledger-app compile` without `-am` silently succeeds against whatever was installed last (Figure 36.6).
+The builder's one run of `mvn-test` left exactly such copies behind: the parent POM and the jars of `ledger-contract` and `ledger-core`, in `~/.m2/repository/dev/ledger/`. The inferred chain does not keep siblings inside one run; it passes them from task to task through the shelf, which is what `install` means. Lesson 43's lab also relies on that folder holding no Ledger jar. So this lesson reads the plugin's work and runs none of it.
 
 ```diagram
 {
   "figure": "36.6",
-  "caption": "Your explicit target resolves ledger-core inside one reactor run; the inferred chain resolves it through ~/.m2, where a stale copy then outlives the run.",
-  "look": "Look at where ledger-app's arrow ends on each side: at fresh classes in `target/` on the left, at an installed jar on the right. The jar is still there tomorrow, after you have changed `ledger-core`.",
+  "caption": "Your written target finds ledger-core inside one Maven run; the inferred chain finds it on the shelf, where the copy outlives the run.",
+  "look": "Look at where ledger-app's arrow ends on each side: at fresh classes in target/ on the left, at an installed jar on the right. The jar is still there tomorrow, after you have changed ledger-core.",
   "type": "compare",
   "width": 520,
   "legend": [ { "role": "backend", "label": "Maven module" }, { "role": "infra", "label": "where ledger-core is found" } ],
@@ -409,9 +409,9 @@ The builder's run left `~/.m2/repository/dev/ledger/{ledger-api,ledger-contract,
     "layers": [
       { "id": "a", "label": "./mvnw -B -ntp test", "role": "backend", "mono": true },
       { "id": "b", "label": "ledger-app", "role": "backend", "mono": true },
-      { "id": "c", "label": "ledger-core/target/classes", "sub": "this reactor run", "role": "infra", "mono": true, "accent": true }
+      { "id": "c", "label": "ledger-core/target/classes", "sub": "this run", "role": "infra", "mono": true, "accent": true }
     ],
-    "arrows": [ { "from": "a", "to": "b", "label": "one JVM" }, { "from": "b", "to": "c", "label": "sibling" } ]
+    "arrows": [ { "from": "a", "to": "b", "label": "one run" }, { "from": "b", "to": "c", "label": "sibling" } ]
   } },
   "right": { "title": "…:mvn-test (81 tasks)", "spec": { "type": "stack",
     "layers": [
@@ -425,23 +425,31 @@ The builder's run left `~/.m2/repository/dev/ledger/{ledger-api,ledger-contract,
 }
 ```
 
-:::keyidea Inside the reactor, or through ~/.m2
-Lesson 07: "A sibling module is found fresh only if it is in the same reactor run; otherwise Maven falls back to whatever copy `~/.m2` holds." The inferred targets split the reactor into separate invocations, so siblings travel through `~/.m2`: reasonable for a cache-friendly CI, wrong for a course that teaches `-am` by keeping `~/.m2` free of Ledger.
+:::keyidea Inside one run, or through the shelf
+Maven uses a sibling module's current code only when that module is built in the same run (lesson 07). The plugin's phase targets split the build into separate runs and pass siblings through `~/.m2` with `install`. That design suits a build server that starts from an empty machine every time; on your machine it leaves stale copies that later `-pl` builds silently use. Ledger keeps running its written targets.
 :::
 
-:::trap -Dmaven.repo.local after -- is not a safety net
-The builder forwarded `-- -Dmaven.repo.local=<scratch>`. The scratch folder stayed empty and the artifacts landed in `~/.m2` anyway: arguments after `--` did not reach the install steps. If you ever run an inferred phase target, delete `~/.m2/repository/dev/ledger` afterwards; the lesson's check fails until you do.
+:::trap An extra argument after `--` is not a safety net
+The builder tried to send the installs elsewhere by adding `-- -Dmaven.repo.local=<scratch folder>` to the run. The scratch folder stayed empty and the jars landed on the shelf anyway: the argument did not reach the install steps. If you ever do run an inferred phase target, delete `~/.m2/repository/dev/ledger` afterwards; this lesson's check fails until you do.
 :::
 
 ## The prefix is what keeps it harmless
 
-Without `targetNamePrefix`, inferred targets take the phase names. The builder tried it: `ledger-api` kept its own `test`, `validate`, `build` and `clean` (layer 3 wins) but gained `compile`, `install` and the rest, and the three modules got targets literally named `test` (Figure 36.7).
+The task turns the plugin's entry in `nx.json` from a plain string into this:
+
+```json nx.json (the new plugin entry)
+{ "plugin": "@nx/maven", "options": { "targetNamePrefix": "mvn-" } }
+```
+
+The documentation describes the option as a way to "Prefix all inferred Maven targets to avoid name collisions in polyglot workspaces". In Ledger it does more than avoid a clash. Without the prefix, the inferred targets take the bare phase names, so the three modules get targets literally called `test`. The builder tried it: `ledger-api` kept its own `test`, `validate`, `build` and `clean` (your job sheet wins, Figure 36.3), but the modules' new `test` targets joined every command that asks for `test` by name.
+
+That matters because `npx nx run-many -t test` and lesson 32's `affected -t test` select **every project that has a target of that name**, inferred or written. The course's web-test command, `npx nx run-many -t test --exclude=ledger-api`, would then also run `dev.ledger:ledger-app:test`, with its 80-task chain and three installs behind it.
 
 ```diagram
 {
   "figure": "36.7",
-  "caption": "With the prefix, the course's run-many -t test selects only web projects; without it, the same command also selects the Maven modules' inferred test, which installs.",
-  "look": "Look at panel (b): the command is unchanged and only a target name differs, yet `ledger-app` joins the run with its 80-task chain behind it.",
+  "caption": "With the prefix, the course's run-many -t test selects only web projects; without it, the same command also selects a Maven module's inferred test, which installs.",
+  "look": "Look at panel (b): the command is unchanged and only a target name differs, yet ledger-app joins the run with its install chain behind it.",
   "type": "panels",
   "width": 520,
   "columns": 1,
@@ -471,55 +479,62 @@ Without `targetNamePrefix`, inferred targets take the phase names. The builder t
 ```
 
 :::trap An inferred target is not a harmless extra
-`run-many -t test` and `affected -t test` select every project with a target of that name, inferred or not. The docs present `targetNamePrefix` as a way "to avoid name collisions in polyglot workspaces"; in Ledger it keeps lesson 35's `npx nx run-many -t test --exclude=ledger-api` from installing three artifacts.
+A target that a plugin worked out is selected by name exactly like one you wrote. Before you add a plugin, ask which of its target names your existing commands already use. In Ledger the prefix is what keeps the course's own test command from writing to your shelf.
 :::
 
-Two more costs. The plugin picks `mvnd`, else `mvnw` at the workspace root, else `mvn` on the `PATH`; Ledger's wrapper lives in `apps/ledger-api`, so the analyzer uses the system Maven (3.9.15 here), not the version lesson 01 pinned. And the analyzer runs whenever Nx recomputes the graph: after `nx reset`, `npx nx show projects` took a median of 1.8 s without the plugin and 2.4 s with it (three runs each, no daemon).
+Two more costs, both small. The plugin chooses which Maven to run by looking for `mvnd` (a faster, long-running Maven, if you installed one), then a wrapper at the workspace root, then the Maven installed on your machine. Ledger's wrapper, lesson 49's note stapled to the plan naming the exact contractor, lives in `apps/ledger-api`, not at the root, so the analyzer uses whatever Maven is installed system-wide (3.9.15 on the machine that built the course). And the analyzer runs whenever Nx recomputes the graph: after clearing Nx's cache with `nx reset`, `npx nx show projects` took a median of 2.4 s with the plugin against 1.8 s without it.
 
 :::yourturn Which Maven does what?
-After this lesson, which Maven runs (a) `npx nx test ledger-api`, (b) the analyzer behind `npx nx show projects`, (c) `mvn -B -ntp validate` typed at the workspace root? (d) On a teammate's laptop with no system Maven and no `mvnd`, which of the three still works?
-
+After this lesson, which Maven runs (a) `npx nx test ledger-api`, (b) the analyzer behind `npx nx show projects`, (c) `mvn -B -ntp validate` typed at the workspace root? (d) On a teammate's laptop with no Maven installed system-wide, which of the three still works?
 ---
+(a) The wrapper. The target runs `./mvnw -B -ntp test` in `apps/ledger-api`, so it uses the version the wrapper pins (lesson 49).
 
-(a) The wrapper: the target runs `./mvnw -B -ntp test` in `apps/ledger-api`, so it uses the version in `.mvn/wrapper/maven-wrapper.properties` (lesson 01). (b) The system `mvn` on the `PATH`, because there is no `mvnw` at the workspace root. (c) The system `mvn` too, by construction. (d) Only (a). (b) presumably fails, and every Nx command with it, since the graph cannot be computed; we did not test a machine without Maven, so treat that as unverified. Moving or copying the wrapper to the workspace root would change (b).
+(b) The system-wide `mvn`, because there is no wrapper at the workspace root.
+
+(c) The system-wide `mvn` too, since that is what you typed.
+
+(d) Only (a). (b) presumably fails, and every Nx command with it, because the graph cannot be computed; we did not test a machine without Maven, so treat that as unverified. A wrapper at the workspace root would change (b).
 :::
 
-What the plugin gives Ledger is visibility: lesson 07's reactor in the same graph as the Angular libraries. Ledger keeps it registered (lessons 37 onward run with it) and keeps running its explicit targets. The Maven page says it plainly: "You can use Maven with Nx without the plugin and still get task caching, task orchestration, and the project graph."
+What the plugin gives Ledger is visibility: lesson 07's reactor in the same graph as the Angular libraries, with arrows that Nx found by itself. Ledger keeps the plugin registered (lessons 37 onward run with it) and keeps running its written targets. The Maven page itself says the plugin is optional: "You can use Maven with Nx without the plugin and still get task caching, task orchestration, and the project graph."
+
+:::tryit With your assistant: "just run the Maven target"
+**Predict first.** Ask your assistant, in `practice/`, how to run `ledger-app`'s tests through Nx now that the Maven plugin is registered. Before reading the answer, decide which command you would accept.
+
+**Where to look.** A good answer gives `npx nx test ledger-api`, the target you wrote, or `./mvnw -pl ledger-app -am test` in the server's folder (lesson 07). An answer that suggests `npx nx run dev.ledger:ledger-app:mvn-test` should make you ask what that installs; if you ran it anyway, `rm -rf ~/.m2/repository/dev/ledger` puts your shelf back.
+:::
 
 ## Your task
 
-:::recipe
-1. **See the start:** `npx nx show projects` lists 8 projects; `npx nx show project web-ui --json` shows an inferred `lint` that `libs/web/ui/project.json` does not declare.
-2. **Root aggregator:** create `pom.xml` at the workspace root as listed: `dev.ledger:ledger-workspace:0.1.0-SNAPSHOT`, `<packaging>pom</packaging>`, `<modules><module>apps/ledger-api</module></modules>`, no `<parent>`, no dependencies. Do not touch `apps/ledger-api/pom.xml`.
-3. **Optional check of step 2:** `mvn -B -ntp validate` at the root shows the five-project reactor.
-4. **Register the plugin:** `npx nx add @nx/maven` (adds the `nx-maven-plugin` analyzer to the root POM and `"@nx/maven"` to `nx.json`; the first run downloads the analyzer from Maven Central).
-5. **Prefix the targets:** replace the string `"@nx/maven"` in `nx.json` with `{ "plugin": "@nx/maven", "options": { "targetNamePrefix": "mvn-" } }`. Keep `@nx/eslint/plugin`.
-6. **Read what was inferred:** `npx nx show projects` (12), `npx nx show project dev.ledger:ledger-app --json` (`mvn-test` with executor `@nx/maven:maven`), `npx nx show project ledger-api --json` (your five targets, unchanged, next to `mvn-*` ones).
-7. **Do not run any `mvn-*` target.** If you did, `rm -rf ~/.m2/repository/dev/ledger`.
-8. Press **Check my work** (or `npm run check -- 36 --repo practice`).
-:::
+:::recipe Give Maven a front door, register the plugin, and read what it infers
+Work in `practice/` from the IDE terminal (lesson 00). Every command runs in `practice/` itself.
 
-Checked: at lesson-36-solution, `npx nx show projects` → 12 projects; `dev.ledger:ledger-app` → 105 targets; `ledger-api` → 59 (5 explicit + 54 inferred); `ls ~/.m2/repository/dev` → only `nx`.
+1. Start the lesson: Build tab → Task → **Start lesson** (this lesson adds no files). See the start: `npx nx show projects` lists 8 projects, and `npx nx show project web-ui --json` shows a `lint` target that `libs/web/ui/project.json` does not declare.
 
-:::answers
-1. From the `@nx/maven` plugin. On every graph computation it runs its analyzer over the reactor that the root POM makes reachable and returns one project per POM, named by `groupId:artifactId`, with a target per lifecycle phase and plugin goal. `@nx/eslint/plugin` has been doing the same for `lint` since lesson 01.
-2. The three `mvn-install` tasks copy the parent POM, `ledger-contract` and `ledger-core` into `~/.m2/repository/dev/ledger`. Lesson 07 showed that an installed `ledger-core` lets `-pl ledger-app` builds succeed against stale code, and lesson 43's lab assumed that folder holds no Ledger jar or POM. So the lesson reads the inferred targets with `--json` and `--graph=<file>` and never runs them.
-3. Nx edges mean "needs that project first". A module needs its parent POM (`<parent>`) and its dependencies (`<dependency>`); an aggregator's `<modules>` only lists directories and is needed by nobody, so the root is in the graph without edges, as it is last and unconnected in Maven's own reactor order.
+2. Create the front door: a new file `pom.xml` at the top of `practice/` with the listing under "The front door: an aggregator, not a parent". Do not touch `apps/ledger-api/pom.xml`.
 
-*A plugin can read your build; whether you let it run your build is a separate decision.*
+3. Optional: run `mvn -B -ntp validate` (needs a system-wide Maven) and compare the reactor order with the Worked example.
+
+4. Register the plugin: `npx nx add @nx/maven`. It adds the analyzer to the root POM and `"@nx/maven"` to `nx.json`; the first Nx command afterwards downloads the analyzer from Maven Central.
+
+5. Prefix the inferred targets: in `nx.json`, replace the string `"@nx/maven"` in the plugins list with the entry under "The prefix is what keeps it harmless". Keep the `@nx/eslint/plugin` entry above it.
+
+6. Read what was inferred: `npx nx show projects` (12 projects), `npx nx show project dev.ledger:ledger-app --json` (look for `mvn-test` and its executor `@nx/maven:maven`), and `npx nx show project ledger-api --json` (your five targets, unchanged, next to `mvn-*` ones).
+
+7. Do not run any `mvn-*` target. If you did, run `rm -rf ~/.m2/repository/dev/ledger`.
+
+8. Press **Check my work** (from a terminal in the course folder: `npm run check -- 36`). The checks read the root POM and the plugin entry, look for the inferred Maven projects and targets, make sure your written `ledger-api` targets still win and still hit the cache, confirm that nothing of Ledger's was installed on your shelf, and rerun lint and the web tests.
 :::
 
 ## Takeaways
 
-1. A plugin infers targets from files a tool already owns (ESLint configs, POMs); inferred configuration is the lowest layer, below `targetDefaults` and `project.json`, so the targets you wrote keep winning.
-2. `@nx/maven` (experimental) needs a root aggregator POM and maps the reactor into the project graph: `<parent>` and `<dependency>` become edges, `<modules>` does not.
-3. Its phase targets chain through `mvn-install`, which writes Ledger into `~/.m2` and breaks lesson 07's `-am` discipline; keep `targetNamePrefix` and run your explicit `./mvnw` targets.
+1. A plugin is a surveyor: it reads files a tool already owns (an ESLint config, a POM) and infers projects and targets from them; inferred configuration is the lowest layer, below `targetDefaults` and `project.json`, so the job sheets you wrote keep winning.
+2. `@nx/maven` (experimental) needs an aggregator POM at the workspace root and brings lesson 07's modules into the project graph: `<parent>` and `<dependency>` become arrows, a module list does not.
+3. Its phase targets pass sibling modules through `~/.m2` with `install`, which breaks lesson 07's rule of keeping siblings inside one run; keep the `mvn-` prefix, read the inferred targets, and run your written `./mvnw` targets.
 
 ## Suggested reading
 
-- [Nx — Nx plugins](https://nx.dev/docs/features/nx-plugins): what a plugin infers, `nx add`, and where to see each target's source.
-- [Nx — Run tasks: inferred tasks](https://nx.dev/docs/features/run-tasks#inferred-tasks): the three configuration layers, quoted above.
-- [Nx — Reducing configuration boilerplate](https://nx.dev/docs/getting-started/tutorials/reducing-configuration-boilerplate): the cascade in a tutorial, and its list of when to stay explicit (Ledger's backend is the "unique build setup" case).
-- [Nx — Nx with Maven](https://nx.dev/docs/technologies/java/maven/introduction): the experimental warning, the root-POM requirement, `targetNamePrefix`, `include`/`exclude`.
-- [Nx — @nx/maven executors](https://nx.dev/docs/technologies/java/maven/executors): the `maven` executor's `phase`, `goals` and `args`.
-- [Maven — Introduction to the POM](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-aggregation): aggregation versus inheritance, the distinction this lesson's graph makes visible.
+- [Nx — Nx plugins](https://nx.dev/docs/features/nx-plugins): what a plugin infers, with a before-and-after example, and how `nx add` registers one.
+- [Nx — Run tasks](https://nx.dev/docs/features/run-tasks): the three sources of task configuration and their order, quoted above.
+- [Nx — Nx with Maven](https://nx.dev/docs/technologies/java/maven/introduction): the experimental warning, the root-POM requirement and the plugin's options; read it again before relying on the plugin in a real project.
+- [Maven — Inheritance vs aggregation](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html#project-inheritance-vs-project-aggregation): lesson 07's two arrows, which this lesson's graph makes visible.

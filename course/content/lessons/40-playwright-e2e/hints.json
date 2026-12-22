@@ -1,7 +1,7 @@
 [
   {
     "level": 1,
-    "text": "Four pieces: an Nx project apps/ledger-web-e2e (project.json with tags and implicitDependencies, no targets), a playwright.config.mts that starts three servers on 13001 / 18080 / 14200, an e2e serve configuration for ledger-web with its own proxy file, and three page objects in src/pages whose API is written in the header of transfer.spec.ts. The e2e target is inferred once nx.json registers @nx/playwright/plugin."
+    "text": "Four pieces, all given in the lesson: an Nx project apps/ledger-web-e2e (project.json with tags and implicitDependencies, no targets, plus tsconfig.json and eslint.config.mjs), the opening routine playwright.config.mts that starts three processes on 13001 / 18080 / 14200, an e2e serve configuration for ledger-web with its own proxy file, and three page objects in src/pages whose methods are listed in the header of transfer.spec.ts. The e2e target appears once nx.json registers @nx/playwright/plugin; check with npx nx show project ledger-web-e2e."
   },
   {
     "level": 2,

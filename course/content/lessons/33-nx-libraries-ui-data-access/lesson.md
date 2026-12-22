@@ -3,12 +3,13 @@ id: "33"
 slug: "33-nx-libraries-ui-data-access"
 title: "Libraries and generators I: ui and data-access"
 phase: 6
-minutes: 85
+minutes: 100
+format: 3
 concepts:
-  - { name: "Nx — Generate code", url: "https://nx.dev/docs/features/generate-code" }
-  - { name: "Nx — Angular generators (library)", url: "https://nx.dev/docs/technologies/angular/generators" }
   - { name: "Nx — Project dependency rules (library types)", url: "https://nx.dev/docs/kb/project-dependency-rules" }
   - { name: "Nx — Monorepo folder structure", url: "https://nx.dev/docs/kb/folder-structure" }
+  - { name: "Nx — Generate code", url: "https://nx.dev/docs/features/generate-code" }
+  - { name: "Nx — Angular generators (library)", url: "https://nx.dev/docs/technologies/angular/generators" }
   - { name: "Nx — Crafting your workspace", url: "https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace" }
   - { name: "Nx — Project configuration (dependsOn)", url: "https://nx.dev/docs/reference/project-configuration" }
 files:
@@ -21,38 +22,55 @@ files:
   - "nx.json"
   - "apps/ledger-web/src/app/accounts/deposit-form.ts"
 prereqs: ["32"]
-figures: 6
+figures: 7
+deferred:
+  - { what: "feature libraries: moving the pages, the forms and the login page out of the app, which then becomes a thin shell", where: "lesson 34" }
+  - { what: "when a library should be buildable and when not", where: "lesson 34" }
+  - { what: "forbidding the ui library's import from data-access: tags and the lint rule that enforces which library may use which", where: "lesson 35" }
+  - { what: "the `lint` target the generator's ESLint file creates, and the rule that fills a library's `peerDependencies`", where: "lesson 36" }
 ---
 
-:::questions
-1. **Same edit, fewer tests.** In lesson 32, adding a `title` to the Low-balance badge in `account-card.html` re-ran `ledger-web:test`: 18 files, 63 tests. After this lesson the same edit runs `web-ui:test` (11 tests) and `ledger-web:test` (35) and skips the 17 tests of `web-data-access`. Nothing about the tests changed. Why does moving files change which of them run?
-2. **An import with no path.** `deposit-form.ts` replaces six relative imports such as `'../shared/money-pipe'` with two lines: `from '@ledger/web/ui'` and `from '@ledger/web/data-access'`. There is no folder called `@ledger` anywhere, not even in `node_modules`. How does TypeScript find the code?
-3. **Green tests, red build.** Halfway through, `nx test web-data-access` passed all 17 tests while `nx build web-data-access` failed with `TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under 'rootDir'`. What does the build check that the tests never do?
-
-*Guess first. The first answer is a project graph with more boxes; the second, one line in a config file; the third, a library that has to be a package before anyone can package it.*
-:::
-
-Lesson 32 taught Nx to skip work, but it can only skip whole projects, and Ledger's frontend is one project. Every page, form, store, API adapter and the card from lesson 15 live in `apps/ledger-web`, so any edit to any of them invalidates every web test. This lesson cuts the app's reusable parts out into two **libraries**, projects with no `main.ts` of their own that other projects import: `libs/web/ui` for Alice's card, the account list and the money pipe, and `libs/web/data-access` for the stores, the API adapters, the auth plumbing and the types they speak. The app still behaves exactly as at lesson 31; what changes is the graph Nx reasons with.
-
-## One big box cannot be partly affected
-
-Nx decides per project, so the useful unit of skipping is the project. Figure 33.1 shows the graph before and after.
+After lesson 32, Nx knows which projects depend on which, skips the ones a change cannot reach, and replays results it has already computed. But it can only skip whole projects, and Ledger's frontend is one project. Every page, form, store, API adapter and Alice's account card live in `apps/ledger-web`, so a one-word change to the card's template reruns every web test: 63 of them, the store's and the login page's included. This lesson cuts the app's reusable parts out into two **libraries**: one for the pieces that draw things, one for the pieces that fetch and hold data. Alice sees exactly the same bank afterwards. What changes is the shape Nx reasons with: after this lesson the same template edit runs 46 tests instead of 63, and each part of the frontend has one public door through which the rest of the code must come.
 
 ```diagram
 {
+  "type": "map",
+  "view": "workspace",
+  "highlight": "web",
+  "builtThrough": "33",
   "figure": "33.1",
-  "caption": "Two libraries turn the frontend from one node into three, and every arrow between them is an import Nx can follow.",
-  "look": "Look at the crimson box in (b): web-data-access sits between the app and the generated client, so a change to a store reaches the app and the ui library, while a change to the card never reaches the store.",
+  "caption": "This lesson works on the Angular app, the one box in the workspace that still holds everything the frontend does.",
+  "look": "Look at how few arrows leave the crimson box: one, to the generated client. Everything else the app does is inside it, which is why Nx can only treat it as one unit."
+}
+```
+
+Figure 33.1 is lesson 32's workspace map. Today's work happens inside its crimson box, and two new boxes appear beside it under `libs/web`. The map in this course does not yet draw those two libraries; Figure 33.2 does.
+
+## One big room cannot be partly affected
+
+Lesson 32 ended with a rule: Nx decides per project. It looks at which project a changed file belongs to and follows the arrows from there. The unit of skipping is the project, never a file inside it.
+
+That rule is why the frontend is still slow to retest. In the renovation picture, the whole Angular app is one enormous room. Retile a corner of it, Alice's card, and the inspector must go over the whole room again, the store, the transfer form and the login page included, because the plan does not say which corner is which. A second inspection is no cheaper than the first.
+
+There is a second cost, and it matters more when you work with an assistant. In one big room every file can reach every other. Nothing stops the account card from reaching into the store and changing a balance, or the store from importing a page. Lesson 07 had the same problem in the server: before `ledger-core` existed, nothing stopped the rules from touching HTTP, and the cure was a module that could not see the web. Habits erode; walls do not.
+
+The cure is the same here. Cut the app into smaller rooms, each a project of its own, with walls between them and a door in each wall.
+
+```diagram
+{
+  "figure": "33.2",
   "type": "panels",
   "width": 520,
   "columns": 1,
+  "caption": "Two libraries turn the frontend from one box into three, and every arrow between them is an import Nx can follow.",
+  "look": "Look at the crimson box in (b): web-data-access sits between the app and the generated client, so a change to a store reaches the app and the ui library, while a change to the card never reaches the store.",
   "legend": [
     { "role": "frontend", "label": "Angular projects" },
-    { "role": "build", "label": "contract" },
+    { "role": "build", "label": "the contract" },
     { "line": "dashed", "label": "implicit" }
   ],
   "panels": [
-    { "title": "(a) lesson 32: the frontend is one project", "spec": { "type": "boxes",
+    { "title": "(a) before: the frontend is one project", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web", "sub": "pages, card, stores, APIs", "role": "frontend", "mono": true, "x": 0, "y": 20, "w": 170, "h": 44 },
         { "id": "client", "label": "api-client", "role": "frontend", "mono": true, "x": 230, "y": 20, "w": 120, "h": 44 },
@@ -63,7 +81,7 @@ Nx decides per project, so the useful unit of skipping is the project. Figure 33
         { "from": "client", "to": "contract", "style": "dashed" }
       ]
     } },
-    { "title": "(b) lesson 33: two libraries cut out of it", "spec": { "type": "boxes",
+    { "title": "(b) after: two libraries cut out of it", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web", "sub": "pages, forms, shell", "role": "frontend", "mono": true, "x": 0, "y": 20, "w": 170, "h": 44 },
         { "id": "ui", "label": "web-ui", "sub": "card, list, pipe", "role": "frontend", "mono": true, "x": 0, "y": 120, "w": 170, "h": 44 },
@@ -84,27 +102,248 @@ Nx decides per project, so the useful unit of skipping is the project. Figure 33
 }
 ```
 
-Which code goes where is not arbitrary. The Nx docs name four **library types**. A **ui** library is "a collection of related presentational components": it draws what it is given and holds no application state. A **data-access** library contains "code that function as client-side delegate layers to server tier APIs", plus state management. A **feature** library holds the "container components" for one use case (lesson 34). A **util** library "contains low level code used by many libraries"; Ledger has none yet. The folder-structure page adds who may use whom: ui may depend on "ui, util", data-access on "data-access, util", feature on "Any type".
+## What a library is: a room with doors
 
-:::keyidea A library is a room with one door
-A library is a room in the branch office with its own lock and one public door, `src/index.ts`. Visitors from other rooms come in through that door and see only what is put out for them; the filing cabinets behind it are private. Because every visitor uses the door, Nx can see every visit, and the graph is exactly the list of doors each room uses.
+A **library**, in Nx's sense, is a project that has no starting point of its own. The app has a file that the browser runs first; a library has none. It exists to be imported by other projects. You have already used one without the name: the generated client from lesson 26 is a library that the app imports.
+
+Picture each library as a room in the house with walls and one door. Visitors from other rooms come in through the door and see only what has been put out for them in the doorway. The filing cabinets further in are private. Because every visitor must use the door, you can count the visits, and a renovation inside the room is safe as long as what stands in the doorway does not change.
+
+The door is a real file. Every library has a `src/index.ts`, and whatever it exports is the library's **public API**: the names other projects may import. Everything else in the library's folder is private. Here is the ui library's door after this lesson:
+
+```ts libs/web/ui/src/index.ts
+// The PUBLIC API of the ui library. Other projects import from '@ledger/web/ui' and see only what is exported
+// here; everything else under src/lib is private to the library.
+export * from './lib/account-card';
+export * from './lib/account-list';
+export * from './lib/money-pipe';
+```
+
+Each line says "make every name exported by that file available through this door". In Python terms, `index.ts` is a package's `__init__.py` that re-exports the names the package wants to offer, and a file it does not mention is like a module whose name starts with an underscore, except that here the rule is enforced.
+
+```diagram
+{
+  "figure": "33.3",
+  "type": "boxes",
+  "width": 520,
+  "caption": "A library is a room whose only door is index.ts: other projects import the library's name, and only what the door exports comes through.",
+  "look": "Look at the arrow from the deposit form: it ends at the door, never at a file inside. The form does not know, and must not know, which file inside the room the card lives in.",
+  "legend": [
+    { "role": "frontend", "label": "Angular code" },
+    { "box": "accent", "label": "the public API" }
+  ],
+  "groups": [
+    { "label": "libs/web/ui", "nodes": ["door", "card", "list", "pipe"], "role": "frontend" }
+  ],
+  "nodes": [
+    { "id": "form", "label": "deposit-form.ts", "sub": "in the app", "role": "frontend", "mono": true, "x": 0, "y": 90, "w": 130, "h": 44 },
+    { "id": "door", "label": "src/index.ts", "sub": "the door", "role": "frontend", "mono": true, "accent": true, "x": 220, "y": 90, "w": 110, "h": 44 },
+    { "id": "card", "label": "account-card.ts", "role": "frontend", "mono": true, "x": 380, "y": 30, "w": 120, "h": 34 },
+    { "id": "list", "label": "account-list.ts", "role": "frontend", "mono": true, "x": 380, "y": 95, "w": 120, "h": 34 },
+    { "id": "pipe", "label": "money-pipe.ts", "role": "frontend", "mono": true, "x": 380, "y": 160, "w": 120, "h": 34 }
+  ],
+  "edges": [
+    { "from": "form", "to": "door", "label": "imports" },
+    { "from": "door", "to": "card", "style": "muted" },
+    { "from": "door", "to": "list", "style": "muted" },
+    { "from": "door", "to": "pipe", "style": "muted" }
+  ]
+}
+```
+
+**But why bother with a door?** Three reasons, and each one is something you will rely on.
+
+The first is the graph. Nx draws an arrow wherever one project imports another. If every import comes through the door, the graph is exactly the list of doors each room uses, and lesson 32's affected and cache are as precise as the rooms are small.
+
+The second is freedom inside. The ui library can rename a private helper, split a file in two or move it to a subfolder, and no other project can break, because no other project ever named those files. Only a change to what the door exports can affect a visitor.
+
+The third is review. When you ask an assistant to add something and the change touches only one room's private files, you know before reading further that no other project's behaviour can change. When it changes a door, you know to look at every room that uses it.
+
+:::keyidea A library's door is its index.ts
+A library is a project that other projects import. Its `src/index.ts` is its public API: only the names exported there can be imported from outside, and everything else in the library is private. Every import from another project goes through that door, which is what makes the project graph exact and lets the inside of a room change without breaking its neighbours.
 :::
+
+## Which code goes in which room
+
+Cutting the app into rooms raises the next question: where does each piece go? The Nx docs name four kinds of library, and they map onto the branch picture cleanly.
+
+| Kind | Nx's definition | In the branch | In Ledger |
+|---|---|---|---|
+| **ui** | "A UI library is a collection of related presentational components." | the counter's display panels: they show what they are handed | the account card, the account list, the money pipe |
+| **data-access** | "Data-access libraries contain code that function as client-side delegate layers to server tier APIs." | the counter's back office: the runners to the window and the boards that hold the answers | the stores, the API adapters, the auth plumbing, the types they speak |
+| **feature** | "A feature library contains a set of files that configure a business use case or a page in an application." | one desk of the counter, with its own panels and its own runner | the accounts page, the transfer form, the login page (lesson 34) |
+| **util** | "A utility library contains low level code used by many libraries." | the pencils and rubber stamps every desk uses | none yet |
+
+The test for **ui** is "does it only draw what it is given?". Alice's account card takes an account through an input and announces a click through an output; it never asks a server for anything and never changes the bank's state. That makes it ui.
+
+The test for **data-access** is "does it talk to the server, or hold the answers?". `AccountsStore` is lesson 16's display board, the one place that holds the list of accounts; `AccountsApi` is lesson 17's accounts desk, the one place that knows the account addresses. Both belong there, together with the types that describe what the server sends back, such as the account and the transaction.
+
+Lesson 30 parked a question that this table answers. Its login page, its `AuthStore`, its interceptor (the clip that attaches Alice's card to every slip) and its route guard had to live somewhere when the app was split. Three of the four are data-access: the store holds who is logged in, the interceptor changes outgoing requests, and the guard decides access from the store; none of them draws anything. The login page is a page, a feature, and it stays in the app until lesson 34 gives features their own libraries.
+
+```diagram
+{
+  "figure": "33.4",
+  "type": "tree",
+  "direction": "right",
+  "width": 520,
+  "caption": "After the move, the ui library holds what draws, the data-access library holds what fetches and remembers, and the pages stay in the app for now.",
+  "look": "Look at what is left in the app: pages and forms only. Every one of them now reaches the card and the store through a door instead of a relative path.",
+  "legend": [
+    { "role": "frontend", "label": "Angular code" },
+    { "role": "neutral", "label": "folder" }
+  ],
+  "root": { "label": "frontend", "role": "neutral", "children": [
+    { "label": "libs/web/ui", "sub": "draws", "role": "frontend", "mono": true, "accent": true, "children": [
+      { "label": "card, list", "role": "frontend" },
+      { "label": "money-pipe", "role": "frontend", "mono": true }
+    ] },
+    { "label": "libs/web/data-access", "sub": "fetches", "role": "frontend", "mono": true, "children": [
+      { "label": "stores, APIs", "role": "frontend" },
+      { "label": "auth", "role": "frontend", "mono": true },
+      { "label": "types", "role": "frontend", "mono": true }
+    ] },
+    { "label": "apps/ledger-web", "sub": "pages", "role": "frontend", "mono": true, "children": [
+      { "label": "pages, forms", "role": "frontend" }
+    ] }
+  ] }
+}
+```
 
 :::yourturn Which room?
-Assign each lesson-31 file to `ui`, `data-access`, or "stays in the app" using the definitions above: (a) `accounts/account-card.ts`, (b) `accounts/accounts-store.ts`, (c) `accounts/accounts-page.ts`, (d) `auth/auth-guard.ts`, (e) `shared/money-pipe.ts`, (f) `transactions/transaction.ts`.
-
+Using the table, put each of these pieces in ui, data-access, or "stays in the app for now": (a) the account card component, (b) the accounts store, (c) the accounts page, (d) the auth guard, (e) the money pipe, (f) the transaction type.
 ---
+(a) ui. It draws one account from its input and emits `selected` when clicked; it calls no service.
 
-(a) ui: it draws one account from an `input()` and emits `selected`; it calls no service. (b) data-access: it is state. (c) Stays (until lesson 34): it injects the store and the API, fetches on `ngOnInit` and decides what to draw, which makes it a container, the feature kind. (d) data-access: it reads `AuthStore` and decides access; it draws nothing. (e) ui: a pure presentation helper used by templates. (f) data-access: it is a type the API speaks; the answer key keeps all three API types (`account.ts`, `transaction.ts`, `transfer.ts`) with the adapters that return them.
+(b) data-access. It is state: the one board that holds the accounts.
+
+(c) Stays in the app. It injects the store and the API, fetches the accounts when it opens and decides what to draw from them. That makes it a container for one use case, a feature; lesson 34 moves it.
+
+(d) data-access. It reads the auth store and allows or refuses a route; it draws nothing.
+
+(e) ui. A pure presentation helper that templates use to format money.
+
+(f) data-access. It is a type the server speaks. The course keeps all the server's types (account, transaction, transfer) with the adapters that return them.
 :::
 
-## A generator writes the boilerplate, and --dry-run shows it first
+The Nx docs add a rule about which kind may use which: a ui library may depend on "ui, util", a data-access library on "data-access, util", and a feature on "Any type". Keep it in mind for the next Your turn.
 
-A library needs a `project.json`, an `index.ts`, three or four `tsconfig` files, an ESLint config, a test target, a build target and an alias. Nobody writes those by hand. A **generator** writes them; the docs: "generators are just functions with a specific signature and input options that get invoked by Nx". Python's closest relative is `cookiecutter`, except that a generator also edits existing workspace files. **`--dry-run`** prints what it would do and touches nothing. From the lesson-33 start state:
+## How an import finds a library
+
+The deposit form is still in the app, and it needs the money pipe (now in the ui room) and the store (now in the data-access room). Here is how its imports change:
+
+```ts apps/ledger-web/src/app/accounts/deposit-form.ts (imports, before)
+import { MoneyPipe } from '../shared/money-pipe';
+import { problemMessage } from '../shared/problem-detail';
+import { Transaction } from '../transactions/transaction';
+import { Account } from './account';
+import { AccountsApi } from './accounts-api';
+import { AccountsStore } from './accounts-store';
+```
+
+```ts apps/ledger-web/src/app/accounts/deposit-form.ts (imports, after)
+import { MoneyPipe } from '@ledger/web/ui';
+import { Account, AccountsApi, AccountsStore, problemMessage, Transaction } from '@ledger/web/data-access';
+```
+
+Six paths that named files became two lines that name rooms. But there is no folder called `@ledger` anywhere, not even among the downloaded packages. How does the compiler find the code?
+
+Through a **path alias**: a line in `tsconfig.base.json`, the compiler settings that every project in the workspace builds on, that says "when you see this name, read that file". You met the first one in lesson 26, for the generated client. After this lesson there are three:
+
+```json tsconfig.base.json (the paths block)
+"paths": {
+  "@ledger/api-client": ["./libs/api-client/src/index.ts"],
+  "@ledger/web/ui": ["./libs/web/ui/src/index.ts"],
+  "@ledger/web/data-access": ["./libs/web/data-access/src/index.ts"]
+}
+```
+
+Each alias points at a library's door, never inside the room. The Angular build, the test runner and Nx all read the same file, so they all agree on what `@ledger/web/ui` means. In Python terms, an alias does the job of putting a package on `sys.path` under a chosen name.
+
+:::worked One import, resolved
+The deposit form says `import { AccountsStore } from '@ledger/web/data-access';`. Trace how the compiler finds the class, and how Nx learns that the app depends on the library.
+
+**Solution.**
+
+| Step | Who | What happens |
+|---|---|---|
+| 1 | the TypeScript compiler | the name does not start with `.`, so it is not a relative path; the compiler looks it up in the aliases before the downloaded packages |
+| 2 | `tsconfig.base.json` | the alias maps it to `./libs/web/data-access/src/index.ts` |
+| 3 | the library's `index.ts` | `export * from './lib/accounts-store'` passes the class on |
+| 4 | the compiler | `AccountsStore` is the same class lesson 16 wrote; Angular still makes one instance for the whole app |
+| 5 | Nx | reads the same import and the same alias, and draws the arrow `ledger-web → web-data-access` |
+
+The graph file at the end of this lesson shows all the arrows such imports produce:
 
 ```text
-$ npx nx g @nx/angular:library libs/web/ui --name=web-ui --importPath=@ledger/web/ui \
-    --buildable --unitTestRunner=vitest-angular --prefix=ledger --dry-run
+ledger-web -> web-ui(static), web-data-access(static), api-client(static)
+web-ui -> web-data-access(static)
+web-data-access -> api-client(static)
+api-client -> api-contract(implicit)
+ledger-api -> api-contract(implicit)
+```
+:::
+
+```diagram
+{
+  "figure": "33.5",
+  "type": "stack",
+  "width": 520,
+  "caption": "An alias import travels through tsconfig.base.json to the library's index.ts, and only names exported there come back.",
+  "look": "Look at the crimson layer: the whole mapping is one line of settings, and the import never names a folder inside the library, which is what keeps src/lib private.",
+  "legend": [ { "role": "frontend", "label": "Angular code" }, { "role": "build", "label": "settings" } ],
+  "layers": [
+    { "id": "form", "label": "deposit-form.ts", "sub": "from '@ledger/web/data-access'", "role": "frontend", "mono": true },
+    { "id": "paths", "label": "tsconfig.base.json", "sub": "alias → libs/web/data-access/src/index.ts", "role": "build", "mono": true, "accent": true },
+    { "id": "index", "label": "src/index.ts", "sub": "export * from './lib/accounts-store'", "role": "frontend", "mono": true },
+    { "id": "store", "label": "src/lib/accounts-store.ts", "sub": "class AccountsStore (lesson 16)", "role": "frontend", "mono": true }
+  ],
+  "arrows": [
+    { "from": "form", "to": "paths", "label": "a name", "step": 1 },
+    { "from": "paths", "to": "index", "label": "a file", "step": 2 },
+    { "from": "index", "to": "store", "label": "re-export", "step": 3 }
+  ]
+}
+```
+
+### Relative inside a room, the alias across rooms
+
+That gives one rule for every import you write from now on. Inside a library, files import each other with relative paths, as they always have: the account card imports `'./money-pipe'`, because both are in the ui room. Across projects, only the alias. A path such as `'../../../../libs/web/ui/src/lib/money-pipe'` would compile, but it walks around the door: it hides the arrow from the public API, it breaks the day the file moves, and this lesson's check rejects it.
+
+:::trap A relative path that leaves its project is not an import, it is a break-in
+An assistant fixing a "cannot find module" error will sometimes write the long relative path, because it works at once. It reaches past the door into a private file, and nobody reviewing the library's `index.ts` can see that someone depends on that file. Inside a room, relative; across rooms, the alias, and only the alias root (`@ledger/web/ui`, never `@ledger/web/ui/src/lib/…`).
+:::
+
+:::yourturn The card needs an Account
+After the move, `account-card.ts` in the ui library still needs the `Account` type, which now lives in data-access. (a) Write its import. (b) Which arrow does that add to the graph? (c) Is it allowed by the docs' rule about which kind may use which?
+---
+(a) `import { Account } from '@ledger/web/data-access';`. The type is in another project, so the alias.
+
+(b) `web-ui → web-data-access`, the arrow from the card's room in Figure 33.2(b).
+
+(c) No: a ui library may depend on "ui, util", and data-access is neither. The answer key does exactly this on purpose, because it works and it is what most people write first. Lesson 35 turns the rule into a lint check, watches this import fail, and moves the type to where the rule allows.
+:::
+
+:::trap @ledger/web/ui is not a valid npm package name
+The generator's help says the import path "Must be a valid npm name", and npm names have at most one slash (`@scope/name`); `@ledger/web/ui` has two. The generator, the compiler and the library packager all accept it, and these libraries are marked private and never published, so the course keeps the names. A library you meant to publish would need a name such as `@ledger/web-ui`.
+:::
+
+## A generator builds the empty room
+
+A library needs more than an `index.ts`. It needs a `project.json` with its targets, three or four compiler settings files, test settings, lint settings, an alias in `tsconfig.base.json` and new entries in `nx.json`. Writing those by hand would be slow and easy to get subtly wrong, so Nx writes them for you.
+
+A **generator** is a program that writes or edits files in the workspace for you, from a template and a few options. The Nx docs: "generators are just functions with a specific signature and input options that get invoked by Nx". In Python terms it is like `cookiecutter`, with one difference: a generator also edits files that already exist, such as the alias list. Lesson 15's app came from a generator, which is why its first page said "Welcome ledger-web".
+
+Here is the command for the ui library. Read the whole line as "make an Angular library in `libs/web/ui`, called `web-ui`, imported as `@ledger/web/ui`":
+
+```bash
+npx nx g @nx/angular:library libs/web/ui --name=web-ui --importPath=@ledger/web/ui \
+  --buildable --unitTestRunner=vitest-angular --prefix=ledger
+```
+
+The options are lookup; ask your assistant or the Nx docs when you need a different one. One is worth knowing now: `--buildable` gives the library a `build` target of its own, so it can be compiled and packaged alone, which the next section explains. The course needs it because the test setup used here requires it.
+
+Adding `--dry-run` to the end makes the generator print what it would do and touch nothing. That is the safe way to read a generator before trusting it:
+
+```text
 UPDATE nx.json
 CREATE libs/web/ui/project.json
 CREATE libs/web/ui/README.md
@@ -126,130 +365,21 @@ UPDATE package.json
 NOTE: The "dryRun" flag means no changes were made.
 ```
 
-**`nx g`** is short for `nx generate`; **`@nx/angular:library`** names the plugin and the generator; **`libs/web/ui`** is the folder. **`--name=web-ui`** is the project name Nx commands use, **`--importPath`** the alias other projects import, **`--prefix=ledger`** the selector prefix for generated components (`ledger-account-card`, as since lesson 15). **`--buildable`** adds a `build` target that packages the library on its own. The flag is there for the tests: `--help` says `vitest-angular` "uses the `@nx/angular:unit-test` executor (requires Angular v21+ and a buildable/publishable library)", and without it Nx would pick a second, different test setup.
+The CREATE lines are the empty room: settings files you will not edit, plus a placeholder component (`web-ui`) that you delete, since the room's real furniture is Ledger's. The three UPDATE lines are the ones to read, because they change files the whole workspace shares:
 
-The three `UPDATE` lines are the part to read. **`tsconfig.base.json`** gains the alias. **`nx.json`** gains `targetDefaults` for the two new executors, `@nx/angular:ng-packagr-lite` (cached, `dependsOn: ["^build"]`) and `@nx/angular:unit-test` (cached). **`package.json`** gains four devDependencies, including **ng-packagr**, the tool that packages Angular libraries, and the real run follows with an `npm install` (`added 37 packages`). npm also prints that ng-packagr 22.2.6 is deprecated in favour of the Angular CLI's own library builder; Nx 24.0.5 still generates it, and it works. The `web-ui/` placeholder component is deleted afterwards (Figure 33.2).
+- **`tsconfig.base.json`** gains the alias, the line of the previous section.
+- **`nx.json`** gains defaults for the library's build and test tools: both cached, the build after its dependencies' builds (lesson 32's `^build`, now with real work to do).
+- **`package.json`** gains a few development packages, including the tool that packages Angular libraries; the real run then installs them, so you need the network once.
 
-```diagram
-{
-  "figure": "33.2",
-  "caption": "The ui library after the generator and the move: everything in src/lib is private, and index.ts is the only file other projects may import.",
-  "look": "Look at the crimson file: three export lines, and the whole library's public surface is what they list. The lesson-15 and lesson-16 specs already sat in src/lib before the generator ran; the start state put them there.",
-  "type": "tree",
-  "direction": "right",
-  "width": 520,
-  "legend": [
-    { "role": "build", "label": "generated config" },
-    { "role": "frontend", "label": "moved Angular code" },
-    { "role": "neutral", "label": "folder" }
-  ],
-  "root": { "label": "libs/web/ui", "role": "neutral", "mono": true, "children": [
-    { "label": "project.json", "sub": "build · test", "role": "build", "mono": true },
-    { "label": "package.json", "role": "build", "mono": true },
-    { "label": "src/index.ts", "sub": "3 exports", "role": "frontend", "mono": true, "accent": true },
-    { "label": "src/lib", "role": "neutral", "mono": true, "children": [
-      { "label": "account-card.*", "sub": "4 files", "role": "frontend", "mono": true },
-      { "label": "account-list.*", "sub": "2 files", "role": "frontend", "mono": true },
-      { "label": "money-pipe.ts", "role": "frontend", "mono": true }
-    ] }
-  ] }
-}
-```
+:::tryit With your assistant: generate, then read the UPDATE lines
+**Predict first.** Ask your assistant: "Generate an Nx Angular library for Ledger's data-access code." Before it runs anything, write down which files outside `libs/` you expect it to change, and what you would refuse.
 
-## The alias is a line in tsconfig.base.json, not a folder
-
-After both generators, `tsconfig.base.json`, the compiler settings every project extends, has three **path aliases**:
-
-```json
-"paths": {
-  "@ledger/api-client": ["./libs/api-client/src/index.ts"],
-  "@ledger/web/ui": ["./libs/web/ui/src/index.ts"],
-  "@ledger/web/data-access": ["./libs/web/data-access/src/index.ts"]
-}
-```
-
-`paths` tells the TypeScript compiler, and the Angular build and Vitest that read the same config, "when you see this module name, read that file instead". Lesson 26 already used the first line for the generated client. The file it points at is the library's **public API**:
-
-```ts
-// The PUBLIC API of the ui library. Other projects import from '@ledger/web/ui' and see only what is exported
-// here; everything else under src/lib is private to the library.
-export * from './lib/account-card';
-export * from './lib/account-list';
-export * from './lib/money-pipe';
-```
-
-In Python terms, `index.ts` is the package's `__init__.py` re-exporting names, and `paths` does the job of putting the package on `sys.path` under a chosen name. The data-access `index.ts` has ten such lines (`account`, `accounts-api`, `accounts-store`, `auth-guard`, `auth-interceptor`, `auth-store`, `problem-detail`, `transaction`, `transfer`, `transfers-api`).
-
-:::worked One import, resolved
-`deposit-form.ts` (still in the app) now starts:
-
-```ts
-import { MoneyPipe } from '@ledger/web/ui';
-import { Account, AccountsApi, AccountsStore, problemMessage, Transaction } from '@ledger/web/data-access';
-```
-
-Trace how the compiler finds `AccountsStore`, and how Nx learns that `ledger-web` depends on `web-data-access`.
-
-**Solution.**
-
-| Step | Who | What happens |
-|---|---|---|
-| 1 | TypeScript | `'@ledger/web/data-access'` is not relative, so it checks `paths` before `node_modules` |
-| 2 | `tsconfig.base.json` | the alias maps to `./libs/web/data-access/src/index.ts` |
-| 3 | `index.ts` | `export * from './lib/accounts-store'` re-exports the class |
-| 4 | compiler | `AccountsStore` is the same class lesson 16 wrote; one injector, one instance |
-| 5 | Nx | reads the same import and the same `paths`, and records `ledger-web → web-data-access (static)` |
-
-`npx nx graph --file` printed, at the solution: `ledger-web -> web-ui(static), web-data-access(static), api-client(static)`, `web-ui -> web-data-access(static)`, `web-data-access -> api-client(static)`. Six relative imports in this one file became two lines, and the answers to question 2 and to Figure 33.1(b) are the same table.
+**Where to look.** A good answer uses the `@nx/angular:library` generator (ideally with `--dry-run` first) rather than creating the files by hand, and you can check its UPDATE lines against the three above. Refuse an answer that writes a library folder by hand with no `project.json` (Nx would not know it is a project) or no alias (every import would need a long relative path). Then check the alias points at `src/index.ts`, and that the import path is the one the course uses, `@ledger/web/data-access`.
 :::
 
-```diagram
-{
-  "figure": "33.3",
-  "caption": "An alias import travels through tsconfig.base.json to the library's index.ts, and only names exported there come back.",
-  "look": "Look at the crimson layer: the mapping is one line of configuration, and the import never names a folder inside the library, which is what keeps src/lib private.",
-  "type": "stack",
-  "width": 520,
-  "legend": [ { "role": "frontend", "label": "Angular code" }, { "role": "build", "label": "configuration" } ],
-  "layers": [
-    { "id": "form", "label": "deposit-form.ts", "sub": "import { AccountsStore } from '@ledger/web/data-access'", "role": "frontend", "mono": true },
-    { "id": "paths", "label": "tsconfig.base.json", "sub": "paths: alias → ./libs/web/data-access/src/index.ts", "role": "build", "mono": true, "accent": true },
-    { "id": "index", "label": "src/index.ts", "sub": "export * from './lib/accounts-store'", "role": "frontend", "mono": true },
-    { "id": "store", "label": "src/lib/accounts-store.ts", "sub": "class AccountsStore (lesson 16)", "role": "frontend", "mono": true }
-  ],
-  "arrows": [
-    { "from": "form", "to": "paths", "label": "module name", "step": 1 },
-    { "from": "paths", "to": "index", "label": "file path", "step": 2 },
-    { "from": "index", "to": "store", "label": "re-export", "step": 3 }
-  ]
-}
-```
+## Buildable: each room must stand on its own
 
-:::trap @ledger/web/ui is not an npm package name
-The generator's help says `importPath` "Must be a valid npm name", and npm names have at most one slash (`@scope/name`). `@ledger/web/ui` has two. The generator, the compiler and ng-packagr all accept it (`Built @ledger/web/ui`), and these packages are `"private": true` and never published, so the course keeps the curriculum's names. A library you meant to publish would need `@ledger/web-ui`. Also worth knowing: the Nx workspace tutorial no longer recommends `paths` for linking projects in new TypeScript workspaces (it prefers TypeScript project references); `@nx/angular` workspaces such as this one still generate `paths`.
-:::
-
-## Moving code: relative inside a library, the alias across projects
-
-The generators make empty rooms; you move the furniture with `git mv` so Git records moves, not deletions. Into `libs/web/ui/src/lib/`: `account-card.{ts,html,css}`, `account-list.{ts,html}`, `money-pipe.ts`, and your own lesson-22 `account-card.spec.ts`. Into `libs/web/data-access/src/lib/`: `account.ts`, `accounts-store.ts`, `accounts-api.ts`, `transaction.ts`, `transfer.ts`, `transfers-api.ts`, `problem-detail.ts`, `auth-store.ts`, `auth-interceptor.ts`, `auth-guard.ts`, and your `accounts-store.spec.ts`. The pages, forms, `login-page` and `not-found-page` stay in the app until lesson 34; `apps/ledger-web/src/app/shared/` ends up empty and disappears. Your third lesson-22 spec, `deposit-form.spec.ts`, stays with the form and only needs its imports changed.
-
-:::keyidea Relative inside, alias across
-Inside a library, imports stay relative (`account-card.ts` imports `'./money-pipe'`). Across projects, only the alias: never `'../../../../libs/web/ui/src/lib/money-pipe'`, which reaches behind the door, hides the arrow from the public API and fails this lesson's check.
-:::
-
-In the answer key 18 app files and 6 library files changed their imports and nothing else.
-
-:::yourturn The card needs an Account
-After the move, `account-card.ts` in `web-ui` still needs the `Account` type, which now lives in `web-data-access`. (a) Write its import. (b) Which arrow does that add to the graph? (c) Is it allowed by the folder-structure table quoted above?
-
----
-
-(a) `import { Account } from '@ledger/web/data-access';` — across projects, so the alias. (b) `web-ui → web-data-access`, visible in Figure 33.1(b). (c) No: ui may depend on "ui, util", and data-access is neither. The answer key does exactly this on purpose, because it works and it is what most people write first. Lesson 35 tags the projects, turns the table into a lint rule, watches this import fail, and fixes it.
-:::
-
-## A buildable library can only import buildable libraries
-
-With the files moved and the specs updated, all web tests pass. The builder then tried the new `build` target:
+With the libraries generated, the files moved and the imports fixed, every web test passes. The answer key's builder then tried the new build target of the data-access library, and it failed:
 
 ```text
 $ npx nx build web-data-access --output-style=static
@@ -257,54 +387,13 @@ error TS6059: File '…/libs/api-client/src/generated/encoder.ts' is not under '
 '…/libs/web/data-access/src'. 'rootDir' is expected to contain all source files.
 ```
 
-(one line per generated file). The tests compile everything from source through the aliases, so `api-client`'s TypeScript is simply part of their program. **ng-packagr** builds one library into a package from that library's own folder; anything outside it must arrive as an already built package, and `api-client` had no `build` target to produce one. ESLint says the same in its own words: `Buildable libraries cannot import or export from non-buildable libraries  @nx/enforce-module-boundaries`. That answers question 3. The fix is to make the client buildable too: five small files copied from `libs/web/data-access` with one `../` fewer in every relative path (`api-client` sits one folder higher). `ng-package.json` gets `"dest": "../../dist/libs/api-client"`; `package.json` is named `@ledger/api-client` and keeps only the `@angular/common`, `@angular/core` and `rxjs` peer dependencies; `tsconfig.lib.json` and `tsconfig.lib.prod.json` are otherwise identical. `tsconfig.json` is the one to edit by hand:
+(one such error per generated file.) Green tests and a red build: what does the build check that the tests never do?
 
-```json
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "isolatedModules": true,
-    "target": "es2022",
-    "strict": true,
-    "emitDecoratorMetadata": false,
-    "module": "preserve"
-  },
-  "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false,
-    "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true,
-    "strictTemplates": true
-  },
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.lib.json"
-    }
-  ]
-}
-```
+The tests, like the app's own build, compile everything from source, following the aliases from one room's door to the next; the generated client's TypeScript is simply part of the program they compile. A library's own `build` target works differently. It packages one room, on its own, from that room's folder only, into a ready-made package in the workspace's dist folder. Anything outside the room must arrive as a package that has already been built. The data-access library uses the generated client, and the client had no `build` target, so there was nothing to arrive. The house rule is: **a buildable library may only use buildable libraries.** The lint tool says the same in its own words: "Buildable libraries cannot import or export from non-buildable libraries".
 
-Compared with data-access's copy it lacks the `./tsconfig.spec.json` reference (the client has no specs and no such file; a copied reference to it is the mistake to avoid) and the four extra strictness flags (`noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`). With those four added, `nx build api-client` still succeeded when we tried, so they are optional. Then one target in `libs/api-client/project.json`:
+So the generated client becomes buildable too. It needs the same small settings files the generator wrote for the other two libraries, and one `build` target. The listings are in the task; they are copies of the data-access library's files with one folder level less in each path. The one line worth reading in the client's new target is `"dependsOn": ["generate"]`. With no caret in front, it means "this project's own generate target first": the client's sources must be generated before they can be packaged.
 
-```json
-"build": {
-  "executor": "@nx/angular:ng-packagr-lite",
-  "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
-  "dependsOn": ["generate"],
-  "defaultConfiguration": "production",
-  "options": {
-    "project": "libs/api-client/ng-package.json",
-    "tsConfig": "libs/api-client/tsconfig.lib.json"
-  },
-  "configurations": {
-    "production": { "tsConfig": "libs/api-client/tsconfig.lib.prod.json" },
-    "development": {}
-  }
-}
-```
-
-`"dependsOn": ["generate"]` without `^` means "this project's own `generate` first": the generated sources must exist before they can be packaged. Now lesson 32's `^build` has something to do (Figure 33.4).
+Now lesson 32's `^build` has work to do. Building the ui library builds its whole chain first:
 
 ```text
 $ rm -rf dist && npx nx build web-ui --output-style=static
@@ -316,23 +405,23 @@ $ rm -rf dist && npx nx build web-ui --output-style=static
 ✔ Built @ledger/web/data-access
 > nx run web-ui:build:production
 ✔ Built @ledger/web/ui
-  Run duration:      2.8s
+  Run duration:      3.0s
 ```
 
 ```diagram
 {
-  "figure": "33.4",
-  "caption": "Building the ui library now builds its whole chain first, because ^build follows the graph down to the generated client.",
-  "look": "Look at the crimson arrow: it is the only plain dependsOn in the chain. Every other arrow is ^build, the default from lesson 32 that had nothing to do until today.",
+  "figure": "33.6",
   "type": "boxes",
   "width": 520,
-  "legend": [ { "role": "build", "label": "task" }, { "role": "infra", "label": "dist/libs output" } ],
+  "caption": "Building the ui library now builds its whole chain first, because ^build follows the graph down to the generated client.",
+  "look": "Look at the crimson arrow: it is the only plain dependsOn in the chain. Every other arrow is ^build, the default from lesson 32 that had nothing to do until today.",
+  "legend": [ { "role": "build", "label": "task" }, { "role": "infra", "label": "dist output" } ],
   "nodes": [
     { "id": "ui", "label": "web-ui:build", "role": "build", "mono": true, "x": 0, "y": 0, "w": 175, "h": 40 },
     { "id": "da", "label": "web-data-access:build", "role": "build", "mono": true, "x": 0, "y": 90, "w": 175, "h": 40 },
     { "id": "cb", "label": "api-client:build", "role": "build", "mono": true, "x": 0, "y": 180, "w": 175, "h": 40 },
-    { "id": "gen", "label": "api-client:generate", "role": "build", "mono": true, "x": 300, "y": 180, "w": 175, "h": 40 },
-    { "id": "dist", "label": "dist/libs/web/ui", "sub": "package.json · esm2022 · .d.ts", "role": "infra", "mono": true, "x": 300, "y": 0, "w": 210, "h": 44 }
+    { "id": "gen", "label": "api-client:generate", "role": "build", "mono": true, "x": 310, "y": 180, "w": 175, "h": 40 },
+    { "id": "dist", "label": "dist/libs/web/ui", "sub": "a ready-made package", "role": "infra", "mono": true, "x": 310, "y": 0, "w": 200, "h": 44 }
   ],
   "edges": [
     { "from": "ui", "to": "da", "label": "^build", "mono": true },
@@ -344,73 +433,39 @@ $ rm -rf dist && npx nx build web-ui --output-style=static
 ```
 
 :::trap A buildable library is not how the app uses it
-`npx nx build ledger-web` runs only `api-client:generate` and `ledger-web:build:production`. The app's own `dependsOn` from lesson 26 replaces the `^build` default, and `@angular/build:application` compiles the libraries from source through `paths`; it never reads `dist/libs`. The lazy chunks are the same three as at lesson 31 (`transfer-form`, `account-detail-page`, `transactions-page`). Here "buildable" buys the test executor and a check that each library compiles on its own, not a faster app build (Figure 33.5).
+`npx nx build ledger-web` does not build the libraries first and never reads `dist/libs`. The Angular app's build compiles the libraries' source files as part of its own program, through the aliases, exactly as before the split. Being buildable here buys two things: the test setup the course uses, and a check that each room stands on its own. It does not make the app build faster. Whether a library should be buildable at all is lesson 34's question.
 :::
 
-```diagram
-{
-  "figure": "33.5",
-  "caption": "The same ui library reaches two different consumers by two different routes: as a built package for nx build web-ui, and as source files for the app.",
-  "look": "Look at what the right-hand side never touches: no dist/libs folder and no library build task. The crimson box is the source the paths alias points at, the route every app build takes.",
-  "type": "compare",
-  "width": 520,
-  "legend": [ { "role": "build", "label": "task" }, { "role": "frontend", "label": "source" }, { "role": "infra", "label": "dist output" } ],
-  "left": { "title": "nx build web-ui", "spec": { "type": "stack",
-    "layers": [
-      { "id": "t", "label": "web-ui:build", "sub": "ng-packagr", "role": "build", "mono": true },
-      { "id": "d", "label": "dist/libs/web/data-access", "sub": "built first by ^build", "role": "infra", "mono": true },
-      { "id": "o", "label": "dist/libs/web/ui", "role": "infra", "mono": true }
-    ],
-    "arrows": [ { "from": "t", "to": "d", "label": "reads package" }, { "from": "t", "to": "o", "label": "writes", "style": "muted" } ]
-  } },
-  "right": { "title": "nx build ledger-web", "spec": { "type": "stack",
-    "layers": [
-      { "id": "t", "label": "ledger-web:build", "sub": "@angular/build", "role": "build", "mono": true },
-      { "id": "s", "label": "libs/web/*/src", "sub": "via tsconfig paths", "role": "frontend", "mono": true, "accent": true },
-      { "id": "o", "label": "dist/apps/ledger-web", "role": "infra", "mono": true }
-    ],
-    "arrows": [ { "from": "t", "to": "s", "label": "compiles source" }, { "from": "t", "to": "o", "label": "writes", "style": "muted" } ]
-  } },
-  "verdict": "Buildable libraries are checked alone; the app still compiles them as its own source."
-}
-```
+One more gap shows on a fresh copy of the workspace, where the generated client's folder does not exist yet (it is never committed, lesson 26). The app's targets run the generator first, because lesson 26 told them to; the new libraries' test targets do not, and their tests fail with "Cannot find module './generated'". The fix is one entry in `nx.json`, on the default for the libraries' test tool: `"dependsOn": ["^generate"]`, "run `generate` on the projects I depend on first". Nx looks through projects that have no such target, so even the ui library's tests, which reach the client only through data-access, get a generated client first.
 
-One more gap appears on a fresh clone. With `src/generated` deleted, `nx test web-data-access` fails with `TS2307: Cannot find module './generated'`: the app's targets run `generate` first (lesson 26), but the new libraries' test targets do not. The fix is one entry in `nx.json`, on the executor's default the generator wrote: `"@nx/angular:unit-test": { "cache": true, "inputs": ["default", "^production"], "dependsOn": ["^generate"] }`. **`^generate`** means "run `generate` on my dependencies"; the builder observed that Nx looks through dependencies without the target, so `nx test web-ui` runs `api-client:generate` although `web-ui` only depends on `web-data-access`.
+## What the split bought
 
-Last, the generated `eslint.config.mjs` runs the rule **`@nx/dependency-checks`**, which wants each library's `package.json` `peerDependencies` to list what it imports. `npx nx run-many -t lint -p web-ui web-data-access --fix` writes them (`@ledger/web/data-access` for ui; `rxjs`, `@ledger/api-client`, `@angular/router` for data-access).
-
-## The renovation pays, partly
-
-Now repeat lesson 32's experiment: the same `title` on the badge, now in `libs/web/ui/src/lib/account-card.html`.
+Now repeat lesson 32's experiment. The tooltip on the "Low balance" badge goes into the card's template, which now lives in the ui room:
 
 ```text
 $ npx nx show projects --affected -t test --files=libs/web/ui/src/lib/account-card.html --json
 ["ledger-web","web-ui"]
-$ npx nx affected -t test --uncommitted --output-style=static
-> nx run web-ui:test            Tests  11 passed (11)
-> nx run ledger-web:test        Tests  35 passed (35)
-  Cache:             1/3 hit (33%)
 ```
 
-The third task, and the one hit, is `api-client:generate`, pulled in by `^generate` and cut from the excerpt. `web-data-access` was not even selected: its inputs do not include the ui library, because no arrow points from data-access to ui. 46 of 63 tests ran instead of 63. An edit to `accounts-store.ts` selects all three projects, since everything points at data-access (Figure 33.6).
+The data-access library is not on the list. Its inputs do not include the ui library, because no arrow points from data-access to ui: the store never imports the card. Running the affected tests, the ui library ran 11 tests and the app 35. The store's 17 tests did not run, and they could not have noticed the change.
 
 ```diagram
 {
-  "figure": "33.6",
-  "caption": "The same template edit selects one test task at lesson 32 and two of three at lesson 33; the store's 17 tests no longer run for a change to the card.",
-  "look": "Look at the dashed box in (b): web-data-access is skipped because no arrow leads from it to the edited library. The crimson box is where the edit landed.",
+  "figure": "33.7",
   "type": "panels",
   "width": 520,
   "columns": 1,
+  "caption": "The same template edit selects one big test task before the split and two of three smaller ones after it; the store's 17 tests no longer run for a change to the card.",
+  "look": "Look at the dashed box in (b): web-data-access is skipped because no arrow leads from it to the edited library. The crimson box is where the edit landed.",
   "legend": [ { "role": "frontend", "label": "test task runs" }, { "box": "dashed", "label": "not selected" } ],
   "panels": [
-    { "title": "(a) lesson 32: edit `account-card.html`", "spec": { "type": "boxes",
+    { "title": "(a) before: edit account-card.html in the app", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web:test", "sub": "18 files · 63 tests", "role": "frontend", "mono": true, "accent": true, "x": 0, "y": 10, "w": 200, "h": 44 }
       ],
       "edges": []
     } },
-    { "title": "(b) lesson 33: edit `libs/web/ui/…/account-card.html`", "spec": { "type": "boxes",
+    { "title": "(b) after: edit it in libs/web/ui", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web:test", "sub": "9 files · 35 tests", "role": "frontend", "mono": true, "x": 0, "y": 10, "w": 160, "h": 44 },
         { "id": "ui", "label": "web-ui:test", "sub": "4 files · 11 tests", "role": "frontend", "mono": true, "accent": true, "x": 180, "y": 10, "w": 160, "h": 44 },
@@ -425,18 +480,10 @@ The third task, and the one hit, is `api-client:generate`, pulled in by `^genera
 }
 ```
 
-:::yourturn Predict the selection
-At the lesson-33 solution, predict `npx nx show projects --affected -t test --files=<file> --json` for (a) `libs/web/data-access/src/lib/accounts-store.ts`, (b) `apps/ledger-web/src/app/app.ts`, (c) `tsconfig.base.json`.
-
----
-
-(a) `["web-data-access","ledger-web","web-ui"]`: the file is data-access's own input, and both other web projects point at it. (b) `["ledger-web"]`: nothing points at the app. (c) `["web-data-access","ledger-api","ledger-web","web-ui"]`: Nx treats the root `tsconfig.base.json` as an input of every task (lesson 32's `nx show target inputs` listed it even for the Maven test). Adding a library edits that file, so the generator commit itself retests everything once. These are the outputs we got.
-:::
-
 :::worked Where the 63 tests went
-Before and after the move, add up the web test runs. Did any test get lost?
+Before the split, the app alone ran every web test. Add them up after the split: was any test lost?
 
-**Solution.** `npx nx run-many -t test --exclude=ledger-api --output-style=static` at the solution:
+**Solution.** Run every web project's tests, as the task's last step does:
 
 | Project | Test files | Tests |
 |---|---|---|
@@ -445,56 +492,224 @@ Before and after the move, add up the web test runs. Did any test get lost?
 | `ledger-web` | 9 | 35 |
 | total | 18 | 63 |
 
-At lesson 32 `ledger-web` alone ran `Test Files 18 passed (18)`, `Tests 63 passed (63)`. The same 18 files now run in three projects, in 6.3 s cold. Most of the tests still sit in the app, because the pages and forms are still there. Lesson 34 moves them out, which is when a card edit stops touching the page specs.
+Before the split the app reported 18 test files and 63 tests. The same 18 files now run in three projects, in 6.3 s when nothing is cached. Most tests are still in the app, because the pages and forms are still there; lesson 34 moves them out, and from then on a card edit stops running the page tests too.
 :::
 
-:::tryit Ask the graph after the move
-After your task passes, run `npx nx graph` (it opens the graph in a browser) or `npx nx graph --file=graph.json`.
+:::yourturn Predict the selection
+At the end of this lesson, predict the affected test projects for an edit to (a) the store, `accounts-store.ts`, (b) the app's root component, `app.ts`, (c) `tsconfig.base.json`.
+---
+(a) All three: `["web-data-access","ledger-web","web-ui"]`. The store is data-access's own file, and both other web projects have an arrow to data-access.
 
-**Predict first.** How many arrows leave `ledger-web`, and is there an arrow between the two libraries? Which way does it point?
+(b) `["ledger-web"]` only: nothing has an arrow to the app.
 
-**Where to look.** The `dependencies` of `ledger-web` and `web-ui` in the file, or the arrows in the browser. You should find three arrows from the app and one from `web-ui` to `web-data-access`, the one lesson 35 will forbid.
+(c) Every project, the Java server included: `["web-data-access","ledger-api","ledger-web","web-ui"]`. Nx treats this shared settings file as an input of every task. Adding a library edits it, so the commit that adds a library retests everything once. These are the outputs we got.
 :::
 
 ## Your task
 
-:::recipe
-1. **See the failure:** `npx nx test ledger-web --output-style=static` cannot resolve `@ledger/web/data-access`; the moved course specs in `libs/web/*/src/lib` belong to no project yet.
-2. **Generate** (commit first; `--dry-run` once to read the list):
-   `npx nx g @nx/angular:library libs/web/ui --name=web-ui --importPath=@ledger/web/ui --buildable --unitTestRunner=vitest-angular --prefix=ledger`
-   `npx nx g @nx/angular:library libs/web/data-access --name=web-data-access --importPath=@ledger/web/data-access --buildable --unitTestRunner=vitest-angular --prefix=ledger`
-   (the first one runs `npm install`, so you need the network once). Delete the two placeholder folders `src/lib/web-ui/` and `src/lib/web-data-access/`.
-3. **Move** with `git mv` the files listed in "Moving code", including your `account-card.spec.ts` and `accounts-store.spec.ts`.
-4. **Public APIs:** write the two `index.ts` files (3 and 10 `export *` lines).
-5. **Imports:** relative inside a library, alias across projects; one line per library (as in `deposit-form.ts`). Fix `deposit-form.spec.ts` the same way.
-6. **Client:** make `libs/api-client` buildable (the five files and the `build` target above).
-7. **`nx.json`:** add `"dependsOn": ["^generate"]` to `targetDefaults["@nx/angular:unit-test"]`.
-8. **Lint:** `npx nx run-many -t lint -p web-ui web-data-access --fix`.
-9. **Run:** `npx nx run-many -t test --exclude=ledger-api`, then `npx nx build web-ui` and `npx nx build ledger-web`.
-10. Press **Check my work**, or `npm run check -- 33 --repo practice`.
-:::
+:::recipe Split the app into a ui library and a data-access library
+Work in `practice/`, the top folder of the workspace; every command runs there. The generator installs packages, so you need the network once.
 
-Checked at `lesson-33-solution`: the three test projects pass (11 + 17 + 35 = 63 tests); `rm -rf dist && npx nx build web-ui --output-style=static` builds the chain of Figure 33.4 into `dist/libs/{api-client,web/data-access,web/ui}`.
+1. Start the lesson. Open the Build tab and press Start lesson. It moves the course's own spec files for the card, the list, the pipe, the store, the API and the interceptor into the two library folders, where the code is about to go, and updates the imports of the course specs that stay in the app. Your app now fails to compile, with "Cannot find module '@ledger/web/data-access'": that is the red you turn green.
 
-:::answers
-1. Nx selects tasks per project. The card now lives in `web-ui`, and only projects with an arrow to `web-ui` (the app) have it among their inputs; `web-data-access` has no such arrow, so its 17 tests are not selected.
-2. Through `paths` in `tsconfig.base.json`, which maps `@ledger/web/ui` to `./libs/web/ui/src/index.ts`; that file re-exports the library's public names. Nx reads the same mapping to draw the arrow.
-3. That each library compiles alone. The tests compile all sources together through the aliases; ng-packagr packages only the library's own folder and needs its dependencies as built packages, so `api-client` had to get a `build` target first.
+2. Commit what you have, so every file below is tracked by Git and the moves are easy to review:
 
-*A library is a door you can count: once every import goes through one, Nx can tell which rooms a change can reach.*
+   ```bash
+   git add -A && git commit -m "lesson 33 start"
+   ```
+
+3. Generate the two libraries (each command runs `npm install` at the end):
+
+   ```bash
+   npx nx g @nx/angular:library libs/web/ui --name=web-ui --importPath=@ledger/web/ui \
+     --buildable --unitTestRunner=vitest-angular --prefix=ledger
+   npx nx g @nx/angular:library libs/web/data-access --name=web-data-access --importPath=@ledger/web/data-access \
+     --buildable --unitTestRunner=vitest-angular --prefix=ledger
+   ```
+
+4. Delete the placeholders and move the code into the rooms. This block does it with `git mv`, so Git records moves rather than deletions:
+
+   ```bash
+   rm -rf libs/web/ui/src/lib/web-ui libs/web/data-access/src/lib/web-data-access
+   A=apps/ledger-web/src/app
+   UI=libs/web/ui/src/lib
+   DA=libs/web/data-access/src/lib
+   git mv $A/accounts/account-card.ts $A/accounts/account-card.html $A/accounts/account-card.css \
+          $A/accounts/account-card.spec.ts $A/accounts/account-list.ts $A/accounts/account-list.html \
+          $A/shared/money-pipe.ts  $UI/
+   git mv $A/accounts/account.ts $A/accounts/accounts-api.ts $A/accounts/accounts-store.ts \
+          $A/accounts/accounts-store.spec.ts $A/transactions/transaction.ts \
+          $A/transfers/transfer.ts $A/transfers/transfers-api.ts $A/shared/problem-detail.ts \
+          $A/auth/auth-store.ts $A/auth/auth-interceptor.ts $A/auth/auth-guard.ts  $DA/
+   ```
+
+   Your own lesson-22 specs for the card and the store move with their code; the deposit form's spec stays with the form. The app's shared folder is now empty and disappears.
+
+5. Write the two doors. Replace `libs/web/ui/src/index.ts` with the listing in "What a library is", and `libs/web/data-access/src/index.ts` with:
+
+   ```ts libs/web/data-access/src/index.ts
+   // The PUBLIC API of the data-access library: state (stores), the API adapters, the auth plumbing and the
+   // types they speak. Import from '@ledger/web/data-access' — never from a file path inside the library.
+   export * from './lib/account';
+   export * from './lib/accounts-api';
+   export * from './lib/accounts-store';
+   export * from './lib/auth-guard';
+   export * from './lib/auth-interceptor';
+   export * from './lib/auth-store';
+   export * from './lib/problem-detail';
+   export * from './lib/transaction';
+   export * from './lib/transfer';
+   export * from './lib/transfers-api';
+   ```
+
+6. Fix the imports, with the rule: relative inside a room, the alias across rooms, one import line per library. Only lines that import Ledger's own code change; the Angular imports stay. Every change, to check your work against:
+
+   | File | Its imports of Ledger code become |
+   |---|---|
+   | `apps/…/accounts/deposit-form.ts` | as in "How an import finds a library" |
+   | `apps/…/accounts/deposit-form.spec.ts` | `{ Account, AccountsStore }` from data-access |
+   | `apps/…/accounts/accounts-page.ts` | `{ AccountList, MoneyPipe }` from ui; `{ AccountsApi, AccountsStore }` from data-access |
+   | `apps/…/accounts/account-detail-page.ts` | `{ MoneyPipe }` from ui; `{ AccountsApi, AccountsStore }` from data-access |
+   | `apps/…/transactions/transactions-page.ts` | `{ MoneyPipe }` from ui; `{ Page, Transaction }` from data-access |
+   | `apps/…/transfers/transfer-form.ts` | `{ MoneyPipe }` from ui; `{ AccountsApi, AccountsStore, problemMessage, TransferResponse, TransfersApi }` from data-access |
+   | `apps/…/auth/login-page.ts` | `{ AuthStore, problemMessage }` from data-access |
+   | `apps/…/app.ts` | `{ AuthStore }` from data-access |
+   | `apps/…/app.config.ts` | `{ authInterceptor }` from data-access (the `provideApi` import stays) |
+   | `apps/…/app.routes.ts` | `{ authGuard }` from data-access |
+   | `libs/web/ui/…/account-card.ts` | `{ MoneyPipe }` from `'./money-pipe'`; `{ Account }` from data-access |
+   | `libs/web/ui/…/account-card.spec.ts`, `account-list.ts` | `{ Account }` from data-access |
+   | `libs/web/data-access/…/accounts-api.ts` | `{ Transaction }` from `'./transaction'` |
+
+   ("from ui" means `from '@ledger/web/ui'`; "from data-access" means `from '@ledger/web/data-access'`.)
+
+7. Make the generated client buildable. Create these five files in `libs/api-client`:
+
+   ```json libs/api-client/ng-package.json
+   {
+     "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
+     "dest": "../../dist/libs/api-client",
+     "lib": {
+       "entryFile": "src/index.ts"
+     }
+   }
+   ```
+
+   ```json libs/api-client/package.json
+   {
+     "name": "@ledger/api-client",
+     "version": "0.0.1",
+     "peerDependencies": {
+       "@angular/common": "^22.2.0",
+       "@angular/core": "^22.2.0",
+       "rxjs": "~7.8.0"
+     },
+     "sideEffects": false,
+     "private": true
+   }
+   ```
+
+   ```json libs/api-client/tsconfig.json
+   {
+     "extends": "../../tsconfig.base.json",
+     "compilerOptions": {
+       "isolatedModules": true,
+       "target": "es2022",
+       "strict": true,
+       "emitDecoratorMetadata": false,
+       "module": "preserve"
+     },
+     "angularCompilerOptions": {
+       "enableI18nLegacyMessageIdFormat": false,
+       "strictInjectionParameters": true,
+       "strictInputAccessModifiers": true,
+       "strictTemplates": true
+     },
+     "files": [],
+     "include": [],
+     "references": [
+       {
+         "path": "./tsconfig.lib.json"
+       }
+     ]
+   }
+   ```
+
+   ```json libs/api-client/tsconfig.lib.json
+   {
+     "extends": "./tsconfig.json",
+     "compilerOptions": {
+       "outDir": "../../dist/out-tsc",
+       "declaration": true,
+       "declarationMap": true,
+       "inlineSources": true,
+       "types": []
+     },
+     "include": ["src/**/*.ts"],
+     "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+   }
+   ```
+
+   ```json libs/api-client/tsconfig.lib.prod.json
+   {
+     "extends": "./tsconfig.lib.json",
+     "compilerOptions": {
+       "declarationMap": false
+     },
+     "angularCompilerOptions": {}
+   }
+   ```
+
+   Then add a `build` target to `libs/api-client/project.json`, after the `generate` target (mind the comma between them):
+
+   ```json libs/api-client/project.json (inside "targets")
+   "build": {
+     "executor": "@nx/angular:ng-packagr-lite",
+     "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+     "dependsOn": ["generate"],
+     "defaultConfiguration": "production",
+     "options": {
+       "project": "libs/api-client/ng-package.json",
+       "tsConfig": "libs/api-client/tsconfig.lib.json"
+     },
+     "configurations": {
+       "production": { "tsConfig": "libs/api-client/tsconfig.lib.prod.json" },
+       "development": {}
+     }
+   }
+   ```
+
+8. In `nx.json`, find the entry the generator added under `targetDefaults` for `"@nx/angular:unit-test"` and add `"dependsOn": ["^generate"]` to it, so the libraries' tests generate the client first.
+
+9. Let the lint tool fill in what each library uses (a step lesson 36 explains):
+
+   ```bash
+   npx nx run-many -t lint -p web-ui web-data-access --fix
+   ```
+
+10. Run everything. Every web test should pass (11, 17 and 35 tests), then both builds:
+
+   ```bash
+   npx nx run-many -t test --exclude=ledger-api
+   npx nx build web-ui
+   npx nx build ledger-web
+   ```
+
+   If a test fails with "Cannot find module", an import still has an old path: apply step 6's rule to the file it names.
+
+11. Press **Check my work** (or `npm run check -- 33` in the course folder). The checks look at the two libraries, their doors, the aliases, the imports and the graph; run every web project's tests; and build the app and the ui library's chain.
 :::
 
 ## Takeaways
 
-1. Libraries are projects without an entry point. Splitting `ledger-web` into `web-ui` and `web-data-access` gives Nx smaller units to skip, cache and build.
-2. The `@nx/angular:library` generator writes the project files, the `paths` alias and the executor defaults; `--dry-run` shows the list first. The alias points at `src/index.ts`, the library's only public door.
-3. Buildable libraries may import only buildable libraries; the app itself still compiles every library from source.
+1. A library is a project with no starting point of its own, imported by other projects; splitting the app into libraries gives Nx smaller rooms, so a change reruns only the tests of the rooms it can reach (46 instead of 63 for a card edit).
+2. A library's `src/index.ts` is its public API, reached through a path alias in `tsconfig.base.json`: import relative inside a room and through the alias across rooms, so the graph stays exact and the inside of a room can change freely.
+3. A ui library draws what it is given and a data-access library talks to the server and holds the answers; a generator writes a library's settings, and a buildable library must stand on its own, so everything it uses must be buildable too.
 
 ## Suggested reading
 
-- [Nx — Angular generators](https://nx.dev/docs/technologies/angular/generators): the `library` options used here (`--buildable`, `--importPath`, `--unitTestRunner`, `--prefix`) and the `--routing --lazy --parent` trio of lesson 34.
+- [Nx — Project dependency rules](https://nx.dev/docs/kb/project-dependency-rules): the four kinds of library, in the words quoted in this lesson.
+- [Nx — Monorepo folder structure](https://nx.dev/docs/kb/folder-structure): which kind may depend on which; lesson 35 enforces it.
 - [Nx — Generate code](https://nx.dev/docs/features/generate-code): what a generator is and how to run one.
-- [Nx — Project dependency rules](https://nx.dev/docs/kb/project-dependency-rules): the four library types and their naming.
-- [Nx — Monorepo folder structure](https://nx.dev/docs/kb/folder-structure): the table of which type may depend on which (lesson 35 enforces it).
-- [Nx — Crafting your workspace](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace): `libs/` and `packages/`, and why new TypeScript workspaces prefer project references to `paths`.
+- [Nx — Angular generators](https://nx.dev/docs/technologies/angular/generators): every option of the library generator; lookup, for the day you need a different one.
+- [Nx — Crafting your workspace](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace): how Nx suggests laying out apps and libraries.
 - [Nx — Project configuration](https://nx.dev/docs/reference/project-configuration): `dependsOn` with and without `^`.

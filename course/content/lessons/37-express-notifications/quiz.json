@@ -1,57 +1,57 @@
 [
   {
     "id": "37-q1",
-    "question": "`store.ts` starts with `import type { NewNotification, Notification } from '@ledger/notifications-contract';` and `npx nx serve notifications` runs `node --watch apps/notifications/src/main.ts`. Why does Node start the service although it ignores the tsconfig `paths` that define `@ledger/notifications-contract`?",
+    "question": "Ledger's notifications run as a separate Express service instead of a table inside the Spring server. Which statement about that choice is true?",
+    "multiple": false,
     "options": [
-      { "text": "Type stripping deletes the whole `import type` line, so Node never has to resolve the alias", "correct": true, "explanation": "Type-only imports exist only for the compiler. Node 24 strips them before running the file; an ordinary `import` would survive and fail with ERR_MODULE_NOT_FOUND, as it did when we removed the word `type`." },
-      { "text": "Node 24 reads tsconfig.base.json when it finds one in a parent folder", "correct": false, "explanation": "The Node docs say the opposite: Node ignores tsconfig.json, and features that depend on it, such as paths, are intentionally unsupported." },
-      { "text": "The esbuild bundle replaced the alias with a relative path before Node ran", "correct": false, "explanation": "`serve` runs the source file directly, with no esbuild step. Only `build` bundles." },
-      { "text": "The generate-ts target installs @ledger/notifications-contract into node_modules", "correct": false, "explanation": "generate-ts writes git-ignored files under libs/notifications-contract/generated/ts; it installs nothing. Node would not find the package, and the run with a plain `import` proved it." }
-    ],
-    "multiple": false
+      { "text": "A failing or closed notifications service cannot roll a transfer back, because the two programs share no transaction.", "correct": true, "explanation": "Correct. Inside one program, a message error inside TransferService's transaction would roll the transfer back. Across the street the only link is an HTTP request, so the office's failure stays the office's. The price is that the bank cannot ink both together either (lesson 38)." },
+      { "text": "Splitting makes each notification faster to store.", "correct": false, "explanation": "The opposite: the handler's work is 0.7 µs, but posting it over HTTP took about 150 µs even on localhost. A service boundary adds a network round trip to every call." },
+      { "text": "The service can read Ledger's accounts table directly, so it needs no contract.", "correct": false, "explanation": "A microservice keeps its own data and is reached only through its contract. The notifications service has no database connection at all; its only link to the bank is notifications-api.yaml." },
+      { "text": "Every application should split jobs like this into services.", "correct": false, "explanation": "The lesson says plainly that a bank of Ledger's size could keep notifications as a table. Split when a job must change, fail or restart independently; keep it together when it needs a shared transaction or one team owns both." }
+    ]
   },
   {
     "id": "37-q2",
-    "question": "Someone moves `app.use(notFound)` above `app.use('/notifications', notificationsRouter(store))` in `createApp()`. What does `POST /notifications` with Alice's valid notification return?",
+    "question": "What is Node, in terms of the server stack you already know?",
+    "multiple": false,
     "options": [
-      { "text": "404 problem document: notFound matches every request and never calls next(), so the router is unreachable", "correct": true, "explanation": "Express walks middleware in registration order. When we ran it: \"No route for POST /notifications\" with status 404." },
-      { "text": "201 Created: Express sorts specific routes before catch-all middleware", "correct": false, "explanation": "Express sorts nothing. The order of app.use calls is the order every request meets them." },
-      { "text": "500: two handlers for the same path are a configuration error", "correct": false, "explanation": "Express does not check for that. The first middleware that sends a response ends the cycle." },
-      { "text": "400 validation-failed, because notFound runs before express.json()", "correct": false, "explanation": "express.json() is still registered first, and notFound answers 404 without reading the body." }
-    ],
-    "multiple": false
+      { "text": "A runtime: the program that runs JavaScript (and, by stripping types, TypeScript), playing the part the JVM plays for Java.", "correct": true, "explanation": "Correct. Figure 37.3 puts Node at the bottom of the office's stack, where the JVM sits under the bank. Express is the framework on top of it." },
+      { "text": "A web framework, the Node counterpart of Spring MVC.", "correct": false, "explanation": "That is Express. Node only runs code; its built-in http module hands you raw requests, and Express adds routes, body parsing and error handling on top." },
+      { "text": "A package manager, like pip.", "correct": false, "explanation": "That is npm, which itself runs on Node. Node is what executes the code." },
+      { "text": "A compiler that turns TypeScript into JavaScript and checks its types.", "correct": false, "explanation": "Node does no type checking: it replaces type syntax with whitespace and runs the rest. The service's build runs tsc to check types." }
+    ]
   },
   {
     "id": "37-q3",
-    "question": "With `app.use(errorHandler)` commented out, the body `{\"accountId\":1}` produces a 500 HTML page instead of a 400 problem document. Why 500?",
+    "question": "In createApp(), `app.use(notFound)` is moved above `app.use('/notifications', notificationsRouter(store))`. What does `POST /notifications` with Alice's complete notification now answer?",
+    "multiple": false,
     "options": [
-      { "text": "Express's built-in handler uses the error's `status` property; a ValidationError has none, so it defaults to 500", "correct": true, "explanation": "The malformed-JSON error from body-parser carries status 400 and stays 400 even without our handler; our ValidationError carries only `errors`, so the default handler falls back to 500." },
-      { "text": "Without the error handler, parseNewNotification is never called", "correct": false, "explanation": "The route still runs and throws ValidationError. What changes is who turns the exception into a response." },
-      { "text": "express.json() rejects bodies with missing fields", "correct": false, "explanation": "express.json() only parses JSON syntax. `{\"accountId\":1}` is valid JSON; the missing fields are found by parseNewNotification." },
-      { "text": "notFound turns every unhandled error into a 500", "correct": false, "explanation": "notFound has three parameters, so Express never calls it with an error; it only sees requests that matched no route." }
-    ],
-    "multiple": false
+      { "text": "404, a problem document saying there is no route for POST /notifications.", "correct": true, "explanation": "Correct. Express walks the middleware in registration order. notFound answers every request that reaches it and never calls next(), so the router behind it is unreachable. We ran it and got exactly that 404." },
+      { "text": "201: Express picks the most specific route regardless of order.", "correct": false, "explanation": "Express has no notion of 'most specific' across the list: registration order is the pipeline. That is the key idea of the section." },
+      { "text": "500, because two handlers claim the same path.", "correct": false, "explanation": "Nothing conflicts. The first matching middleware answers and the request never reaches the second." },
+      { "text": "400, because express.json() no longer runs.", "correct": false, "explanation": "express.json() is still first on the list and parses the body. The request then meets notFound before the router." }
+    ]
   },
   {
     "id": "37-q4",
-    "question": "Why does `createApp()` return the Express app without calling `listen()`?",
+    "question": "The router declares that `parseNewNotification` returns a `NewNotification`, the type printed from the contract. Why does it still check every field by hand?",
+    "multiple": false,
     "options": [
-      { "text": "So supertest can drive a fresh app per test in-process, and only main.ts opens a port, taken from PORT", "correct": true, "explanation": "Eight tests each call createApp(); if each bound port 3001, the second would fail with EADDRINUSE. The smoke check starts the bundle on a free PORT, which only main.ts reads." },
-      { "text": "Express 5 forbids calling listen() inside a function", "correct": false, "explanation": "There is no such rule; it is a design choice for testability." },
-      { "text": "listen() is asynchronous and would make createApp() return a Promise", "correct": false, "explanation": "listen() returns an http.Server synchronously and reports errors through its callback in Express 5." },
-      { "text": "Nx's serve target calls listen() itself", "correct": false, "explanation": "serve runs `node --watch apps/notifications/src/main.ts`; main.ts is what calls listen()." }
-    ],
-    "multiple": false
+      { "text": "Because type stripping deletes the types before the code runs; only the checks make the promise true for a body that came over the network.", "correct": true, "explanation": "Correct. A generated type is a promise to the compiler. At run time req.body is whatever the client sent; without the checks, a number in amount would be stored as a number." },
+      { "text": "Because the generator printed the types wrongly.", "correct": false, "explanation": "The printed interfaces match the YAML exactly. The problem is not their content but that they do not exist at run time." },
+      { "text": "Because Express validates bodies against the contract only in production mode.", "correct": false, "explanation": "Express never reads the contract. Nothing in the office enforces it at run time except the hand-written checks." },
+      { "text": "Because express.json() turns every value into a string.", "correct": false, "explanation": "express.json() parses JSON faithfully: numbers stay numbers, strings stay strings. That is exactly why a number can arrive where a string was declared." }
+    ]
   },
   {
     "id": "37-q5",
-    "question": "Validating and storing a notification takes about 0.7 µs; a localhost POST round trip took about 150 µs; 1,000 concurrent POSTs finished in roughly the time of 1,000 sequential ones. What does this say about the event loop?",
+    "question": "How does Express recognise `errorHandler` as the place to send thrown errors?",
+    "multiple": false,
     "options": [
-      { "text": "One thread serves many clients because it never waits for I/O itself, but CPU work still runs one callback at a time", "correct": true, "explanation": "Concurrency removed no work, so the total stayed similar; what the event loop saves is threads held during waits, which Tomcat spends one per request." },
-      { "text": "Node runs each concurrent request on its own thread, like Tomcat", "correct": false, "explanation": "JavaScript runs on one event-loop thread; `ps -M` showed 7 threads in total, the rest being libuv's pool and V8 helpers, not one per request." },
-      { "text": "The handler is the bottleneck, so optimising parseNewNotification would make requests about 200 times faster", "correct": false, "explanation": "The handler is under 1% of the round trip; the rest is HTTP handling on both ends." },
-      { "text": "Concurrent requests are always faster in Node because the event loop is parallel", "correct": false, "explanation": "The event loop is concurrent, not parallel: the measured concurrent run was not faster than the sequential one." }
-    ],
-    "multiple": false
+      { "text": "By its four parameters, (err, req, res, next); it must also be registered after the routes.", "correct": true, "explanation": "Correct. The Express guide: error-handling middleware always takes four arguments, and a function with three is treated as ordinary middleware. It is registered last so that it sees errors from everything above it." },
+      { "text": "By an annotation such as @ErrorHandler on the function.", "correct": false, "explanation": "Express has no annotations. Spring uses @RestControllerAdvice (lesson 06); Express uses the function's parameter count." },
+      { "text": "By its name: any function called errorHandler is used.", "correct": false, "explanation": "The name means nothing to Express. Rename it and it still works, as long as it has four parameters and is passed to app.use." },
+      { "text": "It is found automatically wherever it is registered, even first.", "correct": false, "explanation": "Express jumps forward to the next error handler after the point where the error was thrown; one registered before the routes never sees their errors." }
+    ]
   }
 ]

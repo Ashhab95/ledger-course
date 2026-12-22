@@ -1,23 +1,55 @@
 [
   {
-    "id": "40-q1",
-    "question": "`playwright.config.mts` lists three `webServer` entries: notifications (ready in 0.4 s), ledger-api (9.0 s) and ledger-web (3.9 s). Roughly how long after `playwright test` starts can the first test run, and why?",
+    "id": "40-q0",
+    "question": "After a release, the notifications panel stays empty in the development setup because the dev-server proxy file lost its `/notify` rule. Every JUnit and Vitest test passed. Which test is the cheapest one that could have caught this, and why?",
     "options": [
-      { "text": "About 13 seconds: the entries are started one at a time, in array order, each after the previous url answers", "correct": true, "explanation": "The pw:webserver log shows each 'Starting WebServer process' right after the previous 'WebServer available'; start-up times add up: 0.4 + 9.0 + 3.9 s." },
-      { "text": "About 9 seconds: all three start in parallel, so the slowest one decides", "correct": false, "explanation": "The docs say the servers are 'launched simultaneously', meaning they run together during the tests. They are set up in sequence, so the times add up." },
-      { "text": "Immediately: tests start and retry until the servers answer", "correct": false, "explanation": "Playwright waits for every webServer url before the first test. Auto-waiting applies to locators and assertions, not to server start-up." },
-      { "text": "About 4 seconds: Nx caches the servers from the previous run", "correct": false, "explanation": "Nx caches task results (terminal output and files), never running processes. A cache hit starts no servers at all." }
+      {
+        "text": "An end-to-end test: the bug lives in the connection between the dev server, its proxy file and Express, and only a test that replaces none of them can see it",
+        "correct": true,
+        "explanation": "Ask which pieces must be real for the bug to show: the proxy file, the dev server, Express and the panel. Only the top of the pyramid has all of them real; test 3 expects one notification in the panel."
+      },
+      {
+        "text": "A component test of the notifications panel with a stand-in window",
+        "correct": false,
+        "explanation": "The stand-in answers the panel's request itself, so the proxy file is never read. The test passes while the bug is there."
+      },
+      {
+        "text": "A JUnit test of the notifier with a fake notifications server",
+        "correct": false,
+        "explanation": "That proves Spring sends the notifications after commit (lesson 38). The proxy sits between the browser and Express, which this test never involves."
+      },
+      {
+        "text": "None: configuration files cannot be tested, only code",
+        "correct": false,
+        "explanation": "The end-to-end suite reads the e2e proxy file every run; a wrong rule shows up as a missing notification."
+      }
     ],
     "multiple": false
   },
   {
-    "id": "40-q2",
-    "question": "Port 13001 is already taken when you run the suite, and every entry has `reuseExistingServer: false`. What happens?",
+    "id": "40-q1",
+    "question": "`playwright.config.mts` lists three `webServer` entries: notifications (ready in 0.4 s), ledger-api (9.0 s) and ledger-web (3.9 s). Roughly how long after `playwright test` starts can the first test run, and why?",
     "options": [
-      { "text": "Playwright throws '… is already used …' before starting any server or browser", "correct": true, "explanation": "The docs: 'If false, it will throw if an existing process is listening on the port or url.' Measured: the error after 0.63 s." },
-      { "text": "Playwright runs the tests against whatever is listening on 13001", "correct": false, "explanation": "That is reuseExistingServer: true. False exists precisely to refuse a stale or foreign server." },
-      { "text": "Playwright picks the next free port and updates baseURL", "correct": false, "explanation": "Playwright never changes ports; the url in each entry is fixed." },
-      { "text": "The notifications server fails to start, but the tests that do not need it still run", "correct": false, "explanation": "No test runs: the check happens before any server is started." }
+      {
+        "text": "About 13 seconds: the entries are started one at a time, in array order, each after the previous url answers",
+        "correct": true,
+        "explanation": "The pw:webserver log shows each 'Starting WebServer process' right after the previous 'WebServer available'; start-up times add up: 0.4 + 9.0 + 3.9 s."
+      },
+      {
+        "text": "About 9 seconds: all three start in parallel, so the slowest one decides",
+        "correct": false,
+        "explanation": "The docs say the servers are 'launched simultaneously', meaning they run together during the tests. They are set up in sequence, so the times add up."
+      },
+      {
+        "text": "Immediately: tests start and retry until the servers answer",
+        "correct": false,
+        "explanation": "Playwright waits for every webServer url before the first test. Auto-waiting applies to locators and assertions, not to server start-up."
+      },
+      {
+        "text": "About 4 seconds: Nx caches the servers from the previous run",
+        "correct": false,
+        "explanation": "Nx caches task results (terminal output and files), never running processes. A cache hit starts no servers at all."
+      }
     ],
     "multiple": false
   },
@@ -25,10 +57,26 @@
     "id": "40-q3",
     "question": "After Alice logs in and her account cards have rendered, `await expect(page.getByText('alice')).toBeVisible()` fails. Why?",
     "options": [
-      { "text": "getByText matches any element containing the text, ignoring case, so it resolves to the top-bar user name and the card's owner 'Alice', and strict mode refuses two elements", "correct": true, "explanation": "The real error: 'strict mode violation: getByText('alice') resolved to 2 elements'. Scope by role (getByRole('banner')) or pass { exact: true }." },
-      { "text": "The assertion runs before the login response arrives and does not retry", "correct": false, "explanation": "Web-first assertions retry for 5 seconds by default; the failure is about too many matches, not timing." },
-      { "text": "getByText only searches inside form controls", "correct": false, "explanation": "That describes getByLabel. getByText searches the page's text content." },
-      { "text": "The user name is rendered inside a shadow root that Playwright cannot see", "correct": false, "explanation": "Angular's emulated encapsulation adds attributes like _ngcontent-…, not a shadow root; the error lists the span it found." }
+      {
+        "text": "getByText matches any element containing the text, ignoring case, so it resolves to the top-bar user name and the card's owner 'Alice', and strict mode refuses two elements",
+        "correct": true,
+        "explanation": "The real error: 'strict mode violation: getByText('alice') resolved to 2 elements'. Scope by role (getByRole('banner')) or pass { exact: true }."
+      },
+      {
+        "text": "The assertion runs before the login response arrives and does not retry",
+        "correct": false,
+        "explanation": "Web-first assertions retry for 5 seconds by default; the failure is about too many matches, not timing."
+      },
+      {
+        "text": "getByText only searches inside form controls",
+        "correct": false,
+        "explanation": "That describes getByLabel. getByText searches the page's text content."
+      },
+      {
+        "text": "The user name is rendered inside a shadow root that Playwright cannot see",
+        "correct": false,
+        "explanation": "Angular's emulated encapsulation adds attributes like _ngcontent-…, not a shadow root; the error lists the span it found."
+      }
     ],
     "multiple": false
   },
@@ -36,10 +84,26 @@
     "id": "40-q4",
     "question": "Why does test 3 call `page.waitForResponse(...)` before `transfer.send(1, 2, '40')` and await the promise afterwards?",
     "options": [
-      { "text": "waitForResponse only sees responses that arrive after it is called; registered after the click, it could miss a fast 201 and wait until the test times out", "correct": true, "explanation": "Playwright's own example: 'Start waiting for response before clicking. Note no await.'" },
-      { "text": "Because send() would otherwise block until the response arrives", "correct": false, "explanation": "click() resolves once the click is done; it does not wait for network responses. That is why the spec needs waitForResponse at all." },
-      { "text": "Because waitForResponse cancels the request if called after the click", "correct": false, "explanation": "It only listens; it never touches the request." },
-      { "text": "The order is irrelevant; it is a style preference", "correct": false, "explanation": "The order decides whether the listener exists when the response arrives." }
+      {
+        "text": "waitForResponse only sees responses that arrive after it is called; registered after the click, it could miss a fast 201 and wait until the test times out",
+        "correct": true,
+        "explanation": "Playwright's own example: 'Start waiting for response before clicking. Note no await.'"
+      },
+      {
+        "text": "Because send() would otherwise block until the response arrives",
+        "correct": false,
+        "explanation": "click() resolves once the click is done; it does not wait for network responses. That is why the spec needs waitForResponse at all."
+      },
+      {
+        "text": "Because waitForResponse cancels the request if called after the click",
+        "correct": false,
+        "explanation": "It only listens; it never touches the request."
+      },
+      {
+        "text": "The order is irrelevant; it is a style preference",
+        "correct": false,
+        "explanation": "The order decides whether the listener exists when the response arrives."
+      }
     ],
     "multiple": false
   },
@@ -47,10 +111,26 @@
     "id": "40-q5",
     "question": "You run `npx nx e2e ledger-web-e2e` twice without changing anything. The second run prints `5 passed (18.6s)` and finishes in 0.8 s. What happened?",
     "options": [
-      { "text": "Nx found the same input hash and replayed the cached output; no server or browser was started", "correct": true, "explanation": "The inferred e2e target has cache: true. The run ends with 'Nx read the output from the cache instead of running the command'. Use --skip-nx-cache to force a real run." },
-      { "text": "Playwright reused the servers from the first run, so only the tests ran", "correct": false, "explanation": "The first run's servers were killed with their process groups, and 0.8 s is not enough even for the 3.85 s of tests." },
-      { "text": "Playwright skipped tests that passed last time", "correct": false, "explanation": "Playwright has no such default; the replay comes from Nx." },
-      { "text": "The browser ran headless, which is about 20 times faster", "correct": false, "explanation": "Both runs were headless (CI). No browser ran the second time." }
+      {
+        "text": "Nx found the same input hash and replayed the cached output; no server or browser was started",
+        "correct": true,
+        "explanation": "The inferred e2e target has cache: true. The run ends with 'Nx read the output from the cache instead of running the command'. Use --skip-nx-cache to force a real run."
+      },
+      {
+        "text": "Playwright reused the servers from the first run, so only the tests ran",
+        "correct": false,
+        "explanation": "The first run's servers were killed with their process groups, and 0.8 s is not enough even for the 3.85 s of tests."
+      },
+      {
+        "text": "Playwright skipped tests that passed last time",
+        "correct": false,
+        "explanation": "Playwright has no such default; the replay comes from Nx."
+      },
+      {
+        "text": "The browser ran headless, which is about 20 times faster",
+        "correct": false,
+        "explanation": "Both runs were headless (CI). No browser ran the second time."
+      }
     ],
     "multiple": false
   }

@@ -1,56 +1,56 @@
 [
   {
     "id": "36-q1",
-    "question": "`libs/web/ui/project.json` declares only `build` and `test`, yet `npx nx show project web-ui --json` lists `lint`. Where does `lint` come from?",
+    "question": "`web-ui` has a `lint` target, but `libs/web/ui/project.json` declares only `build` and `test`. Where does `lint` come from?",
     "options": [
-      { "text": "@nx/eslint/plugin, registered in nx.json, infers it because an ESLint config covers the project and the project has lintable files", "correct": true, "explanation": "The plugin finds eslint.config.* files and adds a target named by its targetName option to every project at or below one that contains files ESLint would lint." },
-      { "text": "targetDefaults in nx.json defines lint for every project", "correct": false, "explanation": "targetDefaults only adjusts targets that exist; Ledger's nx.json has no lint entry there. And api-contract and ledger-api have no lint, which a default for every project could not explain." },
-      { "text": "The Angular library generator wrote it into a hidden file", "correct": false, "explanation": "Nothing is written to disk. Inferred targets are recomputed from the tool's files whenever Nx computes the project graph." },
-      { "text": "From libs/web/ui/eslint.config.mjs alone; deleting that file removes the target", "correct": false, "explanation": "Deleting it kept lint: the root eslint.config.mjs also covers libs/web/ui, the same way api-client got its lint target without a config of its own." }
+      { "text": "From @nx/eslint/plugin, listed in nx.json, which finds ESLint config files and infers a lint target for every project at or below one", "correct": true, "explanation": "A plugin reads a tool's own files and works out targets from them, every time Nx recomputes the graph. Nothing is written into project.json." },
+      { "text": "From targetDefaults in nx.json", "correct": false, "explanation": "targetDefaults adjust targets that exist; they do not create a lint target for each project." },
+      { "text": "From the generator of lesson 33, which wrote it into a hidden file", "correct": false, "explanation": "No file declares it. Deleting the plugin entry from nx.json would remove every inferred lint at once." },
+      { "text": "From ESLint itself, which registers with Nx when installed", "correct": false, "explanation": "ESLint knows nothing about Nx. The Nx plugin is the part that reads ESLint's configuration." }
     ],
     "multiple": false
   },
   {
     "id": "36-q2",
-    "question": "The new root `pom.xml` lists `<module>apps/ledger-api</module>` and has no `<parent>`. What does it change for `apps/ledger-api/pom.xml`?",
+    "question": "A plugin infers a target called `test` for a project whose project.json also declares `test`. Which configuration runs?",
     "options": [
-      { "text": "Nothing it inherits: its parent is still spring-boot-starter-parent; the root only adds it to a reactor started at the workspace root", "correct": true, "explanation": "Aggregation is written in the aggregator and carries commands down; inheritance is written in the child's <parent>. The root does the first only (lesson 01, Figure 1.6)." },
-      { "text": "apps/ledger-api now inherits the root's groupId and version", "correct": false, "explanation": "Inheritance requires the child to name the parent in <parent>. apps/ledger-api/pom.xml was not touched." },
-      { "text": "Dependency versions managed in the root would apply to ledger-core", "correct": false, "explanation": "Managed versions travel down <parent> links. The root is nobody's parent, so its dependencyManagement would govern only itself." },
-      { "text": "The root must use packaging jar so that Nx can find it", "correct": false, "explanation": "Any POM with <modules> must use packaging pom; Maven rejects an aggregator with packaging jar." }
+      { "text": "The project.json one: inferred configuration is the lowest layer, then targetDefaults, then project.json", "correct": true, "explanation": "The docs fix the order from lowest to highest precedence; the job sheet you wrote has the last word." },
+      { "text": "The inferred one, because plugins are newer than project.json", "correct": false, "explanation": "Inferred configuration is the lowest layer." },
+      { "text": "Both, one after the other", "correct": false, "explanation": "The layers are merged into one target." },
+      { "text": "Nx refuses to start until one is removed", "correct": false, "explanation": "There is no conflict error; the layers merge in a fixed order." }
     ],
     "multiple": false
   },
   {
     "id": "36-q3",
-    "question": "Why does the course read `dev.ledger:ledger-app:mvn-test` with `--json` and `--graph=<file>` but never run it?",
+    "question": "With @nx/maven, `dev.ledger:ledger-core → ledger-api` is an arrow in the project graph, but the new root POM, whose module list names apps/ledger-api, has no arrows at all. Why?",
     "options": [
-      { "text": "Its dependsOn chain runs mvn-install on ledger-api, ledger-contract and ledger-core, writing Ledger artifacts into ~/.m2, which lets later -pl builds silently use stale jars", "correct": true, "explanation": "The builder's one run left ~/.m2/repository/dev/ledger behind. Lesson 07's trap and lesson 43's lab both depend on that folder holding no Ledger jar or POM." },
-      { "text": "The inferred target fails because the plugin cannot find the tests", "correct": false, "explanation": "It worked: 81 tasks, 28.0 s, Tests run: 73, Failures: 0 for ledger-app. The problem is the side effect, not the result." },
-      { "text": "It would overwrite apps/ledger-api/project.json", "correct": false, "explanation": "Running a target never edits project.json, and inferred configuration is never written to disk." },
-      { "text": "Passing -Dmaven.repo.local after -- makes it safe, so the course simply prefers the shorter command", "correct": false, "explanation": "The builder tried exactly that; the scratch repository stayed empty and the artifacts still landed in ~/.m2." }
+      { "text": "An Nx arrow means \"needs that one first\": a module needs its parent's plan, but an aggregator only lists folders and is needed by nobody", "correct": true, "explanation": "Arrows come from <parent> and <dependency>. A module list creates no ordering, which is also why Maven put the aggregator last in the reactor." },
+      { "text": "The plugin cannot read the root POM", "correct": false, "explanation": "It read it: dev.ledger:ledger-workspace is one of the twelve projects." },
+      { "text": "Because the root POM is excluded with targetNamePrefix", "correct": false, "explanation": "The prefix renames targets; it does not hide projects or arrows." },
+      { "text": "Because apps/ledger-api/pom.xml inherits from the root POM, and inheritance is drawn the other way", "correct": false, "explanation": "It does not inherit from the root at all; its parent is still spring-boot-starter-parent." }
     ],
     "multiple": false
   },
   {
     "id": "36-q4",
-    "question": "Which Maven relationships became edges in the Nx project graph after adding `@nx/maven`?",
+    "question": "`nx run dev.ledger:ledger-app:mvn-test --graph=tasks.json` plans 81 tasks, three of them `mvn-install`. Why does the lesson tell you not to run it?",
     "options": [
-      { "text": "<parent> (module → ledger-api) and <dependency> (ledger-app → ledger-core, ledger-contract), but not <modules>", "correct": true, "explanation": "Nx edges mean 'needs that project first'. The root aggregator appears as a project with no edges, just as nothing orders it in Maven's reactor." },
-      { "text": "Only <modules>: the root points to ledger-api, which points to its three modules", "correct": false, "explanation": "The root has no edges at all; aggregation is not a dependency in either direction." },
-      { "text": "All of them, including the <inputSpec> path to the OpenAPI contract", "correct": false, "explanation": "The plugin did not discover <inputSpec>; ledger-api → api-contract is still lesson 32's implicitDependencies entry." },
-      { "text": "None: Maven projects appear in the graph without edges", "correct": false, "explanation": "nx graph --file listed ledger-app → ledger-core, ledger-contract, ledger-api and each module → ledger-api." }
+      { "text": "The installs put copies of Ledger's parent POM, ledger-contract and ledger-core on the shelf, ~/.m2, where later -pl builds silently use them instead of your current code", "correct": true, "explanation": "Lesson 07: a sibling is fresh only inside one run; otherwise Maven falls back to the shelf. The inferred chain passes siblings through the shelf." },
+      { "text": "Its tests fail, because the plugin is experimental", "correct": false, "explanation": "The builder's run passed: Tests run: 73, Failures: 0. The problem is what it leaves behind." },
+      { "text": "It publishes Ledger to Maven Central", "correct": false, "explanation": "install copies to your local shelf only; publishing is deploy, and it needs credentials." },
+      { "text": "--graph runs the tasks twice", "correct": false, "explanation": "--graph=<file> writes the plan and runs nothing." }
     ],
     "multiple": false
   },
   {
     "id": "36-q5",
-    "question": "What would happen without `\"targetNamePrefix\": \"mvn-\"`?",
+    "question": "What would change if the plugin entry had no `targetNamePrefix`?",
     "options": [
-      { "text": "The three modules would get inferred targets named test, install, …, so `nx run-many -t test --exclude=ledger-api` would also run dev.ledger:ledger-app:test and its install chain", "correct": true, "explanation": "Target selection is by name. The builder tried it; the prefix is what keeps the course's own run-many commands from installing artifacts." },
-      { "text": "ledger-api's explicit test target would be replaced by the inferred one", "correct": false, "explanation": "project.json is the highest layer; ledger-api kept its own test, validate, build and clean. It only gained compile, install and the rest." },
-      { "text": "The plugin would refuse to load", "correct": false, "explanation": "The option defaults to undefined and the plugin works without it; the target names are then the phase names." },
-      { "text": "Nothing; the prefix is cosmetic", "correct": false, "explanation": "Names decide which projects a run-many or affected command selects, so a collision changes what runs." }
+      { "text": "The modules would get targets named plainly `test`, so `npx nx run-many -t test --exclude=ledger-api` would also run ledger-app's inferred test and its installs", "correct": true, "explanation": "run-many and affected select every project with a target of that name, inferred or written. The prefix keeps the course's web-test command away from Maven." },
+      { "text": "ledger-api's own test target would be replaced by the inferred one", "correct": false, "explanation": "project.json wins over inferred configuration; ledger-api kept its own targets in the builder's experiment." },
+      { "text": "Nothing: the prefix is cosmetic", "correct": false, "explanation": "Names are how commands select targets, so the prefix decides what run-many -t test picks up." },
+      { "text": "The plugin would stop inferring projects", "correct": false, "explanation": "Projects are inferred either way; only the target names change." }
     ],
     "multiple": false
   }
