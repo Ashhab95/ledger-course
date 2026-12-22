@@ -56,9 +56,7 @@ Figure 17.1 is lesson 00's second standing picture, the path of one click. In le
 
 Start from what is running when you work on the frontend. Since lesson 15 you have started the Angular app with one Nx command and opened it in the browser at port 4200. Since lesson 01 you have started the server with one Maven command, and it answers at port 8080. Those are two separate programs, each holding its own port, which lesson 01 pictured as two numbered windows in the same building.
 
-The program on port 4200 is the Angular **dev server**. It is not your app; it is a small web server that comes with Angular's tools. When the browser asks it for the top address, it answers with the app's files: one HTML page and the JavaScript compiled from your TypeScript.
-
-From then on, the app runs inside the browser tab, on Alice's computer. That is the lobby counter of lesson 00: built behind the scenes, then handed to the customer.
+The program on port 4200 is lesson 15's development server (dev server for short). It is not your app: it hands the browser the app's files, the nearly empty page and the JavaScript program, and from then on the app runs inside the browser tab, on Alice's computer.
 
 The program on port 8080 is Ledger's server, with Alice's and Bob's accounts in its database (lesson 09). `curl localhost:8080/api/accounts` prints them:
 
@@ -134,7 +132,7 @@ Now ask what the page should do during those six weeks. In Python, `requests.get
 
 So the browser never waits. A request is **asynchronous**: the code that starts it gets control back at once, the request travels while the page carries on, and when the reply arrives the browser calls a piece of your code that you handed over in advance. If you have used asyncio in Python, it is the same idea; its await keyword is one way of writing "carry on with something else until this is ready".
 
-In the branch picture, this is the counter's runner. The person at the counter does not walk to window 8080 and stand there. They write the slip, give it to a runner, and get on with serving the customer; the runner comes back later with the reply slip and hands it to whoever asked to be told. Angular's runner is a service called **`HttpClient`**, and it is the subject of the next section.
+In the branch picture, this is a second runner. Lesson 16's store is the runner who stays behind the counter and keeps the board; this one leaves the building. The person at the counter does not walk to window 8080 and stand there. They write the slip, give it to the runner, and get on with serving the customer; the runner comes back later with the reply slip and hands it to whoever asked to be told. Angular's runner is a service called **`HttpClient`**, and it is the subject of the next section.
 
 ```diagram
 {
@@ -219,6 +217,8 @@ export class AccountsApi {
 ```
 
 Read it against what you know. The decorator above the class and the `inject(HttpClient)` line are lesson 16's way of making a service and asking for another one.
+
+The backquoted text in the second method is a **template string**: `${…}` puts a value into the text, as an f-string does in Python, so asking for account 2 builds the path /api/accounts/2.
 
 The three methods mirror three endpoints from phase 1, the ones you called with curl: the list of accounts, one account by its id, and opening a new account, which sends the request object as the JSON body.
 
@@ -824,7 +824,7 @@ Work in your copy of Ledger, `practice/`. Press **Start lesson** in the Build ta
    npx nx test ledger-web --include='**/*.lesson-17.spec.ts' --output-style=static
    ```
 
-   Expect a red build error: `Cannot find module './accounts-api'`. The file the tests are about does not exist yet.
+   (The last option only keeps Nx's output plain, without redrawing lines; it is lookup.) Expect a red build error: `Cannot find module './accounts-api'`. The file the tests are about does not exist yet.
 
 2. Add the body type. At the end of `apps/ledger-web/src/app/accounts/account.ts`, add the interface listed in "The runner and the accounts desk". This describes what opening an account sends.
 

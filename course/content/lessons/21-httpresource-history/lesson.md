@@ -57,7 +57,7 @@ $ curl -s 'localhost:8080/api/accounts/2/transactions?page=0&size=10'
 
 That is lesson 14's reply envelope: a list of rows under `content`, and four numbers under `page` that say where this window sits in the whole history.
 
-The frontend needs a TypeScript description of that shape, the same way lesson 17 described an account with an interface. It goes at the end of `transaction.ts`, beside the description of one transaction that lesson 19 added:
+The frontend needs a TypeScript description of that shape, the same way lesson 15 described an account with an interface. It goes at the end of `transaction.ts`, beside the description of one transaction that lesson 19 added:
 
 ```ts apps/ledger-web/src/app/transactions/transaction.ts (added at the end)
 /** One page of results (`PageResponse<T>`): the rows plus where they sit in the whole list. */
@@ -235,7 +235,7 @@ With the query string written into `url`, the lesson-21 spec failed all seven te
 
 ## Waiting, failing, and having a value
 
-The function says which request. The template has to say what to show while that request is answered, and that is a large part of the page's life. How large? We timed it on the course machine and scaled the numbers so that reading a signal takes one second:
+The function says which request. The template has to say what to show while that request is answered, and that is a large part of the page's life. How large? Lesson 17 scaled the same gap against a function call; here we timed it again on the course machine and scaled the numbers so that reading a signal takes one second:
 
 | Operation | Really (measured) | If one signal read took 1 second |
 |---|---|---|
@@ -381,10 +381,9 @@ Read it as three decisions, top to bottom:
 2. **Failed?** If the last request failed, show the error and nothing else.
 3. **Have a value?** Only then read `value()` and draw the table and the pager.
 
-Most of the rest is lesson 15 and 16 material: `@for … track` draws one row per transaction and `@empty` covers an account with no rows yet; the `date` pipe turns the server's time stamp into something readable, and lesson 16's `money` pipe formats the amounts. Two pieces are new, and both are small:
+Most of the rest is material from lessons 15, 16 and 18: the for block draws one row per transaction and its empty block covers an account with no rows yet; lesson 18's date pipe turns the server's time stamp into something readable, and lesson 16's money pipe formats the amounts; the back link at the top is lesson 18's bracketed link, built from the pieces of the path.
 
-- **`@let result = transactions.value();`** gives the value a short name for the rest of the block. It is a read-only template variable, recomputed when the value changes; it saves writing `transactions.value()` six times.
-- **`[routerLink]="['/accounts', id()]"`** is the array form of lesson 18's `routerLink`: one element per piece of the path, joined with `/`, so a changing id can be part of a link.
+One piece is new. **`@let result = transactions.value();`** gives the value a short name for the rest of the block. It is a read-only template variable, recomputed when the value changes; it saves writing `transactions.value()` six times.
 
 The Refresh button calls `transactions.reload()`, which asks the same question again. That is the one place your code tells the resource to fetch, and it is the case the board cannot work out alone: nothing on it changed, but the world behind the window may have.
 
@@ -559,7 +558,7 @@ A page number is not a free variable; it is "the page of this account". `linkedS
 :::
 
 :::yourturn An assistant's fix
-You show the failing test to an assistant. It keeps `page = signal(0)` and adds, in the class's constructor, an **effect**: a function Angular re-runs whenever a signal it reads changes, used for side effects (lesson 16 named it). The effect reads `this.id()` and sets the page back to 0:
+You show the failing test to an assistant. It keeps `page = signal(0)` and adds, in the class's constructor, an **effect**: a function Angular re-runs whenever a signal it reads changes, used for side effects such as writing to another signal. The effect reads `this.id()` and sets the page back to 0:
 
 ```ts
 constructor() {
@@ -643,7 +642,7 @@ The page needs a route and a way in, both in lesson 18's style. The route goes a
 Do this after the task passes. Start the server and the Angular dev server the way lesson 17 did, each in its own terminal:
 
 ```bash
-cd apps/ledger-api && ./mvnw -pl ledger-app -am spring-boot:run
+npx nx serve ledger-api
 ```
 
 ```bash

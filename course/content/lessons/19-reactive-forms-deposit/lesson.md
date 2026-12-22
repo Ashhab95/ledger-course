@@ -211,6 +211,8 @@ The three in the last row are signals and not plain fields for a reason lesson 1
 
 `submit()` is the method the form calls when Alice presses Deposit, and it is the rest of this lesson: when to complain, what to send, and what to do with each kind of reply.
 
+Two symbols in it and in the template below are JavaScript's spelling of Python's words: `||` is or, and `&&` is and.
+
 Now the template. Every attribute on it connects one piece of HTML to one piece of the model or the class. The exact attribute names are reactive-forms vocabulary you can look up; the table after the listing says what each line is for, and the course's check looks for those names.
 
 ```html apps/ledger-web/src/app/accounts/deposit-form.html
@@ -647,7 +649,7 @@ export function problemMessage(error: unknown, fallback: string): string {
 }
 ```
 
-Read it as three steps.
+Read it as three steps. One word first: both functions take a value of type `unknown`, TypeScript's honest "could be anything", which the compiler lets you use only after you have checked what it is.
 
 1. `ProblemDetail` describes lesson 06's rejection slip in TypeScript. The question marks mark fields that may be missing.
 2. `isProblemDetail` looks at an unknown body and answers "is this a rejection slip?" by checking that it is an object with a title and a status. Its unusual return type is a TypeScript **type predicate**: when it returns true, the compiler treats the body as a `ProblemDetail` from then on, much as a Python type checker narrows a variable after an isinstance check.
@@ -682,7 +684,7 @@ For an `HttpErrorResponse`, `message` is Angular's description of the envelope: 
 :::
 
 :::yourturn Read the wrong field
-In the `error` callback, replace the `problemMessage(…)` call with `(err as Error).message` and run the lesson's test. Which test fails, and what does it print? Put the call back.
+In the `error` callback, replace the `problemMessage(…)` call with `(err as Error).message` (the word as tells the compiler to treat the value as that type without checking, a cast) and run the lesson's test. Which test fails, and what does it print? Put the call back.
 ---
 The test of the 400 reply. When we ran it:
 
@@ -699,7 +701,7 @@ The test plays the server and replies with its own problem detail whose detail s
 Start the server and the Angular development server as in lesson 17, each in its own terminal from `practice/`:
 
 ```bash
-cd apps/ledger-api && ./mvnw -pl ledger-app -am spring-boot:run
+npx nx serve ledger-api
 ```
 
 ```bash

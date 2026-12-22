@@ -225,6 +225,8 @@ The first four lines use ready-made rules, and their names and options are looku
 
 The last line is a rule of your own. `validate` attaches a check function to the To field. The function receives the field's current value as `value()` and can read any other field with `valueOf(…)`.
 
+The braces in its parameter list, `({ value, valueOf })`, pick those two named pieces out of the one object Angular passes in, as if Python unpacked two attributes into two variables in one step. JavaScript calls it destructuring; the action below does the same after `const`.
+
 It returns an error object when the rule fails, and null when it passes. The error object has two parts: a kind, a short machine name such as sameAccount, and a message, the sentence Bob reads.
 
 Now the mechanism that makes the cross-field rule work, and it is one you already own from lesson 16. A rule runs the way a `computed` does: Angular records every signal it reads while it runs, and runs it again when any of them changes. The rule on To reads To through `value()` and From through `valueOf()`. So a change to either box re-runs it, and the note under To can disappear although nobody touched To.
@@ -703,10 +705,10 @@ The page needs an address and a link, both in the style of lesson 18. The route 
 ```
 
 :::tryit With your assistant: Bob's 75.00, then Alice's 40.00
-Start the server and the Angular development server as in lesson 19, each in its own terminal from `practice/`:
+Start the server and the Angular development server as in lesson 17, each in its own terminal from `practice/`:
 
 ```bash
-cd apps/ledger-api && ./mvnw -pl ledger-app -am spring-boot:run
+npx nx serve ledger-api
 ```
 
 ```bash
@@ -741,7 +743,7 @@ Work in `practice/` in the IDE tab's terminal; every command below runs from `pr
 
    Expect `Tests  4 passed (4)`.
 10. Optional: the Try it above, on the running app.
-11. Press **Check my work** (from a terminal in the course folder: `npm run check -- 20`). The checks run this lesson's test, every web test of earlier lessons, and a shape check that the form uses Signal Forms with the required, minimum and same-account rules, a submission action, the runner, the route and the link.
+11. Press **Check my work** (from a terminal in the course folder: `npm run check -- 20`). The checks run this lesson's test, every web test of earlier lessons, and a shape check that the form uses Signal Forms with the required, minimum and same-account rules, a submission action, the transfers desk, the route and the link.
 :::
 
 ## Takeaways

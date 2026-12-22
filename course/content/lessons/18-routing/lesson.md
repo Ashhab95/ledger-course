@@ -56,7 +56,7 @@ Figure 18.1 is the path of one click again, with the Angular app in crimson. The
 
 Start with the old way, because it is the one the address bar was designed for. On a classic website, every page is a separate document on the server. Clicking a link makes the browser send `GET /accounts/2` to the server, the server builds a whole HTML page for Bob's account, and the browser throws away the page it was showing and draws the new one from nothing. If you have written a Flask app, this is `@app.route("/accounts/<int:id>")` returning a rendered template: the server holds a table from addresses to pages, and every click is a trip to it.
 
-Ledger's frontend does not work like that, and you have already seen why in lesson 17. The dev server sends the browser one HTML page and the app's JavaScript, once. From then on the app draws everything itself, inside that one page, and goes back to the server only for data such as the account list. An app built this way is called a **single-page application**, or SPA: one page, fetched once, whose contents the app rewrites as the user moves around.
+Ledger's frontend does not work like that. Lesson 15 showed why: it is a single-page application (SPA for short). The dev server sends the browser one nearly empty HTML page and the app's JavaScript, once; from then on the app draws everything itself, inside that one page, and since lesson 17 it goes back to the server only for data such as the account list.
 
 That raises a problem. Alice still wants addresses. She wants to bookmark Bob's account, paste a link to it, reload it, and press Back. The single page has one address, and a new address would normally mean asking the server for a new page.
 
@@ -98,7 +98,7 @@ In a single-page app the browser fetches the page once. The router reads the add
 
 ## The route table: addresses to pages
 
-The router needs to be told which address shows which page. That list is called the **route table**, and in Ledger it lives in `app.routes.ts`. It has been there, empty, since the app was created, already handed to the router by one line of lesson 17's providers list. Here it is filled in:
+The router needs to be told which address shows which page. That list is called the **route table**, and in Ledger it lives in `app.routes.ts`. It has been there, empty, since the app was created, already handed to the router by one line of the providers list you read in lessons 16 and 17. Here it is filled in:
 
 ```ts apps/ledger-web/src/app/app.routes.ts
 import { Routes } from '@angular/router';
@@ -450,7 +450,7 @@ Now the constructor. It is a pipeline in RxJS, the library lesson 17 introduced,
 | `takeUntilDestroyed()` | stop following when the page is destroyed, because this stream, unlike lesson 17's single request, never finishes by itself |
 | `.subscribe(account => this.store.upsert(account))` | start it all, and put each account that arrives into the store |
 
-The line that carries the idea is `switchMap`. Its name says what it does: for each new value, switch to a new request and abandon the previous one. Lesson 17 quoted the docs' line that unsubscribing "will abort the in-progress request"; `switchMap` unsubscribes from the old request for you, so account 1's answer can never land after account 2's. The other operators are lookup, and lesson 21 replaces this whole pipeline with a request that is itself a signal, a shorter way to write the same idea.
+The line that carries the idea is `switchMap`. Its name says what it does: for each new value, switch to a new request and abandon the previous one. Unsubscribing from an `HttpClient` Observable before its answer arrives cancels the request (the docs: it "will abort the in-progress request"), and `switchMap` unsubscribes from the old request for you, so account 1's answer can never land after account 2's. The other operators are lookup, and lesson 21 replaces this whole pipeline with a request that is itself a signal, a shorter way to write the same idea.
 
 ```diagram
 {

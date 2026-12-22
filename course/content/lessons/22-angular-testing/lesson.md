@@ -96,7 +96,7 @@ The price is honest to name: a stand-in only says what the test told it to say. 
 A component test builds one component on its own, gives it its inputs, lets it draw, and checks what it drew. Its neighbours outside the browser are replaced by stand-ins the test controls, so the verdict depends only on the component's own code.
 :::
 
-## The runner: Vitest
+## The test runner: Vitest
 
 Three tools make up an Angular test, and it helps to meet them one at a time, from the bottom.
 
@@ -143,7 +143,7 @@ Each line is one `it`, named by the file, the `describe` and the test's sentence
 
 Vitest can call functions, but a component is not a function you call. In the real app Angular creates it, hands it what it injects (lesson 16), sets its inputs from the parent's template (lesson 15), and draws its template into the page. A test needs all of that done the same way, without the rest of the app.
 
-**TestBed** is that: a small Angular environment, built inside the test, that can create one component and provide its dependencies. Back in the theatre, it is the stage crew for the rehearsal: it sets up only what this scene needs. Lesson 15's note on reading specs called it "a throwaway Angular app inside the test"; here is what that means in practice.
+**TestBed** is that: a small Angular environment, built inside the test, that can create one component and provide its dependencies. Back in the theatre, it is the stage crew for the rehearsal: it sets up only what this scene needs. In practice:
 
 - `TestBed.createComponent(AccountCard)` builds the card inside an empty element on the jsdom page and returns a **fixture**, the handle the test holds the component by. The documentation calls it "a test harness for interacting with the created component and its corresponding element".
 - `fixture.componentRef.setInput('account', bob)` does what a parent's `[account]="bob"` does in a template.
@@ -182,7 +182,7 @@ TestBed also starts fresh for every test. Each `it` gets a new environment, so a
 
 ### Nothing is drawn until you wait
 
-One detail decides whether your tests work, so it gets a section of its own. Setting an input does not draw anything. Ledger is a **zoneless** Angular app: Angular does not redraw after every line of code; it notes that something changed and redraws soon after, in one batch. In the browser "soon" is a fraction of a millisecond and you never see the gap. In a test, the next line runs inside that gap. So the test must wait for the redraw before it looks, and `await fixture.whenStable()` is that wait.
+One detail decides whether your tests work, so it gets a section of its own. Setting an input does not draw anything. Ledger is a zoneless Angular app (lesson 16): Angular does not redraw after every line of code; it notes that something changed and redraws soon after, in one batch. In the browser "soon" is a fraction of a millisecond and you never see the gap. In a test, the next line runs inside that gap. So the test must wait for the redraw before it looks, and `await fixture.whenStable()` is that wait.
 
 :::worked What the page holds, line by line
 A throwaway spec created the card, set Bob's account at 5.00, waited, then set his balance to 50.00 and waited again. What did the card's element contain after each line?
@@ -285,7 +285,7 @@ describe('AccountCard', () => {
 });
 ```
 
-Read it in three layers. At the top, one test account, Alice, in lesson 17's account shape. Then a helper, `render`, that does create, set, wait once, so that every test starts from a drawn card.
+Read it in three layers. At the top, one test account, Alice, in lesson 15's `Account` shape. Then a helper, `render`, that does create, set, wait once, so that every test starts from a drawn card.
 
 Then three tests, each in the same three-step shape that most tests share: **arrange** (draw the card with some account), **act** (here, only in the third: click), **assert** (check what is on the page).
 
@@ -340,7 +340,7 @@ http = TestBed.inject(HttpTestingController);
 
 Inside it, the first provider is the same one lesson 17 put in the app; the second replaces the part of it that would talk to the network. The order matters: the documentation says to "provide provideHttpClient() before provideHttpClientTesting()", because the second overwrites parts of the first.
 
-**`HttpTestingController`** is the stand-in clerk behind the window. It writes down every request that arrives and lets the test answer it. Three of its methods are all you need:
+**`HttpTestingController`** is the rehearsal's stagehand, standing behind the stand-in window. It writes down every request that arrives and lets the test read out the reply. Three of its methods are all you need:
 
 - **`expectOne({ method, url })`** demands that exactly one matching request was sent, and hands it to the test; if none or two match, the test fails right there.
 - **`req.flush(body, { status, statusText })`** answers that request: a reply slip with a body and a status code, 201 for a receipt, 400 for a refusal.
@@ -443,7 +443,7 @@ it('posts the amount as a money string and updates the store', async () => {
 });
 ```
 
-Its checks are the lesson-19 rules, seen from outside: what left the counter (`"25.00"` as a string, lesson 19's rule for money on the wire), and, after the receipt, what changed (the store and the success line).
+Its checks are the lesson-19 rules, seen from outside: what left the counter (`"25.00"` as a string, lesson 11's rule for money on the wire, which lesson 19 applied), and, after the receipt, what changed (the store and the success line).
 
 :::tryit Break the URL, keep the test
 **Predict first.** In `accounts-api.ts`, change the deposit path from `/deposits` to `/deposit` (one letter). Which of the two deposit-form tests fail, and what does the first failure say? Would a test that replaced `AccountsApi` with a fake have noticed?
@@ -631,7 +631,7 @@ The second check is the one people forget. A form that showed the error and also
 
 ### Harnesses, in one paragraph
 
-The lesson's title names one more tool. A **component harness** is, in the documentation's words, "a class that allows tests to interact with components the way an end user does via a supported API": `await button.click()` instead of finding an element by a CSS selector like `.badge`. "Angular Material provides a test harness for each component in the library", (Angular Material is Google's library of ready-made buttons, menus and tables), so tests of screens built from them do not break when Material changes its internal HTML. Ledger's components are its own and small, and its specs query the page directly. When you meet harnesses in a project, read them as "selectors with names"; the overview in Suggested reading is enough to start.
+The lesson's title names one more tool. A **component harness** is, in the documentation's words, "a class that allows tests to interact with components the way an end user does via a supported API": `await button.click()` instead of finding an element by a CSS selector like `.badge`. "Angular Material provides a test harness for each component in the library", (Angular Material is Google's library of ready-made buttons, menus and tables), so tests of screens built from them do not break when Material changes its internal HTML. Ledger's components are its own and small, and its specs query the page directly. When you meet harnesses in a project, read them as "selectors with names"; the overview in Suggested reading is enough to start. Lesson 18's spec used a relative from the router package, `RouterTestingHarness`: it navigates the test's Angular to an address and hands back the page the router drew, so the spec can check which component an address produced.
 
 ## Your task
 
