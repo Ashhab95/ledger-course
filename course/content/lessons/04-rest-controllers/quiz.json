@@ -1,57 +1,57 @@
 [
   {
     "id": "04-q1",
-    "question": "AccountControllerTest is annotated @WebMvcTest(AccountController.class) and declares @MockitoBean AccountService accountService. Why is the @MockitoBean field needed?",
+    "question": "A request GET /api/accounts arrives on port 8080 of the finished Ledger server. In which order do these pieces handle it before the officer is asked for anything: AccountController, Tomcat, DispatcherServlet?",
     "multiple": false,
     "options": [
-      { "text": "To avoid starting the database, which would make the test slow.", "correct": false, "explanation": "There is no database yet. The reason is structural: the slice does not create service beans at all." },
-      { "text": "@WebMvcTest scans only MVC components (controllers, advice, converters, filters…), not @Service beans, so the controller's constructor would have no AccountService; @MockitoBean puts a Mockito mock in the context instead.", "correct": true, "explanation": "Correct. Without it the slice fails to start: 'Parameter 0 of constructor in dev.ledger.account.AccountController required a bean of type 'dev.ledger.account.AccountService' that could not be found.'" },
-      { "text": "Because MockMvcTester refuses to send requests to controllers that have real collaborators.", "correct": false, "explanation": "MockMvcTester only dispatches requests in memory. It has no opinion about the collaborators of the controller it calls." },
-      { "text": "Because @Autowired is forbidden in tests, so the service must be injected differently.", "correct": false, "explanation": "The same test uses @Autowired MockMvcTester mvc. Field injection is fine in test classes, which JUnit instantiates." }
+      { "text": "Tomcat, then the DispatcherServlet, then AccountController.", "correct": true, "explanation": "Correct. Tomcat holds the port and turns the HTTP text into a request object; the DispatcherServlet (the sorter) matches GET and the path against its rack; the matching controller method then calls the service." },
+      { "text": "The DispatcherServlet, then Tomcat, then AccountController.", "correct": false, "explanation": "The DispatcherServlet is a servlet: Tomcat calls it. Nothing in Spring sees the request before Tomcat has read it from the port." },
+      { "text": "Tomcat, then AccountController, then the DispatcherServlet.", "correct": false, "explanation": "The controller is only ever called by the sorter. A controller never receives a request that the DispatcherServlet has not matched to one of its methods." },
+      { "text": "AccountController alone: @GetMapping makes the method listen on the port itself.", "correct": false, "explanation": "@GetMapping is a label that the DispatcherServlet reads at start-up; it runs nothing and opens no port. The port belongs to Tomcat." }
     ]
   },
   {
     "id": "04-q2",
-    "question": "With the app running, you send curl -i -X POST http://localhost:8080/api/accounts -d '{\"ownerName\":\"Eve\",\"openingBalance\":5}' and forget the -H 'Content-Type: application/json' header. What comes back, and why?",
+    "question": "Two requests both come back 404. (A) GET /api/account (singular) returns Spring's JSON error body with \"path\":\"/api/account\". (B) GET /api/accounts/42 returns an empty body with Content-Length: 0. Which statement is right?",
     "multiple": false,
     "options": [
-      { "text": "201 Created: Spring sniffs the body, sees JSON and parses it anyway.", "correct": false, "explanation": "Spring MVC picks a message converter from the Content-Type header, not by inspecting the body." },
-      { "text": "400 Bad Request, because the JSON is invalid.", "correct": false, "explanation": "The JSON is valid. 400 is what you get when the Content-Type is right but the body cannot be parsed." },
-      { "text": "415 Unsupported Media Type: curl -d sends a form content type by default, and no converter can turn that into OpenAccountRequest for @RequestBody.", "correct": true, "explanation": "Correct. The rejection happens in Spring MVC before your handler runs. The real log line is 'Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported'." },
-      { "text": "404 Not Found, because the mapping requires the JSON content type.", "correct": false, "explanation": "The path matches, so it is not a 404. A mismatch on the request's content type is reported as 415." }
+      { "text": "Both were produced by AccountController, because both paths start with /api.", "correct": false, "explanation": "No pigeonhole matches /api/account, so the controller never ran for (A). Only (B) reached a controller method." },
+      { "text": "(A) came from the sorter, which found no matching entry on its rack; (B) came from the clerk, whose officer had no account 42.", "correct": true, "explanation": "Correct. The empty body is what ResponseEntity.notFound().build() produces in get(); the JSON body with a path is Spring's default answer when no mapping matches. For (A), look at the client's URL; for (B), at which accounts exist." },
+      { "text": "Both were produced by the sorter: a 404 always means no controller method ran.", "correct": false, "explanation": "That was true in lesson 01. Since this lesson, a controller can choose to answer 404 itself, as get() does for an unknown id." },
+      { "text": "(B) means the server is down, because an empty body means nobody answered.", "correct": false, "explanation": "A server that is down gives no status at all (curl says 'Couldn't connect'). An empty 404 is still an answer, from a running server." }
     ]
   },
   {
     "id": "04-q3",
-    "question": "Why does the POST handler return ResponseEntity.created(location).body(AccountResponse.from(account)) instead of simply returning the AccountResponse?",
+    "question": "With the app running, you send curl -i -X POST localhost:8080/api/accounts -d '{\"ownerName\":\"Eve\",\"openingBalance\":5}' and forget the -H 'Content-Type: application/json' part. What comes back, and why?",
     "multiple": false,
     "options": [
-      { "text": "Returning the record directly would answer 200 OK with no Location header; created(...) sets status 201 and Location, the HTTP way of saying 'created, and this is its URL'.", "correct": true, "explanation": "Correct. RFC 9110 says a 201's primary resource 'is identified by either a Location header field in the response or … by the target URI'. The test checks both the 201 and the Location ending in /api/accounts/3." },
-      { "text": "Because @PostMapping methods are not allowed to return plain objects.", "correct": false, "explanation": "Any handler of a @RestController may return a plain object; it is then written with status 200." },
-      { "text": "Because Jackson can only serialise records that are wrapped in a ResponseEntity.", "correct": false, "explanation": "The list() handler returns List<AccountResponse> directly and Jackson serialises it fine." },
-      { "text": "Because ResponseEntity makes the response faster by skipping message conversion.", "correct": false, "explanation": "The body inside a ResponseEntity still goes through the same HttpMessageConverter (Jackson). ResponseEntity adds control over status and headers, not speed." }
+      { "text": "201 Created: Spring looks at the body, sees JSON and reads it anyway.", "correct": false, "explanation": "The sorter chooses how to read a body by its Content-Type label, never by looking at the body." },
+      { "text": "400 Bad Request, because the JSON is invalid.", "correct": false, "explanation": "The JSON is valid. 400 is what you get when the label says JSON but the body cannot be parsed, for example when it is cut short." },
+      { "text": "415 Unsupported Media Type: curl -d labels the body as a form, and nothing can turn a form into OpenAccountRequest; the controller never runs.", "correct": true, "explanation": "Correct. The real log line is 'Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported'. The refusal happens in Spring MVC, before open() is called." },
+      { "text": "404 Not Found, because the mapping only exists for JSON.", "correct": false, "explanation": "The path and the method match an entry, so it is not a 404. A body with the wrong label is reported as 415." }
     ]
   },
   {
     "id": "04-q4",
-    "question": "To save the mapping code, a teammate changes GET /api/accounts/{id} to return the Account domain object directly. It still serialises. What is the real problem?",
+    "question": "Why does open() return ResponseEntity.created(location).body(AccountResponse.from(account)) instead of simply returning the AccountResponse?",
     "multiple": false,
     "options": [
-      { "text": "Jackson cannot serialise ordinary classes, only records, so the endpoint will fail at runtime.", "correct": false, "explanation": "Jackson serialises ordinary classes through their getters. The change works today, which is what makes it tempting." },
-      { "text": "The JSON is now coupled to the domain class: every field or getter later added to Account (JPA annotations, a version column, internal state) silently changes or leaks into the public API.", "correct": true, "explanation": "Correct. A response DTO is a deliberate contract; AccountResponse.from(account) is the one place the two shapes meet. The rest-shape check also rejects handlers that return Account." },
-      { "text": "Account has no id field, so the response would be missing the id.", "correct": false, "explanation": "Account has an id and a public getId(). The problem is coupling, not a missing field." },
-      { "text": "Returning domain objects makes the controller slower because they are mutable.", "correct": false, "explanation": "Mutability has no measurable effect on serialisation speed. The issue is design: the wire format would follow internal changes." }
+      { "text": "Returning the record directly would answer 200 with no Location header; created(...) gives 201 Created and the new account's address, the HTTP way of saying 'made it, and here is where it lives'.", "correct": true, "explanation": "Correct. A method that returns a plain object always gets 200. ResponseEntity is the whole reply slip, so the method can choose the status and add headers. The course's test checks both the 201 and a Location ending in /api/accounts/3." },
+      { "text": "Because methods with @PostMapping are not allowed to return plain objects.", "correct": false, "explanation": "Any method of a @RestController may return a plain object; it is then written as JSON with status 200." },
+      { "text": "Because Jackson can only turn records into JSON when they are wrapped in a ResponseEntity.", "correct": false, "explanation": "list() returns a plain List<AccountResponse> and Jackson writes it without any wrapper." },
+      { "text": "Because ResponseEntity skips the JSON conversion and is therefore faster.", "correct": false, "explanation": "The body inside a ResponseEntity still goes through Jackson. ResponseEntity adds control over status and headers, not speed." }
     ]
   },
   {
     "id": "04-q5",
-    "question": "You remove spring-boot-starter-webmvc-test from ledger-app/pom.xml but keep spring-boot-starter-test. What happens when you run ./mvnw test -Dgroups=lesson-04?",
+    "question": "An assistant suggests simplifying get() so that it returns the Account object from the service directly, without AccountResponse. It still produces JSON today. What is the real problem with accepting it?",
     "multiple": false,
     "options": [
-      { "text": "The tests pass: spring-boot-starter-test still contains every test slice, as in Boot 3.", "correct": false, "explanation": "That was Boot 3. Boot 4 moved each slice into its own module; @WebMvcTest lives in spring-boot-webmvc-test." },
-      { "text": "Test compilation fails: 'package org.springframework.boot.webmvc.test.autoconfigure does not exist', because @WebMvcTest is no longer on the test classpath.", "correct": true, "explanation": "Correct, that is the real compiler error. In Boot 4 the starter spring-boot-starter-webmvc-test brings spring-boot-webmvc-test (and spring-boot-starter-test transitively)." },
-      { "text": "The test compiles, but @WebMvcTest silently starts the full application context instead of a slice.", "correct": false, "explanation": "Without the module the annotation class does not exist at all, so nothing compiles; there is no silent fallback." },
-      { "text": "Surefire skips the class because its dependencies are missing, and the build passes.", "correct": false, "explanation": "Surefire never skips classes for missing dependencies. Compilation fails first, in the test-compile phase, and the build stops." }
+      { "text": "Jackson cannot write ordinary classes, only records, so the endpoint fails at runtime.", "correct": false, "explanation": "Jackson writes ordinary classes through their getters. The change works today, which is what makes it tempting." },
+      { "text": "The reply slip would follow the inside of the bank: anything later added to Account (database markings in lesson 09, a version number in lesson 13) would silently appear in, or change, the JSON that clients rely on.", "correct": true, "explanation": "Correct. The response record is a deliberate list of what the outside may see, and from() is the one place where the two shapes meet. The course's check also rejects handlers that return Account." },
+      { "text": "Account has no id, so the JSON would be missing it.", "correct": false, "explanation": "Account has an id and a getter for it. The problem is that the wire format would be tied to an internal class." },
+      { "text": "The controller would then contain business rules.", "correct": false, "explanation": "Returning a different type adds no rule. The problem is what crosses the boundary, not where decisions are made." }
     ]
   }
 ]

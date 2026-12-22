@@ -51,3 +51,31 @@
 - quiz.json and hints.json unchanged (consistent with the new text).
 
 **Figure pass (2026-12-12).** All five figures inspected at 1512×982 in both themes; layouts were already clean (4.2 is a sequence diagram with step badges). Only change: captions of 4.2 and 4.3 put code in backticks. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.
+
+## Format 3 rewrite: intuition first (2026-12-22)
+
+**Ideas, in order (one per section):** (1) the gap: the officer exists but nobody turns HTTP into a call, so the controller = window clerk, translation only (Key concept); (2) who stands behind window 8080: Tomcat (the window) → servlet (the standard interface; ASGI comparison) → the `DispatcherServlet` (the sorter with the rack) → Spring MVC and what MVC means (only M and C used); the three first-request log lines; (3) the sorting rack: `@RestController`, `@RequestMapping`, `@GetMapping`, run the first version (list only); REST/resource jargon box; (4) the reply slip: records as the layout (`AccountResponse`, frozen dataclass), Jackson as the copying (serialisation); Jackson 3 vs 2 as a "With your assistant" try-it; (5) reading input: `@PathVariable` + `ResponseEntity` (the two 404s), `@RequestBody` + 201 Created/Location, Mallory worked example, empty-body Your turn; (6) what the sorter refuses before your code runs (415/400/405/400) + "Which layer said no?" worked example; (7) testing the clerk alone: `@WebMvcTest` slice as a rehearsal at a closed window with a stand-in officer, `@MockitoBean`, the webmvc-test starter.
+
+**Pictures used (pictures.md):** window clerk = controller; sorting rack = request mapping (the `DispatcherServlet` is "the sorter" who owns the rack: a refinement, lesson 01 said "nobody behind the window", here corrected explicitly: the sorter was there all along with an empty rack); reply slip in the bank's standard layout = JSON serialisation (record = layout, Jackson = copying); stand-in officer reading a script = Mockito mock (lesson 03); "rehearsal at a closed window" = web slice test (close to lesson 22's "dress rehearsal of one panel with a stand-in window"; proposed as a family entry). Where the picture stops fitting: none flagged beyond the sorter refinement.
+
+**Book chapters modelled on:** Spilcă, *Spring Start Here*, ch. 7 (servlet container → DispatcherServlet → controller, in that order, before any annotation), ch. 8 (request parameters, path variables) and ch. 10 (REST endpoints, `ResponseEntity`, `@RequestBody`, DTOs). Wording is ours.
+
+**Deferrals picked up:** from lesson 01: "Servlet engine", the `DispatcherServlet` lines on the first request, what MVC means (section "Who stands behind window 8080"). From lesson 00: controllers, how an HTTP request becomes a method call.
+
+**Deferral ledger (this lesson's frontmatter):** error-body fields and a described 404 → 06; refusing an incomplete request → 06; `<scope>test</scope>` → 08; money as a JSON string → 11; transfers controller → 12; the browser calling these endpoints → 17; generated records replacing hand-written ones → 25. Marked as lookup (no lesson): `ServletUriComponentsBuilder` (the Location recipe), MockMvcTester's assertion API.
+
+**What was run (scratch worktree of reference @ lesson-04-start, port 18040; the lesson shows 8080):**
+- Start state with `spring-boot:run`: BUILD FAILURE at `testCompile` (`[15,58] package org.springframework.boot.webmvc.test.autoconfigure does not exist`, `[27,13] cannot find symbol … class AccountController`): `spring-boot:run` compiles tests first. This became the trap "A broken test is not only the test's problem" and step 1's warning.
+- With tests skipped (to see lesson 03's state): `GET /api/accounts` → 404 JSON with `"path":"/api/accounts"`; log has `Seeded 2 demo accounts`; first request logs `Initializing Spring DispatcherServlet 'dispatcherServlet'`, `Initializing Servlet 'dispatcherServlet'`, `Completed initialization in 0 ms` on thread `[io-18040-exec-1]` (shown as `[nio-8080-exec-1]`, Tomcat's thread name truncated the same way for port 8080). Log lines now carry `[ledger]` (spring.application.name, picked up in lesson 05).
+- First version (list only): `GET /api/accounts` → 200, `Content-Length: 172`, Alice and Bob; `GET /api/accounts/1` → 404 with Spring's JSON body (no mapping).
+- Finished: `/1` → 200; `/42` → 404 `Content-Length: 0`; POST Carol → 201 `Location: …/api/accounts/3`; `/3` → 200; POST without Content-Type → 415 (`Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported`); truncated JSON → 400 (`JSON parse error: Unexpected end-of-input: expected close marker for Object …`); DELETE → 405 `Allow: GET`; `/abc` → 400 (`MethodArgumentTypeMismatchException … For input string: "abc"`); Mallory → 201 id 4; `{}` → 201 id 5 with nulls. All logged as `WARN … DefaultHandlerExceptionResolver : Resolved […]`.
+- `./mvnw test -Dgroups=lesson-04` → `Tests run: 4, Failures: 0`. (Timing on this run was 498 s because eight agents were building; the lesson keeps the builder's 1.16 s from the earlier run.)
+- Task followed from the text alone (listings extracted from lesson.md, POM block inserted after the test starter) in a fresh `lesson-04-start` worktree; files byte-identical to `lesson-04-solution` except the POM comment line; `npm run check -- 04 --repo …/wt-04` → 2/2 passed.
+
+**Unverified:** "1.16 s for the slice vs about a second for lesson 03's `@SpringBootTest`" uses earlier recorded timings (1.163 s here, 0.937 s in lesson 03's notes), not a fresh measurement. Jackson annotations staying in `com.fasterxml.jackson.annotation` (from the dependency tree, unchanged from before).
+
+**Lost its home:** the FROM THE DOCS quote on `@RestController` (its content is now in the prose); the `:::answers` panel and opening questions (format 3); the docs quote on `@WebMvcTest` (the slice is explained in prose).
+
+**Split:** not recommended. ~5,000 prose words, three big ideas (the request path to a controller; records + JSON + status; the slice test).
+
+**Validation:** validator 0 errors 0 warnings; terms-first-use reviewed; render-check ✔ (7 figures, both themes, both screens, IDE open/closed).

@@ -1,57 +1,57 @@
 [
   {
     "id": "14-q1",
-    "question": "An account has five deposits DEP-0 … DEP-4 (DEP-4 newest). What does findByAccountIdOrderByOccurredAtDesc(id, PageRequest.of(1, 2)) return?",
+    "question": "Alice has five ledger rows, #7 the newest and #1 the oldest. What does GET /api/accounts/1/transactions?page=1&size=2 return?",
     "multiple": false,
     "options": [
-      { "text": "DEP-2 and DEP-1, with totalElements 5 and totalPages 3.", "correct": true, "explanation": "Correct. Page numbers are 0-based, so page 1 of size 2 skips two rows (offset 2) and takes the next two; the totals describe the whole list." },
-      { "text": "DEP-4 and DEP-3, because page 1 is the first page.", "correct": false, "explanation": "Spring Data pages are 0-based: PageRequest.of(0, 2) is the first page. This is the classic off-by-one when a UI shows 'page 1'." },
-      { "text": "DEP-2 and DEP-1, with totalElements 2, because the count only covers the window.", "correct": false, "explanation": "The count query uses the same where clause without the window, so it counts all five rows." },
-      { "text": "All five rows: Pageable is only a hint that the database may ignore.", "correct": false, "explanation": "Spring Data adds offset/fetch first to the SQL; the real log shows 'offset ? rows fetch first ? rows only'." }
+      { "text": "Rows #4 and #2, with page number 1, size 2, 5 rows in total and 3 pages.", "correct": true, "explanation": "Correct. Pages count from 0, so page 1 of size 2 skips the two newest rows and takes the next two; the totals describe the whole list, which is what we got from the running server." },
+      { "text": "Rows #7 and #6, because page 1 is the first page.", "correct": false, "explanation": "Spring Data counts pages from 0: page 0 is the first. This is the classic off-by-one when a screen shows 'page 1'." },
+      { "text": "Rows #4 and #2, with 2 rows in total, because the count covers only the window.", "correct": false, "explanation": "The count query uses the same filter without the window, so it counts all five rows." },
+      { "text": "All five rows: the page size is only a hint.", "correct": false, "explanation": "Spring Data adds the window to the SQL itself ('offset ? rows fetch first ? rows only'), so the database returns at most two rows." }
     ]
   },
   {
     "id": "14-q2",
-    "question": "findHistory's JPQL contains (cast(:from as timestamp) is null or t.occurredAt >= :from). Why the cast, given that the tests also pass on H2 with plain :from is null?",
+    "question": "Asking for the last page, page=2&size=2, sends one SQL statement fewer than asking for page 0 or page 1. Which statement is skipped, and why is that safe?",
     "multiple": false,
     "options": [
-      { "text": "A null parameter carries no type; PostgreSQL, which H2 is imitating, cannot plan '? is null' for an untyped parameter, and the cast supplies the type. It is for portability to the real database.", "correct": true, "explanation": "Correct. H2 2.4 happens to accept both forms (checked); the cast keeps the query working when Ledger runs on PostgreSQL." },
-      { "text": "Without the cast Hibernate would compare an Instant with a String.", "correct": false, "explanation": "The comparison side (t.occurredAt >= :from) is typed by the field; only the bare null test lacks a type." },
-      { "text": "The cast converts the client's ISO string into a timestamp.", "correct": false, "explanation": "Parsing happens earlier, in the controller (@DateTimeFormat turns the query parameter into an Instant). The query receives an Instant or null." },
-      { "text": "JPQL forbids 'is null' on parameters, so the cast is required syntax.", "correct": false, "explanation": "JPQL allows it; the uncast version passed on H2. The issue is the database's type inference, not JPQL grammar." }
+      { "text": "The count query: the page came back with 1 row, fewer than the size, so it is the last page and the total is 4 skipped + 1 returned = 5.", "correct": true, "explanation": "Correct. A full page proves nothing about the total, so pages 0 and 1 must count; a short, non-empty page proves it." },
+      { "text": "The existence check on the account, because the account was already found once.", "correct": false, "explanation": "Every request checks the account again; nothing is remembered between requests." },
+      { "text": "The page query, because the last page can be computed from the count.", "correct": false, "explanation": "The rows themselves can only come from the database; it is the count that can be inferred." },
+      { "text": "None is skipped; the difference is caching in the browser.", "correct": false, "explanation": "The SQL log shows the count over transactions missing for the last page; curl does no caching." }
     ]
   },
   {
     "id": "14-q3",
-    "question": "Spring MVC could serialise the Page<Transaction> returned by the service directly. Why does the controller return PageResponse<TransactionResponse> instead?",
+    "question": "findHistory's JPQL says (cast(:from as timestamp) is null or t.occurredAt >= :from) and (cast(:to as timestamp) is null or t.occurredAt < :to). What does a request with only to=2026-04-01T00:00:00Z return?",
     "multiple": false,
     "options": [
-      { "text": "Page's JSON is not a contract: PageImpl is a domain type whose serialised shape may change between Spring Data versions, while PageResponse is a small shape Ledger controls and the Angular client relies on.", "correct": true, "explanation": "Correct. The Spring Data docs 'strongly recommend against' rendering Page as-is; the course check also fails if the controller returns a raw Page." },
-      { "text": "Jackson 3 cannot serialise Page at all.", "correct": false, "explanation": "It can produce JSON from it; the problem is that the result is large and unstable, not that it fails." },
-      { "text": "To avoid the COUNT query, which PageResponse does not need.", "correct": false, "explanation": "PageResponse.PageMeta carries totalElements and totalPages, which come from that count (or from Spring Data's shortcut)." },
-      { "text": "Because entities must never leave the persistence context.", "correct": false, "explanation": "Mapping to DTOs is good practice, but the specific reason for PageResponse is the unstable shape of Page; the DTO mapping happens inside it via TransactionResponse::from." }
+      { "text": "Every row of the account strictly before 1 April 00:00, newest first: the missing from makes its bracket true, and < keeps the boundary instant out.", "correct": true, "explanation": "Correct. Each bound is a switch that disappears when null, and the range is half-open, so a row at exactly 1 April belongs to the next range." },
+      { "text": "No rows, because from is null and comparing with null is never true.", "correct": false, "explanation": "That is why the null test is there: when from is null the 'is null' side is true, so the whole bracket is true." },
+      { "text": "Every row up to and including 1 April 00:00.", "correct": false, "explanation": "The upper bound is <, not <=. Inclusive on both ends would make adjacent statements count a boundary row twice." },
+      { "text": "Rows in whatever order the caller asks for.", "correct": false, "explanation": "The order is written in the query (occurredAt desc, then id desc); the caller cannot change it." }
     ]
   },
   {
     "id": "14-q4",
-    "question": "H2's EXPLAIN showed the un-ranged history query using CONSTRAINT_INDEX_7, an index H2 created for the account_id foreign key. Why is V5's index (account_id, occurred_at) still worth a migration?",
+    "question": "Why does the controller return PageResponse<TransactionResponse> instead of the Page<Transaction> the service gives it?",
     "multiple": false,
     "options": [
-      { "text": "PostgreSQL does not create indexes for foreign keys, and the composite index also serves the occurred_at range: EXPLAIN used idx_transactions_account_occurred for the ranged query.", "correct": true, "explanation": "Correct. On the database H2 imitates, V5 is the only index this query has, and its second column matches the range and the ordering." },
-      { "text": "It is not: an index on account_id alone is always enough for any query on transactions.", "correct": false, "explanation": "For the ranged query H2 itself preferred the composite index, because it narrows by occurred_at too." },
-      { "text": "Without it, Flyway's validate step fails.", "correct": false, "explanation": "Indexes are not part of what Hibernate's validate checks, and Flyway does not require any particular index." },
-      { "text": "It makes the COUNT query unnecessary.", "correct": false, "explanation": "An index can make the count faster, but whether Spring Data runs a count depends on the page, not on indexes." }
+      { "text": "A reply shape is a promise to every caller; Page would serialise Spring Data's internal class, whose fields can change between versions, while PageResponse is a list plus four numbers that Ledger controls.", "correct": true, "explanation": "Correct. The Spring Data docs 'strongly recommend against' rendering Page as it is, and the course check fails if an endpoint returns a raw Page." },
+      { "text": "Jackson cannot turn a Page into JSON at all.", "correct": false, "explanation": "It can; the result is just large and not under Ledger's control." },
+      { "text": "To avoid the count query, which PageResponse does not need.", "correct": false, "explanation": "PageResponse carries totalElements and totalPages, which come from the count (or from the short-last-page shortcut)." },
+      { "text": "So that the caller can choose the sort order.", "correct": false, "explanation": "The order is fixed in the query; the caller chooses only the page and the size." }
     ]
   },
   {
     "id": "14-q5",
-    "question": "Suppose Transaction had @ManyToOne(fetch = FetchType.LAZY) Account account, and TransactionResponse included account.getOwnerName(). Roughly how many SQL queries would one history page of 20 rows cost (ignoring the count), and what is this called?",
+    "question": "Every history request we logged began with select count(*) from accounts where id=?, even for Alice, who always exists. What is that statement for?",
     "multiple": false,
     "options": [
-      { "text": "Up to 21: one for the page plus one per row's account. This is the N+1 problem.", "correct": true, "explanation": "Correct. Ledger avoids it by storing a plain accountId, so the page costs one query (plus at most a count)." },
-      { "text": "1, because Hibernate always joins @ManyToOne associations.", "correct": false, "explanation": "LAZY means 'do not join; load when first touched', which is what produces one extra query per row." },
-      { "text": "2: one for the page and one for all accounts together.", "correct": false, "explanation": "That is what a JOIN FETCH or batch fetching would achieve, but plain lazy loading issues one query per uninitialised association." },
-      { "text": "20, because the page query is skipped when associations are lazy.", "correct": false, "explanation": "The page query always runs; the lazy loads come on top of it." }
+      { "text": "To tell 'no such account' (a 404) from 'an account with no rows yet' (an empty page): both would otherwise produce the same empty result.", "correct": true, "explanation": "Correct. TransactionQueryService checks existsById first and throws the account-not-found exception, which lesson 06 maps to a 404; for account 99 the server answered 404 'Account not found'." },
+      { "text": "It is the count query that fills in totalElements.", "correct": false, "explanation": "That count runs over transactions, not accounts, and only when a page does not prove the total." },
+      { "text": "It locks the account row so no transfer changes the history while it is read.", "correct": false, "explanation": "A count takes no lock; locking (lesson 13) needs select … for update inside a transaction that writes." },
+      { "text": "Hibernate sends it automatically before every query.", "correct": false, "explanation": "It is the service's own existsById call; Hibernate sends only what the code asks for." }
     ]
   }
 ]

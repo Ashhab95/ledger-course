@@ -40,3 +40,26 @@
 **Validator:** 0 errors, 0 warnings, 2385 prose words, 5 figures, 5/5 links ok. **Render-check:** passes (both themes, all column settings).
 
 **Figure pass (2026-12-12).** Figure 14.4: "PageResponse.of(page, …)" wrapped onto two lines and the four-field sub-line touched its box edges; now `PageResponse.of(…)` and a comma-separated sub-line with margin. Captions/side titles of 14.4–14.5 put code in backticks. 14.1–14.3 and 14.5 inspected in both themes and kept. Render-check ✔ (5 figures); validator 0 errors, 0 warnings.
+
+## Intuition-first rewrite, format 3 (2026-12-22)
+
+**Ideas, in order.** (1) Why you never load the whole history: lesson 11's `List` method returns everything and a history only grows; the archivist brings one page with "page 2 of 3"; the page request (page from 0, size) versus the page reply (rows + four numbers); `Pageable`/`Page`, the window in SQL, the count query and when it is skipped; `Slice` named once. (2) Where sorting happens and when a name runs out: `@Query` + JPQL (entities and fields, named slots, `@Param`) as reading skill, syntax as lookup; the three parts of `findHistory` (null switch, half-open range, order with tie-breaker in the query); the cast trap; the database sorts, an index makes it cheap (V5, card-index picture), FK-is-not-an-index trap. (3) The endpoint: the controller clamps (`@RequestParam`, the one `PageRequest.of` line), the read-only service tells "nobody" (404) from "nothing yet" (empty page), the reply is Ledger's own `PageResponse`, `TransactionResponse` moves packages. N+1 kept as a short trap (review skill), not a section.
+
+**Deferrals picked up.** Lesson 09: "queries a method name cannot express (`@Query`) and reading a long history page by page". Lesson 11: "`findByAccountIdOrderByOccurredAtDesc`: reading an account's history, newest first, a page at a time". Lesson 13: "`@Query(\"select a from Account a where a.id = :id\")` … JPQL, and `@Param`" (explicit paragraph re-reading `findByIdForUpdate`). All three named in the paragraph under Figure 14.1. Nothing parked forward (`deferred: []`); marked lookup instead: JPQL grammar, `Page`'s getter names, `@DateTimeFormat`'s attribute, generic type notation, cursor paging.
+
+**Pictures.** pictures.md mapping for 14: the archivist brings one page of the history with "page N of M". Added inside the explanation: the index as the archivist's card index (one drawer per customer, cards in date order); the back-of-a-book index. No new picture-family element; proposed to the orchestrator only if a later lesson needs the card index again.
+
+**Modelled on.** Spilcă, *Spring Start Here*, the Spring Data chapter's order (repository methods by name first, then a written query when the name runs out); the "window plus count" framing is ours. No text used.
+
+**Run for this rewrite (scratch worktree `.course-state/rewrite/wt-14` from lesson-14-start, removed afterwards).**
+- Task followed from the text (listings extracted from lesson.md, `git mv` and the three edits applied as written): all 7 files byte-identical to lesson-14-solution.
+- `npm run check -- 14 --repo <worktree>`: 2/2 passed.
+- Server on port 18140 (`spring-boot:run -Dspring-boot.run.arguments=--server.port=18140`), the Try-it's five curl commands as printed: deposit #1 125.00, transfer LDG-A099-1 (85.00 / 90.00), deposit #4 95.00, transfer back LDG-5714-1 (Bob 75.00, Alice 110.00), deposit #7 115.00. `?page=1&size=2` → #4, #2 with `{"number":1,"size":2,"totalElements":5,"totalPages":3}`; `size=5000` → 5 rows, size 100, 1 page; account 99 → `404`, `"title":"Account not found"`; `page=-3&size=0` → [#7], size 1, 5 pages. The lesson's JSON excerpt elides times and references and says they differ.
+- Reused from the 2026-12-12 notes (unchanged answer key): SQL per request and when the count is skipped, the `to=…:05Z` result and the 17:44:05 timeline, the JPQL→SQL line, H2 EXPLAIN index choice, uncast null passing on H2.
+- validate-content 0 errors (remaining density warnings: Your-turn questions with query strings, the recipe's paths, the Try-it commands); terms-first-use reviewed (flags `-pl`/`-am` from lesson 07, curl flags from lessons 11–12); render-check ✔ 7 figures in both themes, both viewports, IDE open/closed, 640/1600 columns.
+
+**Unverified / reasoned.** PostgreSQL's failure on an uncast null parameter (as before, no PostgreSQL here). Your turns (47 rows; a row arriving between pages) and the N+1 trap are reasoned. The "three thousand rows after ten years" is round arithmetic (one row a day × 3,650), not measured. The "With your assistant" Try-it describes what a good answer looks like; no assistant output was captured.
+
+**No longer has a home.** The opening three questions and answers panel. The worked "three pages, how many statements?" table is folded into Figure 14.3 and the Key concept. The `LazyInitializationException` half of the old N+1 Your turn is dropped (open-in-view is not taught in the rewritten lesson 09 in a form the cold reader could use here).
+
+**Split?** No: three ideas, ~3,950 prose words.
