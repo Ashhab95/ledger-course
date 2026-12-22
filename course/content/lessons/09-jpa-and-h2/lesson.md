@@ -3,7 +3,8 @@ id: "09"
 slug: "09-jpa-and-h2"
 title: "Spring Data JPA and H2"
 phase: 2
-minutes: 75
+minutes: 90
+format: 3
 concepts:
   - { name: "Spring Boot — SQL databases (DataSource, JPA, H2)", url: "https://docs.spring.io/spring-boot/reference/data/sql.html" }
   - { name: "Spring Data JPA — getting started", url: "https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html" }
@@ -19,90 +20,68 @@ files:
   - "apps/ledger-api/ledger-core/src/test/resources/application.yaml"
   - "apps/ledger-api/ledger-app/src/main/resources/application.yaml"
 prereqs: ["03", "07", "08"]
-figures: 6
+figures: 8
+deferred:
+  - { what: "who owns the table's shape: versioned migration files instead of `ddl-auto`", where: "lesson 10" }
+  - { what: "what a transaction is, and what \"each test is rolled back\" really means", where: "lesson 11" }
+  - { what: "why money is a `BigDecimal` and a `NUMERIC(19,4)` column, never a `double`, and why it travels as a JSON string", where: "lesson 11" }
+  - { what: "how a proxy wraps each call (the repository and, later, transactions)", where: "lesson 11" }
+  - { what: "the version column and locking on the `accounts` row", where: "lesson 13" }
+  - { what: "queries a method name cannot express (`@Query`) and reading a long history page by page", where: "lesson 14" }
+  - { what: "a database that survives a restart: the same code pointed at a file", where: "lesson 41" }
 ---
 
-:::questions
-1. **Who wrote this method?** `AccountRepository` gains one line, `Optional<Account> findByOwnerNameIgnoreCase(String ownerName);`, and nobody implements it. Called with `"bOB"`, it runs `select … where upper(a1_0.owner_name)=upper(?)` and finds Bob. Who wrote that SQL, and when?
-2. **Same Carol, two balances.** `POST /api/accounts` for Carol with `25.00` answers `"balance":25.00`; the very next `GET /api/accounts` lists her with `"balance":25.0000`. Nothing touched her in between. Where did the two zeros come from?
-3. **A database that still forgets.** Restart the app after creating Carol and she is gone, while Alice and Bob are back with ids 1 and 2. If not memory, what did this lesson's database buy?
-
-*Write a guess down. The first answer is generated at startup; the second is a column type and a cache; the third is what "in memory" means.*
-:::
-
-Phase 1 (lessons 01 to 08, plus the Maven lab in lesson 43) built Ledger's backend: a Maven reactor with `ledger-core` (the `Account` domain and `AccountService`) and `ledger-app` (the REST controllers of lesson 04, the configuration of lesson 05, the ProblemDetail errors of lesson 06), all storing accounts in a `ConcurrentHashMap`. Phase 2 puts a SQL database under that code and then makes moving money safe: this lesson maps `Account` to a table, lesson 10 hands the schema to Flyway, lesson 11 adds deposits inside transactions, lesson 12 transfers, lesson 13 locking, lesson 14 paged history. Figure 9.1 shows where that work happens. After this lesson Alice's and Bob's accounts live in rows of an `accounts` table, found by SQL that Spring wrote, and `AccountService` has not changed by a single line.
+After phase 1, Ledger's server lists accounts and opens new ones over HTTP, checks what it is sent, and is built from two Maven modules. But it has no ledger book. The accounts live in a Java map inside one object, and the bank's memory is exactly as long as the program's: stop the server and Carol, whom you opened a minute ago, never existed. This lesson puts a real database under the bank. After it, Alice's and Bob's accounts are rows in a table, the database hands out their ids, the SQL that finds them is written by Spring rather than by you, and `AccountService`, the officer from lesson 03, has not changed by a single line.
 
 ```diagram
 {
+  "type": "map",
+  "view": "click-path",
+  "highlight": "repository",
+  "builtThrough": "09",
   "figure": "9.1",
-  "caption": "Phase 2 happens almost entirely inside ledger-core and below it, under the one arrow from ledger-app's controllers.",
-  "look": "Look at the crimson ledger-core box and the two dashed boxes beneath it: this lesson adds entities and repositories, lessons 10 to 14 add Flyway and everything stored in H2, and the frontend column stays grey until phase 3.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [
-    { "role": "frontend", "label": "Angular" },
-    { "role": "backend", "label": "Spring Boot / Express" },
-    { "role": "build", "label": "build tooling" },
-    { "role": "infra", "label": "database" },
-    { "state": "built", "label": "built in phase 1" },
-    { "state": "current", "label": "this lesson" },
-    { "state": "active", "label": "later in phase 2" },
-    { "state": "muted", "label": "later phases" }
-  ],
-  "groups": [
-    { "label": "apps/ledger-web", "nodes": ["web", "proxy"], "role": "frontend" },
-    { "label": "apps/ledger-api · Maven", "nodes": ["app", "security", "contract", "core", "flyway", "h2", "pom"], "role": "backend" }
-  ],
-  "nodes": [
-    { "id": "web", "label": "Angular app", "sub": "phase 3", "role": "frontend", "x": 10, "y": 40, "w": 140, "h": 44, "state": "muted" },
-    { "id": "proxy", "label": "Dev proxy", "sub": "/api → :8080", "role": "frontend", "x": 10, "y": 120, "w": 140, "h": 40, "state": "muted" },
-    { "id": "notify", "label": "Notifications", "sub": "phase 7 · :3001", "role": "backend", "x": 185, "y": 40, "w": 140, "h": 44, "state": "muted" },
-    { "id": "spec", "label": "OpenAPI contract", "sub": "phase 4", "role": "build", "x": 185, "y": 200, "w": 140, "h": 40, "state": "muted" },
-    { "id": "nx", "label": "Nx workspace", "sub": "phase 6", "role": "build", "x": 185, "y": 284, "w": 140, "h": 40, "state": "muted" },
-    { "id": "app", "label": "ledger-app", "sub": "controllers · config", "role": "backend", "x": 350, "y": 40, "w": 130, "h": 44, "state": "built" },
-    { "id": "security", "label": "JWT security", "role": "backend", "x": 350, "y": 120, "w": 130, "h": 34, "state": "muted" },
-    { "id": "contract", "label": "ledger-contract", "role": "backend", "x": 350, "y": 200, "w": 130, "h": 34, "state": "muted" },
-    { "id": "core", "label": "ledger-core", "sub": "entities · repositories", "role": "backend", "x": 350, "y": 280, "w": 130, "h": 44, "state": "current" },
-    { "id": "flyway", "label": "Flyway", "role": "infra", "x": 350, "y": 360, "w": 61, "h": 32, "state": "active" },
-    { "id": "h2", "label": "H2", "role": "infra", "x": 419, "y": 360, "w": 61, "h": 32, "state": "active" },
-    { "id": "pom", "label": "Parent POM + mvnw", "role": "build", "x": 350, "y": 410, "w": 130, "h": 30, "state": "built" }
-  ],
-  "edges": [
-    { "from": "web", "to": "proxy", "label": "fetch /api", "style": "muted", "mono": true },
-    { "from": "proxy", "to": "app", "label": "HTTP :8080", "style": "muted", "via": [ { "x": 337, "y": 140 }, { "x": 337, "y": 62 } ] },
-    { "from": "spec", "to": "contract", "style": "dashed" },
-    { "from": "app", "to": "core", "label": "calls", "via": [ { "x": 496, "y": 62 }, { "x": 496, "y": 302 } ] },
-    { "from": "core", "to": "flyway", "style": "muted", "dir": "none" },
-    { "from": "core", "to": "h2", "label": "JDBC" }
-  ]
+  "caption": "Phase 2 starts at the bottom of the click path: after this lesson the repository and the database below it are real.",
+  "look": "Look at the two boxes at the bottom. Everything above the repository was built in phase 1 or comes later; this lesson and the next five all happen in these two boxes and in the service just above them."
 }
 ```
 
-## The seam from lesson 03 is where the database goes in
+Figure 9.1 is lesson 00's second standing picture, the path of one click, with the archivist in crimson. Lesson 00 named the bottom two boxes, the archivist and the ledger book, and parked them for this lesson. Here they are.
 
-In lesson 03 you gave `AccountService` an interface instead of a map. It asks `AccountRepository` for three things and knows nothing about how they are stored:
+## What the archivist has been doing so far
 
-```java
-public interface AccountRepository {            // lesson 08's version
+In lesson 03 you gave the officer, `AccountService`, a colleague to fetch and store accounts: an `AccountRepository`. The officer only knows the colleague's job description, an interface with three requests on it:
+
+```java apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountRepository.java (lesson 08)
+public interface AccountRepository {
+
   List<Account> findAll();
+
   Optional<Account> findById(Long id);
+
   Account save(Account account);
 }
 ```
 
-`InMemoryAccountRepository` implemented it with a `ConcurrentHashMap` and an `AtomicLong` for ids. That class is the only thing this lesson removes. Everything the service calls keeps its name; what answers the call changes (Figure 9.2).
+The colleague who actually did the job was `InMemoryAccountRepository`: a class holding a Java map from each id to its account, plus a counter that handed out the next id. In the branch picture, the archivist kept the ledger book in their head. That worked for every lesson so far, and it has four problems a bank cannot live with.
+
+- **It forgets.** The map lives in the server's memory. Stop the server and every account opened since it started is gone; start it again and the ids begin at 1.
+- **It has no rules of its own.** Nothing stops an account with no owner, or a balance written as `null`. Every rule has to be remembered by every piece of code that writes.
+- **It cannot answer questions.** "Find the account owned by bob, in any capitalisation" means a loop over every entry, written by hand, and a new loop for every new question.
+- **It belongs to one program.** Two copies of the server, or a teammate's tool that wants to read the accounts, cannot share it.
+
+A database solves all four, and the interface from lesson 03 is the reason the switch costs so little. The officer never knew there was a map. Lesson 03 chose the three method names to be exactly the ones Spring Data uses, so that this lesson could swap the colleague behind the job description without the officer noticing.
 
 ```diagram
 {
   "figure": "9.2",
-  "caption": "The database replaces the class behind the interface, so `AccountService` and every caller above it stay exactly as lesson 08 left them.",
-  "look": "Look at the AccountService box: identical in both panels. The only changed arrow is the one into the interface, which now comes from a proxy Spring Data generates instead of a class you wrote.",
   "type": "panels",
   "width": 520,
+  "caption": "The database replaces the class behind the interface, so `AccountService` and everything above it stay exactly as lesson 08 left them.",
+  "look": "Look at the `AccountService` box: identical in both panels. The only changed arrow is the one into the interface, which now comes from an object Spring Data makes instead of a class you wrote.",
   "legend": [
     { "role": "backend", "label": "ledger-core code" },
-    { "role": "infra", "label": "storage" },
-    { "box": "dashed", "label": "generated, not written" },
+    { "role": "infra", "label": "where the accounts are kept" },
+    { "box": "dashed", "label": "made by Spring, not written" },
     { "line": "accent", "label": "the new implementation" }
   ],
   "panels": [
@@ -122,8 +101,8 @@ public interface AccountRepository {            // lesson 08's version
       "nodes": [
         { "id": "svc", "label": "AccountService", "x": 0, "y": 0, "w": 210, "h": 34, "role": "backend", "mono": true },
         { "id": "repo", "label": "AccountRepository", "sub": "extends JpaRepository", "x": 0, "y": 80, "w": 210, "h": 42, "role": "backend", "mono": true },
-        { "id": "impl", "label": "proxy + Hibernate", "x": 0, "y": 168, "w": 210, "h": 34, "role": "backend", "dashed": true },
-        { "id": "map", "label": "accounts table (H2)", "sub": "SQL over JDBC", "x": 0, "y": 248, "w": 210, "h": 42, "role": "infra", "mono": true }
+        { "id": "impl", "label": "made by Spring Data", "x": 0, "y": 168, "w": 210, "h": 34, "role": "backend", "dashed": true },
+        { "id": "map", "label": "accounts table (H2)", "sub": "rows, read with SQL", "x": 0, "y": 248, "w": 210, "h": 42, "role": "infra", "mono": true }
       ],
       "edges": [
         { "from": "svc", "to": "repo", "label": "calls" },
@@ -134,32 +113,172 @@ public interface AccountRepository {            // lesson 08's version
 }
 ```
 
-Your repository starts this lesson red, and the first `[ERROR]` line says why (stage 4 of lesson 43's Figure 43.1): `AccountRepositoryTest.java:[10,60] package org.springframework.boot.data.jpa.test.autoconfigure does not exist`. The course-owned test already uses `@DataJpaTest`, and in Spring Boot 4 that annotation ships in its own module, `spring-boot-starter-data-jpa-test`, which nothing in your POM brings in yet. Boot 3 tutorials put it in `spring-boot-starter-test` under another package; they will not compile here.
+The rest of the lesson fills in panel (b) from the bottom up: what a database is, which one Ledger uses and why, how a Java object becomes a row, and who writes the class in the dashed box.
 
-:::keyidea Declare what, generate how
-You declare which fields are stored and which queries exist; Spring Data and Hibernate generate the classes and the SQL at startup. `AccountService` keeps calling `save`, `findById` and `findAll`, now answered by SQL.
+## What a database is
+
+Go back to the branch's back room. The ledger book is not a heap of notes. Each page is ruled into columns with a printed heading (owner, balance, date opened), and every account is one line across the page. Nobody writes a balance in the owner column, and the book does not accept a line with the owner left blank.
+
+A **relational database** is a program that keeps data exactly like that. Three words describe its shape:
+
+- A **table** is one kind of record, like one ruled page layout. Ledger's accounts become a table called `accounts`.
+- A **column** is one heading on that page, with a declared type and rules: text of at most 120 characters, a number with four decimals, "must not be empty".
+- A **row** is one entry across the page: one row for Alice, one for Bob.
+
+The database checks every row against the columns' rules before it accepts it, and it can hand out ids itself, so no Java counter is needed.
+
+You talk to a database in **SQL**, a small language for declaring tables, changing their rows and asking them questions. Here is a short session with H2, the database this lesson uses, typed into its own command-line shell: declare a cut-down `accounts` table, put Alice and Bob in it, ask what account 1 holds, and then try to add an account with no owner.
+
+```terminal
+sql> CREATE TABLE accounts (id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+       owner_name VARCHAR(120) NOT NULL, balance NUMERIC(19,4) NOT NULL);
+sql> INSERT INTO accounts (owner_name, balance) VALUES ('Alice', 100.00), ('Bob', 50.00);
+(Update count: 2)
+sql> SELECT owner_name, balance FROM accounts WHERE id = 1;
+owner_name | balance
+Alice      | 100.0000
+sql> INSERT INTO accounts (owner_name, balance) VALUES (NULL, 5);
+Error: … NULL not allowed for column "owner_name"
+```
+
+Three things in that output are the database doing work the map never did. Nobody gave Alice an id; the database handed out 1 and 2. Her 100.00 came back as 100.0000, because the column was declared with four digits after the point. And the last line was refused by the book itself, not by any Java code.
+
+You will read SQL in this course far more often than you write it, because the libraries below write most of it for you. What you need to own is the shape of the five words that carry most statements:
+
+| SQL word | What it does |
+|---|---|
+| `CREATE TABLE` | declares a table and its columns |
+| `INSERT` | adds a row |
+| `SELECT` | reads rows |
+| `UPDATE` | changes rows |
+| `WHERE` | picks the rows a statement applies to |
+
+If you have used Python's built-in sqlite3 module, this is the same kind of SQL.
+
+:::keyidea The database keeps the rows and enforces the rules
+A relational database stores tables of typed columns and answers questions written in SQL. It owns the data: it checks every row against the column rules, hands out ids, and outlives any one request. Java code asks it for rows and gives it rows; it never holds the bank's records itself.
 :::
 
-## An entity is a class whose fields are columns
+Most real databases (PostgreSQL, MySQL, Oracle) are separate programs. They run on their own, often on another machine, and listen on a port of their own the way Ledger's server listens on 8080. A real bank would run Ledger against one of those. For learning, that means installing and running a second server before you can write a line of persistence code. Ledger avoids that, for now, with H2.
 
-**JPA** (Jakarta Persistence) is a standard: a set of annotations in `jakarta.persistence` and interfaces, with no code behind them. **Hibernate** 7.4 is the implementation Spring Boot ships; JPA is the plug shape and Hibernate the appliance. Together they are an **ORM** (object-relational mapper), the Java counterpart of SQLAlchemy's ORM: you hand over an object, a row comes out, and the reverse. An **entity** is a class marked `@Entity`, one instance per row. These are the only lines `Account` gains (excerpt; the constructors, getters and `assignId` are unchanged):
+## H2: a database inside the server
 
-```java
-@Entity                                                         // instances are rows
-@Table(name = "accounts")                                       // plural table, singular class
+**H2** is a relational database written in Java and shipped as one jar. It can run the way PostgreSQL does, as a separate server, but it can also run **embedded**: inside the same JVM as Ledger, started by Ledger, with no installation at all. That is how this course uses it. On lesson 00's stack, H2 is not a new box; it is one more jar on the libraries layer.
+
+```diagram
+{
+  "type": "map",
+  "view": "stack",
+  "highlight": "libraries",
+  "builtThrough": "09",
+  "figure": "9.3",
+  "caption": "Embedded H2 is not a separate program: it is one more jar on the libraries layer, running inside the same JVM as Ledger.",
+  "look": "Look at what is not in the picture: no second server beside the stack, no port of its own. The database starts when Ledger starts and stops when Ledger stops."
+}
+```
+
+Ledger also runs H2 **in memory**: its tables are kept in the JVM's memory instead of in a file. Picture the ledger book kept on a whiteboard in the back room. It has columns, rules and ids, everything a book has, but it is wiped when the branch closes for the night. In Python terms it is `sqlite3.connect(":memory:")`.
+
+So be clear about what this lesson does and does not buy. Carol still disappears when the server restarts; that problem moves to lesson 41, which points the same code at a file. What changes now is two more items on the list above: the rows have rules and ids the database hands out, and questions are asked in SQL. (Sharing waits too: an embedded, in-memory database belongs to the one program it runs in.) And the code that talks to the database is the code Ledger will keep. That last point is why an in-memory database is not a toy here. The code you write in this lesson never names H2 or memory. One setting does, and changing that setting (plus, for PostgreSQL, swapping the H2 dependency for PostgreSQL's driver) moves Ledger to a file or to a real database server.
+
+### How Java reaches the database: a URL and JDBC
+
+That one setting is a URL. Ledger's is:
+
+```text
+jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+```
+
+Read it in two parts. Up to the first semicolon it says "an H2 database, in memory, named `ledger`". The three settings after it make H2 behave like PostgreSQL: accept its dialect of SQL, store names in lower case the way it does, and sort empty values the way it does. They exist so that what you learn on H2 carries over unchanged to a real PostgreSQL; you will not memorise them, and you can look them up on the H2 features page when you need to.
+
+The `jdbc:` at the front names the way Java talks to databases. **JDBC** is Java's standard database interface: one set of Java types for "open a connection, send this SQL, read the rows back", the same for every database.
+
+Each database supplies a **driver**, a library that implements that interface for it. This is Python's DB-API again: sqlite3 and psycopg look the same to your code because both follow it. The H2 jar contains both the database and its driver.
+
+Ledger's code never imports an H2 class; Hibernate, below, reaches the database through JDBC. That is why the H2 dependency gets the `runtime` scope you met in lesson 08: needed when the program runs, never when it compiles.
+
+Opening a connection is slow compared with using one, so Spring Boot keeps a few open and lends them out. That is a **connection pool**, and Boot's is called HikariCP; when the server starts you will see a log line beginning `HikariPool-1 - Added connection`, which means "the pool opened its first connection to the database". That is all you need to know about it.
+
+## From objects to rows: JPA and Hibernate
+
+The database speaks rows and SQL. Ledger speaks Account objects: the service calls `repository.save(account)` and expects an account back when it asks for one by id. Something has to translate.
+
+Without help, every repository method is SQL in a string plus copying, column by column, between the row and the object's fields. Here is the shape of `findById` written by hand with plain JDBC. It is a sketch, not part of Ledger; do not read it line by line, only notice its shape:
+
+```java A sketch: findById written by hand (not in the project)
+try (Connection c = dataSource.getConnection();
+     PreparedStatement s = c.prepareStatement(
+         "SELECT id, owner_name, balance, opened_at FROM accounts WHERE id = ?")) {
+  s.setLong(1, id);
+  try (ResultSet r = s.executeQuery()) {
+    if (!r.next()) return Optional.empty();
+    Account a = new Account(r.getString("owner_name"), r.getBigDecimal("balance"),
+        r.getObject("opened_at", OffsetDateTime.class).toInstant());
+    a.assignId(r.getLong("id"));
+    return Optional.of(a);
+  }
+}
+```
+
+Twelve lines for one method of one class, and the column names are typed twice, once in the SQL and once in the copying. Multiply by `save`, `findAll`, every new question and every new table, and most of the persistence code is clerical copying, the kind that hides one misspelled column name.
+
+Picture the archivist again. A good archivist does not rewrite the whole line every time someone asks about Alice. They keep an **index card** for each line of the book, and they follow a fixed **filing method**: how a card's fields map to the book's columns, how to copy a card into a new line, how to fill a card from a line. The officer only ever handles cards.
+
+That method has a name in Java. **JPA** (Jakarta Persistence) is a standard: a written description of the filing method, as a set of annotations you put on your classes plus a few interfaces, with no working code in it. **Hibernate** is the library that implements the standard: the archivist trained in the method, who reads your annotations, writes the SQL and copies rows to objects and back.
+
+A tool of this kind is called an **ORM**, an object-relational mapper; if you know SQLAlchemy's ORM in Python, it is the same idea. You will see the two names used loosely: "JPA" in docs and annotations, "Hibernate" in logs and error messages. They are the standard and its implementation, and Ledger uses both.
+
+```diagram
+{
+  "figure": "9.4",
+  "type": "stack",
+  "width": 520,
+  "caption": "One call from the service crosses four layers on its way to the table, and you write only an interface and some annotations.",
+  "look": "Look at the crimson layer, Hibernate: it is the only layer that knows both objects and rows. Everything above it deals in `Account` objects; everything below it deals in SQL text and rows.",
+  "legend": [
+    { "role": "backend", "label": "your code and Spring" },
+    { "role": "infra", "label": "database access" },
+    { "box": "accent", "label": "this section" }
+  ],
+  "layers": [
+    { "id": "svc", "label": "AccountService", "sub": "your code, unchanged", "role": "backend", "mono": true },
+    { "id": "repo", "label": "AccountRepository", "sub": "Spring Data: you write the interface", "role": "backend", "mono": true },
+    { "id": "hib", "label": "Hibernate (JPA)", "sub": "objects ↔ rows: you write annotations", "role": "backend", "accent": true },
+    { "id": "jdbc", "label": "JDBC + connection pool", "sub": "sends SQL, returns rows", "role": "infra" },
+    { "id": "h2", "label": "H2, in memory", "sub": "the accounts table", "role": "infra" }
+  ],
+  "arrows": [
+    { "from": "svc", "to": "repo", "label": "save(account)", "mono": true },
+    { "from": "repo", "to": "hib", "label": "store this object" },
+    { "from": "hib", "to": "jdbc", "label": "insert into accounts …", "mono": true },
+    { "from": "jdbc", "to": "h2", "label": "SQL" }
+  ]
+}
+```
+
+Figure 9.4 is the bottom of the click path magnified. The next section is about the crimson layer: how you tell Hibernate which class is a card and how its fields map to columns. The section after it is about the layer above, Spring Data.
+
+## An entity: `Account` as an index card
+
+An **entity** is a class whose objects Hibernate stores as rows: one object, one row. You make `Account` an entity by labelling it with JPA's annotations. Nothing else about the class changes; these are the only lines it gains (an excerpt: the constructors that already existed, the getters and `assignId` stay as they are):
+
+```java apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/Account.java (excerpt)
+@Entity                                                         // objects of this class are rows
+@Table(name = "accounts")                                       // ... of the table "accounts"
 public class Account {
-  @Id                                                           // primary key ...
-  @GeneratedValue(strategy = GenerationType.IDENTITY)           // ... assigned by the database on INSERT
+
+  @Id                                                           // the row's identity ...
+  @GeneratedValue(strategy = GenerationType.IDENTITY)           // ... handed out by the database
   private Long id;
 
-  @Column(name = "owner_name", nullable = false, length = 120)  // NOT NULL VARCHAR(120)
+  @Column(name = "owner_name", nullable = false, length = 120)  // text, required, at most 120 characters
   private String ownerName;
 
   /** Exact decimal: 19 digits, 4 after the point. Never a double. */
-  @Column(nullable = false, precision = 19, scale = 4)          // NUMERIC(19,4)
+  @Column(nullable = false, precision = 19, scale = 4)          // an exact decimal column
   private BigDecimal balance;
 
-  @Column(name = "opened_at", nullable = false)                 // Instant -> TIMESTAMP WITH TIME ZONE
+  @Column(name = "opened_at", nullable = false)                 // a point in time
   private Instant openedAt;
 
   protected Account() {
@@ -167,22 +286,42 @@ public class Account {
   }
 ```
 
-`@Id` sits on a field, so Hibernate reads and writes fields directly (no setters needed) and builds objects from rows through the no-arg constructor; `protected` is enough. `IDENTITY` means the database picks the id, so Hibernate must send the `INSERT` the moment you `save` in order to learn it. With `ddl-auto: create-drop` Hibernate also derives the table from these annotations at startup. The slice test printed:
+The annotations all come from the package `jakarta.persistence`, which is JPA's. Read them as labels on the card:
 
-```text
-Hibernate: create table accounts (balance numeric(19,4) not null, id bigint generated by default as identity, opened_at timestamp(6) with time zone not null, owner_name varchar(120) not null, primary key (id))
+| Annotation | The label says |
+|---|---|
+| `@Entity` | Hibernate stores objects of this class, one row each |
+| `@Table(name = "accounts")` | in the table `accounts` (plural for the table, singular for the class) |
+| `@Id` | this field identifies the row: it is the row's **primary key** |
+| `@GeneratedValue(strategy = GenerationType.IDENTITY)` | the database hands out the value when the row is inserted |
+| `@Column(…)` | the column's name and rules: required, at most 120 characters, how many digits |
+
+The id is the job the map's counter did in lesson 03, now done by the database. It means a brand-new account has no id until it is saved, and `save` returns it with the number the database chose.
+
+The balance column is an exact decimal with 19 digits, 4 of them after the point, so 100.00 is stored as 100.0000. Why money is a `BigDecimal` and an exact decimal column, never a `double`, is lesson 11's subject; for today, a `double` cannot hold most decimal fractions exactly, and a bank's balances must be exact. A field without a column label would still be stored, under a name Hibernate derives; Ledger writes them all out so that the table can be read off the class.
+
+The last part, the `protected` constructor with no arguments, is there for Hibernate. When it reads a row it first makes an empty `Account` and then fills its fields from the columns, so the class must offer a way to make an empty one. `protected` keeps the rest of Ledger from using it.
+
+Where does the table itself come from? For this lesson, Hibernate builds it from the card. A setting you add in the task, `ddl-auto: create-drop`, tells Hibernate to create every table from the entities when the program starts and drop them when it stops. Here is what it sent to H2 when the course's test started (one line, wrapped here):
+
+```terminal
+Hibernate: create table accounts (balance numeric(19,4) not null,
+  id bigint generated by default as identity, opened_at timestamp(6) with time zone not null,
+  owner_name varchar(120) not null, primary key (id))
 ```
+
+Every annotation is visible in it: the table name, the exact decimal with four places, "not null" wherever the card says a field is required, the 120-character limit on the owner's name, and an id the database generates.
 
 ```diagram
 {
-  "figure": "9.3",
-  "caption": "Each annotated field of `Account` lands in exactly one column of `accounts`, and the annotations are the whole contract between them.",
-  "look": "Look at the balance arrow: it is the only mapping that carries a number format. Whatever scale you save, the column hands back four decimals.",
+  "figure": "9.5",
   "type": "boxes",
   "width": 520,
+  "caption": "Each annotated field of `Account` lands in exactly one column of `accounts`, and the annotations are the whole agreement between them.",
+  "look": "Look at the balance arrow: it is the only mapping that fixes a number format. Whatever you save, the column keeps four digits after the point, and that is what comes back.",
   "legend": [
-    { "role": "backend", "label": "Java entity" },
-    { "role": "infra", "label": "H2 table" },
+    { "role": "backend", "label": "Java entity (the card)" },
+    { "role": "infra", "label": "H2 table (the book)" },
     { "line": "accent", "label": "the money column" }
   ],
   "groups": [
@@ -208,125 +347,189 @@ Hibernate: create table accounts (balance numeric(19,4) not null, id bigint gene
 }
 ```
 
-:::trap ddl-auto is not a schema tool
-`ddl-auto: create-drop` drops and recreates every table on each start, from the annotations. It cannot rename a column or keep a row, which is acceptable for one lesson and fatal for a bank. Lesson 10 hands the schema to Flyway migrations and switches Hibernate to `validate`.
+:::trap Letting Hibernate build the tables is not managing them
+`ddl-auto: create-drop` throws every table away and rebuilds it from the annotations on each start. That is fine while the database is a whiteboard that is wiped anyway. It cannot rename a column, widen one, or keep a single row through a change, and a bank's tables will change for years. Lesson 10 takes the job away from Hibernate and gives it to numbered SQL files, and Hibernate is left only to check that the card still matches the book.
 :::
 
-:::yourturn How much money fits?
-(a) What is the largest balance `NUMERIC(19,4)` can hold? (b) Why is the field a `BigDecimal` and not a `double`?
-
+:::yourturn Who fills in which field?
+Alice opens an account with 100.00. (a) Which of the four fields does `AccountService` set, and which does the database set? (b) What is `account.getId()` just before `repository.save(account)`, and just after? (c) What is the largest balance a `NUMERIC(19,4)` column can hold?
 ---
-
-(a) Nineteen digits in total, four after the point, so fifteen before it: 999,999,999,999,999.9999, just under a quadrillion dollars. (b) A `double` is binary floating point and cannot represent most decimal fractions exactly: `0.1 + 0.2` is `0.30000000000000004` in Java as in Python. `BigDecimal` stores the decimal digits and a scale, so `100.00` stays exactly `100.00`, and the column type matches it digit for digit.
+(a) The service sets the owner, the balance and the opening time, through the public constructor; the database sets the id when the row is inserted, because of the generated-value label. (b) `null` before; a number after, for example `3` if Alice and Bob already hold 1 and 2. `save` returns the same object with the id filled in, which is why Hibernate sends the `INSERT` at once: it must ask the database for the number. (c) Nineteen digits, four after the point, leaves fifteen before it: 999,999,999,999,999.9999, just under a quadrillion.
 :::
 
-## Repositories you never implement
+## A repository you describe, not one you write
 
-Now the first question. `AccountRepository` becomes:
+Now the layer above Hibernate. In the task, `AccountRepository` becomes this, and this is the whole file apart from its imports and comment:
 
-```java
-public interface AccountRepository extends JpaRepository<Account, Long> { // save/findById/findAll come from here
+```java apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountRepository.java
+public interface AccountRepository extends JpaRepository<Account, Long> {
 
-  Optional<Account> findByOwnerNameIgnoreCase(String ownerName); // the name IS the query
+  Optional<Account> findByOwnerNameIgnoreCase(String ownerName);
 }
 ```
 
-`JpaRepository<T, ID>` (`T` the entity, `ID` its id type) declares `save`, `findById`, `findAll`, `count`, `delete`, paging and more, so the three methods `AccountService` calls are still there. Nobody implements any of them. At startup Spring Boot searches the package of the `@SpringBootApplication` class (`dev.ledger`) and below for interfaces that extend Spring Data's `Repository`, and for each one registers a **proxy**: an object generated at runtime that implements the interface. Every extra method is a **derived query**: its name is parsed once, at startup, against a small grammar, and turned into a query. Per call, the proxy hands that query to Hibernate's `EntityManager`, which writes SQL and sends it through **JDBC** (Java's standard database API, like Python's DB-API) on a connection borrowed from the **HikariCP** pool (Figure 9.4).
+The three methods are gone from the file, and nobody writes a class that implements the interface. Two things make that work.
+
+First, the inherited requests. `JpaRepository` is an interface from **Spring Data**, a Spring project whose job is to remove repository boilerplate. Extending it adds a standard list of requests to yours: save, find by id, find all, count, delete and more. The two type arguments say what the requests are about: the entity is an Account, and its id is a Long. So `findAll`, `findById` and `save`, the three methods the officer calls, are all still on the job description, under the same names.
+
+Second, the archivist Spring supplies. In the branch picture, you no longer train an archivist. You pin up a list of requests ("bring me all accounts", "bring me account 7", "file this card"), and the manager from lesson 03 supplies someone who can carry out every one of them. Concretely: when the application starts, Spring Data looks for interfaces that extend its repository interfaces, and for each one it creates, at run time, an object that implements it. That object is a **proxy**: an object made while the program runs that implements an interface by passing each call to code written elsewhere, here Spring Data's general-purpose repository code and Hibernate. Spring registers the proxy as a bean, and lesson 03's constructor injection hands it to `AccountService` exactly as it handed over the map-based class. Lesson 11 comes back to proxies, because they are also how Spring adds transactions.
 
 :::docs https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html
 "Repository instances are automatically implemented."
 :::
 
+### A method whose name is the query
+
+The one new line, `findByOwnerNameIgnoreCase`, is a request that is not on the standard list. Spring Data still implements it, because its name follows a small grammar: the word findBy, then a field of the entity, then optional keywords. At startup Spring Data reads the name once, turns it into a query, and keeps it. Such a method is called a **derived query**: the query is derived from the name.
+
 :::worked Reading a method name as a query
 What does Spring Data make of `findByOwnerNameIgnoreCase("bOB")`?
 
-**Solution.** Split the name at the grammar's keywords and map each piece.
+**Solution.** Split the name at the grammar's words and translate each piece.
 
-| piece | meaning | becomes |
+| Piece | Means | Becomes |
 |---|---|---|
-| `find…By` | a query that returns entities | `select a1_0.id,a1_0.balance,… from accounts a1_0` |
-| `OwnerName` | the property `ownerName` | the column `owner_name` (from `@Column`) |
-| `IgnoreCase` | compare without case | `where upper(a1_0.owner_name)=upper(?)` |
-| return `Optional<Account>` | at most one row | empty when nothing matches |
+| `find…By` | a query that returns entities | `select a1_0.id, a1_0.balance, … from accounts a1_0` |
+| `OwnerName` | the entity's field `ownerName` | its column, `owner_name` (from `@Column`) |
+| `IgnoreCase` | compare without regard to case | `where upper(a1_0.owner_name)=upper(?)` |
+| returns `Optional<Account>` | at most one row | empty when nothing matches |
 
-The slice test logged exactly `select a1_0.id,a1_0.balance,a1_0.opened_at,a1_0.owner_name from accounts a1_0 where upper(a1_0.owner_name)=upper(?)` and found Bob. The docs' keyword table gives the same shape: `IgnoreCase` becomes `UPPER(x.firstname) = UPPER(?1)`.
+When the course's test ran it, Hibernate printed exactly `select a1_0.id,a1_0.balance,a1_0.opened_at,a1_0.owner_name from accounts a1_0 where upper(a1_0.owner_name)=upper(?)` and found Bob. (The a1_0 is a short name Hibernate gives the table inside one statement; the question mark is the slot where "bOB" is put.) Nobody in Ledger wrote that SQL, and nobody wrote a method body.
 :::
 
 ```diagram
 {
-  "figure": "9.4",
-  "caption": "One repository call crosses four layers you did not write before any SQL reaches H2.",
-  "look": "Look at the crimson layer: the only code you wrote there is an interface. The proxy, the query and the SQL are generated.",
-  "type": "stack",
+  "figure": "9.6",
+  "type": "sequence",
   "width": 520,
+  "caption": "One call to the derived query: the proxy hands Hibernate the query it built at startup, Hibernate sends SQL, and a row comes back as an `Account`.",
+  "look": "Look at message 3, the only one that leaves Java. It is the SQL of the worked example, and no file in Ledger contains it.",
   "legend": [
-    { "role": "backend", "label": "Spring / Hibernate (JVM)" },
-    { "role": "infra", "label": "database access" },
-    { "box": "accent", "label": "generated at startup" }
+    { "role": "backend", "label": "Java: test, Spring Data, Hibernate" },
+    { "role": "infra", "label": "database" },
+    { "line": "dashed", "label": "the answer" }
   ],
-  "layers": [
-    { "id": "svc", "label": "AccountService", "sub": "your code, unchanged", "role": "backend", "mono": true },
-    { "id": "proxy", "label": "AccountRepository proxy", "sub": "Spring Data", "role": "backend", "mono": true, "accent": true },
-    { "id": "hib", "label": "Hibernate EntityManager", "sub": "writes the SQL", "role": "backend" },
-    { "id": "jdbc", "label": "JDBC + HikariCP", "sub": "pooled connections", "role": "infra" },
-    { "id": "h2", "label": "H2 in PostgreSQL mode", "sub": "jdbc:h2:mem:ledger", "role": "infra" }
+  "actors": [
+    { "id": "test", "label": "the test", "role": "backend" },
+    { "id": "proxy", "label": "repository", "sub": "made by Spring Data", "role": "backend" },
+    { "id": "hib", "label": "Hibernate", "role": "backend" },
+    { "id": "db", "label": "H2", "sub": "accounts", "role": "infra" }
   ],
-  "arrows": [
-    { "from": "svc", "to": "proxy", "label": "findByOwnerNameIgnoreCase(\"bOB\")", "mono": true },
-    { "from": "proxy", "to": "hib", "label": "query from the name" },
-    { "from": "hib", "to": "jdbc", "label": "upper(owner_name)=upper(?)", "mono": true },
-    { "from": "jdbc", "to": "h2", "label": "SQL" }
-  ],
-  "side": [
-    { "layer": "proxy", "text": "You wrote one interface line." },
-    { "layer": "h2", "text": "Lives in RAM; gone when the JVM exits." }
+  "messages": [
+    { "from": "test", "to": "proxy", "label": "find by name \"bOB\"", "step": 1 },
+    { "from": "proxy", "to": "hib", "label": "run the query", "step": 2 },
+    { "from": "hib", "to": "db", "label": "select … upper(?)", "mono": true, "step": 3, "style": "accent" },
+    { "from": "db", "to": "hib", "label": "one row", "style": "dashed" },
+    { "from": "hib", "to": "proxy", "label": "an Account", "style": "dashed" },
+    { "from": "proxy", "to": "test", "label": "Optional[Bob]", "mono": true, "style": "dashed", "step": 4 }
   ]
 }
 ```
 
-Because the name is parsed at startup, a typo fails the boot, not the first request.
+Because the name is read at startup, a mistake in it is caught at startup, before the server takes a single request. That is the trade: the Java compiler cannot check that `OwnerName` is a real field, but Spring Data checks it before anything runs.
 
 :::yourturn A query you only name
-(a) Write the method that returns every account whose balance is greater than a given amount. (b) You mistype the existing one as `findByOwnerNmeIgnoreCase`. When, and how, do you find out? Do not keep either change.
-
+(a) Write the method that returns every account whose balance is greater than a given amount. (b) You mistype the existing one as `findByOwnerNmeIgnoreCase`. When do you find out, and what does the message say? Do not keep either change.
 ---
+(a) `List<Account> findByBalanceGreaterThan(BigDecimal amount);` GreaterThan is one of the grammar's keywords (the query-methods page lists them all), and it becomes a "balance greater than" condition in the SQL. The return type is a list because any number of accounts can match.
 
-(a) `List<Account> findByBalanceGreaterThan(BigDecimal amount);` The keyword table in the query-methods reference maps `GreaterThan` to `where x.age > ?1`; here it becomes `where balance > ?`. A `List` return type allows any number of rows. (b) At startup: the application context fails with `No property 'ownerNme' found for type 'Account'`, so `./mvnw test` fails before a single test method runs. That is the price and the point of a query written as a name: the compiler cannot check it, but Spring Data checks it before the app takes traffic. Remove both lines before you continue.
+(b) At startup. Spring cannot build the proxy, so the application, or the test, fails to start with `No property 'ownerNme' found for type 'Account'`, before a single test method runs. Remove both lines before you continue.
 :::
 
-:::trap An Optional is not a "first match"
-`Optional<Account> findBy…` promises at most one row. If two accounts are both called "Bob", Spring Data throws `IncorrectResultSizeDataAccessException` instead of picking one, which is why lesson 10 moves this test to an unseeded name. Delete `InMemoryAccountRepository` too: once the interface extends `JpaRepository` that class would need dozens of methods to compile, and two `AccountRepository` beans would make injection ambiguous anyway.
+:::trap An `Optional` is not "the first match"
+`Optional<Account> findBy…` promises at most one row. If two accounts are both called Bob, Spring Data does not pick one: it throws `IncorrectResultSizeDataAccessException`. Use `Optional` only for a question with at most one answer, and a list otherwise. Lesson 10 runs into exactly this, when a second Bob appears in a test database.
 :::
 
-## Hibernate remembers what it saved
+### Why the old class must go
 
-Now the second question. With the app running, we created Carol and listed the accounts (real output, abridged):
+The task deletes `InMemoryAccountRepository`. It has to go for two reasons. It no longer compiles: it says `implements AccountRepository`, and the interface now carries every `JpaRepository` request, dozens of methods the class does not have. And even if it compiled, the manager would now have two archivists for one job description, the proxy and the map-based class, and lesson 03's constructor injection would refuse to choose between them. One job, one archivist.
 
-```text
-$ curl -X POST localhost:8080/api/accounts -H 'Content-Type: application/json' -d '{"ownerName":"Carol","openingBalance":"25.00"}'
-{"id":3,"ownerName":"Carol","balance":25.00,"openedAt":"2026-12-12T17:50:31.996160Z"}
-$ curl localhost:8080/api/accounts
-[{"id":1,"ownerName":"Alice","balance":100.0000,…},{"id":2,"ownerName":"Bob","balance":50.0000,…},{"id":3,"ownerName":"Carol","balance":25.0000,…}]
+:::tryit With your assistant: a new question for the archivist
+**Predict first.** Ask your assistant for "a repository method that finds all accounts opened after a given instant, newest first". Before it answers, write down what a good answer looks like in this project.
+
+**Where to look.** A good answer is one line in `AccountRepository`, something like `List<Account> findByOpenedAtAfterOrderByOpenedAtDesc(Instant after);`, and nothing else. Check three things: the field names in the method name match the entity's fields exactly (OpenedAt, not OpenDate); the return type is a list, since many accounts can match; and there is no new class implementing the interface and no hand-written SQL. If the answer adds an `@Query` annotation with SQL in it, it is not wrong, but it is more than this question needs; lesson 14 shows when a name is not enough. Do not keep the method.
+:::
+
+## Proving it: a test that starts only the back room
+
+The course's test for this lesson, `AccountRepositoryTest`, is already in your copy of Ledger, and it starts red. Here is the top of it:
+
+```java apps/ledger-api/ledger-core/src/test/java/dev/ledger/account/AccountRepositoryTest.java (excerpt)
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = Replace.NONE)
+@Tag("lesson-09")
+class AccountRepositoryTest {
+
+  @Autowired AccountRepository repository;
+
+  @Autowired TestEntityManager entityManager;
 ```
 
-Hibernate keeps a **persistence context**: within one unit of work it remembers every entity it saved or loaded, keyed by id, and hands back the same Java object instead of asking the database again. It writes pending changes as SQL when it **flushes**. (SQLAlchemy's `Session` is the same idea.)
+Below it are three tests: the database assigns an id on save; a balance of 100.00 comes back from the table as 100.0000; and `findByOwnerNameIgnoreCase("bOB")` finds a Bob it saved. Read the annotations as a whole, not one by one.
 
-:::worked Carol's two balances
-Trace both requests. Where is each `balance` read from?
+`@DataJpaTest` makes this a **slice test**: it starts a cut-down Spring application with only the back room in it, meaning the entities, the repositories, Hibernate and a database, and no web server, controllers or services. It is quick, and it proves exactly one thing, that the archivist and the book work. It also undoes each test's changes when the test ends, so the three tests never see each other's rows; what that undoing is, a transaction rolled back, is lesson 11's subject.
 
-**Solution.**
+The `@Tag` is how the course's checks select this lesson's tests, and the two `@Autowired` fields are how a test receives beans; this is the one place in Ledger where field injection is normal.
 
-| request | what Hibernate does | `balance` comes from | JSON |
-|---|---|---|---|
-| `POST` | `save(carol)`: `insert into accounts … values (?,?,?,default)`, id 3 assigned | the object the controller built, `new BigDecimal("25.00")` | `25.00` |
-| `GET` | new persistence context, `select … from accounts` | the row: `NUMERIC(19,4)` | `25.0000` |
+The reason it starts red is in the first error line:
 
-The POST answered from the object it inserted, whose scale is still 2. The GET started a fresh persistence context (with `open-in-view: false` nothing survives between requests), read the row, and got the column's four decimals. Both values are the same amount; only the scale differs, and from lesson 11 money travels as a JSON string such as `"25.00"` precisely so that clients never see this.
+```terminal
+[ERROR] …/AccountRepositoryTest.java:[10,60] package org.springframework.boot.data.jpa.test.autoconfigure does not exist
+```
+
+It is lesson 01's "Which half is missing?" again, read the way lesson 43 taught: a `testCompile` error naming a package. In Spring Boot 4, `@DataJpaTest` lives in its own test starter, `spring-boot-starter-data-jpa-test`, which your POM does not name yet. (Tutorials written for Spring Boot 3 import it from another package, inside the general test starter. That code does not compile here.)
+
+### Two things a library module's test needs
+
+Once it compiles, the test needs two more files, and both come from the fact that `ledger-core` is a module that cannot see `ledger-app` (lesson 07: the app depends on the core, never the other way).
+
+First, an application class to start from. A slice test does not know which application it belongs to. It searches upward through the packages above its own for a class marked as a Spring Boot application, and starts from there. Ledger's real one, `LedgerApplication`, is in ledger-app, out of sight. So ledger-core gets a tiny one of its own, `CoreTestApplication`, in its test code. Being test code, it is never packed into the module's jar.
+
+Second, its own settings. The test reads a settings file of its own, in the module's test resources (step 7 of the task creates it). It gives the same kind of database URL as the app with one difference: the database name ends in `${random.uuid}`, which Spring replaces with a fresh random id, so every test run gets its own empty database and nothing leaks from one to the next.
+
+:::trap A test database is not your database unless you say so
+By default, `@DataJpaTest` throws away the database you configured and quietly starts a plain embedded H2 of its own, without PostgreSQL mode. Every test can pass on it while testing a database the app never uses. The second annotation, `@AutoConfigureTestDatabase(replace = Replace.NONE)`, means "replace nothing: use the one I configured". When you review a persistence test an assistant wrote, look for that line. Checked, in the log of the test with the line deleted and then with it:
+
+```terminal
+# without replace = NONE
+Replacing 'dataSource' DataSource bean with embedded version
+# with it
+HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:ledger-core-e1b3329b-… user=SA
+```
 :::
 
-The test that guards the scale must therefore make sure it reads the row, not the object it just saved:
+```diagram
+{
+  "figure": "9.7",
+  "type": "compare",
+  "width": 520,
+  "caption": "By default the slice test swaps your database for a plain embedded one; `replace = NONE` keeps the PostgreSQL-mode database you configured.",
+  "look": "Look at the bottom box on the left: it is still H2 and every test still passes on it, which is why the swap goes unnoticed until a PostgreSQL behaviour differs.",
+  "legend": [
+    { "role": "backend", "label": "the test and Spring" },
+    { "role": "infra", "label": "the database you configured" },
+    { "role": "failure", "label": "not what you configured" },
+    { "box": "accent", "label": "what the app runs on" }
+  ],
+  "left": { "title": "`@DataJpaTest` alone", "spec": { "type": "boxes", "nodes": [
+    { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
+    { "id": "d", "label": "a replacement database", "sub": "made by the test", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
+    { "id": "db", "label": "jdbc:h2:mem:<uuid>", "sub": "no MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "failure", "mono": true } ],
+    "edges": [ { "from": "t", "to": "d", "label": "uses" }, { "from": "d", "to": "db", "label": "connects" } ] } },
+  "right": { "title": "+ `replace = NONE`", "spec": { "type": "boxes", "nodes": [
+    { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
+    { "id": "d", "label": "your configured database", "sub": "from application.yaml", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
+    { "id": "db", "label": "ledger-core-<uuid>", "sub": "MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "infra", "mono": true, "accent": true } ],
+    "edges": [ { "from": "t", "to": "d", "label": "uses" }, { "from": "d", "to": "db", "label": "connects" } ] } },
+  "verdict": "Same tests, different database: only the right side tests what the app runs on."
+}
+```
 
-```java
+### The archivist's desk: why the test calls `clear()`
+
+One test in the file does something odd before it reads the account back:
+
+```java apps/ledger-api/ledger-core/src/test/java/dev/ledger/account/AccountRepositoryTest.java (excerpt)
 Account saved = repository.save(new Account("Alice", new BigDecimal("100.00"), OPENED));
 entityManager.flush();
 entityManager.clear(); // forget the cached instance so the next read really hits the database
@@ -334,153 +537,187 @@ entityManager.clear(); // forget the cached instance so the next read really hit
 Account found = repository.findById(saved.getId()).orElseThrow();
 ```
 
-`TestEntityManager.flush()` forces the pending `INSERT` out, and `clear()` empties the persistence context, so `findById` has to run a `select`.
+To see why, picture the archivist at work. During one job they keep every card they have filed or fetched on their desk. Asked for account 7 a second time, they hand over the card on the desk; they do not walk back to the book. Hibernate does the same. Within one unit of work it remembers every entity it has saved or loaded, by id, and answers from that memory when it can. The JPA name for the desk is the **persistence context**; SQLAlchemy calls its version the session.
 
-:::worked The test without clear()
-Delete the `clear()` line and run the slice test. What changes in the SQL log, and what fails?
+That is usually what you want, since it saves trips to the database. But this test wants to prove what the book stores, so it must empty the desk first. `flush()` makes Hibernate send any SQL it is still holding, and `clear()` empties the desk, so that `findById` has to read the row.
 
-**Solution.**
+:::worked The test without `clear()`
+Delete the `clear()` line and run the test. What changes in the SQL it prints, and what fails?
 
-| run | SQL for this test | `found.getBalance().scale()` | result |
+**Solution.** We ran both versions.
+
+| Run | SQL for this test | Scale of the balance read back | Result |
 |---|---|---|---|
-| with `clear()` | `insert …`, then `select … from accounts a1_0 where a1_0.id=?` | 4 | pass |
-| without | `insert …` only | 2 | `[NUMERIC(19,4) comes back with scale 4] expected: 4 but was: 2` |
+| with `clear()` | `insert …`, then `select … from accounts a1_0 where a1_0.id=?` | 4 (`100.0000`, from the column) | pass |
+| without | `insert …` only | 2 (`100.00`, the object that was saved) | `[NUMERIC(19,4) comes back with scale 4] expected: 4 but was: 2` |
 
-Without `clear()`, `findById` found Alice in the persistence context and returned the very object that was saved, so the database was never asked (Figure 9.5). We ran it: one `select` fewer, one failure.
+Without `clear()`, `findById` found Alice on the desk and returned the very object the test had saved, so the database was never asked: one `select` fewer, one failure. (A `BigDecimal`'s **scale** is its number of digits after the point.)
 :::
 
 ```diagram
 {
-  "figure": "9.5",
-  "caption": "`findById` answers from the persistence context when it can, so a test proves what the database stores only after `clear()`.",
-  "look": "Look at panel (a): there is no arrow to the table at all. The read never left the JVM, which is why the scale was still 2.",
+  "figure": "9.8",
   "type": "panels",
   "width": 520,
+  "caption": "`findById` answers from the desk when it can, so a test proves what the database stores only after `clear()`.",
+  "look": "Look at panel (a): no arrow reaches the table at all. The read never left Java, which is why the balance still had two decimals.",
   "legend": [
-    { "role": "backend", "label": "test / Hibernate" },
-    { "role": "infra", "label": "H2 table" },
+    { "role": "backend", "label": "Java: the test and Hibernate" },
+    { "role": "infra", "label": "the table" },
     { "line": "accent", "label": "the read that reaches the row" }
   ],
   "panels": [
     { "title": "(a) save, then findById", "spec": { "type": "boxes",
       "nodes": [
         { "id": "t", "label": "findById(id)", "x": 0, "y": 0, "w": 210, "h": 34, "role": "backend", "mono": true },
-        { "id": "pc", "label": "persistence context", "sub": "Alice, balance 100.00", "x": 0, "y": 84, "w": 210, "h": 42, "role": "backend" },
+        { "id": "pc", "label": "the desk", "sub": "Alice, 100.00", "x": 0, "y": 84, "w": 210, "h": 42, "role": "backend" },
         { "id": "db", "label": "accounts row", "sub": "100.0000", "x": 0, "y": 176, "w": 210, "h": 42, "role": "infra", "mono": true }
       ],
       "edges": [
-        { "from": "t", "to": "pc", "label": "cache hit" }
+        { "from": "t", "to": "pc", "label": "found on the desk" }
       ] } },
     { "title": "(b) flush, clear, findById", "spec": { "type": "boxes",
       "nodes": [
         { "id": "t", "label": "findById(id)", "x": 0, "y": 0, "w": 210, "h": 34, "role": "backend", "mono": true },
-        { "id": "pc", "label": "persistence context", "sub": "empty after clear()", "x": 0, "y": 84, "w": 210, "h": 42, "role": "backend", "dashed": true },
+        { "id": "pc", "label": "the desk", "sub": "empty after clear()", "x": 0, "y": 84, "w": 210, "h": 42, "role": "backend", "dashed": true },
         { "id": "db", "label": "accounts row", "sub": "100.0000", "x": 0, "y": 176, "w": 210, "h": 42, "role": "infra", "mono": true }
       ],
       "edges": [
-        { "from": "t", "to": "pc", "label": "miss" },
+        { "from": "t", "to": "pc", "label": "not on the desk" },
         { "from": "pc", "to": "db", "label": "select … where id=?", "style": "accent", "mono": true }
       ] } }
   ]
 }
 ```
 
-:::keyidea The persistence context is a cache keyed by id
-Within one unit of work Hibernate returns the object it already holds for an id instead of reading the row again. A test that means to check the database must `flush()` and `clear()` first; code that means to compare money must use `compareTo`, never `equals`.
-:::
+100.00 and 100.0000 are the same amount written with different scales. The test's `isEqualByComparingTo("100.00")` compares amounts, so it passes either way; the separate scale check is what tells the desk and the book apart.
 
-:::yourturn equals or compareTo?
-Predict both results: `new BigDecimal("25.00").equals(new BigDecimal("25.0000"))` and `new BigDecimal("25.00").compareTo(new BigDecimal("25.0000"))`. Which one does the test's `isEqualByComparingTo("100.00")` use?
-
+:::yourturn Same amount, equal?
+Predict both results: `new BigDecimal("25.00").equals(new BigDecimal("25.0000"))` and `new BigDecimal("25.00").compareTo(new BigDecimal("25.0000"))`. Which one should code that checks a balance use?
 ---
+`equals` gives false: for a BigDecimal it compares the amount and the scale, and 2 is not 4. `compareTo` gives 0: it compares only the amount.
 
-`equals` is `false`: `BigDecimal.equals` compares the value and the scale, and 2 is not 4. `compareTo` returns `0`: it compares only the numeric value. AssertJ's `isEqualByComparingTo` uses `compareTo`, which is why the test passes on `100.0000`; a plain `isEqualTo(new BigDecimal("100.00"))` would fail on the row it reads back.
+Code that checks money uses `compareTo` (in a test, AssertJ's `isEqualByComparingTo`), because the same balance can come back from the database with a different scale than it went in with. When you review a test an assistant wrote, an `isEqualTo(new BigDecimal(…))` on a balance read from the database is a bug waiting for the first round trip.
 :::
 
-## The test must run on the database the app runs on
+## Telling the running app where the book is
 
-The app connects to the URL in `ledger-app/src/main/resources/application.yaml`. Once `spring.datasource.url` is set, Boot connects there instead of inventing an embedded database:
+The test has its own settings. The server needs them too, in `ledger-app/src/main/resources/application.yaml`, under the `spring:` key you have used since lesson 05:
 
-| URL part | meaning |
-|---|---|
-| `jdbc:h2:mem:ledger` | an in-memory database named `ledger`; it vanishes when the last connection closes |
-| `MODE=PostgreSQL` | accept PostgreSQL syntax and behaviour where H2 can |
-| `DATABASE_TO_LOWER=TRUE` | store unquoted names in lower case, as PostgreSQL does (H2's default is upper case) |
-| `DEFAULT_NULL_ORDERING=HIGH` | sort NULL as larger than any value, as PostgreSQL does |
-
-`spring.jpa.open-in-view: false` switches off **Open EntityManager in View**, which would keep a persistence context open for a whole HTTP request so controllers could load data lazily; leave it unset and Boot warns `spring.jpa.open-in-view is enabled by default`. Ledger wants every query to happen in the service layer.
-
-The check file, `AccountRepositoryTest`, is a **slice test**: `@DataJpaTest` starts only the persistence beans (entities, repositories, Hibernate, a `DataSource`), runs each test in a transaction and rolls it back. Starting it takes four steps. It searches upward from the test's package for a `@SpringBootConfiguration`; `LedgerApplication` lives in `ledger-app`, which `ledger-core` cannot see, so a test-only `CoreTestApplication` in `src/test/java/dev/ledger` gives the search something to find. It reads `src/test/resources/application.yaml`, whose `${random.uuid}` gives every test context its own database. It may replace your `DataSource`. And it rolls back after each test.
-
-:::docs https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html
-"By default, data JPA tests are transactional and roll back at the end of each test."
-:::
-
-The third step is the one that bites. Boot 4's default, `replace = NON_TEST`, swaps your configured `DataSource` for a fresh embedded H2 without `MODE=PostgreSQL`, so the test would pass on a database the app never uses (Figure 9.6). `@AutoConfigureTestDatabase(replace = Replace.NONE)` keeps yours. Checked: with that annotation deleted, the log says `Replacing 'dataSource' DataSource bean with embedded version` and connects to `jdbc:h2:mem:d93c3227-…;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false`; with it, `HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:ledger-core-e1b3329b-…`.
-
-```diagram
-{
-  "figure": "9.6",
-  "caption": "By default the JPA slice swaps your `DataSource` for plain embedded H2; `replace = NONE` keeps the PostgreSQL-mode database you configured.",
-  "look": "Look at the bottom-left box: it is still H2 and every test still passes on it, which is why the swap goes unnoticed until a PostgreSQL-only behaviour differs.",
-  "type": "compare",
-  "width": 520,
-  "legend": [
-    { "role": "backend", "label": "test / Spring" },
-    { "role": "infra", "label": "database we configured" },
-    { "role": "failure", "label": "not what we configured" },
-    { "box": "accent", "label": "what the app runs on" }
-  ],
-  "left": { "title": "`@DataJpaTest` alone", "spec": { "type": "boxes", "nodes": [
-    { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
-    { "id": "d", "label": "embedded DataSource", "sub": "replaces yours (NON_TEST)", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
-    { "id": "db", "label": "jdbc:h2:mem:<uuid>", "sub": "no MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "failure", "mono": true } ],
-    "edges": [ { "from": "t", "to": "d", "label": "injects" }, { "from": "d", "to": "db", "label": "connects" } ] } },
-  "right": { "title": "+ `replace = NONE`", "spec": { "type": "boxes", "nodes": [
-    { "id": "t", "label": "AccountRepositoryTest", "x": 10, "y": 10, "w": 220, "h": 34, "role": "backend", "mono": true },
-    { "id": "d", "label": "your DataSource (Hikari)", "sub": "from application.yaml", "x": 10, "y": 90, "w": 220, "h": 42, "role": "backend" },
-    { "id": "db", "label": "ledger-core-<uuid>", "sub": "MODE=PostgreSQL", "x": 10, "y": 178, "w": 220, "h": 42, "role": "infra", "mono": true, "accent": true } ],
-    "edges": [ { "from": "t", "to": "d", "label": "injects" }, { "from": "d", "to": "db", "label": "connects" } ] } },
-  "verdict": "Same tests, different database: only the right side tests what the app runs on."
-}
+```yaml apps/ledger-api/ledger-app/src/main/resources/application.yaml (the new lines)
+  datasource:
+    url: jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+  jpa:
+    open-in-view: false       # the service layer owns every trip to the database
+    hibernate:
+      ddl-auto: create-drop   # TEMPORARY: lesson 10 replaces this with Flyway
+    show-sql: false
 ```
 
-:::tryit Does the bank remember Carol?
-After the task, run the app with `./mvnw -pl ledger-app -am spring-boot:run` from `apps/ledger-api`, create Carol with the `curl -X POST` above, stop the app with Ctrl+C, start it again and list the accounts.
+Each line in one sentence:
 
-**Predict first.** Is Carol there? Which ids do Alice and Bob have?
+- `datasource.url` names the database, as read above. With it set, Spring Boot connects there. Without it, Boot would notice H2 among the libraries and invent an embedded database with a random name, which works but is not the database you chose.
+- `open-in-view: false` switches off a Spring Boot feature that keeps Hibernate's desk open for the whole HTTP request, so that a controller could still fetch data late. Ledger wants every trip to the database to happen inside the service, so it turns that off; if you leave the line out, Boot logs a warning saying `spring.jpa.open-in-view is enabled by default`.
+- `ddl-auto: create-drop` is the temporary "Hibernate builds the tables" setting from the entity section.
+- `show-sql: false` keeps Hibernate's SQL out of the server's log. Set it to `true` when you want to watch the SQL go by; the slice test prints it regardless.
 
-**Where to look.** The `GET /api/accounts` output, and the startup log line `Database JDBC URL [jdbc:h2:mem:ledger]`. When we ran it, Carol was gone and Alice and Bob were back as ids 1 and 2, seeded again by the `DemoDataLoader` from lesson 03: `mem` means the database lives in the JVM's memory.
+The server's other change is invisible: `DemoDataLoader`, the class from lesson 03 that opens Alice's and Bob's accounts at startup, now goes through the real repository, so Alice and Bob are rows in H2. The log says `Seeded 2 demo accounts` as before.
+
+:::tryit Does the bank remember Carol now?
+After the task, run the server from `apps/ledger-api` with lesson 07's command:
+
+```bash
+./mvnw -pl ledger-app -am spring-boot:run
+```
+
+In a second terminal, open an account for Carol with the same kind of `curl` request you used in lesson 04, and list the accounts:
+
+```bash
+curl -X POST localhost:8080/api/accounts -H 'Content-Type: application/json' -d '{"ownerName":"Carol","openingBalance":"25.00"}'
+curl localhost:8080/api/accounts
+```
+
+Then stop the server with Ctrl+C, start it again, and list the accounts once more.
+
+**Predict first.** Before the restart: what is Carol's id, and how many digits after the point does her balance show in each of the two answers? After the restart: is Carol there?
+
+**Where to look.** The two JSON answers, and the startup log line that names the database URL. When we ran it:
+
+```terminal
+… Database JDBC URL [jdbc:h2:mem:ledger] …
+{"id":3,"ownerName":"Carol","balance":25.00,…}          ← the POST
+[… {"id":3,"ownerName":"Carol","balance":25.0000,…}]     ← the GET right after
+```
+
+The POST answered from the object it had just saved, still with the two decimals it was sent; the GET read the row back from the exact-decimal column. After the restart, Carol was gone and Alice and Bob were back as 1 and 2: mem means the book is a whiteboard. Lesson 11 makes the two answers agree by sending money as text, and lesson 41 gives the book a file.
 :::
 
 ## Your task
 
-:::recipe
-All paths are under `apps/ledger-api/`. The check file `ledger-core/src/test/java/dev/ledger/account/AccountRepositoryTest.java` is already in your repo; do not edit it.
+:::recipe Put Ledger's accounts into a real database
+Work in `practice/` in the IDE tab's terminal. All paths below are under `apps/ledger-api/`, and every command runs from there; if your terminal is not already there:
 
-1. **`ledger-core/pom.xml`**: add three dependencies (no versions; Boot's BOM manages them), keeping `<scope>` directly after `<artifactId>`:
-   ```xml
-   <dependency>
-     <groupId>org.springframework.boot</groupId>
-     <artifactId>spring-boot-starter-data-jpa</artifactId>
-   </dependency>
-   <dependency>
-     <groupId>com.h2database</groupId>
-     <artifactId>h2</artifactId>
-     <scope>runtime</scope>
-   </dependency>
-   <dependency>
-     <groupId>org.springframework.boot</groupId>
-     <artifactId>spring-boot-starter-data-jpa-test</artifactId>
-     <scope>test</scope>
-   </dependency>
+```bash
+cd apps/ledger-api
+```
+
+1. Start the lesson (Build tab → Task → **Start lesson**). This adds the course's test, `ledger-core/src/test/java/dev/ledger/account/AccountRepositoryTest.java`; read it, never edit it.
+
+2. In `ledger-core/pom.xml`, inside the dependencies block, add these three dependencies (no versions: Spring Boot's list supplies them, lesson 08). Keep each scope line directly under its artifactId line:
+
+   ```xml apps/ledger-api/ledger-core/pom.xml (inside <dependencies>)
+       <dependency>
+         <groupId>org.springframework.boot</groupId>
+         <artifactId>spring-boot-starter-data-jpa</artifactId>
+       </dependency>
+       <dependency>
+         <groupId>com.h2database</groupId>
+         <artifactId>h2</artifactId>
+         <scope>runtime</scope>
+       </dependency>
+       <dependency>
+         <groupId>org.springframework.boot</groupId>
+         <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+         <scope>test</scope>
+       </dependency>
    ```
-   `h2` is `runtime` because your code never imports an H2 class (lesson 08's scopes).
-2. **`Account.java`**: add the annotations from the listing above, with imports from `jakarta.persistence` (`Column`, `Entity`, `GeneratedValue`, `GenerationType`, `Id`, `Table`). Keep both constructors, the getters and `assignId`.
-3. **`AccountRepository.java`**: `extends JpaRepository<Account, Long>` plus `findByOwnerNameIgnoreCase`, as listed above.
-4. **Delete** `ledger-core/src/main/java/dev/ledger/account/InMemoryAccountRepository.java`.
-5. **Create** `ledger-core/src/test/java/dev/ledger/CoreTestApplication.java`:
+
+   This brings Spring Data, JPA and Hibernate; the H2 database and its driver; and the slice-test support.
+
+3. Make `Account` an entity. In `ledger-core/src/main/java/dev/ledger/account/Account.java`, add these imports under `package dev.ledger.account;`:
+
    ```java
+   import jakarta.persistence.Column;
+   import jakarta.persistence.Entity;
+   import jakarta.persistence.GeneratedValue;
+   import jakarta.persistence.GenerationType;
+   import jakarta.persistence.Id;
+   import jakarta.persistence.Table;
+   ```
+
+   then add the annotations exactly as in the listing of the section "An entity": the two labels above the class, the two on the id field (keep `@Id` directly above the generated-value line), and the three `@Column` lines. Keep both constructors, the getters and `assignId`. This tells Hibernate how an account maps to a row of the accounts table.
+
+4. Replace the body of `ledger-core/src/main/java/dev/ledger/account/AccountRepository.java` so the file reads:
+
+   ```java apps/ledger-api/ledger-core/src/main/java/dev/ledger/account/AccountRepository.java
+   package dev.ledger.account;
+
+   import java.util.Optional;
+   import org.springframework.data.jpa.repository.JpaRepository;
+
+   public interface AccountRepository extends JpaRepository<Account, Long> {
+
+     Optional<Account> findByOwnerNameIgnoreCase(String ownerName);
+   }
+   ```
+
+   This hands the implementation to Spring Data and adds one derived query.
+
+5. Delete `ledger-core/src/main/java/dev/ledger/account/InMemoryAccountRepository.java`. This removes the map-based archivist.
+
+6. Create `ledger-core/src/test/java/dev/ledger/CoreTestApplication.java`:
+
+   ```java apps/ledger-api/ledger-core/src/test/java/dev/ledger/CoreTestApplication.java
    package dev.ledger;
 
    import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -488,8 +725,12 @@ All paths are under `apps/ledger-api/`. The check file `ledger-core/src/test/jav
    @SpringBootApplication
    public class CoreTestApplication {}
    ```
-   and `ledger-core/src/test/resources/application.yaml`:
-   ```yaml
+
+   This gives the slice test an application to start from.
+
+7. Create `ledger-core/src/test/resources/application.yaml` (create the `resources` folder if it is missing):
+
+   ```yaml apps/ledger-api/ledger-core/src/test/resources/application.yaml
    spring:
      datasource:
        url: jdbc:h2:mem:ledger-core-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
@@ -497,41 +738,42 @@ All paths are under `apps/ledger-api/`. The check file `ledger-core/src/test/jav
        hibernate:
          ddl-auto: create-drop
    ```
-6. **`ledger-app/src/main/resources/application.yaml`**: under the existing `spring:` key (next to `mvc:`), add:
-   ```yaml
-     datasource:
-       url: jdbc:h2:mem:ledger;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
-     jpa:
-       open-in-view: false       # the service layer owns every query
-       hibernate:
-         ddl-auto: create-drop   # TEMPORARY: lesson 10 replaces this with Flyway
-       show-sql: false
+
+   This gives every test run its own PostgreSQL-mode database.
+
+8. In `ledger-app/src/main/resources/application.yaml`, add the lines from the section "Telling the running app where the book is" under the existing top-level `spring:` key, indented two spaces, next to `application:` and `mvc:`. This tells the server which database to use.
+
+9. Run the slice test:
+
+   ```bash
+   ./mvnw -pl ledger-core -am test -Dtest=AccountRepositoryTest -Dsurefire.failIfNoSpecifiedTests=false
    ```
-7. **Run the slice test** from `apps/ledger-api`: `./mvnw -pl ledger-core -am test -Dtest=AccountRepositoryTest -Dsurefire.failIfNoSpecifiedTests=false`.
-8. **Check**: the course UI's **Check** button, or `npm run check -- 09 --repo practice`.
-:::
 
-Checked: step 7 printed Hibernate's `create table accounts (…)` and `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`; `./mvnw -pl ledger-core dependency:tree` lists `com.h2database:h2:jar:2.4.240:runtime`, `org.hibernate.orm:hibernate-core:jar:7.4.13.Final` and `org.springframework.data:spring-data-jpa:jar:4.1.2`. **Check** runs `AccountRepositoryTest` (ids assigned, `100.00` back with scale 4, the case-insensitive query), a shape check of steps 1 to 6, and the lesson 02 and 03 tests, which prove the whole application still starts and `DemoDataLoader` now seeds Alice and Bob into H2.
+   This is lesson 07's way of running one test class. Expect, among the other lines:
 
-:::answers
-1. A proxy Spring Data generated at startup. It parsed the name once (`find…By` + `OwnerName` + `IgnoreCase`) and, per call, has Hibernate run `where upper(owner_name)=upper(?)`. `AccountService` sees only the interface, so it did not change.
-2. From the column. The POST answered from the object it had just inserted, scale 2; the GET read the row back from `NUMERIC(19,4)`, scale 4. The amount is the same; compare money with `compareTo`.
-3. A real SQL database: typed columns, constraints, generated ids, and the same JPA code path the app will keep. Only the storage is RAM: `jdbc:h2:mem:` disappears with the JVM. Lesson 41's `prod` profile points the same code at a file.
+   ```terminal
+   Hibernate: create table accounts (balance numeric(19,4) not null, …)
+   Hibernate: select … from accounts a1_0 where upper(a1_0.owner_name)=upper(?)
+   Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+   BUILD SUCCESS
+   ```
 
-*The interface from lesson 03 let the storage change under the service; the storage now has opinions of its own, about ids and about scale.*
+10. Optional: do the Try it "Does the bank remember Carol now?" to see the server use the database.
+
+11. Press **Check my work**. The checks run `AccountRepositoryTest`, inspect steps 2 to 8 (the annotations, the repository, the deleted class, the dependencies and the two settings files), and run the tests of lessons 02 and 03, which start the whole application and prove Alice and Bob are now seeded into H2. (From a terminal: `npm run check -- 09` in the course folder.)
 :::
 
 ## Takeaways
 
-1. An entity's annotations are the whole mapping: `@Entity`, `@Table`, `@Id` with `@GeneratedValue`, and `@Column` with name, length, nullability, precision and scale.
-2. A repository interface that extends `JpaRepository` is implemented at startup by a proxy; extra methods are queries written as names, checked before the app takes traffic.
-3. Hibernate answers from its persistence context when it can, and `@DataJpaTest` replaces your database unless told not to: a persistence test must `flush()`, `clear()` and run on `replace = NONE`.
+1. A relational database keeps tables of typed columns and answers SQL; Ledger uses H2, a Java database running inside the server and, for now, in memory, so the rows have rules and ids but vanish at restart, and one URL setting decides where the book lives.
+2. JPA is the standard for mapping objects to rows and Hibernate is the library that does it: annotations on `Account` make it an entity, one object per row, with the database handing out the id and an exact decimal column for the balance.
+3. A Spring Data repository is an interface you describe and Spring implements at startup with a proxy, including queries derived from method names; `AccountService` did not change, and the course's slice test proves the back room alone, on your configured database, after clearing Hibernate's desk.
 
 ## Suggested reading
 
-- [Spring Boot: SQL databases](https://docs.spring.io/spring-boot/reference/data/sql.html): `DataSource` configuration, embedded databases, entity scanning, Spring Data repositories and the open-in-view warning.
-- [Spring Data JPA: getting started](https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html): repositories implemented automatically, in a page.
-- [Spring Data JPA: query methods](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html): the keyword table behind derived queries; keep it open while naming methods.
-- [Spring Boot: testing applications](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html): slice tests, the upward configuration search, `@DataJpaTest` and its rollback.
-- [`AutoConfigureTestDatabase.Replace`](https://docs.spring.io/spring-boot/api/java/org/springframework/boot/jdbc/test/autoconfigure/AutoConfigureTestDatabase.Replace.html): what `NON_TEST`, `ANY` and `NONE` replace.
-- [H2 features](https://www.h2database.com/html/features.html): in-memory URLs and the PostgreSQL compatibility mode.
+- [Spring Boot: SQL databases](https://docs.spring.io/spring-boot/reference/data/sql.html): how Boot sets up the database connection, embedded databases, JPA and repositories, and the open-in-view warning; read the first sections and "Using Spring Data JPA".
+- [Spring Data JPA: getting started](https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html): repositories implemented automatically, in one page.
+- [Spring Data JPA: query methods](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html): the table of keywords behind derived queries; keep it open as a lookup when you name a method, never memorise it.
+- [Spring Boot: testing applications](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html): slice tests, how a test finds its application class, and `@DataJpaTest`.
+- [`AutoConfigureTestDatabase.Replace`](https://docs.spring.io/spring-boot/api/java/org/springframework/boot/jdbc/test/autoconfigure/AutoConfigureTestDatabase.Replace.html): what the test replaces by default and what `NONE` keeps.
+- [H2 features](https://www.h2database.com/html/features.html): in-memory URLs and the PostgreSQL compatibility mode; a lookup page.

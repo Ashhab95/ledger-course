@@ -1,0 +1,43 @@
+## from 00-the-map
+  - { what: "what a web server, a port, a request and a response are, in detail", where: "lesson 01" }
+  - { what: "what Spring Boot does when the application starts", where: "lesson 01" }
+  - { what: "how Maven fetches libraries, compiles, tests and packs (the POM, the lifecycle, the jar)", where: "lesson 02" }
+  - { what: "the Spring container: how Spring creates your objects and connects them", where: "lesson 03" }
+  - { what: "controllers: how an HTTP request becomes a method call", where: "lesson 04" }
+  - { what: "repositories and the database (H2)", where: "lesson 09" }
+  - { what: "Angular components", where: "lesson 15" }
+  - { what: "the contract file and the code generated from it", where: "lesson 23" }
+  - { what: "the security layer, and the token that proves who is asking", where: "lesson 28" }
+  - { what: "Nx: which projects a change affects, and its cache", where: "lesson 32" }
+  - { what: "the notifications server", where: "lesson 37" }
+## from 01-first-running-server
+  - { what: "what a POM says: the project's name, its parent and what it needs (and `groupId`, `artifactId` as coordinates)", where: "lesson 02" }
+  - { what: "`spring-boot:run`: how Maven is asked to start the application", where: "lesson 02" }
+  - { what: "Maven's own lines before the banner (`compiler:…:compile` and the rest)", where: "lesson 02" }
+  - { what: "why the code goes under `src/main/java`", where: "lesson 02" }
+  - { what: "why the dependency has no version", where: "lesson 02" }
+  - { what: "the two POM files, the parent and `<relativePath>`", where: "lesson 49" }
+  - { what: "`./mvnw` and the `.mvn` folder: the project's own Maven launcher", where: "lesson 49" }
+  - { what: "modules: why the server is split into parts, each with its own POM", where: "lesson 07" }
+  - { what: "`@SpringBootApplication`: what Spring Boot does when it finds it, and what happens inside `SpringApplication.run`", where: "lesson 03" }
+  - { what: "`Root WebApplicationContext` in the log: Spring's container", where: "lesson 03" }
+  - { what: "\"Servlet engine\" and the `DispatcherServlet` lines logged on the first request, and what MVC means", where: "lesson 04" }
+  - { what: "`No active profile set` in the log", where: "lesson 05" }
+  - { what: "the fields of Spring's JSON error body", where: "lesson 06" }
+  - { what: "`-pl ledger-app` in the run command", where: "lesson 07" }
+  - { what: "`project.json` in the folder (Nx's file)", where: "lesson 17" }
+## from 02-what-maven-did
+  - { what: "the `<parent>` block, `<relativePath>`, and why the server has two POM files", where: "lesson 49" }
+  - { what: "the standard opening lines of every POM (`<project xmlns=…>`, `<modelVersion>`)", where: "lesson 49" }
+  - { what: "what `SNAPSHOT` in a version promises", where: "lesson 49" }
+  - { what: "which plugin does which phase's job, and how a job is attached to a phase", where: "lesson 49" }
+  - { what: "the lifecycle's other phases (`validate`, `verify`, `install`, …)", where: "lesson 49" }
+  - { what: "`./mvnw` and the Maven version it pins", where: "lesson 49" }
+  - { what: "modules, and the `Reactor Summary` / `Reactor Build Order` lines", where: "lesson 07" }
+  - { what: "`-pl ledger-app` in commands", where: "lesson 07" }
+  - { what: "`<scope>test</scope>`: libraries for tests only, and the last word of a dependency-tree line", where: "lesson 08" }
+  - { what: "reading the whole dependency tree: transitive dependencies, conflicts, and the list of versions behind the parent (a BOM)", where: "lesson 08" }
+  - { what: "the inside of the runnable jar (`BOOT-INF`, the launcher)", where: "lesson 08" }
+  - { what: "`@SpringBootTest` and how the given test checks what it checks", where: "lesson 03" }
+  - { what: "`application.yaml` and the settings in it (`spring.application.name`, `server.port`)", where: "lesson 05" }
+  - { what: "where else jars can come from: other repositories and `settings.xml`", where: "lesson 42" }

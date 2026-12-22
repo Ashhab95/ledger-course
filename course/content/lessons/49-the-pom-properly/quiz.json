@@ -1,57 +1,137 @@
 [
   {
-    "id": "01-q1",
-    "question": "In apps/ledger-api/pom.xml you delete the empty <relativePath/> from the <parent> block that points at spring-boot-starter-parent. There is no apps/pom.xml today. What happens on the next ./mvnw validate, and what changes the day someone adds an unrelated POM at apps/pom.xml?",
+    "id": "49-q1",
+    "question": "Ledger's outer POM is 58 lines, yet `help:effective-pom` prints over 10,000. Where do the other lines come from?",
     "multiple": false,
     "options": [
-      { "text": "Today the build fails with \"Non-resolvable parent POM\", because Maven now insists on finding the parent on disk.", "correct": false, "explanation": "Without the element Maven tries ../pom.xml first, but when there is nothing there (or it does not match) it falls back to the local and remote repositories. Nothing fails today." },
-      { "text": "Nothing visible changes today; once apps/pom.xml exists, Maven reads it, sees the coordinates do not match spring-boot-starter-parent, prints a 'parent.relativePath … points at …' warning on every build and falls back to the repository.", "correct": true, "explanation": "Correct. The default relativePath is ../pom.xml, used only if its coordinates match. An empty <relativePath/> tells Maven 3 to skip the file system entirely, which is what you want for a parent that only ever lives in a repository." },
-      { "text": "Maven re-downloads spring-boot-starter-parent from Maven Central on every build, because nothing tells it to cache the parent.", "correct": false, "explanation": "Resolved artifacts are always cached in ~/.m2/repository. relativePath only decides whether Maven looks on disk first; it has nothing to do with caching." },
-      { "text": "Maven treats ledger-app/pom.xml as the parent instead, because it is the nearest POM in the tree.", "correct": false, "explanation": "Maven never searches downwards for a parent. It looks at relativePath (default ../pom.xml) and then the repositories, matching on groupId:artifactId:version." }
+      {
+        "text": "From the parent chain: `spring-boot-starter-parent`, `spring-boot-dependencies` and Maven's built-in Super POM, merged into one plan with your file's values winning.",
+        "correct": true,
+        "explanation": "Correct. Maven never builds from your file alone. It walks the chain of parents to the top and merges it downward into the effective POM, the lowest file winning where two say the same thing (Figure 49.2)."
+      },
+      {
+        "text": "From the module: `ledger-app/pom.xml` is copied into the parent's plan.",
+        "correct": false,
+        "explanation": "Inheritance flows down, from parent to child, never up. The child is short precisely because it receives the parent's content."
+      },
+      {
+        "text": "Maven adds a comment line for every line of your file, so the output is mostly documentation.",
+        "correct": false,
+        "explanation": "The effective POM is real configuration: mostly the version list from `spring-boot-dependencies` and plugin settings from the starter parent."
+      },
+      {
+        "text": "From the jars on your shelf: every downloaded jar adds its classes to the plan.",
+        "correct": false,
+        "explanation": "Jars hold compiled code, not build settings. Only POMs in the parent chain contribute to the effective POM."
+      }
     ]
   },
   {
-    "id": "01-q2",
-    "question": "You forget <java.version>21</java.version> in the parent POM but change nothing else. Maven runs on JDK 25. What does ./mvnw -q -N help:evaluate -Dexpression=maven.compiler.release -DforceStdout print?",
+    "id": "49-q2",
+    "question": "The child's `<parent>` block says version `0.2.0-SNAPSHOT`, but `../pom.xml` is version `0.1.0-SNAPSHOT`. What happens?",
     "multiple": false,
     "options": [
-      { "text": "25, because the compiler targets whatever JDK is running Maven.", "correct": false, "explanation": "The JDK only sets the upper limit. The release level comes from the effective POM, and spring-boot-starter-parent sets it explicitly." },
-      { "text": "17, because spring-boot-starter-parent 4.1.2 sets java.version to 17 and maps maven.compiler.release to ${java.version}.", "correct": true, "explanation": "Correct. The starter parent's <properties> declare java.version 17 (line 14) and maven.compiler.release ${java.version} (line 16). Your POM normally overrides the first; without the override the default stands. Boot 4's minimum is Java 17, which is why that is the default." },
-      { "text": "Nothing, and validate fails, because java.version is a required Maven property.", "correct": false, "explanation": "java.version is a Spring Boot convention, not a Maven requirement, and the starter parent gives it a default, so nothing fails." },
-      { "text": "21, because Spring Boot 4 requires Java 21.", "correct": false, "explanation": "Spring Boot 4 requires Java 17 or later, and the starter parent's documented default compiler level is Java 17. Ledger chooses 21 deliberately." }
+      {
+        "text": "Maven uses `../pom.xml` anyway, because `<relativePath>` points at it.",
+        "correct": false,
+        "explanation": "`<relativePath>` is only where Maven looks first. A file found there is used only if all three coordinates match."
+      },
+      {
+        "text": "Maven refuses the file, finds no `0.2.0-SNAPSHOT` in the repositories either, and stops with \"Non-resolvable parent POM\".",
+        "correct": true,
+        "explanation": "Correct. The hint points at the right file, the version does not match, the shelf and Central have nothing, and the build stops. The message ends with 'parent.relativePath' points at wrong local POM."
+      },
+      {
+        "text": "Maven quietly upgrades the parent to `0.2.0-SNAPSHOT`.",
+        "correct": false,
+        "explanation": "Maven never edits your files. A mismatch is an error, not a correction."
+      },
+      {
+        "text": "Only a warning is printed; the child builds with the parent's version.",
+        "correct": false,
+        "explanation": "A parent that cannot be found is fatal: without it Maven cannot build the child's plan at all."
+      }
     ]
   },
   {
-    "id": "01-q3",
-    "question": "A teammate has Maven 3.8.1 installed system-wide and has never built Ledger. They clone the repo and run ./mvnw -v inside apps/ledger-api. What happens?",
+    "id": "49-q3",
+    "question": "A teammate has a different Maven installed and runs `./mvnw -v` in `apps/ledger-api`. Which Maven runs?",
     "multiple": false,
     "options": [
-      { "text": "mvnw finds the system Maven 3.8.1 on the PATH and uses it, printing Apache Maven 3.8.1.", "correct": false, "explanation": "The wrapper ignores the system installation. It runs the distribution named in .mvn/wrapper/maven-wrapper.properties." },
-      { "text": "mvnw reads distributionUrl, downloads apache-maven-3.9.15-bin.zip from Maven Central into ~/.m2/wrapper/dists/, and runs it, printing Apache Maven 3.9.15. Later runs reuse the cached copy.", "correct": true, "explanation": "Correct. That is the whole point of the wrapper: the Maven version is pinned in a committed file, fetched once per machine, and reused." },
-      { "text": "The build fails, because the system Maven is older than the version pinned in the properties file.", "correct": false, "explanation": "The system Maven is irrelevant to ./mvnw. You need a system mvn only once, to run mvn wrapper:wrapper and create the files." },
-      { "text": "mvnw asks whether to upgrade the system Maven to 3.9.15.", "correct": false, "explanation": "The only-script wrapper never prompts and never touches the system installation; it keeps its own copy under ~/.m2/wrapper." }
+      {
+        "text": "Their installed Maven, because `./mvnw` is only a shortcut for `mvn`.",
+        "correct": false,
+        "explanation": "The wrapper ignores any installed Maven. It runs the version named in `.mvn/wrapper/maven-wrapper.properties`."
+      },
+      {
+        "text": "Maven 3.9.15, downloaded once into `~/.m2/wrapper/dists/` from the address in `maven-wrapper.properties`, then reused on every later run.",
+        "correct": true,
+        "explanation": "Correct. That is the point of the wrapper: the tool that reads the POM is pinned in a committed file, fetched once per machine, and the same on every machine."
+      },
+      {
+        "text": "The newest Maven on Maven Central.",
+        "correct": false,
+        "explanation": "The properties file names one exact version; the wrapper never picks the newest."
+      },
+      {
+        "text": "None: the command fails until they install Maven 3.9.15 by hand.",
+        "correct": false,
+        "explanation": "Nothing has to be installed by hand; the wrapper downloads the pinned Maven on first use."
+      }
     ]
   },
   {
-    "id": "01-q4",
-    "question": "You run ./mvnw validate in apps/ledger-api and the output shows both 'Ledger API (parent)' and 'Ledger App'. Which part of the POMs makes Maven process ledger-app as well?",
+    "id": "49-q4",
+    "question": "At this lesson's start, `./mvnw validate` prints `BUILD SUCCESS` and no `---` line at all. What does that tell you?",
     "multiple": false,
     "options": [
-      { "text": "The <parent> block in ledger-app/pom.xml: a child that names a parent is automatically built with it.", "correct": false, "explanation": "<parent> is inheritance and points up. It gives the child settings, but the parent does not know about the child unless the parent lists it." },
-      { "text": "The <modules> list in the parent POM (aggregation), which requires the parent to have <packaging>pom</packaging>.", "correct": true, "explanation": "Correct. Aggregation points down: a command run on the parent runs on every listed module. The set built together is the reactor (lesson 07)." },
-      { "text": "Maven scans every subdirectory for a pom.xml and builds whatever it finds.", "correct": false, "explanation": "Maven does no scanning. A directory with a pom.xml that is not listed in <modules> is ignored by the reactor." },
-      { "text": "apps/ledger-api/project.json tells Maven which modules to include.", "correct": false, "explanation": "project.json is read by Nx, not Maven. Its targets just start ./mvnw; the module list lives in the POM." }
+      {
+        "text": "The enforcer rule passed: Java is 21 or newer.",
+        "correct": false,
+        "explanation": "A rule that ran would print its own `---` line (`enforcer:3.6.3:enforce (enforce-java)`). No line means no goal ran, so nothing was checked."
+      },
+      {
+        "text": "No goal is bound to the validate phase, so the build did nothing and still succeeded.",
+        "correct": true,
+        "explanation": "Correct. A phase is an empty slot; Maven binds nothing to validate by default, and the given rule was not booked (Figure 49.6). Green and empty is the trap."
+      },
+      {
+        "text": "Maven skips validate unless you also ask for compile.",
+        "correct": false,
+        "explanation": "Maven ran the validate phase; there was simply nothing in it."
+      },
+      {
+        "text": "The log is hidden by `.mvn/maven.config`.",
+        "correct": false,
+        "explanation": "That file only hides download progress bars. Job lines are always printed."
+      }
     ]
   },
   {
-    "id": "01-q5",
-    "question": "The parent POM's version is 0.1.0-SNAPSHOT, but ledger-app/pom.xml's <parent> says 0.2.0-SNAPSHOT. relativePath is ../pom.xml. What does ./mvnw validate do?",
+    "id": "49-q5",
+    "question": "The enforcer block sits under `<build><pluginManagement><plugins>` in the parent. What is the smallest change that makes it run in both projects?",
     "multiple": false,
     "options": [
-      { "text": "Uses ../pom.xml anyway, because relativePath points straight at it.", "correct": false, "explanation": "relativePath is only where Maven looks first. A POM found there is used only if its groupId, artifactId and version all match the <parent> element." },
-      { "text": "Fails with 'Non-resolvable parent POM … points at wrong local POM', because the file on disk does not match and dev.ledger:ledger-api:pom:0.2.0-SNAPSHOT is in no repository.", "correct": true, "explanation": "Correct, and that is the real message. The parent version in the child must match the parent's own version exactly." },
-      { "text": "Succeeds and gives ledger-app version 0.2.0-SNAPSHOT, since the child's declaration wins.", "correct": false, "explanation": "'Child wins' applies to settings merged after the parent is found. Here the parent cannot be found at all, so nothing is merged." },
-      { "text": "Succeeds with a warning, because SNAPSHOT versions are allowed to float.", "correct": false, "explanation": "SNAPSHOT means the artifact behind a version may be rebuilt, not that 0.1.0 and 0.2.0 are interchangeable. Versions must still match exactly." }
+      {
+        "text": "Add `<version>3.6.3</version>` to the plugin.",
+        "correct": false,
+        "explanation": "The version was never missing: Spring Boot's list supplies 3.6.3. The block would still be in the section that books nobody."
+      },
+      {
+        "text": "Copy the block into `ledger-app/pom.xml` under `<pluginManagement>` too.",
+        "correct": false,
+        "explanation": "`<pluginManagement>` in the child is still only a description; it books nothing there either."
+      },
+      {
+        "text": "Remove the `<pluginManagement>` wrapper so the plugin sits under `<build><plugins>` in the parent.",
+        "correct": true,
+        "explanation": "Correct. Under `<plugins>` the plugin is booked, its execution binds `enforce` to validate, and because `<plugins>` is inherited it also runs in `ledger-app`."
+      },
+      {
+        "text": "Run `./mvnw -N enforcer:enforce` before every build.",
+        "correct": false,
+        "explanation": "Calling the goal by hand creates a booking named `default-cli` that has no rules, so it fails with \"No rules are configured\", and nobody else's build would run it."
+      }
     ]
   }
 ]
