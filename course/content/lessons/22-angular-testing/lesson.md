@@ -33,12 +33,12 @@ Since lesson 15, every press of Check my work has run test files the course wrot
   "highlight": "angular",
   "builtThrough": "22",
   "figure": "22.1",
-  "caption": "A component test exercises one piece of the crimson box and nothing to its right: no network, no server, no database.",
-  "look": "Look at the HTTP arrow leaving the Angular box: in every test of this lesson, something inside the test catches it before it leaves, and answers in the server's place."
+  "caption": "A component test exercises one piece of the crimson box and nothing outside it: no dev server, no network, no server, no database.",
+  "look": "Look at the two arrows leaving the Angular box, `sends` and `in development`: in every test of this lesson, something inside the test catches the request before it takes either one, and answers in the server's place."
 }
 ```
 
-Figure 22.1 is the click path again. Everything in this lesson lives inside the Angular box, and the tests deliberately cut it off from everything to its right. Lesson 40 does the opposite, a test that drives the whole running app from browser to database; this lesson is about the small, fast tests that make up most of a project.
+Figure 22.1 is the click path again. Everything in this lesson lives inside the Angular box, and the tests deliberately cut it off from everything else on the path, the dev server included. Lesson 40 does the opposite, a test that drives the whole running app from browser to database; this lesson is about the small, fast tests that make up most of a project.
 
 ## What a component test is
 

@@ -116,9 +116,9 @@ Figure 19.2 shows the whole component as two halves joined by bindings.
     { "id": "fg", "label": "form", "sub": "FormGroup · the slip", "mono": true, "role": "frontend", "x": 10, "y": 30, "w": 196, "h": 44 },
     { "id": "amount", "label": "amount", "sub": "FormControl · value 25", "mono": true, "role": "frontend", "accent": true, "x": 10, "y": 120, "w": 196, "h": 44 },
     { "id": "val", "label": "Validators", "sub": "required · min(0.01)", "mono": true, "role": "frontend", "x": 10, "y": 210, "w": 196, "h": 44 },
-    { "id": "ftag", "label": "<form>", "sub": "bound to the group", "mono": true, "role": "frontend", "x": 264, "y": 30, "w": 196, "h": 44 },
-    { "id": "inp", "label": "<input>", "sub": "bound to amount", "mono": true, "role": "frontend", "x": 264, "y": 120, "w": 196, "h": 44 },
-    { "id": "btn", "label": "<button>", "sub": "greyed out while invalid", "mono": true, "role": "frontend", "x": 264, "y": 210, "w": 196, "h": 44 }
+    { "id": "ftag", "label": "<form>", "sub": "bound to the group", "mono": true, "role": "frontend", "x": 264, "y": 30, "w": 216, "h": 44 },
+    { "id": "inp", "label": "<input>", "sub": "bound to amount", "mono": true, "role": "frontend", "x": 264, "y": 120, "w": 216, "h": 44 },
+    { "id": "btn", "label": "<button>", "sub": "greyed out while invalid", "mono": true, "role": "frontend", "x": 264, "y": 210, "w": 216, "h": 44 }
   ],
   "edges": [
     { "from": "ftag", "to": "fg", "label": "binds" },
@@ -462,15 +462,16 @@ So the amount changes form exactly once, at the edge, in `submit()`. There, `get
   "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular" },
-    { "role": "infra", "label": "dev server / database" },
+    { "role": "build", "label": "dev server" },
     { "role": "backend", "label": "Spring Boot" },
+    { "role": "infra", "label": "database" },
     { "line": "accent", "label": "on the wire" },
     { "line": "dashed", "label": "reply" }
   ],
   "actors": [
     { "id": "form", "label": "DepositForm", "sub": "amount 25", "role": "frontend", "mono": true },
     { "id": "api", "label": "AccountsApi", "sub": "HttpClient.post", "role": "frontend", "mono": true },
-    { "id": "dev", "label": "dev server", "sub": ":4200 proxy", "role": "infra" },
+    { "id": "dev", "label": "dev server", "sub": ":4200 proxy", "role": "build" },
     { "id": "ctl", "label": "Controller", "sub": "and service", "role": "backend" },
     { "id": "db", "label": "H2", "sub": "balance", "role": "infra" }
   ],

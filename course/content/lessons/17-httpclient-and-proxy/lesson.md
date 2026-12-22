@@ -42,15 +42,15 @@ After lesson 16, the accounts page shows Alice, Bob and Carol, their balances an
 {
   "type": "map",
   "view": "click-path",
-  "highlight": "http",
+  "highlight": "dev-server",
   "builtThrough": "17",
   "figure": "17.1",
-  "caption": "This lesson builds the hop between the two halves of the click path: the request that leaves the Angular app and arrives at the server.",
-  "look": "Look at the crimson box. Everything above it runs in Alice's browser and was built in lessons 15 and 16; everything below it runs on the server and was built in phases 1 and 2. Until this lesson no arrow crossed it."
+  "caption": "This lesson builds the hop between the two halves of the click path: the request that leaves the Angular app, passes the dev server, and arrives at the server.",
+  "look": "Look at the crimson box beside the path. In development the Angular app's request does not go straight down to the server: it goes to the dev server on port 4200, which forwards everything under `/api` (the section on the proxy explains why). Everything above the HTTP box runs in Alice's browser and was built in lessons 15 and 16; everything below it runs on the server and was built in phases 1 and 2. Until this lesson no request crossed between them."
 }
 ```
 
-Figure 17.1 is lesson 00's second standing picture, the path of one click. In lesson 00 the HTTP hop was "the slip travelling to the window". Lessons 01 and 04 sent such slips by hand with `curl`. Here the lobby counter sends them itself.
+Figure 17.1 is lesson 00's second standing picture, the path of one click, with one box lesson 00 did not draw: the dev server, which this lesson turns into a forwarding desk. In lesson 00 the HTTP hop was "the slip travelling to the window". Lessons 01 and 04 sent such slips by hand with `curl`. Here the lobby counter sends them itself.
 
 ## Two programs on two ports
 

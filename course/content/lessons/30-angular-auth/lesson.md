@@ -293,7 +293,7 @@ Lesson 17 left `provideHttpClient()` with nothing inside and promised that this 
   "width": 520,
   "legend": [
     { "role": "frontend", "label": "Angular, in the browser" },
-    { "role": "infra", "label": "dev server (Node)" },
+    { "role": "build", "label": "dev server (Node)" },
     { "role": "backend", "label": "Spring Boot" }
   ],
   "layers": [
@@ -301,7 +301,7 @@ Lesson 17 left `provideHttpClient()` with nothing inside and promised that this 
     { "id": "gen", "label": "AccountsService (generated)", "sub": "builds GET /api/accounts", "role": "frontend", "mono": true },
     { "id": "http", "label": "HttpClient", "sub": "the runner: calls each interceptor", "role": "frontend", "mono": true },
     { "id": "icp", "label": "authInterceptor", "sub": "copy + Authorization: Bearer …", "role": "frontend", "mono": true, "accent": true },
-    { "id": "proxy", "label": "dev-server proxy :4200", "sub": "/api → :8080, headers untouched", "role": "infra" },
+    { "id": "proxy", "label": "dev-server proxy :4200", "sub": "/api → :8080, headers untouched", "role": "build" },
     { "id": "rs", "label": "the guard at :8080", "sub": "checks the stamp and the expiry", "role": "backend" }
   ],
   "side": [

@@ -36,11 +36,11 @@ After lesson 20, Ledger writes to the bank from the browser: lesson 19's form de
   "builtThrough": "21",
   "figure": "21.1",
   "caption": "This lesson works in the Angular app only: the server side of the history, from controller to database, has existed since lesson 14.",
-  "look": "Look at everything to the right of the crimson box: it is solid already. The new page only has to ask the right question over HTTP and show the answer, whatever state the answer is in."
+  "look": "Look at everything below the crimson box, from the HTTP hop down to the database: it is solid already, and so is the dev server beside it, which forwards the request as it has since lesson 17. The new page only has to ask the right question over HTTP and show the answer, whatever state the answer is in."
 }
 ```
 
-Figure 21.1 is the click path from lesson 00. Lesson 14 built the right half of it for the history: a controller that reads `?page=` and `?size=`, a read-only service, and a repository that fetches one sorted page. Everything in this lesson happens in the crimson box, and the one thing that crosses the network is a `GET` request carrying an account id and a page number.
+Figure 21.1 is the click path from lesson 00. Lesson 14 built the lower half of it for the history: a controller that reads `?page=` and `?size=`, a read-only service, and a repository that fetches one sorted page. Everything in this lesson happens in the crimson box, and the one thing that crosses the network is a `GET` request carrying an account id and a page number.
 
 ## What the history page has to keep doing
 

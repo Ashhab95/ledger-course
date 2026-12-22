@@ -130,7 +130,7 @@ Spring Security's documentation puts the whole design in one sentence: "Spring S
     { "role": "backend", "label": "Spring Security and Spring MVC" },
     { "role": "failure", "label": "refusal" }
   ],
-  "groups": [ { "label": "Spring Security's filter chain", "nodes": ["f1", "f2", "f3"] } ],
+  "groups": [ { "label": "security filters", "nodes": ["f1", "f2", "f3"] } ],
   "nodes": [
     { "id": "c", "label": "curl", "role": "neutral", "x": 0, "y": 62, "w": 60, "h": 40 },
     { "id": "t", "label": "Tomcat", "sub": "port 8080", "role": "infra", "x": 85, "y": 60, "w": 80, "h": 44 },
