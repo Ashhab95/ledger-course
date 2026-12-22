@@ -16,3 +16,4 @@ dist/
 # extra git worktrees of the answer key (side branches)
 reference-angular/
 reference-lab43/
+dist-site/

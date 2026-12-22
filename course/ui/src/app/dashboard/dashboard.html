@@ -25,14 +25,27 @@
             <div class="ring__label"><strong>{{ p.percentDone }}%</strong><span>{{ p.applied ? 'done' : 'complete' }}</span>@if (p.applied) { <span class="ring__split">{{ p.percent }}% passed</span> }</div>
           </div>
           <dl class="stats">
+            @if (readOnly) {
+              <div><dt>Lessons read</dt><dd>{{ p.passed }}<span class="of">/{{ p.total }}</span></dd></div>
+              <div><dt>Phases</dt><dd>{{ p.phases.length }}</dd></div>
+              <div><dt>Parts of the app</dt><dd>{{ map()?.nodes?.length ?? 0 }}</dd></div>
+            } @else {
             <div><dt>Passed</dt><dd>{{ p.passed }}<span class="of">/{{ p.total }}</span></dd></div>
             <div><dt>Solved unaided</dt><dd>{{ p.unaided }}<span class="of">/{{ p.passed }}</span></dd></div>
             <div><dt>Solution applied</dt><dd>{{ p.applied }}</dd></div>
             <div><dt>In progress</dt><dd>{{ p.started }}</dd></div>
             <div><dt>Parts built</dt><dd>{{ builtCount() }}<span class="of">/{{ map()?.nodes?.length ?? 0 }}</span></dd></div>
+            }
           </dl>
         </div>
       </section>
+
+      @if (readOnly) {
+        <section class="notice card">
+          <strong>This is the read-only edition.</strong>
+          <span>Every lesson, figure and quiz is here, and your reading progress and highlights stay in this browser. The tasks, the automated checks, the answer key and the embedded IDE run on your own machine: <a [href]="repoUrl" target="_blank" rel="noopener noreferrer">get the full course on GitHub ↗</a>.</span>
+        </section>
+      }
 
       @if (store.setup(); as s) {
         @if (s.state === 'missing-reference') {
@@ -52,7 +65,7 @@
       <section class="phases">
         <header class="section__head">
           <h2>Phases</h2>
-          <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution · <span class="ld ld--legend" data-status="applied">NN</span> solution applied@if (hasUnavailable()) { · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon }</span>
+          @if (readOnly) { <span class="muted">{{ p.passed }} of {{ p.total }} lessons read</span> } @else { <span class="muted">{{ p.passed }} of {{ p.total }} lessons passed · {{ p.unaided }} unaided · <span class="ld ld--legend" data-status="passed" data-revealed="true">✓</span> passed after revealing the solution · <span class="ld ld--legend" data-status="applied">NN</span> solution applied@if (hasUnavailable()) { · <span class="ld ld--legend ld--unavailable">NN</span> content coming soon }</span> }
         </header>
         <ol class="phase-grid">
           @for (ph of p.phases; track ph.id) {

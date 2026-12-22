@@ -58,7 +58,7 @@ const tables = cur.phases.map((p) =>
   p.lessons.map((id) => `| ${id} | ${cell(info[id].title)}${info[id].hasTask ? '' : ' *(reading only: nothing to build)*'} | ${info[id].minutes || '—'} |`).join('\n')).join('\n\n');
 
 let stale = 0;
-for (const name of ['README.md', 'ARCHITECTURE.md']) {
+for (const name of ['README.md', 'GUIDE.md', 'ARCHITECTURE.md']) {
   const file = path.join(ROOT, name);
   const before = readFileSync(file, 'utf8');
   let after = before.replace(/<!--n:([A-Za-z]+)-->[\s\S]*?<!--\/n-->/g, (all, key) => {

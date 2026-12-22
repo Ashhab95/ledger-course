@@ -2,6 +2,9 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
+import { ApiService } from './core/api.service';
+import { READ_ONLY } from './core/edition';
+import { StaticApiService } from './core/static-api.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,5 +17,7 @@ export const appConfig: ApplicationConfig = {
         if (d['tool'] === '1' || d['motion'] === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) transition.skipTransition();
       } })),
     provideHttpClient(withFetch()),
+    // the read-only edition (static site) has no helper server: its ApiService reads exported JSON and localStorage
+    ...(READ_ONLY ? [{ provide: ApiService, useClass: StaticApiService }] : []),
   ],
 };

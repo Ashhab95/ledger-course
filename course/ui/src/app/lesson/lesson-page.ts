@@ -2,6 +2,7 @@ import { ApplicationRef, Component, DestroyRef, ElementRef, OnDestroy, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, type Lesson, errorMessage } from '../core/api.service';
+import { READ_ONLY, REPO_URL } from '../core/edition';
 import { CourseStore } from '../core/course.store';
 import { ScrollMemory } from '../core/scroll-memory.service';
 import { SettingsService } from '../core/settings.service';
@@ -63,7 +64,7 @@ export class LessonPage implements OnDestroy {
   protected readonly splitBounds = computed(() => { const r = splitRange(this.splitW()); return { min: Math.round(r.min), max: Math.round(r.max) }; });
   protected readonly drawerOpen = signal<boolean>(LessonPage.readBool(DRAWER_KEY, true));
   /** What the right-hand pane shows: the page contents, the build tools, or the IDE (with the build tools as a sheet). */
-  protected readonly mode = signal<PaneMode>(LessonPage.queryMode() ?? (this.settings.settings().ideOpenByDefault ? 'ide' : 'toc'));
+  protected readonly mode = signal<PaneMode>(READ_ONLY ? 'toc' : LessonPage.queryMode() ?? (this.settings.settings().ideOpenByDefault ? 'ide' : 'toc'));
   protected readonly modes: Array<{ id: PaneMode; label: string; title: string }> = [
     { id: 'toc', label: 'On this page', title: 'Wide reading column with the page contents' },
     { id: 'build', label: 'Build', title: 'Task, hints, checks and solution beside the lesson' },
@@ -130,7 +131,7 @@ export class LessonPage implements OnDestroy {
     // the Settings default decides the pane until the reader picks one on this page
     effect(() => {
       const open = this.settings.settings().ideOpenByDefault;
-      untracked(() => { if (!this.modeTouched) this.mode.set(open ? 'ide' : 'toc'); });
+      untracked(() => { if (!this.modeTouched && !READ_ONLY) this.mode.set(open ? 'ide' : 'toc'); });
     });
     // with the IDE open on a laptop-sized window, fold the lesson list away so the lesson column stays wide
     effect(() => {
@@ -182,6 +183,7 @@ export class LessonPage implements OnDestroy {
   }
 
   setMode(m: PaneMode): void {
+    if (READ_ONLY && m !== 'toc') return;
     this.modeTouched = true;
     if (m === this.mode()) return;
     if (motionOff()) { this.mode.set(m); this.paneState.set('idle'); return; }
@@ -230,7 +232,10 @@ export class LessonPage implements OnDestroy {
   snippet(text: string, n = 90): string { const t = text.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; }
 
   /** The modes a lesson offers: a reading-only lesson has no Build pane. */
-  protected readonly shownModes = computed(() => (this.lesson()?.hasTask === false ? this.modes.filter((m) => m.id !== 'build') : this.modes));
+  protected readonly shownModes = computed(() => (this.readOnly ? this.modes.filter((m) => m.id === 'toc') : this.lesson()?.hasTask === false ? this.modes.filter((m) => m.id !== 'build') : this.modes));
+  /** The static site: no practice repository and no IDE, so every lesson is read, not built. */
+  protected readonly readOnly = READ_ONLY;
+  protected readonly repoUrl = REPO_URL;
   protected readonly marking = signal(false);
 
   /** Reading-only lessons are done once they have been read. */
@@ -306,7 +311,7 @@ export class LessonPage implements OnDestroy {
       const l = await this.api.lesson(id);
       this.lesson.set(l);
       // a reading-only lesson has no build tools: it opens as a wide reading page (the IDE stays one click away)
-      if (!l.hasTask && (this.mode() === 'build' || !this.modeTouched)) this.mode.set('toc');
+      if (READ_ONLY || (!l.hasTask && (this.mode() === 'build' || !this.modeTouched))) this.mode.set('toc');
       this.store.activeLesson.set({ id: l.id, title: l.title, phase: l.phase, phaseTitle: l.phaseTitle, prev: l.prev, next: l.next });
       document.title = `${l.id !== 'sample' ? l.id + ' · ' : ''}${l.title} — Ledger course`;
       void this.hl.load(l.id);

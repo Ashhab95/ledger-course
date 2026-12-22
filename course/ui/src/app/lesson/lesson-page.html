@@ -20,7 +20,7 @@
           <div class="lesson__meta">
             @if (l.minutes) { <span class="chip">~{{ l.minutes }} min</span> }
             @if (!l.hasTask) {
-              <span class="chip" [class.chip--success]="l.status === 'passed'">{{ l.status === 'passed' ? 'Read' : 'Reading lesson · no task' }}</span>
+              <span class="chip" [class.chip--success]="l.status === 'passed'">{{ l.status === 'passed' ? 'Read' : readOnly ? 'Read-only edition' : 'Reading lesson · no task' }}</span>
             } @else if (l.status === 'passed' && l.lastCheck && l.lastCheck.passed < l.lastCheck.total) {
               <span class="chip chip--warning">Passed before · last check {{ l.lastCheck.passed }}/{{ l.lastCheck.total }}</span>
             } @else {
@@ -67,7 +67,11 @@
 
         @if (!l.hasTask) {
           <div class="readbar">
+            @if (readOnly) {
+              <p>{{ l.status === 'passed' ? 'You have read this lesson.' : 'When you have read it, mark it as read and go on.' }} Doing the task with checks, the answer key and the IDE needs <a [href]="repoUrl" target="_blank" rel="noopener noreferrer">the full course on your machine ↗</a>.</p>
+            } @else {
             <p>{{ l.status === 'passed' ? 'You have read this lesson.' : 'This lesson has no task. When you have read it, mark it as read and go on.' }}</p>
+            }
             @if (l.status !== 'passed') { <button class="btn btn--primary" type="button" (click)="markRead()" [disabled]="marking()">Mark as read</button> }
             @else if (l.next; as n) { <a class="btn btn--primary" [routerLink]="['/lesson', n.id]">Go to lesson {{ n.id }} →</a> }
           </div>

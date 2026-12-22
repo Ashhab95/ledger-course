@@ -1,3 +1,4 @@
+import { READ_ONLY } from '../core/edition';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseStore } from '../core/course.store';
@@ -16,7 +17,7 @@ const KEY = 'ledger-course.sidebar.phases';
     <aside class="side scroll" [attr.aria-hidden]="!open()" [inert]="!open() ? true : null">
       <div class="side__head">
         <span class="side__title">Lessons</span>
-        <span class="side__count">{{ store.passedCount() }} of {{ store.totalCount() }} passed</span>
+        <span class="side__count">{{ store.passedCount() }} of {{ store.totalCount() }} {{ readOnly ? 'read' : 'passed' }}</span>
       </div>
       <div class="progress side__bar"><span [style.--p]="store.percent() / 100"></span></div>
       @if (store.curriculum(); as cur) {
@@ -109,6 +110,7 @@ const KEY = 'ledger-course.sidebar.phases';
   `,
 })
 export class Sidebar {
+  protected readonly readOnly = READ_ONLY;
   readonly open = input<boolean>(true);
   protected readonly store = inject(CourseStore);
   private readonly destroyRef = inject(DestroyRef);

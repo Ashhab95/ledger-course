@@ -1,3 +1,4 @@
+import { READ_ONLY, REPO_URL } from '../core/edition';
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CourseStore } from '../core/course.store';
@@ -16,6 +17,8 @@ export class Dashboard implements OnInit {
 
   protected readonly progress = computed(() => this.store.progress());
   protected readonly map = computed(() => this.store.progress()?.map);
+  protected readonly readOnly = READ_ONLY;
+  protected readonly repoUrl = REPO_URL;
   protected readonly builtCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'built').length ?? 0);
   protected readonly activeCount = computed(() => this.map()?.nodes.filter((n) => n.state === 'active').length ?? 0);
   protected readonly hasUnavailable = computed(() => this.store.lessons().some((l) => !l.available));
