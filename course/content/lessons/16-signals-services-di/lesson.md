@@ -64,7 +64,7 @@ after signal: 60.00 / 60.00
 
 After the first change the screen still said 100.00, although the field held 60.00. Nothing told Angular, so Angular did nothing. After the second change both values were redrawn: setting the box told Angular to redraw the component, and while redrawing it also read the plain field's new value.
 
-So Angular does not watch your variables. It redraws a component when it is told that something that component shows has changed. In Angular 22 the messages that count are few: a signal that a template read was given a new value, an event the template listens to fired (a click, later in this lesson), or a parent set a new input. Angular's guide states the setting plainly: "Zoneless is the default in Angular v21+ so you do not need to do anything to enable it." Older Angular apps loaded a helper that re-checked the whole page after every click and every timer; you will meet it in older code and answers, and Ledger does not use it.
+So Angular does not watch your variables. It redraws a component when it is told that something that component shows has changed. In Angular 22 the messages that count are few: a signal that a template read was given a new value, an event the template listens to fired (a click, later in this lesson), or a parent set a new input. Angular's guide states the setting plainly: "Zoneless is the default in Angular v21+ so you do not need to do anything to enable it." Older Angular apps loaded a helper library, Zone.js, that re-checked the whole page after every click and every timer; "zoneless" means an app without it. You will meet it in older code and answers, and Ledger does not use it.
 
 ```diagram
 {
@@ -153,6 +153,8 @@ protected readonly selected = computed(
 ```
 
 It reads the account list and the selected id, and gives the matching account, or `null` if there is none (`??` means "if the left side is missing, use the right side").
+
+The triple equals sign, `===`, is JavaScript's equality test: use it where Python writes a double equals sign. Its opposite, not equal, is `!==`.
 
 ```diagram
 {
@@ -339,7 +341,7 @@ Notifying depends on identity, not contents: (a) and (c) cost a recompute for no
 
 The boards need a home. In lesson 15 the accounts lived in `App` and travelled down the tree through inputs. That works for one page. It stops working when two panels in different places need the same accounts: the account list and, from lesson 19, a deposit form on another page. The form must change a balance that the list shows, and neither of them is the other's parent.
 
-The usual answer is one shared place that both can reach. In the planned picture of this course, it is the counter's shared back-office runner: one person behind the counter who keeps the list of accounts, whom every panel can ask, and who is the only one allowed to change the list. (Lesson 17 meets a second runner, the one who carries slips to window 8080.)
+The usual answer is one shared place that both can reach. In the branch picture, it is the counter's shared back-office runner: one person behind the counter who keeps the list of accounts, whom every panel can ask, and who is the only one allowed to change the list. (Lesson 17 meets a second runner, the one who carries slips to window 8080.)
 
 In Angular such a shared object is a **service**: a plain class with one job, which Angular creates and hands to whoever asks. The docs: "Services are reusable pieces of code that can be injected." Ledger's first service is the store:
 

@@ -473,7 +473,7 @@
           "role": "backend",
           "mono": true,
           "x": 360,
-          "y": 308,
+          "y": 380,
           "w": 140,
           "h": 46,
           "lessons": [
@@ -487,7 +487,7 @@
           "role": "backend",
           "mono": true,
           "x": 360,
-          "y": 380,
+          "y": 308,
           "w": 140,
           "h": 46,
           "lessons": [
@@ -527,9 +527,9 @@
           "style": "muted"
         },
         {
-          "from": "core",
+          "from": "app",
           "to": "contract",
-          "label": "uses",
+          "label": "implements",
           "style": "muted"
         }
       ]

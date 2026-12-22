@@ -398,7 +398,7 @@ An input has one surprise: you read its value by calling it, `this.account()`, w
 
 `lowBalance` is the bank's display rule, "a balance below 10 gets a badge", written once. `computed(…)` makes a value that is worked out from other values, here from the account, and worked out again whenever the account changes. Lesson 16 says exactly how; today it is "a value that keeps itself up to date".
 
-What is inside the brackets is an **arrow function**, TypeScript's way of writing a small function without a name: `() => x < 10` is Python's lambda: x < 10.
+What is inside the brackets is an **arrow function**, TypeScript's way of writing a small function without a name: `() => x < 10` is a Python lambda that returns x < 10. (The one-line `main.ts` above had one too; that is what the round brackets and the arrow in its last part were.)
 
 `Number(…)` turns the balance text "7.50" into the number 7.5, because a string cannot be compared with 10.
 

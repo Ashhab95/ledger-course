@@ -3,191 +3,297 @@ id: "32"
 slug: "32-nx-graph-cache-affected"
 title: "The project graph, caching and affected"
 phase: 6
-minutes: 75
+minutes: 90
+format: 3
 concepts:
   - { name: "Nx — How Nx works", url: "https://nx.dev/docs/getting-started/how-nx-works" }
   - { name: "Nx — Explore your workspace (nx graph)", url: "https://nx.dev/docs/features/explore-graph" }
   - { name: "Nx — Cache task results", url: "https://nx.dev/docs/features/cache-task-results" }
   - { name: "Nx — Run only tasks affected by a change", url: "https://nx.dev/docs/features/ci-features/affected" }
-  - { name: "Nx — nx.json reference (namedInputs, targetDefaults)", url: "https://nx.dev/docs/reference/nx-json" }
   - { name: "Nx — Inputs reference", url: "https://nx.dev/docs/reference/inputs" }
+  - { name: "Nx — nx.json reference (namedInputs, targetDefaults)", url: "https://nx.dev/docs/reference/nx-json" }
   - { name: "Nx — Project configuration (implicitDependencies, dependsOn)", url: "https://nx.dev/docs/reference/project-configuration" }
   - { name: "Nx — Commands reference", url: "https://nx.dev/docs/reference/nx-commands" }
 files:
   - "nx.json"
   - "apps/ledger-api/project.json"
 prereqs: ["26", "31"]
-figures: 7
+figures: 9
+deferred:
+  - { what: "libraries inside the frontend, and the first `^build` that has real work to do", where: "lesson 33" }
+  - { what: "rules about which project may use which (tags and the lint rule that enforces them)", where: "lesson 35" }
+  - { what: "Nx plugins that write targets for you (inferred tasks, such as `lint`)", where: "lesson 36" }
 ---
 
-:::questions
-1. **One template, five tasks.** You add a `title` to the "Low balance" badge in `account-card.html` and run `npx nx run-many -t build test`. Nx lists five tasks, runs two of them in 3.8 s and takes three from its cache. Which two ran, and how did Nx decide without being told?
-2. **Twenty-nine seconds or twenty-three milliseconds.** `npx nx run ledger-api:test --output-style=static` took 29.5 s. The same command again took 23 ms, Maven never started, and yet the terminal showed Maven's `BUILD SUCCESS` with timestamps from the first run. Where did that log come from?
-3. **The backend that did not notice.** At the start of this lesson, `npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` prints `["api-contract","api-client","ledger-web"]`. The Java build generates its interfaces from that very file, yet `ledger-api` is missing. Why can Nx not see it, and what does it take to fix?
-
-*Write a guess for each. The first answer is a list of files Nx hashed; the second, a folder in your home directory; the third, an arrow Nx cannot draw by itself.*
-:::
-
-## Where Ledger stands: one bank, four projects, everything rebuilt every time
-
-Five phases have built one working, secured bank: the Spring Boot reactor (lessons 01–08), accounts, transfers and history in H2 (09–14), the Angular app (15–22), one OpenAPI contract generating both tiers (23–27), and authentication and ownership (28–31).
-
-All of it lives in one **Nx workspace**: a repository whose tool, Nx, knows the **projects** inside it (`ledger-web`, `ledger-api`, `api-client`, `api-contract`) and the **targets** each one has (`build`, `test`, `serve`, …), as lesson 17 showed when you edited `project.json`. So far Nx has been a launcher: `nx test ledger-api` runs `./mvnw test` every time, whatever you changed. Only lesson 26's `api-client:generate` is cached. Phase 6 makes Nx earn its place: this lesson teaches it which tasks a change can reach and lets it skip the rest; lessons 33 and 34 split the Angular app into libraries; lesson 35 forbids the wrong arrows between them; lesson 36 lets plugins write configuration for you (Figure 32.1).
+After lesson 31, Ledger is a working, secured bank: Alice logs in, sees only her own accounts and sends Bob 40.00. All of it lives in one folder, and since lesson 15 you have typed commands that start with `npx nx` there without being told what Nx really is. Lesson 17 showed the job sheets Nx reads, and that is all Nx has done so far: start the tool a job sheet names. Every run of the server's tests through Nx runs every Java test again, about 21 seconds each time, whatever you changed or did not change. This lesson explains what the folder is, why a tool like Nx exists for it, and teaches Nx two things: which projects depend on which, so a change retests exactly the projects it can reach, and when a result can be replayed instead of recomputed. After it, changing the contract retests both the server and the frontend, and repeating an unchanged test run takes milliseconds.
 
 ```diagram
 {
+  "type": "map",
+  "view": "workspace",
+  "highlight": "spec",
+  "builtThrough": "32",
   "figure": "32.1",
-  "caption": "Phase 6 adds nothing a bank customer can see: it works on the Nx workspace that holds every other box, starting with the graph Nx keeps of them.",
-  "look": "Look at the crimson box at the bottom of the middle column. Every other box is a project or part of one; this lesson changes only the two configuration files that tell Nx how those projects relate.",
-  "type": "boxes",
-  "width": 520,
-  "legend": [
-    { "role": "frontend", "label": "Angular" },
-    { "role": "backend", "label": "Spring Boot / Express" },
-    { "role": "build", "label": "Build tooling" },
-    { "role": "infra", "label": "Database" },
-    { "state": "current", "label": "this lesson" },
-    { "state": "built", "label": "phases 1–5" },
-    { "state": "muted", "label": "later" }
-  ],
-  "groups": [
-    { "label": "apps/ledger-web", "nodes": ["web", "proxy", "client", "auth", "e2e"], "role": "frontend" },
-    { "label": "apps/ledger-api", "nodes": ["security", "app", "core", "flyway", "h2", "contract", "pom"], "role": "backend" }
-  ],
-  "nodes": [
-    { "id": "web", "label": "Angular app", "sub": "components · signals · forms", "role": "frontend", "state": "built", "x": 20, "y": 40, "w": 150, "h": 46 },
-    { "id": "proxy", "label": "Dev proxy", "sub": "/api → :8080", "role": "frontend", "state": "built", "x": 20, "y": 108, "w": 150, "h": 40 },
-    { "id": "client", "label": "Generated client", "sub": "libs/api-client", "role": "frontend", "state": "built", "x": 20, "y": 168, "w": 150, "h": 40 },
-    { "id": "auth", "label": "Login · guard", "sub": "lesson 30", "role": "frontend", "state": "built", "x": 20, "y": 226, "w": 150, "h": 40 },
-    { "id": "e2e", "label": "Playwright e2e", "role": "frontend", "state": "muted", "x": 20, "y": 284, "w": 150, "h": 32 },
-    { "id": "notify", "label": "Express notifications", "sub": ":3001", "role": "backend", "state": "muted", "x": 195, "y": 40, "w": 145, "h": 46 },
-    { "id": "spec", "label": "OpenAPI contract", "sub": "libs/api-contract", "role": "build", "state": "built", "x": 195, "y": 168, "w": 145, "h": 40 },
-    { "id": "nx", "label": "Nx workspace", "sub": "graph · cache · affected", "role": "build", "state": "current", "x": 195, "y": 272, "w": 145, "h": 44 },
-    { "id": "security", "label": "Security filter chain", "sub": "lessons 28–31", "role": "backend", "state": "built", "x": 370, "y": 40, "w": 135, "h": 46 },
-    { "id": "app", "label": "ledger-app", "sub": "controllers", "role": "backend", "state": "built", "mono": true, "x": 370, "y": 108, "w": 135, "h": 40 },
-    { "id": "core", "label": "ledger-core", "sub": "entities · services", "role": "backend", "state": "built", "mono": true, "x": 370, "y": 168, "w": 135, "h": 40 },
-    { "id": "flyway", "label": "Flyway", "role": "infra", "state": "built", "x": 370, "y": 222, "w": 64, "h": 28 },
-    { "id": "h2", "label": "H2", "role": "infra", "state": "built", "x": 441, "y": 222, "w": 64, "h": 28 },
-    { "id": "contract", "label": "ledger-contract", "role": "backend", "state": "built", "mono": true, "x": 370, "y": 256, "w": 135, "h": 28 },
-    { "id": "pom", "label": "Parent POM + mvnw", "role": "build", "state": "built", "x": 370, "y": 290, "w": 135, "h": 28 }
-  ],
-  "edges": [
-    { "from": "web", "to": "proxy", "label": "/api/**", "mono": true },
-    { "from": "proxy", "to": "security", "label": "HTTP :8080", "via": [ { "x": 355, "y": 128 }, { "x": 355, "y": 63 } ], "labelPos": 0.25 },
-    { "from": "security", "to": "app", "label": "if allowed" },
-    { "from": "app", "to": "core", "label": "calls" },
-    { "from": "spec", "to": "client", "style": "dashed" }
-  ]
+  "caption": "This lesson is about the folder that holds every other part of Ledger, and about the contract in its middle, which both generated sides come from.",
+  "look": "Look at the two dashed arrows out of the crimson contract. Nx knows about the one to the generated client; by the end of this lesson it also knows about the one into the Java server."
 }
 ```
 
-## Nx already keeps a map of who uses whom
+Figure 32.1 is the third view of the standing map, the one lessons 23 to 26 used: where things live on disk. The stack view (your code on Spring Boot on Spring Framework on the JVM, Maven beside it) is still true; it describes one box of this picture, `apps/ledger-api`. Phase 6 is about the outer frame, the box labelled "Nx workspace", which nobody using the bank ever sees.
 
-Before Nx can skip anything it has to know what depends on what. It builds a **project graph**: one node per project, one arrow from each project to every project it uses. Most arrows it finds by reading source code. `apps/ledger-web/src/app/app.config.ts` contains `import { provideApi } from '@ledger/api-client';`, `tsconfig.base.json` maps that name to `libs/api-client`, and so Nx draws `ledger-web → api-client`, a **static** dependency. The graph can be drawn in the browser with `npx nx graph`, or written to a file:
+## One folder, four projects
+
+Open the course's top folder in your copy of Ledger and count what is in it. There is an Angular app, a Java server, a contract file and a client generated from it. Nx calls each of these a **project**, and it can list them for you:
 
 ```text
-$ npx nx graph --file=graph.json          # then printed graph.dependencies, one line per project
-api-contract ->
-api-client -> api-contract(implicit)
-ledger-web -> api-client(static)
-ledger-api ->
+$ npx nx show projects
+["api-contract","api-client","ledger-api","ledger-web"]
 ```
 
-The `implicit` arrow is lesson 26's work. No TypeScript file imports a YAML file, so you declared it by hand in `libs/api-client/project.json` with `"implicitDependencies": ["api-contract"]`; the docs' reason is that "Some dependencies cannot be deduced statically". The last line is the problem of this lesson: `ledger-api` uses nothing (Figure 32.2).
+| Project | Folder | What it is | Which tool builds it |
+|---|---|---|---|
+| `ledger-web` | `apps/ledger-web` | the Angular app, the counter in the lobby | Angular's build tools |
+| `ledger-api` | `apps/ledger-api` | the Spring Boot server, everyone behind the glass | Maven |
+| `api-contract` | `libs/api-contract` | the OpenAPI contract, the bank's printed slip form | nothing: it is a file other projects read |
+| `api-client` | `libs/api-client` | the TypeScript client generated from the contract | the OpenAPI generator (lesson 26) |
+
+A **monorepo** is one repository that holds several projects like this, instead of one repository per project. If you have kept a Python backend and a JavaScript frontend in two separate repositories, you know the alternative: a change to a field name means two pull requests in two places, merged in the right order, with a window between them where the two sides disagree. In one repository, the contract change, the regenerated client and the server that implements it go in as one commit. That is why lesson 23's contract could become the single source both sides are generated from: they live side by side.
+
+**But why does this need a special tool?** Because a monorepo creates a problem of its own. One folder now holds four projects built by three different tools, and every change raises the question "what must I rebuild and retest?". There are two obvious answers, and both are bad.
+
+The first is "everything, every time". It is safe and slow, and it gets slower as the folder grows. Today it means the Java tests, the Angular build and the Angular tests after a one-word change to a page's heading. The second is "only what I think I touched", decided by hand. It is fast until the day you forget. Lesson 26 showed the case that matters: a renamed field in the contract breaks the Java server and the Angular app at the same time, and the person who edited a YAML file has no reason to think of either.
+
+Picture a house under renovation, the image lesson 00 used. After you redo the kitchen you do not re-inspect the whole house. You re-inspect the kitchen and every room that shares its plumbing, and you need the plumbing plan to know which rooms those are. And a room that was inspected last week and has not been touched since still has a valid certificate; inspecting it again would tell you nothing new. Those two sentences are this lesson: the plumbing plan is the project graph, re-inspecting only the rooms the work touched is "affected", and the certificate that stays valid while the room is unchanged is the cache.
+
+## What Nx is, and where it sits
+
+**Nx** is a task runner for a monorepo. It does not compile Java or TypeScript and it does not run a single test itself. It keeps the job sheets of every project, works out which jobs a request needs and in what order, and sends the right tool to do each one. Lesson 17 put it in the branch picture: if Maven is the contractor who fits out the branch, Nx is the site office that keeps the job sheets for every building on the estate and sends the right contractor when you name a building and a job.
+
+That gives Nx a place on the map. Maven stands beside the server's stack, building it and gone when it runs. Nx stands one step further out, beside everything: above Maven, above Angular's build tools and above the OpenAPI generator, because it is the one that calls them.
 
 ```diagram
 {
   "figure": "32.2",
-  "caption": "At the end of phase 5 the project graph has two arrows, and the Java backend floats free of the contract it is generated from.",
-  "look": "Look at what is missing under the contract: no arrow from ledger-api. Nx reads TypeScript imports; a path inside a POM is invisible to it.",
   "type": "boxes",
   "width": 520,
+  "caption": "Nx builds nothing itself: for each job it starts the tool written on that project's job sheet, and the tool does the work.",
+  "look": "Look at the arrows out of Nx: every one ends at another tool, never at the code. Nx decides what runs and in which order; Maven, Angular's builder and the generator do the running.",
+  "legend": [
+    { "role": "build", "label": "build tools" },
+    { "role": "backend", "label": "the server" },
+    { "role": "frontend", "label": "the frontend" }
+  ],
+  "nodes": [
+    { "id": "nx", "label": "Nx", "sub": "job sheets · graph · cache", "role": "build", "x": 170, "y": 0, "w": 180, "h": 46, "accent": true },
+    { "id": "mvn", "label": "Maven", "sub": "./mvnw test", "role": "build", "x": 0, "y": 110, "w": 150, "h": 44 },
+    { "id": "ng", "label": "Angular builder", "sub": "build · test · serve", "role": "build", "x": 185, "y": 110, "w": 150, "h": 44 },
+    { "id": "gen", "label": "OpenAPI generator", "sub": "generate", "role": "build", "x": 370, "y": 110, "w": 150, "h": 44 },
+    { "id": "api", "label": "apps/ledger-api", "role": "backend", "mono": true, "x": 0, "y": 210, "w": 150, "h": 40 },
+    { "id": "web", "label": "apps/ledger-web", "role": "frontend", "mono": true, "x": 185, "y": 210, "w": 150, "h": 40 },
+    { "id": "cli", "label": "libs/api-client", "role": "frontend", "mono": true, "x": 370, "y": 210, "w": 150, "h": 40 }
+  ],
+  "edges": [
+    { "from": "nx", "to": "mvn", "label": "starts" },
+    { "from": "nx", "to": "ng", "label": "starts" },
+    { "from": "nx", "to": "gen", "label": "starts" },
+    { "from": "mvn", "to": "api", "label": "builds", "style": "muted" },
+    { "from": "ng", "to": "web", "label": "builds", "style": "muted" },
+    { "from": "gen", "to": "cli", "label": "writes", "style": "muted" }
+  ]
+}
+```
+
+### Projects, targets and tasks
+
+Lesson 17 gave you two of Nx's words. A project's `project.json` lists its targets, the named jobs that can be done to it (build, test, serve), and each target names an executor, the tool that does the job.
+
+This lesson needs one more word. A **task** is one target of one project, written with a colon: `ledger-api:test` is "the test job of the server". When you type the familiar command to test the server, you are asking for that one task.
+
+Sometimes Nx prints a third part, as in `ledger-web:build:production`. That last word is a **configuration**, the thing lesson 17 parked when it showed you the block of that name in the app's job sheet: a named set of options laid over the target's normal ones. The Angular build has a production flavour (small, optimised files) and a development flavour (fast to build, easy to debug), and the build picks production when you name neither. You need to be able to read the name; which options a configuration changes is lookup.
+
+### The same idea as the reactor, one floor up
+
+You have met a tool that does part of this job. In lesson 07, Maven's reactor read the server's modules, saw that `ledger-app` uses `ledger-core`, and built them in that order. The reactor knows what depends on what inside the Java server. It knows nothing outside it: not the Angular app, not the contract file, not the generated client.
+
+Nx does the same thing one floor up. Its unit is a whole project, and it knows about every project in the folder, whatever language it is written in. The two do not compete. When Nx decides that `ledger-api:test` must run, it starts `./mvnw test`, and from then on the reactor orders the modules inside, exactly as in lesson 07.
+
+```diagram
+{
+  "figure": "32.3",
+  "type": "boxes",
+  "width": 520,
+  "caption": "Nx orders whole projects across the workspace; inside one of them, the Java server, Maven's reactor orders the modules.",
+  "look": "Look at the edge of the inner box. Nx sees ledger-api as one box and never looks inside it; the reactor sees only what is inside and never looks out.",
   "legend": [
     { "role": "frontend", "label": "Angular projects" },
-    { "role": "build", "label": "contract" },
-    { "role": "backend", "label": "Maven project" },
+    { "role": "backend", "label": "the server and its modules" },
+    { "role": "build", "label": "the contract" }
+  ],
+  "groups": [
+    { "label": "Nx: the whole workspace", "nodes": ["web", "client", "spec", "api", "app", "core", "contract"] },
+    { "label": "Maven's reactor", "nodes": ["app", "core", "contract"], "role": "backend" }
+  ],
+  "nodes": [
+    { "id": "web", "label": "ledger-web", "role": "frontend", "mono": true, "x": 10, "y": 30, "w": 130, "h": 40 },
+    { "id": "client", "label": "api-client", "role": "frontend", "mono": true, "x": 10, "y": 120, "w": 130, "h": 40 },
+    { "id": "spec", "label": "api-contract", "role": "build", "mono": true, "x": 10, "y": 210, "w": 130, "h": 40 },
+    { "id": "api", "label": "ledger-api", "sub": "one project to Nx", "role": "backend", "mono": true, "x": 175, "y": 30, "w": 130, "h": 44 },
+    { "id": "app", "label": "ledger-app", "role": "backend", "mono": true, "x": 380, "y": 60, "w": 120, "h": 36 },
+    { "id": "core", "label": "ledger-core", "role": "backend", "mono": true, "x": 380, "y": 135, "w": 120, "h": 36 },
+    { "id": "contract", "label": "ledger-contract", "role": "backend", "mono": true, "x": 380, "y": 210, "w": 120, "h": 36 }
+  ],
+  "edges": [
+    { "from": "web", "to": "client", "label": "uses" },
+    { "from": "client", "to": "spec", "label": "made from", "style": "dashed" },
+    { "from": "api", "to": "app", "label": "runs", "style": "muted" },
+    { "from": "app", "to": "core", "label": "uses" },
+    { "from": "core", "to": "contract", "label": "uses" }
+  ]
+}
+```
+
+If you met `make` in a C course, Nx is closer to it than to pip: a list of jobs, what each job depends on, and the rule "do not redo a job whose ingredients have not changed". The difference is that `make` compares file timestamps and Nx compares file contents, which the cache section explains.
+
+## The project graph: who uses whom
+
+Nx can only skip work if it knows what depends on what. It keeps a **project graph**: one box per project, and an arrow from each project to every project it uses. The arrow means "uses"; read it as "`ledger-web` uses `api-client`".
+
+Where do the arrows come from? Mostly from your code. The app's configuration file, `app.config.ts`, contains this line:
+
+```ts apps/ledger-web/src/app/app.config.ts (one import)
+import { provideApi } from '@ledger/api-client';
+```
+
+Nx reads the TypeScript files of every project, finds imports like this one, works out which project the imported name belongs to (the name is an alias that lesson 26 pointed at the client's folder; lesson 33 opens that mechanism up), and draws the arrow. Nobody declares it. Nx calls such an arrow **static**: it was found in the source.
+
+Some arrows cannot be found that way. No TypeScript file imports a YAML file, so Nx can never discover that the generated client is made from the contract. Lesson 26 declared that arrow by hand, with one line in the client's job sheet: `"implicitDependencies": ["api-contract"]`. Nx calls a declared arrow **implicit**. The Nx docs give the reason in one sentence: "Some dependencies cannot be deduced statically".
+
+You can ask Nx for the graph. The first command below opens it as a picture in your browser; the second writes it to a file instead.
+
+```bash
+npx nx graph
+npx nx graph --file=graph.json
+```
+
+Here are the dependencies from that file at the start of this lesson, one line per project:
+
+```text
+api-contract ->
+api-client -> api-contract(implicit)
+ledger-api ->
+ledger-web -> api-client(static)
+```
+
+```diagram
+{
+  "figure": "32.4",
+  "type": "boxes",
+  "width": 520,
+  "caption": "At the start of this lesson the project graph has two arrows, and the Java server floats free of the contract it is generated from.",
+  "look": "Look at what is missing under the contract: no arrow from ledger-api. The server does read the YAML, but through a path written in a POM, and Nx does not read POMs.",
+  "legend": [
+    { "role": "frontend", "label": "Angular projects" },
+    { "role": "build", "label": "the contract" },
+    { "role": "backend", "label": "the Maven project" },
     { "line": "dashed", "label": "implicit, declared by hand" }
   ],
   "nodes": [
-    { "id": "web", "label": "ledger-web", "sub": "app", "role": "frontend", "mono": true, "x": 0, "y": 30, "w": 130, "h": 44 },
-    { "id": "client", "label": "api-client", "sub": "generated TS", "role": "frontend", "mono": true, "x": 195, "y": 30, "w": 130, "h": 44 },
+    { "id": "web", "label": "ledger-web", "sub": "the app", "role": "frontend", "mono": true, "x": 0, "y": 30, "w": 120, "h": 44 },
+    { "id": "client", "label": "api-client", "sub": "generated TS", "role": "frontend", "mono": true, "x": 185, "y": 30, "w": 120, "h": 44 },
     { "id": "contract", "label": "api-contract", "sub": "ledger-api.yaml", "role": "build", "mono": true, "x": 390, "y": 30, "w": 130, "h": 44 },
-    { "id": "api", "label": "ledger-api", "sub": "Maven reactor", "role": "backend", "mono": true, "x": 390, "y": 140, "w": 130, "h": 44 }
+    { "id": "api", "label": "ledger-api", "sub": "Maven reactor", "role": "backend", "mono": true, "x": 390, "y": 150, "w": 130, "h": 44, "accent": true }
   ],
   "edges": [
     { "from": "web", "to": "client", "label": "static" },
     { "from": "client", "to": "contract", "label": "implicit", "style": "dashed" }
   ],
   "notes": [
-    { "x": 0, "y": 150, "w": 360, "text": "No arrow: ledger-contract/pom.xml names the YAML in `<inputSpec>`, which Nx never reads." }
+    { "x": 0, "y": 160, "w": 360, "text": "No arrow: ledger-contract/pom.xml names the YAML file, and Nx never reads it." }
   ]
 }
 ```
 
-Arrows point from the user to the used. Read backwards, they answer: if I change *this*, who could notice?
+Lesson 24 wired the Java side: the POM of `ledger-contract` names the YAML file, and Maven generates the Java interfaces from it on every build. That is a real dependency, and it is invisible to Nx. Nx reads TypeScript imports and `project.json` files. A path inside a POM is, to Nx, text in a file it has no reason to open.
 
-:::yourturn Reading the arrows
-(a) Which line of which file gives Nx the arrow `ledger-web → api-client`? (b) If you deleted `implicitDependencies` from `libs/api-client/project.json`, which line of the `nx graph` output would change? (c) Why does no arrow point from `api-client` to `ledger-web`?
+Arrows point from the user to the used. Read them backwards and they answer the question this lesson is about: **if I change this project, who could notice?** A change to `api-client` could break `ledger-web`, which uses it. A change to `ledger-web` can break nobody else, because no arrow points at it.
 
----
-
-(a) `import { provideApi } from '@ledger/api-client';` in `apps/ledger-web/src/app/app.config.ts` (and the other files that import the alias), resolved through `tsconfig.base.json`'s `paths` to a file inside `libs/api-client`. (b) `api-client -> api-contract(implicit)` would become `api-client ->`, and Figure 32.2 would lose its dashed arrow. (c) Arrows mean "uses". The client knows nothing about the app; the app imports the client.
+:::keyidea The graph is the plumbing plan
+The project graph has one box per project and an arrow from each project to what it uses, found in imports or declared by hand. Read backwards, the arrows say who could notice a change. An arrow Nx does not know about is a pipe missing from the plan: work on one room will never send the inspector to the other.
 :::
 
-## A change spreads backwards along the arrows
+:::yourturn Reading the arrows
+Use Figure 32.4. (a) Which line of which file gives Nx the arrow from `ledger-web` to `api-client`? (b) If you deleted `implicitDependencies` from `libs/api-client/project.json`, which line of the graph output would change, and how? (c) Why does no arrow point from `api-client` to `ledger-web`?
+---
+(a) The import of `provideApi` in the app's `app.config.ts`, listed above (and every other app file that imports from the same name). Nx resolves the name to a file inside the client's folder and draws the arrow.
 
-The graph turns "what did I change?" into "what could break?". You edit Alice's card template, `apps/ledger-web/src/app/accounts/account-card.html`. That file belongs to `ledger-web`, and no project uses `ledger-web`, so the answer is one project:
+(b) `api-client -> api-contract(implicit)` would become `api-client ->`, and Figure 32.4 would lose its dashed arrow. A contract change would then reach only `api-contract` itself.
+
+(c) The arrow means "uses". The app imports the client; the client imports nothing from the app and does not know it exists.
+:::
+
+## Affected: retest the rooms the work touched
+
+With the graph, Nx can answer "what could this change break?" without running anything. The command is `npx nx show projects --affected`. It looks at which files changed, finds the project each file belongs to, and follows the arrows backwards.
+
+By default it works out the changed files by comparing your working folder with the main branch of your repository. The `--files` option names a file by hand instead, which is how you ask "what if I changed this?".
+
+Start with Alice's account card, a template inside the app:
 
 ```text
 $ npx nx show projects --affected --files=apps/ledger-web/src/app/accounts/account-card.html --json
 ["ledger-web"]
 ```
 
-**`nx show projects --affected`** lists the projects a set of changed files can reach. **`--files`** names the changes by hand; without it Nx compares two Git states, by default "your `main` branch" (the **base**) and "your current file system" (the **head**), and **`--uncommitted`** limits it to edits you have not committed yet. The same flags work on **`nx affected -t test`**, which runs the target in every affected project instead of listing them.
+The file belongs to `ledger-web`, nothing points at `ledger-web`, so the answer is one project. Nx would not run a single Java test for this change, and it is right not to: nothing in the server can see a template.
 
-:::keyidea Only retest the rooms you renovated
-A bank renovating one branch office does not re-inspect every building it owns. It re-inspects the renovated room and every room wired to it. The project graph is the wiring plan, and `nx affected` is the inspector who reads it: a change to Alice's card reaches `ledger-web` and stops, because nothing is wired to the app.
-:::
-
-Now the edit that matters most in this workspace, the contract:
+Now the file that matters most in this workspace, the contract:
 
 ```text
 $ npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml --json
 ["api-contract","api-client","ledger-web"]
 ```
 
-The ripple follows Figure 32.2's arrows backwards and stops at the app. Yet a renamed field in that YAML breaks `ApiMapper.java`, as lesson 26 showed: an inspector who skips the backend after a contract change is worse than none.
+The change spreads from the contract to the client (the dashed arrow) and from the client to the app (the solid one), and stops. `ledger-api` is missing. Yet lesson 26 renamed a field in this very file and watched the Java build fail at `ApiMapper.java`. An inspector who skips the server after a contract change is worse than no inspector, because you trust the green result.
 
-## Nx cannot read a POM, so you draw the arrow
+:::trap "Not affected" is not "cannot break"
+`nx affected` knows only the arrows in its graph. When it leaves a project out, it means "no arrow I know of leads there", and the missing pipe of Figure 32.4 is exactly such a case. Before you trust an affected list, ask whether every way one project reads another is either an import Nx can see or an arrow someone declared.
+:::
 
-The fix is the one lesson 26 used for the client, one key in `apps/ledger-api/project.json`:
+### Drawing the missing arrow
 
-```json
+The fix is the one lesson 26 used for the client: tell Nx in `apps/ledger-api/project.json` that the server depends on the contract.
+
+```json apps/ledger-api/project.json (excerpt)
 "implicitDependencies": ["api-contract"],
 ```
 
-After it, the same command prints `["api-contract","api-client","ledger-web","ledger-api"]` and `nx graph` gains `ledger-api -> api-contract(implicit)` (Figure 32.3).
+After that line, the same question gets the right answer, and the graph file gains `ledger-api -> api-contract(implicit)`:
+
+```text
+$ npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml --json
+["api-contract","api-client","ledger-web","ledger-api"]
+```
 
 ```diagram
 {
-  "figure": "32.3",
-  "caption": "One hand-drawn arrow is the difference between a contract change reaching three projects and reaching all four.",
-  "look": "Look at the ledger-api box in each panel: dashed and untouched in (a), affected in (b), and the only thing that changed is the crimson arrow.",
+  "figure": "32.5",
   "type": "panels",
   "width": 520,
   "columns": 1,
+  "caption": "One declared arrow is the difference between a contract change reaching three projects and reaching all four.",
+  "look": "Look at ledger-api in each panel: dashed and skipped in (a), affected in (b). The only thing that changed between them is the crimson arrow.",
   "legend": [
     { "role": "frontend", "label": "Angular projects" },
-    { "role": "build", "label": "contract" },
-    { "role": "backend", "label": "Maven project" },
+    { "role": "build", "label": "the contract" },
+    { "role": "backend", "label": "the Maven project" },
     { "box": "dashed", "label": "not affected" }
   ],
   "panels": [
-    { "title": "(a) lesson 31: you edit `ledger-api.yaml`", "spec": { "type": "boxes",
+    { "title": "(a) start of the lesson: you edit ledger-api.yaml", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web", "sub": "affected", "role": "frontend", "mono": true, "x": 0, "y": 20, "w": 130, "h": 44 },
         { "id": "client", "label": "api-client", "sub": "affected", "role": "frontend", "mono": true, "x": 195, "y": 20, "w": 130, "h": 44 },
-        { "id": "contract", "label": "api-contract", "sub": "changed", "role": "build", "mono": true, "accent": true, "x": 390, "y": 20, "w": 130, "h": 44 },
+        { "id": "contract", "label": "api-contract", "sub": "changed", "role": "build", "mono": true, "x": 390, "y": 20, "w": 130, "h": 44 },
         { "id": "api", "label": "ledger-api", "sub": "not affected", "role": "backend", "mono": true, "dashed": true, "x": 390, "y": 110, "w": 130, "h": 44 }
       ],
       "edges": [
@@ -195,7 +301,7 @@ After it, the same command prints `["api-contract","api-client","ledger-web","le
         { "from": "client", "to": "contract", "style": "dashed" }
       ]
     } },
-    { "title": "(b) after `implicitDependencies: [\"api-contract\"]`", "spec": { "type": "boxes",
+    { "title": "(b) after implicitDependencies in ledger-api", "spec": { "type": "boxes",
       "nodes": [
         { "id": "web", "label": "ledger-web", "sub": "affected", "role": "frontend", "mono": true, "x": 0, "y": 20, "w": 130, "h": 44 },
         { "id": "client", "label": "api-client", "sub": "affected", "role": "frontend", "mono": true, "x": 195, "y": 20, "w": 130, "h": 44 },
@@ -212,82 +318,131 @@ After it, the same command prints `["api-contract","api-client","ledger-web","le
 }
 ```
 
-Ask a sharper question, though, and the arrow is not enough. Nx 24 does not run "every task of an affected project"; that was Nx 23 and earlier. It selects tasks: "Nx selects a task when your change touches one of its inputs, not by the task hierarchy in the task graph." With only the arrow added, `npx nx show projects --affected -t test --files=…/ledger-api.yaml` still printed `["ledger-web"]`. The project is affected; its `test` task is not, because that task does not yet say the contract is one of its **inputs**.
+The command that actually runs the work, rather than listing it, is `npx nx affected -t test`: run the test target of everything affected. Adding the same target to the listing question asks a sharper thing, "which test tasks are affected?", and that question still comes back without the server, even with the arrow in place. Why is the subject of the next section: in the version of Nx this course uses, a task is affected only when a changed file is among its inputs, and the server's tasks do not have any yet.
 
 :::yourturn Predict the ripple
-At the lesson-31 state (no arrow yet), predict `npx nx show projects --affected --files=<file> --json` for (a) `libs/api-client/project.json`, (b) `apps/ledger-api/ledger-core/pom.xml`, (c) the workspace `README.md`.
-
+At the start of this lesson (no arrow from the server yet), predict what the affected question of this section prints when `--files` names (a) the client's job sheet, `libs/api-client/project.json`, (b) the POM of the server's core module, (c) the README in the workspace's top folder.
 ---
+(a) `["api-client","ledger-web"]`: the file belongs to `api-client`, and the app uses the client.
 
-(a) `["api-client","ledger-web"]`: the file belongs to `api-client`, and the app uses the client. (b) `["ledger-api"]`: a file inside `apps/ledger-api` belongs to that project, and nothing uses the backend. (c) `[]`: the root README belongs to no project and is not a workspace-wide input, so nothing is affected. These are the outputs we got.
+(b) `["ledger-api"]`: a file inside `apps/ledger-api` belongs to that project, and nothing uses the server. Note that Nx does not know or care that this is the POM of one module; to Nx the whole folder is one project.
+
+(c) `[]`: the top-level README belongs to no project, so nothing is affected. These are the outputs we got.
 :::
 
-## A task's fingerprint is its inputs
+## The cache: a certificate that stays valid while nothing changes
 
-Lesson 26 gave `api-client:generate` an `inputs` list: the files whose contents form the task's **hash**, a fingerprint Nx computes before running anything.
+Affected answers "which projects might this change break". The cache answers a different question: "have I already done exactly this job?". Try it at the start of the lesson. Run the server's tests twice in a row, changing nothing in between:
 
-:::keyidea One list answers two questions
-`nx affected` asks "did a changed file land in this task's inputs?"; the cache asks "have I seen this exact fingerprint before?". Both read the same inputs list, so a missing input breaks both at once.
-:::
+```text
+$ npx nx run ledger-api:test --output-style=static     # first time
+Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+Run duration: 4m 28s
+Cache:        0/1 hit (0%)
+$ npx nx run ledger-api:test --output-style=static     # again, nothing changed
+Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+Run duration: 21.0s
+Cache:        0/1 hit (0%)
+```
 
-The docs list what goes in: "Project source files and files from project dependencies", "Relevant workspace configuration", "Versions of external dependencies", "Runtime values" and "Command-line arguments passed to the task".
+(Output shortened to the lines that matter. `nx run` followed by a task name is the long form of the familiar test command, and `--output-style=static` asks for plain output.) The first run was slow because the machine was busy with other builds; the timing to look at is the second. It did 21 seconds of work, compiling and running all 73 tests, to reach the same answer as the first, and Nx's summary says why: zero hits, nothing was taken from a cache. Nothing it read had changed, so nothing it could print could have changed either. That is the inspector re-inspecting a room nobody has touched since last week.
 
-`nx.json` names reusable file lists once, in **`namedInputs`**:
+The renovation picture gives the rule. A room's inspection certificate stays valid for as long as the room is unchanged. Change one tile, and the certificate is void. So the question is never "when was this inspected?" but "is this room exactly as it was when it was inspected?". For a task, the room is its **inputs**: every file and setting whose contents can change the task's result.
 
-```jsonc
+### The fingerprint
+
+To answer "exactly as it was" quickly, Nx computes a **hash** of the inputs before running anything. A hash is a short fingerprint calculated from the contents of the inputs: the same contents always give the same fingerprint, and changing any byte of any input gives a different one. If you know Python's `functools.cache`, which remembers a function's result for each set of arguments it has seen, the idea is the same, with two differences: the "arguments" are file contents, and the remembered results are kept on disk, so they survive closing the terminal.
+
+The Nx docs list what goes into the fingerprint: "Project source files and files from project dependencies", "Relevant workspace configuration", "Versions of external dependencies", "Runtime values, such as the operating system and CPU architecture" and "Command-line arguments passed to the task". A task opts in with three keys on its target:
+
+- **`"cache": true`** turns caching on for this task.
+- **`"inputs"`** lists the files and values that make up the fingerprint.
+- **`"outputs"`** names the folders the task writes and Nx should store, so they can be put back later.
+
+You saw these three keys once, in lesson 26, on the generator's target. Here they go on the server's targets. This is the `test` target of `apps/ledger-api/project.json` after this lesson:
+
+```json apps/ledger-api/project.json (the test target)
+"test": {
+  "executor": "nx:run-commands",
+  "cache": true,
+  "inputs": ["maven", "^production"],
+  "outputs": ["{projectRoot}/*/target/surefire-reports"],
+  "options": {
+    "cwd": "apps/ledger-api",
+    "command": "./mvnw -B -ntp test"
+  }
+},
+```
+
+The executor and options lines are lesson 17's: run this command in that folder. The three new lines are what this section is about. The output folder, `surefire-reports`, is where Maven's test runner writes each module's test results.
+
+### Named lists of inputs
+
+The two entries in the inputs list are names, not files. Writing the same file list into every target would be tedious and easy to get wrong, so `nx.json`, the workspace's settings file, defines named lists once, and targets refer to them by name. Two names were already there, and this lesson adds a third:
+
+```jsonc nx.json (namedInputs, after this lesson)
 "namedInputs": {
-  "default": ["{projectRoot}/**/*", "sharedGlobals"],        // every file of the project
+  "default": ["{projectRoot}/**/*", "sharedGlobals"],    // every file of the project
   "production": [
     "default",
     "!{projectRoot}/.eslintrc.json",
     "!{projectRoot}/eslint.config.mjs",
-    "!{projectRoot}/**/*.spec.ts",                            // NEW: a spec cannot change the shipped app
-    "!{projectRoot}/tsconfig.spec.json"                       // NEW
+    "!{projectRoot}/**/*.spec.ts",                       // new: a test file cannot change the shipped app
+    "!{projectRoot}/tsconfig.spec.json"                  // new
   ],
-  "maven": [                                                  // NEW: what ./mvnw actually reads
+  "maven": [                                             // new: the files ./mvnw reads
     "{projectRoot}/**/pom.xml",
     "{projectRoot}/**/src/**/*",
     "{projectRoot}/.mvn/**/*",
     "{projectRoot}/mvnw",
-    { "env": "JAVA_HOME" }                                     // a different JDK is a different result
+    { "env": "JAVA_HOME" }                               // which JDK: another JDK, another result
   ],
   "sharedGlobals": []
 },
 ```
 
-A pattern starting with **`!`** subtracts files. **`{ "env": "JAVA_HOME" }`** puts the variable's value into the hash. And in a target, **`^`** means "of my dependencies": `"^production"` "references the named input from all project dependencies". Each of the backend's three cacheable targets in `apps/ledger-api/project.json` now reads:
+Read the patterns as file globs, like the ones Python's glob module takes: two stars mean "any depth of folders". `{projectRoot}` stands for the project's own folder, so the same list works for any project.
 
-```jsonc
-"test": {
-  "executor": "nx:run-commands",
-  "cache": true,
-  "inputs": ["maven", "^production"],                        // my Maven files + the contract's files
-  "outputs": ["{projectRoot}/*/target/surefire-reports"],    // what a hit restores
-  "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp test" }
-},
+A pattern that starts with an exclamation mark takes files away. So:
+
+- **`default`** is every file in the project's folder.
+- **`production`** is `default` minus the files that cannot change what ships: lint settings and test files. Editing a spec should rerun the tests, never the build.
+- **`maven`** is exactly what Maven reads in the server: every POM, every module's source folder, the wrapper and its settings, and the value of `JAVA_HOME`, the setting that says which Java installation to use.
+
+`maven` deliberately leaves out each module's `target` folder. That folder is what Maven writes, and an output must never be an input, or every run would invalidate its own certificate.
+
+### `^`: the files of what I depend on
+
+One symbol remains: the `^` in `"^production"`. It means "of my dependencies": the `production` files of every project this one has an arrow to. The Nx inputs reference puts it as: `^production` "references the named input from all project dependencies".
+
+This is where the graph and the cache meet. The server's only arrow, after this lesson, goes to `api-contract`. So `^production` for `ledger-api` means "the contract's files", and the YAML becomes part of the fingerprint of every server task. That also answers the question left open in the last section. With `"^production"` in its inputs, `ledger-api:test` is an affected task after a contract change:
+
+```text
+$ npx nx show projects --affected -t test --files=libs/api-contract/openapi/ledger-api.yaml --json
+["ledger-api","ledger-web"]
 ```
-
-`validate` and `build` get the same `cache` and `inputs`; `build`'s outputs are `["{projectRoot}/*/target"]` and `validate`'s are `[]` (it writes nothing worth restoring). `serve` and `clean` stay uncached: a running server has no result to replay. Now `^production` reaches `api-contract` along the new arrow, `ledger-api.yaml` is an input of `ledger-api:test`, and the task-level query prints `["ledger-api","ledger-web"]`. You can see the resolved list with **`npx nx show target inputs ledger-api:test`**; Figure 32.4 shows what it feeds.
 
 ```diagram
 {
-  "figure": "32.4",
-  "caption": "Everything that can change the result of ledger-api:test is folded into one hash, and that hash is the key under which the result is stored.",
-  "look": "Look at the second box from the top: the contract enters the backend's fingerprint only through ^production, which needs the arrow from Figure 32.3 to have anything to follow.",
+  "figure": "32.6",
   "type": "boxes",
   "width": 520,
+  "caption": "Everything that can change the result of ledger-api:test is folded into one fingerprint, and that fingerprint is the key under which the result is stored.",
+  "look": "Look at the crimson input: the contract enters the server's fingerprint only through ^production, which follows the arrow drawn in Figure 32.5. Without the arrow, ^production would have nothing to follow.",
   "legend": [
     { "role": "build", "label": "inputs" },
-    { "role": "infra", "label": "cache on disk" }
+    { "role": "infra", "label": "the cache on disk" }
   ],
   "nodes": [
-    { "id": "maven", "label": "maven", "sub": "pom.xml · src/** · mvnw", "role": "build", "mono": true, "x": 0, "y": 0, "w": 180, "h": 40 },
-    { "id": "prod", "label": "^production", "sub": "api-contract's files", "role": "build", "mono": true, "accent": true, "x": 0, "y": 52, "w": 180, "h": 40 },
-    { "id": "env", "label": "env JAVA_HOME", "sub": "the JDK's path", "role": "build", "mono": true, "x": 0, "y": 104, "w": 180, "h": 40 },
-    { "id": "cmd", "label": "command + config", "sub": "./mvnw -B -ntp test", "role": "build", "x": 0, "y": 156, "w": 180, "h": 40 },
-    { "id": "ext", "label": "external deps", "sub": "package-lock.json", "role": "build", "x": 0, "y": 208, "w": 180, "h": 40 },
-    { "id": "hash", "label": "hash", "sub": "one number", "role": "neutral", "x": 230, "y": 104, "w": 90, "h": 40 },
-    { "id": "cache", "label": "local cache", "sub": "~/.nx/<id>/cache", "role": "infra", "mono": true, "x": 400, "y": 104, "w": 120, "h": 40 }
+    { "id": "maven", "label": "maven", "sub": "POMs · src · mvnw", "role": "build", "mono": true, "x": 0, "y": 0, "w": 180, "h": 40 },
+    { "id": "prod", "label": "^production", "sub": "the contract's files", "role": "build", "mono": true, "accent": true, "x": 0, "y": 52, "w": 180, "h": 40 },
+    { "id": "env", "label": "env JAVA_HOME", "sub": "which JDK", "role": "build", "mono": true, "x": 0, "y": 104, "w": 180, "h": 40 },
+    { "id": "cmd", "label": "command + settings", "sub": "./mvnw -B -ntp test", "role": "build", "x": 0, "y": 156, "w": 180, "h": 40 },
+    { "id": "ext", "label": "npm package versions", "sub": "package-lock.json", "role": "build", "x": 0, "y": 208, "w": 180, "h": 40 },
+    { "id": "hash", "label": "hash", "sub": "fingerprint", "role": "neutral", "x": 225, "y": 104, "w": 80, "h": 40 },
+    { "id": "cache", "label": "local cache", "sub": "~/.nx/<id>/cache", "role": "infra", "mono": true, "x": 390, "y": 104, "w": 130, "h": 40 }
   ],
   "edges": [
     { "from": "maven", "to": "hash" },
@@ -300,43 +455,53 @@ A pattern starting with **`!`** subtracts files. **`{ "env": "JAVA_HOME" }`** pu
 }
 ```
 
-The last box is a surprise. The resolved inputs end with `"external": ["AllExternalDependencies"]`: with no `externalDependencies` input, Nx "will include the hash of all external dependencies", so an npm upgrade misses the Maven cache too (`--files=package-lock.json -t test` lists `ledger-api`).
+The last input in Figure 32.6 is a surprise worth knowing. Unless a target says otherwise, Nx adds the versions of every npm package in the workspace to every fingerprint, the Java server's included. So an npm upgrade, which changes `package-lock.json`, also invalidates the server's cached tests. The affected docs say it directly: "By default, a change to your package manager's lock file affects every task." How to narrow that is lookup.
 
-:::worked One template edit, five tasks
-After a full warm run, you add `title="Balance under 10.00"` to the badge in `account-card.html` and run `npx nx run-many -t build test`. For each task, is the file among its inputs, and what does Nx do?
-
-**Solution.** `run-many` asks for `build` and `test` on every project that has them, plus `api-client:generate`, which lesson 26 made a dependency of the web targets.
-
-| Task | Inputs include `account-card.html`? | Hash | Result |
-|---|---|---|---|
-| `api-client:generate` | no (contract, `openapitools.json`, ignore file) | unchanged | `[local cache]` |
-| `ledger-api:build` | no (`maven`, `^production`) | unchanged | `[local cache]` |
-| `ledger-api:test` | no | unchanged | `[local cache]` |
-| `ledger-web:build` | yes (`production` = every app file but specs) | new | ran |
-| `ledger-web:test` | yes (`default`) | new | ran |
-
-When we ran it Nx printed `Cache: 3/5 hit (60%)`, `Run duration: 3.8s`. Reverting the edit and running again gave `Cache: 5/5 hit (100%)` in 54 ms (Figure 32.6's warm run: 55 ms): the old hashes were still stored. The scheme now answers question 1.
+:::keyidea One list answers two questions
+A task's inputs answer both of Nx's questions. Affected asks "did a changed file land in this task's inputs?"; the cache asks "have I seen this exact fingerprint of the inputs before?". Both read the same list, so a missing input breaks both at once: the task is skipped when it should run, and replayed when it should rerun.
 :::
 
-:::yourturn A spec is not the app
-Append a comment to `account-card.spec.ts` (commit first; revert with `git checkout -- apps/ledger-web/src/app/accounts/account-card.spec.ts`). (a) Which of `ledger-web:build` and `ledger-web:test` misses? (b) What would the lesson-31 `nx.json` have done? (c) Why is the exclusion safe?
+The two halves of the fix also explain each other. The arrow alone (`implicitDependencies`) puts the server on the list of affected **projects**. The inputs alone would have nothing to follow, because `^` walks the arrows. Only both together make the contract part of the server's tasks. The affected docs say the same about Nx's current behaviour: "Nx selects a task when your change touches one of its inputs, not by the task hierarchy in the task graph." Older versions of Nx (23 and earlier) reran every task of an affected project; this course uses Nx 24, which selects task by task.
 
+:::worked One template edit, five tasks
+After a run in which everything has been cached, you add a tooltip ("Balance under 10.00") to the "Low balance" badge in Alice's account card template, `account-card.html`, and run `npx nx run-many -t build test`, which asks for build and test in every project that has them. Nx lists five tasks: the two web tasks, the two server tasks, and the generator's task, which lesson 26 made run before every web task. For each, is the edited file among its inputs, and what does Nx do?
+
+**Solution.** Go task by task and ask only "is `account-card.html` in this task's inputs?".
+
+| Task | Its inputs | Contains the template? | Fingerprint | What Nx does |
+|---|---|---|---|---|
+| `api-client:generate` | the contract, the generator's settings | no | unchanged | replays from the cache |
+| `ledger-api:build` | `maven`, `^production` | no | unchanged | replays from the cache |
+| `ledger-api:test` | `maven`, `^production` | no | unchanged | replays from the cache |
+| `ledger-web:build` | `production`: every app file except tests | yes | new | runs the Angular build |
+| `ledger-web:test` | `default`: every app file | yes | new | runs the Angular tests |
+
+When we ran it, Nx's summary said 3 of 5 tasks were cache hits and the run took 3.8 s. Reverting the edit and running again gave 5 of 5 hits in 54 ms: the old fingerprints were still stored, so the old results came back too.
+:::
+
+:::yourturn A test file is not the app
+Commit first. Then add a comment line to `apps/ledger-web/src/app/accounts/account-card.spec.ts` (your lesson-22 spec) and run `npx nx run-many -t build test` again. (a) Which of `ledger-web:build` and `ledger-web:test` runs, and which is replayed? (b) What would the `nx.json` from the start of this lesson have done? (c) Why is leaving test files out of the build's inputs safe? Undo the edit afterwards with `git checkout -- apps/ledger-web/src/app/accounts/account-card.spec.ts`.
 ---
+(a) Only `ledger-web:test` runs. The build's inputs are `production`, which now subtracts every file ending in .spec.ts, so its fingerprint did not change. Our run marked the web build "[local cache]" and reported 4 of 5 hits.
 
-(a) Only `test`. `--files=…/account-card.spec.ts -t build` prints `[]`, and our run printed `ledger-web:build:production [local cache]` with `Cache: 4/5 hit (80%)`. (b) It rebuilt the app: at lesson 31, `production` did not subtract specs and the same query printed `["ledger-web"]`. (c) The Angular build compiles from `main.ts` and never imports a `*.spec.ts`, so a spec cannot change a byte of `dist/apps/ledger-web`. Tests use `default`, which keeps the specs.
+(b) It would have rebuilt the app too. At the start of the lesson `production` did not subtract test files, and `--files=…/account-card.spec.ts -t build` listed `ledger-web`.
+
+(c) The Angular build starts from `main.ts` and follows imports from there; no shipped file imports a `*.spec.ts`. A test file cannot change a byte of what the build produces. The tests use `default`, which keeps the specs, so a spec edit still reruns them.
 :::
 
 ## A hit replays the result; it does not run anything
 
-When the hash is found, Nx does not run the command. A cache entry holds "Terminal output written to standard output and standard error", the files matched by the target's `outputs`, and the hash; "On a cache hit, Nx restores the cached output files and prints the stored terminal output." On this machine the entries live in `~/.nx/<workspace id>/cache`, one folder per hash plus a `terminalOutputs` folder. Figure 32.5 is the decision.
+What does Nx do when it finds a fingerprint it has seen? It does not run the command at all. A cache entry holds three things, in the docs' words: "Terminal output written to standard output and standard error", the files matched by the target's `outputs`, and "The task hash that identifies the entry". And: "On a cache hit, Nx restores the cached output files and prints the stored terminal output."
+
+On this machine the entries live in your home folder, under `~/.nx/<workspace id>/cache`: one folder per fingerprint, plus a folder of stored terminal output.
 
 ```diagram
 {
-  "figure": "32.5",
-  "caption": "Every cacheable task goes through the same two steps, and only a new fingerprint lets the real command start.",
-  "look": "Look at the crimson branch: on a hit the Maven box is never entered, so its timestamps in the terminal are the ones stored with the first run.",
+  "figure": "32.7",
   "type": "boxes",
   "width": 520,
+  "caption": "Every cacheable task goes through the same two steps, and only a fingerprint Nx has never seen lets the real command start.",
+  "look": "Look at the crimson branch: on a hit the Maven box is never entered. The test counts and BUILD SUCCESS in your terminal are the ones stored by an earlier run.",
   "legend": [
     { "role": "build", "label": "Nx" },
     { "role": "backend", "label": "Maven runs" },
@@ -344,7 +509,7 @@ When the hash is found, Nx does not run the command. A cache entry holds "Termin
   ],
   "nodes": [
     { "id": "run", "label": "nx run", "sub": "ledger-api:test", "role": "build", "mono": true, "x": 0, "y": 70, "w": 110, "h": 44 },
-    { "id": "hash", "label": "hash", "sub": "inputs", "role": "build", "x": 150, "y": 70, "w": 80, "h": 44 },
+    { "id": "hash", "label": "hash", "sub": "the inputs", "role": "build", "x": 150, "y": 70, "w": 80, "h": 44 },
     { "id": "seen", "label": "seen before?", "role": "neutral", "x": 270, "y": 70, "w": 100, "h": 44 },
     { "id": "hit", "label": "restore + replay", "sub": "23 ms", "role": "infra", "x": 400, "y": 0, "w": 120, "h": 44 },
     { "id": "miss", "label": "./mvnw test", "sub": "29.5 s, then store", "role": "backend", "mono": true, "x": 400, "y": 140, "w": 120, "h": 44 }
@@ -359,39 +524,39 @@ When the hash is found, Nx does not run the command. A cache entry holds "Termin
 ```
 
 :::worked Twenty-nine seconds, then twenty-three milliseconds
-Run `ledger-api:test` once with the cache bypassed, then normally. What is stored after the first run, and what happens in the second?
+With this lesson's changes in place, run `ledger-api:test` once with the cache bypassed, then once normally. What is stored after the first run, and what happens in the second?
 
-**Solution.**
+**Solution.** `--skip-nx-cache` tells Nx to run the command whatever the cache holds.
 
-| Run | Command | Hash found? | What happened | Nx summary |
+| Run | Command | Fingerprint looked up? | What happened | Nx's summary |
 |---|---|---|---|---|
-| 1 | `nx run ledger-api:test --skip-nx-cache` | not looked up | Maven compiled and ran every module's tests; entry stored | `Run duration: 29.5s`, `Cache: Skipped (--skip-nx-cache)` |
-| 2 | `nx run ledger-api:test` | yes | `surefire-reports` restored, log printed | `Run duration: 23ms`, `Cache: 1/1 hit (100%)` |
+| 1 | `npx nx run ledger-api:test --skip-nx-cache` | no | Maven compiled and ran every module's tests; Nx stored the reports and the output under the fingerprint | `Run duration: 29.5s` |
+| 2 | `npx nx run ledger-api:test` | yes, found | the stored `surefire-reports` folders were put back and the stored output printed | `Run duration: 23ms`, `Cache: 1/1 hit (100%)` |
 
-Run 2 printed `Nx read the output from the cache instead of running the command for 1 out of 1 tasks.` above the replayed `BUILD SUCCESS`. The wall clock said 1.08 s, almost all of it Nx starting up. Across our sessions the uncached run took between 14 and 30 s depending on machine load; the hit was always under 25 ms. That is question 2: the log came from `terminalOutputs`.
+Run 2 printed `Nx read the output from the cache instead of running the command for 1 out of 1 tasks.` above Maven's familiar `BUILD SUCCESS`. The timestamps inside that Maven output were the first run's, to the millisecond, because it was the first run's output. The whole command took about a second by the wall clock, almost all of it Nx starting up. Across our sessions the uncached run took between 14 and 30 seconds, depending on how busy the machine was; the hit was always under 25 ms.
 :::
 
-Scale it so the hit takes one second:
+Scale it so that the hit takes one second, and the size of the saving becomes visible:
 
 | Operation | Really | If the hit took 1 second |
 |---|---|---|
 | `ledger-api:test`, cache hit | 23 ms | 1 second |
-| `ledger-api:test`, real Maven run | 29.5 s | about **21 minutes** |
-| the five tasks of `run-many -t build test`, all hits | 55 ms | 2.4 seconds |
+| `ledger-api:test`, Maven actually runs | 29.5 s | about **21 minutes** |
+| all five tasks of `run-many -t build test`, all hits | 55 ms | 2.4 seconds |
 
-Check the middle row: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 s is 21 minutes (Figure 32.6).
+The middle row is the one to remember: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 seconds is 21 minutes. Figure 32.8 shows the same comparison for the whole `run-many` command.
 
 ```diagram
 {
-  "figure": "32.6",
-  "caption": "A cold run of every build and test task is dominated by the Maven tests; the warm run of the same command fits before the first tick.",
-  "look": "Look at the marker at zero: all five tasks of the second run finished in 55 ms, so the crimson bar, 20.4 s of Maven in this session (29.5 s in question 2's), does not happen.",
+  "figure": "32.8",
   "type": "timeline",
   "width": 520,
-  "axis": "seconds (each bar measured alone with --skip-nx-cache; overlap as Nx schedules three at a time)",
+  "caption": "A run of every build and test task with nothing cached is dominated by the Java tests; the same command with everything cached finishes before the first tick.",
+  "look": "Look at the marker at zero: all five tasks of the cached run finished in 55 ms, so the crimson bar, 20.4 s of Maven in this session, never happens. (Each bar was timed alone with the cache bypassed and drawn overlapping, as Nx runs up to three tasks at once.)",
+  "axis": "seconds, each task timed alone",
   "legend": [ { "role": "build", "label": "generator" }, { "role": "frontend", "label": "Angular tasks" }, { "role": "backend", "label": "Maven tasks" } ],
   "ticks": [0, 5, 10, 15, 20],
-  "markers": [ { "t": 0, "label": "warm: 5/5 hits, 55 ms" }, { "t": 20.4, "label": "cold done" } ],
+  "markers": [ { "t": 0, "label": "cached: 5/5 hits, 55 ms" }, { "t": 20.4, "label": "uncached done" } ],
   "rows": [
     { "label": "api-client:generate", "segments": [ { "from": 0, "to": 2.0, "role": "build" } ] },
     { "label": "ledger-web:build", "segments": [ { "from": 2.0, "to": 4.1, "role": "frontend" } ] },
@@ -402,36 +567,53 @@ Check the middle row: 29.5 s ÷ 0.023 s ≈ 1,283, and 1,283 s is 21 minutes (Fi
 }
 ```
 
+### When a hit is safe, and when it is not
+
+A replayed result is exactly as trustworthy as the inputs list. If every file and setting the command reads is in the inputs, then an unchanged fingerprint means unchanged ingredients, and a deterministic job given the same ingredients produces the same result: replaying it loses nothing. That is why a hit is safe, and it is the whole argument.
+
+It stops being safe the moment the list is incomplete. Suppose someone adds a `config/` folder beside `src/` in a server module, and a test reads a file from it. `maven` does not list `config/`, so editing that file leaves the fingerprint unchanged, and Nx replays yesterday's green result for code that now fails. Nothing warns you. The same applies to anything outside the files: a test that calls a real service on the network, or reads the clock, is not a pure function of its inputs, and its cached result can be stale.
+
 :::trap A replayed log is not a fresh run
-The second run prints Maven's log, test counts and `BUILD SUCCESS` with yesterday's timestamps, and nothing ran. That is correct whenever the inputs list is complete, and wrong the moment it is not: a file Maven reads that `maven` does not list (say a new `config/` folder beside `src/`) can change without changing the hash. When in doubt, `--skip-nx-cache` forces a real run and `npx nx reset` empties the cache. The course checks for backend lessons call `./mvnw` directly, so they never see a cached result.
+A cache hit prints Maven's log, the test counts and `BUILD SUCCESS`, and nothing ran. That is correct when the inputs list everything the command reads, and silently wrong when they do not. When a result looks suspicious, run the task with `--skip-nx-cache` to force a real run, or empty the cache with `npx nx reset`. The course's checks for the server's lessons call `./mvnw` directly, so they never see a cached result.
 :::
 
-:::yourturn What the hash covers
-Predict hit or miss for `npx nx run ledger-api:validate` after a warm run, each case on its own: (a) `JAVA_HOME=/x npx nx run ledger-api:validate`; (b) you edit the root `README.md`; (c) you add a comment line to `ledger-api.yaml`, run it, then delete the line and run again.
+Some targets should never be cached at all. `serve` starts a server that keeps running; there is no finished result to store and replay. `clean` deletes folders; replaying "deleted" would delete nothing. Both stay as they are.
 
+:::yourturn What the fingerprint covers
+After this lesson's task, run `npx nx run ledger-api:validate` until it is a hit. Then predict hit or miss for each case on its own: (a) you run the same command with `JAVA_HOME=/x` in front of it; (b) you edit the README in the top folder, then run it; (c) you add a comment line to the contract file, run it, then delete the line and run it again.
 ---
+(a) Miss. `JAVA_HOME` is an input (the `env` entry in `maven`), so another value gives another fingerprint. Maven then fails, because `/x` is not a Java installation; the miss is what lets you see that.
 
-(a) Miss: `JAVA_HOME` is an `env` input, so another value is another hash. When the answer key's builder tried it, Maven then failed, because `/x` is no JDK. (b) Hit: the root README belongs to no project and is not in the resolved inputs (`--files=README.md` affects nothing). (c) Miss, then hit. The comment changes the contract's hash, which reaches `ledger-api` through `^production`; deleting it restores the old contents, the old hash, and the stored result. This lesson's third check does exactly this.
+(b) Hit. The top-level README belongs to no project and is not among the server's inputs.
+
+(c) Miss, then hit. The comment changes the contract's contents, which reach the server's fingerprint through `^production`. Deleting it restores the old contents, therefore the old fingerprint, and the result stored for it. The cache does not know or care that the comment changed nothing in the generated code: it compares bytes, not meaning. This lesson's third check does exactly this experiment.
+:::
+
+:::tryit With your assistant: caching a new target
+**Predict first.** Ask your assistant: "Make the `build` target of my Maven project in `apps/ledger-api/project.json` cacheable in Nx." Before reading the answer, write down the three keys it must add and the one input that is easiest to forget.
+
+**Where to look.** The answer should add the three caching keys. Check the inputs against the question "what does the build command read?": the POMs, every module's source folder, the wrapper, the JDK, and the contract (through `^production`, which only works if the arrow to the contract exists). An answer whose inputs are "every file in the project" includes the target folders, so every build voids its own certificate; an answer with no contract in the inputs replays a stale build after a contract change. And check that the outputs point at the target folders, or a hit restores nothing.
 :::
 
 ## Tasks wait for the tasks they need
 
-One question is left: in what order? A **task** is one target of one project (`ledger-api:build`), and Nx turns the project graph into a **task graph** using each target's **`dependsOn`**. Lesson 26 wrote the explicit form, "before `ledger-web:build`, run `generate` on `api-client`". The solution adds the general form to `nx.json`:
+One question is left: in what order do tasks run? Nx turns the project graph into a **task graph**: one box per task, with an arrow from a task to every task that must finish before it starts. The arrows come from a target's `dependsOn`. Lesson 26 wrote one: before `ledger-web:build`, run `api-client:generate`, because the app cannot compile against a client that does not exist yet.
 
-```json
-"targetDefaults": {
-  "build": { "dependsOn": ["^build"] },
+This lesson adds a general rule to `nx.json`, in the `targetDefaults` section, which holds settings applied to every target of a given name unless a `project.json` says otherwise:
+
+```json nx.json (targetDefaults, the new entry)
+"build": { "dependsOn": ["^build"] },
 ```
 
-**`targetDefaults`** apply to every target with that name unless `project.json` says otherwise, and **`^build`** means "build my dependencies first"; in the docs' words, "before it can build `mylib` it needs to make sure that `mylib`'s dependencies are built as well." `nx show project ledger-api --json` confirms that `ledger-api:build` inherited `"dependsOn":["^build"]` (Figure 32.7).
+Read it with the `^` you know from inputs: "before building a project, build the projects it depends on". The Nx docs put it as: "before it can build `mylib` it needs to make sure that `mylib`'s dependencies are built as well." It is the same idea as the reactor building `ledger-core` before `ledger-app`, written once for the whole workspace.
 
 ```diagram
 {
-  "figure": "32.7",
-  "caption": "The task graph for run-many -t build test: the web tasks wait for the generator, and ledger-api:build now asks for its dependency's build, which does not exist yet.",
-  "look": "Look at the crimson arrow into the dashed box: ^build follows the new arrow to api-contract and finds no build target, so it runs nothing today. It starts doing work in lesson 33.",
+  "figure": "32.9",
   "type": "boxes",
   "width": 520,
+  "caption": "The task graph for run-many -t build test: the web tasks wait for the generator, and ledger-api:build now asks for its dependency's build, which does not exist yet.",
+  "look": "Look at the crimson arrow into the dashed box. ^build follows the new arrow to api-contract and finds no build target there, so today it runs nothing; it starts doing work in lesson 33.",
   "legend": [
     { "role": "build", "label": "task" },
     { "box": "dashed", "label": "target does not exist" }
@@ -439,7 +621,7 @@ One question is left: in what order? A **task** is one target of one project (`l
   "nodes": [
     { "id": "wb", "label": "ledger-web:build", "role": "build", "mono": true, "x": 0, "y": 0, "w": 130, "h": 40 },
     { "id": "wt", "label": "ledger-web:test", "role": "build", "mono": true, "x": 0, "y": 80, "w": 130, "h": 40 },
-    { "id": "gen", "label": "api-client:generate", "role": "build", "mono": true, "x": 215, "y": 40, "w": 140, "h": 40 },
+    { "id": "gen", "label": "api-client:generate", "role": "build", "mono": true, "x": 230, "y": 40, "w": 140, "h": 40 },
     { "id": "at", "label": "ledger-api:test", "role": "build", "mono": true, "x": 385, "y": 0, "w": 135, "h": 40 },
     { "id": "ab", "label": "ledger-api:build", "role": "build", "mono": true, "x": 385, "y": 80, "w": 135, "h": 40 },
     { "id": "cb", "label": "api-contract:build", "sub": "no such target", "role": "build", "mono": true, "dashed": true, "x": 385, "y": 180, "w": 135, "h": 44 }
@@ -452,54 +634,97 @@ One question is left: in what order? A **task** is one target of one project (`l
 }
 ```
 
+Today the rule has nothing to do. The server's only dependency is the contract, and the contract has no `build` target, so Nx finds nothing to run first. The rule is written now because lesson 33 splits the Angular app into libraries that each have a build, and from then on `^build` builds them in the right order without anyone listing them.
+
 :::trap dependsOn is not what makes a task affected
-`dependsOn` orders tasks that are already selected; it does not select them. The docs say it plainly: "dependsOn alone doesn't make a task affected." That is why `ledger-api:test` needed `^production` in its inputs even after the arrow existed, and why `ledger-web:build` needs `^production` too (it has it, from the `@angular/build:application` default).
-:::
-
-The default does nothing yet; lesson 33's buildable libraries are what it is for. One wrinkle from the `nx.json` reference: a default keyed by executor wins over one keyed by target name, and `project.json` overrides both, so `ledger-web:build` keeps lesson 26's `dependsOn`.
-
-:::tryit Watch the cache replay Maven
-In `practice/`, after your task passes, run `npx nx run ledger-api:test --output-style=static` twice, then `ls -t "$(ls -dt ~/.nx/*/cache | head -1)" | head`. `~/.nx` holds one folder per workspace; this picks the most recently written cache, `practice/`'s right after your runs.
-
-**Predict first.** How long does each run take, and do the timestamps in Maven's log differ between the two runs?
-
-**Where to look.** The `Run duration` and `Cache:` lines at the bottom, and the first log line of each run. When we ran it the timestamps were identical to the millisecond, because the second run printed the stored log. The cache folder holds one numbered directory per hash, beside a `terminalOutputs` folder and a `run.json`.
+`dependsOn` orders tasks that have already been chosen; it never chooses them. The docs say it plainly: "dependsOn alone doesn't make a task affected." That is why `ledger-api:test` needed `^production` in its inputs even after the arrow existed. When you wonder why a task did or did not run, look at its inputs; when you wonder why it ran before or after another, look at `dependsOn`.
 :::
 
 ## Your task
 
-:::recipe
-1. **See the failure:** `npm run check -- 32 --repo practice` (or **Check my work**): the graph check reports missing named inputs and `ledger-api` absent from the contract's affected list.
-2. **`nx.json`:** add the two spec exclusions to `namedInputs.production`, add `namedInputs.maven` as listed, and add `"build": { "dependsOn": ["^build"] }` as the first entry of `targetDefaults`.
-3. **`apps/ledger-api/project.json`:** add `"implicitDependencies": ["api-contract"]`; give `validate`, `build` and `test` `"cache": true`, `"inputs": ["maven", "^production"]` and `outputs` (`[]`, `["{projectRoot}/*/target"]`, `["{projectRoot}/*/target/surefire-reports"]`). Leave `serve` and `clean` alone, and do not set `dependsOn` on `build`.
-4. **Confirm:** `npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` lists all four projects; with `-t test` it lists `ledger-api` and `ledger-web`; `npx nx graph --file=graph.json` contains `ledger-api → api-contract`.
-5. **Cache:** run `npx nx run ledger-api:validate --output-style=static` twice; the second says `Nx read the output from the cache`.
-6. Press **Check my work**. The third check edits the contract, expects a miss, then restores it and expects a hit.
-:::
+:::recipe Teach Nx about the server: one arrow, three cacheable targets, one rule
+Work in `practice/`, the top folder of the workspace; every command below runs there. This lesson changes two settings files and no Java or TypeScript.
 
-Checked: at `lesson-32-solution`, the contract query prints `["api-contract","api-client","ledger-web","ledger-api"]`, `-t test` prints `["ledger-api","ledger-web"]`, and `--files=apps/ledger-web/src/main.ts -t test` prints `["ledger-web"]`.
+1. Start the lesson. Open the Build tab and press Start lesson. This lesson adds no files to your repository; its checks live in the course.
 
-:::answers
-1. `ledger-web:build` and `ledger-web:test`. Their inputs (`production`, `default`) contain every file of the app, so the template edit changed their hashes; the generator's and the backend's inputs do not contain it, so their stored results were reused.
-2. From Nx's local cache under `~/.nx/<id>/cache`. The first run stored the surefire reports and the terminal output under the task's hash; the second computed the same hash, restored the files and printed the stored log. Maven never started.
-3. Nx draws arrows from TypeScript imports, and the backend reaches the YAML through a path in `pom.xml`. `implicitDependencies: ["api-contract"]` draws the arrow; `"^production"` in the targets' inputs puts the contract into their hash, which is what task-based `affected` and the cache both read.
+2. See what is missing. Press **Check my work** (or run `npm run check -- 32` in the course folder). The first check lists the missing named inputs and reports that `ledger-api` is not affected by a contract change.
 
-*Nx knows only what you let it see: declare the arrows and the inputs, and it can safely skip everything else.*
+3. Edit `nx.json`. Replace its `namedInputs` block with the listing in "Named lists of inputs" (without the `//` comments: `nx.json` is plain JSON). Then add the entry from "Tasks wait for the tasks they need" as the first entry inside `targetDefaults`, keeping the two Angular entries after it. This gives the workspace the `maven` list, leaves test files out of `production`, and makes every build build its dependencies first.
+
+4. Replace the whole of `apps/ledger-api/project.json` with:
+
+   ```json apps/ledger-api/project.json
+   {
+     "name": "ledger-api",
+     "$schema": "../../node_modules/nx/schemas/project-schema.json",
+     "projectType": "application",
+     "sourceRoot": "apps/ledger-api",
+     "tags": [],
+     "implicitDependencies": ["api-contract"],
+     "targets": {
+       "validate": {
+         "executor": "nx:run-commands",
+         "cache": true,
+         "inputs": ["maven", "^production"],
+         "outputs": [],
+         "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp validate" }
+       },
+       "build": {
+         "executor": "nx:run-commands",
+         "cache": true,
+         "inputs": ["maven", "^production"],
+         "outputs": ["{projectRoot}/*/target"],
+         "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp -DskipTests package" }
+       },
+       "test": {
+         "executor": "nx:run-commands",
+         "cache": true,
+         "inputs": ["maven", "^production"],
+         "outputs": ["{projectRoot}/*/target/surefire-reports"],
+         "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp test" }
+       },
+       "serve": {
+         "executor": "nx:run-commands",
+         "continuous": true,
+         "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp -pl ledger-app -am spring-boot:run" }
+       },
+       "clean": {
+         "executor": "nx:run-commands",
+         "options": { "cwd": "apps/ledger-api", "command": "./mvnw -B -ntp clean" }
+       }
+     }
+   }
+   ```
+
+   The commands are the ones you had; what is new is the arrow to the contract and the three caching keys on `validate`, `build` and `test`. `validate` writes nothing worth keeping, so its `outputs` list is empty. `serve` and `clean` stay uncached, and `build` gets no `dependsOn` of its own: it takes `^build` from `nx.json`.
+
+5. Check the graph:
+
+   ```bash
+   npx nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml --json
+   npx nx show projects --affected -t test --files=libs/api-contract/openapi/ledger-api.yaml --json
+   ```
+
+   The first should list all four projects; the second `["ledger-api","ledger-web"]`. If the second lacks `ledger-api`, the `"^production"` input is missing.
+
+6. Watch the cache. Run `npx nx run ledger-api:validate --output-style=static` twice. The second run should end with `Nx read the output from the cache instead of running the command`.
+
+7. Press **Check my work**. The checks read your settings as Nx resolves them, ask the two affected questions of step 5, confirm the cache hit of step 6, and then edit the contract, expect a miss, restore it and expect a hit.
 :::
 
 ## Takeaways
 
-1. The project graph has an arrow from each project to what it uses, found from imports or declared with `implicitDependencies`; a change spreads backwards along those arrows.
-2. A task's inputs are its fingerprint. `nx affected` (task-based in Nx 24) picks the tasks whose inputs contain a changed file; the cache replays a task whose hash it has seen.
-3. A hit restores `outputs` and replays the log without running anything, which is only safe when the inputs list everything the command reads; `dependsOn` orders tasks but never selects them.
+1. A monorepo holds several projects in one repository, so one change can need several of them rebuilt and retested; Nx is the task runner that decides which, and it builds nothing itself: it starts Maven, Angular's builder or the generator, the way the reactor orders modules inside the Java server.
+2. The project graph has an arrow from each project to what it uses, found in imports or declared with `implicitDependencies`; a change spreads backwards along the arrows, and an arrow Nx cannot see (a path in a POM) must be declared, or affected silently skips a project that can break.
+3. A task's inputs are its fingerprint: affected selects the tasks whose inputs contain a changed file, and a cache hit restores the stored outputs and log without running anything, which is safe exactly when the inputs list everything the command reads.
 
 ## Suggested reading
 
-- [Nx — How Nx works](https://nx.dev/docs/getting-started/how-nx-works): project graph, task graph and cache on one page.
-- [Nx — Explore your workspace](https://nx.dev/docs/features/explore-graph): `nx graph`, `--focus`, `--file`, and `nx show project --web`.
-- [Nx — Cache task results](https://nx.dev/docs/features/cache-task-results): what the hash contains and what a hit restores.
-- [Nx — Run only tasks affected by a change](https://nx.dev/docs/features/ci-features/affected): task-based selection, base and head, `--files`, and the lock-file warning.
-- [Nx — Inputs reference](https://nx.dev/docs/reference/inputs): `!`, `^`, `env` and `externalDependencies` inputs.
-- [Nx — nx.json reference](https://nx.dev/docs/reference/nx-json): `namedInputs` and how `targetDefaults` keyed by executor and by name combine.
+- [Nx — How Nx works](https://nx.dev/docs/getting-started/how-nx-works): the project graph, the task graph and the cache on one page, in Nx's own words.
+- [Nx — Explore your workspace](https://nx.dev/docs/features/explore-graph): `nx graph` in the browser and as a file; worth opening once on your own workspace.
+- [Nx — Cache task results](https://nx.dev/docs/features/cache-task-results): what the fingerprint contains and what a hit restores; the source of this lesson's quotes.
+- [Nx — Run only tasks affected by a change](https://nx.dev/docs/features/ci-features/affected): task-by-task selection, the default comparison with `main`, and the lock-file rule.
+- [Nx — Inputs reference](https://nx.dev/docs/reference/inputs): every kind of input (`!`, `^`, `env` and the rest); lookup, for the day a target reads something unusual.
+- [Nx — nx.json reference](https://nx.dev/docs/reference/nx-json): `namedInputs` and `targetDefaults`, including which default wins when several apply.
 - [Nx — Project configuration](https://nx.dev/docs/reference/project-configuration): `implicitDependencies`, `dependsOn` and `outputs`.
 - [Nx — Commands reference](https://nx.dev/docs/reference/nx-commands): `nx show`, `nx affected`, `nx reset`.

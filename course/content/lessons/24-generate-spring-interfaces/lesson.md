@@ -38,7 +38,7 @@ After lesson 23, Ledger has a contract: one OpenAPI file that describes every re
 }
 ```
 
-Figure 24.1 is lesson 23's workspace map with one more box drawn solid. The contract sits between the two applications; today the arrow on the server's side becomes real. (The thin line from `ledger-core` to the new module is drawn in advance and wrongly: as this lesson explains, `ledger-core` never uses the generated code, and in lesson 25 it is `ledger-app` that does.)
+Figure 24.1 is lesson 23's workspace map with one more box drawn solid. The contract sits between the two applications; today the arrow on the server's side becomes real. The thin line from `ledger-app` to the new module is drawn in advance: in lesson 25 the controllers there implement the generated interfaces.
 
 ## The print shop
 
