@@ -208,7 +208,7 @@ That alone would lose the card on every reload. A reload throws away every JavaS
 
 The pocket Ledger uses is **`sessionStorage`**: a small key-value store that the browser keeps per tab and per site. MDN gives its lifetime in two sentences: "A page session lasts as long as the tab or the browser is open, and survives over page reloads and restores", and "Opening a page in a new tab or window creates a new session". So a reload keeps Alice logged in, closing the tab logs her out, and a second tab starts logged out and asks her to log in again.
 
-That is one choice among four, and none of them is free. The reason is what kind of thing the card is. A JWT is a **bearer token**: whoever holds the string can use it, exactly like a cinema ticket. So the question "where do I keep it?" is really "who else could pick it up?".
+That is one choice among four, and none of them is free. The reason is what kind of thing the card is. A JWT is a bearer token (lesson 29): whoever holds the string can use it, exactly like a cinema ticket. So the question "where do I keep it?" is really "who else could pick it up?".
 
 The danger for any card kept in a browser has a name: **cross-site scripting**, usually shortened to **XSS**. It means a script that an attacker manages to smuggle into Ledger's own page, for example through a comment field that is displayed without care. Such a script runs with all of the page's powers, so it can read anything the page can read. Angular's main defence is that it treats every value it puts on the page as text, not as code ("Angular treats all values as untrusted by default", from its security guide), which keeps smuggled scripts out in the first place.
 
@@ -282,7 +282,7 @@ An interceptor does nothing until it is registered. Registration is one line in 
     provideHttpClient(withInterceptors([authInterceptor])),   // every request passes through authInterceptor
 ```
 
-Lesson 17 left `provideHttpClient()` with nothing inside and promised that this lesson would add an option there; `withInterceptors` is it. The list is ordered: interceptors "are chained together in the order that you've listed them".
+Lesson 17 left `provideHttpClient()` with nothing inside and promised that this lesson would add an option there; `withInterceptors` is it. The list is ordered: interceptors "are chained together in the order that you've listed them". Lesson 21's history page asks through `httpResource`, which sends its requests through the same `HttpClient`, so the clip reaches those requests too; no page needs its own copy of the card.
 
 ```diagram
 {

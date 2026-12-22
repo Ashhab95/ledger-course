@@ -33,7 +33,7 @@ deferred:
   - { what: "carrying Alice's card from one service to the next, each with its own guard", where: "lesson 47" }
 ---
 
-After lesson 30, Ledger knows who is calling. Alice logs in at the counter, her card is clipped to every slip, and the guard at the door turns away any slip without a valid card. But knowing who is calling is not the same as deciding what they may do. Log in as Bob at the end of lesson 30 and his accounts page shows Alice's account next to his own. Worse, Bob can deposit into account 1, read its history, and send Alice's money to himself, because every server method still serves every account to anyone with a valid card. This lesson adds the second half of security: **authorization**, the question that comes after "who are you?", namely "may you do this?". Afterwards Bob sees only his own account, Alice's account looks to him as if it did not exist, money can leave an account only at its owner's request, and Alice, who is the bank's administrator, has one extra page that lists every account.
+After lesson 30, Ledger knows who is calling. Alice logs in at the counter, her card is clipped to every slip, and the guard at the door turns away any slip without a valid card. But knowing who is calling is not the same as deciding what they may do. Log in as Bob at the end of lesson 30 and his accounts page shows Alice's account next to his own. Worse, Bob can deposit into account 1, read its history, and send Alice's money to himself, because every server method still serves every account to anyone with a valid card. This lesson adds the second half of security that lesson 28 named: authorization, the question that comes after "who are you?", namely "may you do this?". Afterwards Bob sees only his own account, Alice's account looks to him as if it did not exist, money can leave an account only at its owner's request, and Alice, who is the bank's administrator, has one extra page that lists every account.
 
 ```diagram
 {
@@ -51,7 +51,7 @@ Figure 31.1 is the click path once more. You might expect this lesson to highlig
 
 ## Who you are, and what you may do
 
-Picture Bob at the branch. He shows his card at the door; the guard checks the bank's stamp and lets him in. That is **authentication**, lessons 28 and 29: establishing who someone is. Bob then hands in a slip that says "move 40.00 from account 1 to account 2". The guard has no objection: the card is real, Bob is Bob. The question the guard cannot answer is whether account 1 is Bob's to empty. Only the officer, who has the account's page from the ledger book open in front of him, can compare the name on Bob's card with the owner written on that page. That comparison is **authorization**.
+Picture Bob at the branch. He shows his card at the door; the guard checks the bank's stamp and lets him in. That is authentication, lessons 28 and 29: establishing who someone is. Bob then hands in a slip that says "move 40.00 from account 1 to account 2". The guard has no objection: the card is real, Bob is Bob. The question the guard cannot answer is whether account 1 is Bob's to empty. Only the officer, who has the account's page from the ledger book open in front of him, can compare the name on Bob's card with the owner written on that page. That comparison is authorization.
 
 In Python terms, if you have written a FastAPI app with logins: authentication is the dependency that turns the token into `current_user`; authorization is every later line that asks "does this row belong to `current_user`?". The first is written once for the whole app. The second has to be written wherever data is touched, because it depends on the data.
 
@@ -171,7 +171,7 @@ Ownership is a fact about each row, so it must be stored in the row. The account
 
 The link is a new column, `owner_user_id`, holding the id of a row in the users table.
 
-The column is declared as a **foreign key**: a promise, enforced by the database, that every value in it names an existing row of another table. Picture the account page in the ledger book gaining a box "owner's customer number", and the archivist refusing to write a number that is not on the customer list.
+The column is declared as a foreign key, which lesson 14 met in the history table: a promise, enforced by the database, that every value in it names an existing row of another table. Picture the account page in the ledger book gaining a box "owner's customer number", and the archivist refusing to write a number that is not on the customer list.
 
 New columns arrive as a Flyway migration, lesson 10's numbered alteration orders for the book's layout, so this one is `V7__accounts_owner_user.sql`. The table already holds rows, Alice's and Bob's accounts, and that makes the obvious one-line migration fail. The order has to be: add the column allowing empty values, fill it in for the existing rows, and only then forbid empty values.
 
@@ -265,9 +265,9 @@ The service now needs the caller's name for every operation. Where does it come 
 
 Not from the request. A field such as `"username": "bob"` in the body, or `?owner=bob` in the address, is written by whoever sends the slip, and Bob can write `alice` there as easily as `bob`. The only trustworthy source is the card, and the card has already been checked: by the time a request reaches the clerk, the guard has verified the stamp and the expiry.
 
-Spring Security keeps the result of that check for the duration of the request. Picture the guard, after checking Bob's card, pinning a note "this is bob, checked" to his slip; the note travels with the slip through every room and is thrown away when the reply leaves.
+Spring Security keeps the result of that check for the duration of the request: lesson 28's note, pinned to the slip at the door ("this is bob, checked"), which travels with the slip through every room and is thrown away when the reply leaves.
 
-The note is an object called the **`Authentication`**, and the place it is pinned is the **security context**. Any code handling that request can read it through a class with a long name, `SecurityContextHolder`, which you will not need beyond the one class below. For a card from lesson 29, the note's name is the card's subject claim: bob.
+The note is the `Authentication` of lesson 28, and the place it is pinned is the security context. Any code handling that request can read it through a class with a long name, `SecurityContextHolder`, which you will not need beyond the one class below. For a card from lesson 29, the note's name is the card's subject claim: bob.
 
 Ledger reads it in one small class in `ledger-app`:
 

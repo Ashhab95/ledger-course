@@ -16,7 +16,7 @@ files:
   - "apps/ledger-api/ledger-app/src/main/resources/application.yaml"
   - "apps/ledger-api/ledger-app/src/test/java/dev/ledger/ContractDriftTest.java"
 prereqs: ["26", "25", "24"]
-figures: 6
+figures: 7
 deferred:
   - { what: "who may call which operation in Swagger UI: the guard at the door lets the display copy through and checks everything else", where: "lesson 28" }
   - { what: "Maven filling in placeholders in copied files on purpose (resource filtering)", where: "lesson 41" }
@@ -258,7 +258,7 @@ The drift test asserts that the set of contract paths is a subset of the set of 
 
 Every lesson so far gave you its tests complete, and you made them pass. This one gives you a skeleton. Start lesson adds two tests to `ledger-app`. `SwaggerUiTest` is complete: it asks the running server for the Swagger UI page, the contract file and `/v3/api-docs`, and expects each to answer `200`. `ContractDriftTest` is a skeleton whose only test method contains `fail("implement me")`; you write its body. The check runs it like any other test and also refuses the skeleton's text, so it cannot pass by being left alone.
 
-Both tests need a real running server, not the stand-in window that lesson 04's controller tests used: static files and springdoc's addresses exist only when the whole application runs with its web server. Two annotations at the top of the test class, already in the skeleton, arrange that. `@SpringBootTest(webEnvironment = RANDOM_PORT)` starts the whole application on a free port for the test, and `@AutoConfigureRestTestClient` hands the test a `RestTestClient`, Spring Boot's HTTP client for tests, which sends its requests to that port. Treat both as the standard opening of a test that needs a live server; you will ask for them, not memorise them.
+Both tests need a real running server, not the rehearsal at a closed window that lesson 04's controller tests used (`@WebMvcTest`): static files and springdoc's addresses exist only when the whole application runs with its web server. Two annotations at the top of the test class, already in the skeleton, arrange that. `@SpringBootTest(webEnvironment = RANDOM_PORT)` starts the whole application on a free port for the test, and `@AutoConfigureRestTestClient` hands the test a `RestTestClient`, Spring Boot's HTTP client for tests, which sends its requests to that port. Treat both as the standard opening of a test that needs a live server; you will ask for them, not memorise them.
 
 The test you write has three steps, and each is something you have done in Python: fetch a document, parse it, compare two sets.
 
@@ -393,6 +393,219 @@ Step back and look at what the contract now does, because this is the answer to 
   ]
 }
 ```
+
+That table answers the question from the contract's side. To draw the whole picture from memory, add the two other things you know: which tool runs what, and what is left when the application runs.
+
+```diagram
+{
+  "figure": "27.7",
+  "type": "boxes",
+  "width": 520,
+  "caption": "Spring, OpenAPI and Angular in one repository: at build time one contract is printed twice, by Maven and by Nx; at run time only the Angular bundle and the Spring server remain, talking JSON.",
+  "look": "Look at the bottom row: neither the contract nor either generator is there. They do their work before anything runs, and what reaches the browser and the server is code that was printed to agree.",
+  "legend": [
+    {
+      "role": "build",
+      "label": "the contract and the build tools"
+    },
+    {
+      "role": "infra",
+      "label": "printed by a build"
+    },
+    {
+      "role": "frontend",
+      "label": "Angular"
+    },
+    {
+      "role": "backend",
+      "label": "Spring"
+    },
+    {
+      "line": "dashed",
+      "label": "prints"
+    }
+  ],
+  "groups": [
+    {
+      "label": "one git repository (the Nx workspace)",
+      "nodes": [
+        "nx",
+        "yaml",
+        "mvn",
+        "ts",
+        "java",
+        "web",
+        "app"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "nx",
+      "label": "Nx",
+      "sub": "runs all targets",
+      "role": "build",
+      "x": 12,
+      "y": 30,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "yaml",
+      "label": "ledger-api.yaml",
+      "sub": "libs/api-contract",
+      "role": "build",
+      "mono": true,
+      "accent": true,
+      "x": 200,
+      "y": 30,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "mvn",
+      "label": "Maven",
+      "sub": "apps/ledger-api",
+      "role": "build",
+      "x": 388,
+      "y": 30,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "ts",
+      "label": "libs/api-client",
+      "sub": "printed TypeScript",
+      "role": "infra",
+      "mono": true,
+      "x": 12,
+      "y": 130,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "java",
+      "label": "ledger-contract",
+      "sub": "printed Java",
+      "role": "infra",
+      "mono": true,
+      "x": 388,
+      "y": 130,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "web",
+      "label": "apps/ledger-web",
+      "sub": "your Angular code",
+      "role": "frontend",
+      "mono": true,
+      "x": 12,
+      "y": 230,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "app",
+      "label": "ledger-app",
+      "sub": "your controllers",
+      "role": "backend",
+      "mono": true,
+      "x": 388,
+      "y": 230,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "br",
+      "label": "browser",
+      "sub": "page from :4200",
+      "role": "frontend",
+      "x": 12,
+      "y": 350,
+      "w": 120,
+      "h": 44
+    },
+    {
+      "id": "srv",
+      "label": "Spring Boot",
+      "sub": "server on :8080",
+      "role": "backend",
+      "x": 388,
+      "y": 350,
+      "w": 120,
+      "h": 44
+    }
+  ],
+  "edges": [
+    {
+      "from": "yaml",
+      "to": "nx",
+      "label": "input"
+    },
+    {
+      "from": "yaml",
+      "to": "mvn",
+      "label": "input"
+    },
+    {
+      "from": "nx",
+      "to": "ts",
+      "label": "generate",
+      "style": "dashed"
+    },
+    {
+      "from": "mvn",
+      "to": "java",
+      "label": "generate-sources",
+      "style": "dashed"
+    },
+    {
+      "from": "web",
+      "to": "ts",
+      "label": "imports",
+      "style": "muted"
+    },
+    {
+      "from": "app",
+      "to": "java",
+      "label": "implements",
+      "style": "muted"
+    },
+    {
+      "from": "web",
+      "to": "br",
+      "label": "built into"
+    },
+    {
+      "from": "app",
+      "to": "srv",
+      "label": "packed into"
+    },
+    {
+      "from": "br",
+      "to": "srv",
+      "label": "JSON via /api proxy",
+      "dir": "both"
+    }
+  ],
+  "notes": [
+    {
+      "x": 180,
+      "y": 300,
+      "text": "build time ↑ · run time ↓"
+    }
+  ]
+}
+```
+
+Read Figure 27.7 in three bands.
+
+**The repository** holds everything: the contract in `libs/`, the Angular app and the server in `apps/`. Nx keeps a job sheet for every project in it and runs the TypeScript print run before each build, serve and test of the app (lesson 26); Maven builds the server's three modules and runs the Java print run in `generate-sources` (lesson 24). Nx can start Maven too (lesson 17's `nx serve ledger-api`), but the Java print run belongs to Maven's build, so it happens however Maven was started.
+
+**Build time** is the upper half: one file, two print runs, and each side's hand-written code built against what was printed, so a disagreement stops a compiler.
+
+**Run time** is the bottom row: the browser runs the bundle that Angular's builder made, the server runs the jar that Maven packed, and during development the dev server's proxy forwards `/api` from port 4200 to port 8080 (lesson 17). The YAML itself reaches run time only as the display copy and the drift test of this lesson.
 
 One file, four uses, and each use is checked by a build or a test. Phase 5 puts a guard at the door that this display copy now advertises: lesson 28 decides who may call which operation, and lets the display copy itself through to anyone.
 

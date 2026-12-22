@@ -259,7 +259,7 @@ Switching sessions off also makes the CSRF defence pointless. **CSRF** (cross-si
 
 The defence the kit fitted demands an extra secret token in every `POST`, which a forged request cannot know. Ledger's requests carry their proof explicitly, in a header that a page on another site cannot make the browser add without the bank's permission, so there is nothing for CSRF to forge, and the defence only got in the way, as the kit's refused `POST` showed. If Ledger ever went back to session cookies, CSRF protection would have to come back with them.
 
-Lesson 03 parked two bean scopes for this lesson, and this is where they belong. Next to singleton and prototype, Spring has a **session** scope (one bean per visitor's session: a temp hired for each customer visit and kept while the visit lasts) and a **request** scope (a temp for each single request). Ledger uses neither. With `STATELESS` there is no session for a session-scoped bean to belong to, and the one piece of per-request state that security needs, the note saying who is asking, is kept by Spring Security itself, as the next section shows. You will meet both scopes in applications that keep sessions; they are look-up material for Ledger.
+Lesson 03 called two more bean scopes lookup because Ledger does not use them, and this is where you can see why. Next to singleton and prototype, Spring has a session scope (one bean per visitor's session: a temp hired for each customer visit and kept while the visit lasts) and a request scope (a temp for each single request). With `STATELESS` there is no session for a session-scoped bean to belong to, and the one piece of per-request state that security needs, the note saying who is asking, is kept by Spring Security itself, as the next section shows. You will meet both scopes in applications that keep sessions; they are look-up material for Ledger.
 
 ```diagram
 {
@@ -291,7 +291,7 @@ Lesson 03 parked two bean scopes for this lesson, and this is where they belong.
 
 Now watch the chain work. Alice's request and an anonymous one arrive at the server built in this lesson, both for `GET /api/accounts`. The filters pass a note along with the request, saying who is asking. Spring Security calls the note the **`SecurityContext`**, and what is written on it an **`Authentication`**.
 
-An `Authentication` holds the user's name and a list of **authorities**: short strings naming what the user is, such as ROLE_USER. Picture a badge pinned to the customer at the door and read by everyone further along.
+An `Authentication` holds the user's name and a list of **authorities**: short strings naming what the user is, such as ROLE_USER. Picture the note pinned to the slip at the door, carrying the customer's name and those few short words, read by everyone further along.
 
 Three filters matter for the first question, and one for the second.
 

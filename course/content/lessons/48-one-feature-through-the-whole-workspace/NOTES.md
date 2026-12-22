@@ -68,7 +68,7 @@ At the start tag: `Lesson 48 — 0/6 checks passed`; Express `Tests 7 failed | 3
 - `README.md` — section "One feature through every tier: the transfer memo" (the eight-step table).
 
 ## Real outputs
-- Backend: `./mvnw -q -B test -Dgroups=lesson-48,lesson-12,lesson-13,lesson-38,lesson-44,lesson-46,lesson-47` → `Checked: 54 test(s) in 12 class(es) ran in this invocation.` With only 48+12+13: `19 test(s) in 4 class(es)`. Flyway log line: `Successfully validated 8 migrations` / `Current version of schema "public": 8`.
+- Backend: `./mvnw -q -B test -Dgroups=lesson-48,lesson-12,lesson-13,lesson-38,lesson-44,lesson-46,lesson-47` → `Checked: 44 test(s) in 9 class(es) ran in this invocation.` With only 48+12+13: `19 test(s) in 4 class(es)`. Flyway log line: `Successfully validated 8 migrations` / `Current version of schema "public": 8`.
 - Express: `Test Files 5 passed (5)` / `Tests 37 passed (37)`.
 - Web feature library: `Test Files 10 passed (10)` / `Tests 47 passed (47)`.
 - e2e: `7 passed (21.6s)` (five from lesson 40 + two new), warm; the first cold run after regenerating both contracts hit `Error: Timed out waiting 180000ms from config.webServer` on a loaded machine and passed on the second run — worth one line in the task ("a cold first run can time out; run it again").
