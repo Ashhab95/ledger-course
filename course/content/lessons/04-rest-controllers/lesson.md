@@ -137,7 +137,7 @@ INFO … [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet  : Completed initia
 These are the lines lesson 01 parked. The first is Tomcat saying it is starting a servlet; the other two are the `DispatcherServlet` setting up its rack. It does this once, lazily, on the first request, which is why the lines never appear in a run that receives no request.
 
 :::trap A 404 from the server is not proof the server is idle
-Since lesson 01 you have read 404 as "nobody is there". That was right then and becomes wrong now. After this lesson there are two different 404s. One means the sorter found no pigeonhole for the slip; the other means a clerk took the slip, asked the officer, and the officer had no such account. The next sections show both, and how to tell them apart.
+Since lesson 01 you have read every 404 as "nobody here handles this path". Until today that was true for every path; from now on it is not. After this lesson there are two different 404s. One means the sorter found no pigeonhole for the slip; the other means a clerk took the slip, asked the officer, and the officer had no such account. The next sections show both, and how to tell them apart.
 :::
 
 ## The sorting rack: annotations that label a method
@@ -380,7 +380,7 @@ public class AccountController {
 
 **`@PathVariable`** on the parameter `Long id` asks the sorter to cut that piece out of the path, convert the text "1" to the number 1, and pass it in. Without the annotation the sorter would not know where the parameter's value comes from.
 
-The officer's `findAccount(id)` returns an Optional, a box that holds one account or nothing (lesson 03). The clerk must answer differently in the two cases: 200 and the account if the box is full, 404 if it is empty.
+The officer's `findAccount(id)` returns an `Optional<Account>`: Java's standard box that holds one account or nothing, where a Python function would return the account or `None`. Lesson 03's listing used it without comment. The clerk must answer differently in the two cases: 200 and the account if the box is full, 404 if it is empty.
 
 A method that returns a plain object always gets 200, so here the clerk returns the whole reply slip instead of only its contents. **`ResponseEntity`** is that whole reply slip: a status code, headers and a body, built by the method. In the listing, ok makes a 200 with a body and notFound a 404 with no body.
 
@@ -651,7 +651,7 @@ After pressing Start lesson, the server will not start, even though you have not
 [ERROR]   symbol: class AccountController
 ```
 
-The reason is how `spring-boot:run` works: before starting the application it runs the build up to and including compiling the tests (the testCompile job from lesson 02's log), and the new test mentions a starter and a class that do not exist yet. Add the dependency and create the controller, and the server starts again. A test that does not compile stops every Maven command that compiles tests.
+The reason is how `spring-boot:run` works: before starting the application it runs the build up to and including compiling the tests (the testCompile job from lesson 02's log; lesson 02 said "up to compiling", and the precise stopping point is the test-compile phase), and the new test mentions a starter and a class that do not exist yet. Add the dependency and create the controller, and the server starts again. A test that does not compile stops every Maven command that compiles tests.
 :::
 
 :::yourturn Without the stand-in

@@ -62,7 +62,7 @@ server:
 
 Picture the branch's settings binder: a folder of pages that the manager reads once, at opening time, before the doors open. Every setting the branch runs by is written there, and the staff never read the binder themselves; they are told what it says. Edit a page while the branch is open and nothing changes until the next opening.
 
-That is what `application.yaml` is. Spring Boot reads it once, at start-up, before Tomcat or any of your classes exist. Each setting in it is a **property**: a name and a value.
+That is what `application.yaml` is. Spring Boot reads it once, at start-up, before Tomcat or any of your classes exist. Each setting in it is a **property**: a name and a value. (Same word, different thing from lesson 49's POM properties: those are Maven's settings while it builds; these are the running application's.)
 
 The file is in **YAML**, a format that writes nested names as indentation; the two keys above are really the dotted names spring.application.name and server.port. Boot reads a file called application.properties just as well, with the same names written out on one line each; Ledger uses YAML throughout.
 

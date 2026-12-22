@@ -31,8 +31,7 @@ deferred:
   - { what: "`Account` as a database row, and the repository backed by a real database", where: "lesson 09" }
   - { what: "`BigDecimal` and money in detail", where: "lesson 11" }
   - { what: "`ObjectProvider`: asking for a fresh prototype on every use", where: "lesson 12" }
-  - { what: "Mockito in detail (`when`, `verify`, `any`) and `@MockitoBean`", where: "lesson 22" }
-  - { what: "the `request` and `session` scopes", where: "lesson 28" }
+  - { what: "`@MockitoBean` and scripting a stand-in's answers with `when(…).thenReturn(…)`", where: "lesson 04" }
 ---
 
 After lesson 49, Ledger's server builds, tests and packs itself, and you can read every file of its scaffold. But it still holds no idea of a bank: there is one class, `LedgerApplication`, and every request gets a 404. This lesson gives the server its first real staff. Alice and Bob get accounts (100.00 and 50.00), kept by a class that stores them and opened through a class that applies the bank's rules. None of it can be reached over HTTP yet; lesson 04 opens the first window. The question that runs through the whole lesson is a small one with a big answer: your code will contain `new AccountService(…)` nowhere, and yet an `AccountService` will exist, holding exactly the colleagues it needs. Who builds it?
@@ -49,7 +48,7 @@ After lesson 49, Ledger's server builds, tests and packs itself, and you can rea
 }
 ```
 
-Figure 3.1 is lesson 00's stack again. In lesson 01 you met the start-up log line `Root WebApplicationContext: initialization completed` and were told it was Spring Framework at work, with the details parked here. Those details are the subject of this lesson. On the other standing map, the path of one click, today's classes sit in the two boxes behind the controller:
+Figure 3.1 is lesson 00's stack again. In lesson 01 you met the start-up log line `Root WebApplicationContext: initialization completed`, and lesson 01's table read it as "Spring Framework created the program's objects". That was a simplification, and this lesson corrects it from the real log: the line prints just before your objects are created. Those details are the subject of this lesson. On the other standing map, the path of one click, today's classes sit in the two boxes behind the controller:
 
 ```diagram
 {
@@ -92,7 +91,7 @@ A class lists the colleagues it needs in its constructor and never builds them i
 
 The container keeps a list of everything it has built. An object the container creates and manages is a **bean**; the documentation says it plainly: "A bean is an object that is instantiated, assembled, and managed by a Spring IoC container." In the branch picture, a bean is a member of staff the manager hired and keeps on the roster.
 
-The roster itself is the **ApplicationContext**, the Java interface through which you talk to the container: ask it for a bean, ask whether one exists. In practice "the context" and "the container" are used for the same thing, and so does this course.
+The roster itself is the **ApplicationContext**, the Java interface through which you talk to the container: ask it for a bean (its method `getBean`), ask whether one exists. In practice "the context" and "the container" are used for the same thing, and so does this course.
 
 You already have a context with beans in it. Lesson 02's given test, which lesson 02 parked here, asks it a question:
 
@@ -130,7 +129,7 @@ A job description is an annotation on a class. The general one is `@Component`, 
 - **`@Repository`** marks a class that stores and fetches data: the archivist.
 - `@Controller` (lesson 04) marks a class that answers HTTP requests: the window clerk.
 
-These are called **stereotype annotations**. To the container, all of them mean "hire one of these"; the role names are for the people reading the code, and for a few extras (a `@Repository` can, for example, have database errors translated into Spring's own; that matters from lesson 09). Recall from lesson 01 that an annotation does nothing by itself: it is a label that some other code reads. Here the other code is the scan.
+These are called **stereotype annotations**. To the container, all of them mean "hire one of these"; the role names are for the people reading the code, and for a few extras (a `@Repository` can, for example, have database errors translated into Spring's own exception types; that detail is lookup). Recall from lesson 01 that an annotation does nothing by itself: it is a label that some other code reads. Here the other code is the scan.
 
 ```diagram
 {
@@ -425,8 +424,8 @@ You now have every piece, so lesson 01's one line of `main` can be opened. When 
 
 1. **Create an empty context.** Because the web starter is present, it creates a context that can serve web requests.
 2. **Read every job description, build nothing.** The scan collects your stereotype classes and `@Bean` methods; auto-configuration adds Boot's ready-made ones. Each becomes a **bean definition**: a recipe, not yet an object. This is the roster as a list of names.
-3. **Prepare the web server.** Tomcat is set up on its port, and the context is handed to it. The log line `Root WebApplicationContext: initialization completed` marks this moment: "Root" because it is the one context of this application (older Spring web applications could have several), and "WebApplicationContext" because it is the web-serving kind from step 1.
-4. **Hire everyone, in dependency order.** For each singleton bean the container reads the constructor, builds what it needs first, then calls the constructor. Nobody wrote the order down; it falls out of Figure 3.4's arrows. The clock and the repository need nothing, so they come first; the service next; `DemoDataLoader`, which needs the service, last. After each bean is built, its "first-day" method runs, if it has one (`@PostConstruct`, the last section of this lesson).
+3. **Prepare the web server.** Tomcat is set up on its port, and the context is handed to it. The log line `Root WebApplicationContext: initialization completed` marks this moment, before any of your beans exists: "Root" because it is the one context of this application (older Spring web applications could have several), and "WebApplicationContext" because it is the web-serving kind from step 1.
+4. **Hire everyone, in dependency order.** For each bean it keeps permanently (a singleton, in the words of the section on scopes below) the container reads the constructor, builds what it needs first, then calls the constructor. Nobody wrote the order down; it falls out of Figure 3.4's arrows. The clock and the repository need nothing, so they come first; the service next; `DemoDataLoader`, which needs the service, last. After each bean is built, its "first-day" method runs, if it has one (`@PostConstruct`, the last section of this lesson).
 5. **Open the window.** Tomcat starts listening.
 6. **Announce it** with the line `Started LedgerApplication in … seconds`.
 7. **Run the opening-day tasks.** Every bean of a particular kind, a runner, gets one method called; the last section of this lesson writes one.
@@ -485,7 +484,7 @@ The first, `AccountServiceTest`, has no Spring in it at all. Its first three lin
   private final AccountService service = new AccountService(repository, clock);
 ```
 
-`mock(…)` comes from Mockito, the testing library lesson 02's test starter brought: it creates a stand-in archivist whose answers the test scripts ("when asked to save, hand back what you were given"). `Clock.fixed(…)` is a clock stopped at `2026-01-15T10:00:00Z`, so the test can check the exact opening time. The test plays the manager itself, in three lines, by calling the constructor. That is possible only because the service takes everything through its constructor.
+`mock(…)` comes from Mockito, the testing library lesson 02's test starter brought: it creates a stand-in archivist whose answers the test scripts ("when asked to save, hand back what you were given"). Lesson 04 shows how a test writes such a script; the rest of Mockito is lookup. `Clock.fixed(…)` is a clock stopped at `2026-01-15T10:00:00Z`, so the test can check the exact opening time. The test plays the manager itself, in three lines, by calling the constructor. That is possible only because the service takes everything through its constructor.
 
 The second, `BeanWiringTest`, is a `@SpringBootTest` like lesson 02's test: it starts the whole application and asks the roster questions (Is there an `AccountService`? Is it the same object twice? Were Alice and Bob seeded?). Both are useful. They differ in cost. On our run:
 
@@ -543,7 +542,7 @@ Some objects should not be shared. Ledger will stamp each transfer with a human-
 | singleton (the default) | one per container | nothing |
 | prototype | a new one every time one is asked for | `@Scope("prototype")` |
 
-(Two more scopes, one instance per HTTP request and one per user session, exist for web applications; Ledger does not use them.)
+(Two more scopes, one instance per HTTP request and one per user session, exist for web applications; Ledger does not use them, so they are lookup.)
 
 ```java apps/ledger-api/ledger-app/src/main/java/dev/ledger/support/ReferenceGenerator.java
 package dev.ledger.support;

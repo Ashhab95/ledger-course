@@ -3,10 +3,26 @@
     "id": "17-q1",
     "question": "In `ngOnInit` someone writes `this.api.list();` on one line, and further down `this.api.list().subscribe(a => …)` twice. How many `GET /api/accounts` requests does the browser send?",
     "options": [
-      { "text": "Two: the bare call sends nothing, and each `subscribe()` sends its own request.", "correct": true, "explanation": "HttpClient Observables are lazy and cold. Calling `list()` only builds the Observable; every subscription starts a separate request. That is why the spec checks that nothing is sent without `subscribe`." },
-      { "text": "One: Angular de-duplicates identical GET requests.", "correct": false, "explanation": "HttpClient does no automatic de-duplication or caching. Two subscriptions are two requests (you would need something like `shareReplay` to share one)." },
-      { "text": "Three: every call to `list()` sends a request.", "correct": false, "explanation": "That is how an eager `fetch()` call behaves, not an Observable. Without a subscriber, the first call does nothing at all." },
-      { "text": "Zero: requests are only sent from `toSignal`.", "correct": false, "explanation": "`toSignal` is one way to subscribe, not the only one. Any `subscribe()` sends the request." }
+      {
+        "text": "Two: the bare call sends nothing, and each `subscribe()` sends its own request.",
+        "correct": true,
+        "explanation": "HttpClient Observables are lazy: calling `list()` only books the runner, and every subscription sends its own request. One of the lesson's tests checks that nothing is sent without `subscribe()`."
+      },
+      {
+        "text": "One: Angular de-duplicates identical GET requests.",
+        "correct": false,
+        "explanation": "HttpClient does no automatic de-duplication or caching. Two subscriptions are two trips to the server."
+      },
+      {
+        "text": "Three: every call to `list()` sends a request.",
+        "correct": false,
+        "explanation": "That is how an eager `fetch()` call behaves, not an Observable. Without a subscriber, the first call does nothing at all."
+      },
+      {
+        "text": "Zero: requests are only sent once the page has been drawn.",
+        "correct": false,
+        "explanation": "Drawing has nothing to do with it. The request leaves at the moment of `subscribe()`, whenever that happens, and each `subscribe()` sends one."
+      }
     ],
     "multiple": false
   },
@@ -14,10 +30,26 @@
     "id": "17-q2",
     "question": "`curl http://localhost:8080/api/accounts` works, but `fetch('http://localhost:8080/api/accounts')` from the page at `http://localhost:4200` fails with \"blocked by CORS policy\". Why the difference?",
     "options": [
-      { "text": "The same-origin policy is enforced by browsers: a page may read a cross-origin response only if the server sends `Access-Control-Allow-Origin`, and Ledger's API does not. curl is not a browser and enforces nothing.", "correct": true, "explanation": "The request even reaches Spring and gets a 200; the browser then refuses to hand the response to the page's JavaScript. The proxy avoids the question by making the request same-origin." },
-      { "text": "Spring Boot rejects requests that come from a browser.", "correct": false, "explanation": "Spring answered 200 to the request with an `Origin` header; the refusal happens in the browser, which found no `Access-Control-Allow-Origin` header in the response." },
-      { "text": "Port 8080 is blocked by the operating system for browsers.", "correct": false, "explanation": "Nothing blocks the port; the same browser can open http://localhost:8080/api/accounts in a tab. The rule concerns JavaScript reading responses from another origin." },
-      { "text": "HttpClient only supports relative URLs.", "correct": false, "explanation": "HttpClient accepts absolute URLs; the failure would be the same with plain `fetch`. Ledger uses relative URLs so that the proxy (and, in production, Spring serving the SPA) keep everything same-origin." }
+      {
+        "text": "The same-origin policy is enforced by browsers: a page may read a cross-origin response only if the server sends `Access-Control-Allow-Origin`, and Ledger's API does not. curl is not a browser and enforces nothing.",
+        "correct": true,
+        "explanation": "The request even reaches Spring and gets a 200; the browser then refuses to hand the response to the page's JavaScript. The proxy avoids the question by making the request same-origin."
+      },
+      {
+        "text": "Spring Boot rejects requests that come from a browser.",
+        "correct": false,
+        "explanation": "Spring answered 200 to the request with an `Origin` header; the refusal happens in the browser, which found no `Access-Control-Allow-Origin` header in the response."
+      },
+      {
+        "text": "Port 8080 is blocked by the operating system for browsers.",
+        "correct": false,
+        "explanation": "Nothing blocks the port; the same browser can open http://localhost:8080/api/accounts in a tab. The rule concerns JavaScript reading responses from another origin."
+      },
+      {
+        "text": "HttpClient only supports relative URLs.",
+        "correct": false,
+        "explanation": "HttpClient accepts absolute URLs; the failure would be the same with plain `fetch`. Ledger uses relative URLs so that the proxy (and, in production, Spring serving the SPA) keep everything same-origin."
+      }
     ],
     "multiple": false
   },
@@ -25,10 +57,26 @@
     "id": "17-q3",
     "question": "Where does `\"proxyConfig\": \"apps/ledger-web/proxy.conf.json\"` go, and why that path?",
     "options": [
-      { "text": "In `targets.serve.options` of `apps/ledger-web/project.json`; the path is relative to the workspace root, where Nx runs the executor.", "correct": true, "explanation": "`options` apply to every configuration of the `serve` target, so both `serve:development` and `serve:production` use the proxy. Paths in project.json options are workspace-relative, like `browser` and `tsConfig` in the build target." },
-      { "text": "In `targets.build.options`, because the proxy is compiled into the bundle.", "correct": false, "explanation": "The build produces static files and knows nothing about proxies. Only the dev server (the `serve` target's `@angular/build:dev-server` executor) reads `proxyConfig`." },
-      { "text": "In `nx.json`, so every project in the workspace shares it.", "correct": false, "explanation": "`nx.json` holds workspace-wide defaults; executor options for one project's target belong in that project's `project.json`." },
-      { "text": "In `targets.serve.options`, with the path `proxy.conf.json` relative to `project.json`.", "correct": false, "explanation": "Right place, wrong base: the check and the executor resolve the path from the workspace root, so it must be `apps/ledger-web/proxy.conf.json`." }
+      {
+        "text": "In `targets.serve.options` of `apps/ledger-web/project.json`; the path is relative to the workspace root, where Nx runs the executor.",
+        "correct": true,
+        "explanation": "The `serve` target is the job `nx serve ledger-web` runs, and its `options` are given to the dev server on every run. Nx resolves paths in project.json from the workspace's top folder; with only `proxy.conf.json` the dev server stops with \"Proxy configuration file … does not exist\"."
+      },
+      {
+        "text": "In `targets.build.options`, because the proxy is compiled into the bundle.",
+        "correct": false,
+        "explanation": "The build produces static files and knows nothing about proxies. Only the dev server, started by the `serve` target, reads `proxyConfig`."
+      },
+      {
+        "text": "In `nx.json`, so every project in the workspace shares it.",
+        "correct": false,
+        "explanation": "`nx.json` holds settings for the whole workspace (lesson 32); an option for one project's job belongs in that project's `project.json`."
+      },
+      {
+        "text": "In `targets.serve.options`, with the path `proxy.conf.json` relative to `project.json`.",
+        "correct": false,
+        "explanation": "Right place, wrong starting point: Nx resolves the path from the workspace's top folder, so the dev server looks for `proxy.conf.json` there, does not find it, and stops."
+      }
     ],
     "multiple": false
   },
@@ -36,10 +84,26 @@
     "id": "17-q4",
     "question": "`AccountsApi.list()` returns `this.http.get<Account[]>('/api/accounts')`. What does the `<Account[]>` guarantee at run time?",
     "options": [
-      { "text": "Nothing: it is a compile-time type assertion; HttpClient does not check the JSON against it.", "correct": true, "explanation": "The docs call it \"a type assertion about the data returned by the server\" and say HttpClient \"does not verify\" it. Keeping the interface in sync with the backend is your job until phase 4 generates it from the contract." },
-      { "text": "HttpClient validates the JSON and throws if a field is missing.", "correct": false, "explanation": "TypeScript types are erased at run time; there is nothing to validate against. A renamed field would silently arrive as `undefined`." },
-      { "text": "HttpClient converts `balance` from a string to a number to match the type.", "correct": false, "explanation": "No conversion happens, and `balance` is declared `string` anyway, matching the wire format from lesson 11." },
-      { "text": "It makes the request use `Accept: application/json` only when the type is an array.", "correct": false, "explanation": "The type argument has no effect on the request. The default `responseType` is JSON whatever `T` is." }
+      {
+        "text": "Nothing: it is a compile-time type assertion; HttpClient does not check the JSON against it.",
+        "correct": true,
+        "explanation": "The docs call it \"a type assertion about the data returned by the server\" and say HttpClient \"does not verify\" it. Keeping the interface in step with the server is your job until lesson 26 generates it from the contract."
+      },
+      {
+        "text": "HttpClient validates the JSON and throws if a field is missing.",
+        "correct": false,
+        "explanation": "TypeScript types are erased at run time; there is nothing to validate against. A renamed field would silently arrive as `undefined`."
+      },
+      {
+        "text": "HttpClient converts `balance` from a string to a number to match the type.",
+        "correct": false,
+        "explanation": "No conversion happens, and `balance` is declared `string` anyway, matching the wire format from lesson 11."
+      },
+      {
+        "text": "It makes the request use `Accept: application/json` only when the type is an array.",
+        "correct": false,
+        "explanation": "The type argument has no effect on the request at all; it only tells the compiler what you expect back."
+      }
     ],
     "multiple": false
   },
@@ -47,10 +111,26 @@
     "id": "17-q5",
     "question": "Lesson 41 ships one jar in which Spring Boot also serves the built Angular app. What does `proxy.conf.json` do there?",
     "options": [
-      { "text": "Nothing: the proxy exists only inside the dev server (`nx serve`); in production the page and `/api` come from the same Spring server, so the requests are same-origin anyway.", "correct": true, "explanation": "A production build is a folder of static files. Because the code uses relative URLs, `/api/accounts` resolves to the jar's own origin, which is exactly what the proxy imitated in development." },
-      { "text": "Spring Boot reads it at startup and forwards `/api` to itself.", "correct": false, "explanation": "Spring has no idea the file exists; it is configuration for the Angular CLI dev server only." },
-      { "text": "The production build inlines it into `main.js` and the browser applies it.", "correct": false, "explanation": "Browsers cannot proxy requests on a page's behalf, and the build does not read `proxyConfig` at all." },
-      { "text": "It must be replaced by a CORS configuration, otherwise production breaks.", "correct": false, "explanation": "CORS is only needed when the page and the API are on different origins. Serving both from one jar keeps them on one origin." }
+      {
+        "text": "Nothing: the proxy exists only inside the dev server (`nx serve`); in production the page and `/api` come from the same Spring server, so the requests are same-origin anyway.",
+        "correct": true,
+        "explanation": "A production build is a folder of static files. Because the code uses relative URLs, `/api/accounts` resolves to the jar's own origin, which is exactly what the proxy imitated in development."
+      },
+      {
+        "text": "Spring Boot reads it at startup and forwards `/api` to itself.",
+        "correct": false,
+        "explanation": "Spring has no idea the file exists; it is configuration for the Angular CLI dev server only."
+      },
+      {
+        "text": "The production build inlines it into `main.js` and the browser applies it.",
+        "correct": false,
+        "explanation": "Browsers cannot proxy requests on a page's behalf, and the build does not read `proxyConfig` at all."
+      },
+      {
+        "text": "It must be replaced by a CORS configuration, otherwise production breaks.",
+        "correct": false,
+        "explanation": "CORS is only needed when the page and the API are on different origins. Serving both from one jar keeps them on one origin."
+      }
     ],
     "multiple": false
   }

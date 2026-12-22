@@ -110,7 +110,7 @@ The first answer is the worst, because it is not a refusal at all. `201` is "cre
 }
 ```
 
-Why does the shape of a refusal matter, as long as it is a refusal? Because something has to read it. From lesson 15 on, Ledger's Angular pages send these requests, and when Alice mistypes an amount the page must show her which field is wrong. If every kind of "no" arrives in its own private layout, the page needs special code for each, and the next new kind of refusal breaks it.
+Why does the shape of a refusal matter, as long as it is a refusal? Because something has to read it. From lesson 17 on, Ledger's Angular pages send these requests, and when Alice mistypes an amount the page must show her which field is wrong. If every kind of "no" arrives in its own private layout, the page needs special code for each, and the next new kind of refusal breaks it.
 
 Look again at the first two requests, because they are wrong in different ways.
 
@@ -170,7 +170,7 @@ Lesson 01 told you what an annotation is: a label that does nothing by itself an
   public ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
 ```
 
-`@Valid` is the clerk's stamp "check this slip against its form". And the library that does the checking has to be present, like any library: Spring Boot has a starter for it, `spring-boot-starter-validation`, which brings the standard's annotations and Hibernate Validator, the library that implements them. It is one more dependency in `ledger-app/pom.xml`, without a version for the reason lesson 02 gave (the parent's list supplies it).
+`@Valid` is the clerk's stamp "check this slip against its form". And the library that does the checking has to be present, like any library: Spring Boot has a starter for it, `spring-boot-starter-validation`, which brings the standard's annotations and Hibernate Validator, the library that implements them. (Hibernate is the name of a family of projects; lesson 09 meets its best-known member, the database library. The two are separate jars, and this one has nothing to do with databases.) It is one more dependency in `ledger-app/pom.xml`, without a version for the reason lesson 02 gave (the parent's list supplies it).
 
 ### What happens, step by step, when the blank-owner slip arrives
 
@@ -249,7 +249,7 @@ With this lesson's task done, predict for each body which fields the refusal lis
 
 Now the second row of the table: the slip is fine, and the account does not exist. Lesson 04's controller handles that itself, by asking the service's `findAccount(id)` and branching on the answer.
 
-That answer is an `Optional<Account>`: Java's "maybe an account, maybe nothing", the way a Python function might return an account or None. Here is the branch:
+That answer is the `Optional<Account>` of lesson 04, the box that holds an account or nothing. Here is the branch:
 
 ```java (lesson 04's version, before this lesson)
   @GetMapping("/{id}")
