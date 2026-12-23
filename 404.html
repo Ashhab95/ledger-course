@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-beasties-container>
+<head>
+  <script>window.LEDGER_READ_ONLY = true;</script>
+  <meta charset="utf-8">
+  <title>Ledger course</title>
+  <base href="/ledger-course/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    // Apply the cached reader settings before first paint (no flash). The helper server's copy in .course-state/ is the
+    // source of truth and is fetched right after boot; localStorage is only this cache. Keep in step with settings.service.ts.
+    (function () {
+      var root = document.documentElement, s = {};
+      try { s = JSON.parse(localStorage.getItem('ledger-course.settings') || '{}') || {}; } catch (e) {}
+      var pref = s.theme === 'light' || s.theme === 'system' ? s.theme : 'dark';
+      try { var q = new URLSearchParams(location.search).get('theme'); if (q === 'light' || q === 'dark') pref = q; } catch (e) {}
+      var theme = pref === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
+      // a page opened by a tool (?theme=…) renders without entrance animations or transition delays; &motion=1 keeps them
+      try { var sp = new URLSearchParams(location.search); if (sp.get('theme') && sp.get('motion') !== '1') root.setAttribute('data-tool', '1'); } catch (e) {}
+      if (document.startViewTransition) root.classList.add('vt');
+      root.setAttribute('data-theme', theme);
+      root.setAttribute('data-theme-pref', pref);
+      if (s.reduceMotion === true) root.setAttribute('data-motion', 'reduce');
+      if (s.readingFont === 'serif' || s.readingFont === 'dyslexic') root.setAttribute('data-reading-font', s.readingFont);
+      // sizes at their default mean "automatic": the stylesheet picks them from the viewport (17/18/22px text …)
+      var px = { readingSize: ['--reading-size', 18], codeSize: ['--code-size', 15], columnWidth: ['--reading-col', 1100] };
+      for (var k in px) if (typeof s[k] === 'number' && s[k] !== px[k][1]) root.style.setProperty(px[k][0], s[k] + 'px');
+      if (typeof s.lineHeight === 'number') root.style.setProperty('--reading-lh', String(s.lineHeight));
+    })();
+  </script>
+<style>:root{--dk-accent:#FF5A6A;--dk-active:#6ea8ff;--dk-ink:#E8E8E8;--dk-slate:#A3ACB9;--dk-sub:#C3CAD4;--dk-text:#E6E6E6;--dk-fill-frontend:#173A52;--dk-fill-backend:#164A2E;--dk-fill-build:#2E2A66;--dk-fill-infra:#2B2E33;--dk-fill-failure:#5C1C24;--dk-fill-box:#121417;--dk-rule:#3A3F47;--dk-bg:var(--surface-figure, #000000);--dk-font-sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", Arial, sans-serif;--dk-font-mono:ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace}:root{--reading-size-auto:18px;--code-size-auto:15px;--reading-col-auto:1100px;--rs:var(--reading-size, var(--reading-size-auto));--cs:var(--code-size, var(--code-size-auto));--rc:var(--reading-col, var(--reading-col-auto));--track:var(--rc);--caption-size:.84em;--reading-lh:1.6;--sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", Arial, sans-serif;--serif:ui-serif, "New York", "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;--dyslexic:"OpenDyslexic", "OpenDyslexic3", "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Lexend", Verdana, "Trebuchet MS", sans-serif;--mono:ui-monospace, "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, monospace;--reading-font:var(--sans);--radius:10px;--radius-sm:6px;--radius-xs:4px;--pill:999px;--ease:cubic-bezier(.2, .8, .2, 1);--ease-sheet:cubic-bezier(.32, .72, 0, 1);--t-press:.12s;--t-fast:.18s;--t:.22s;--t-slow:.28s;--rail-w:84px;--sidebar-w:288px;--toc-w:clamp(270px, 18vw, 320px)}@media(max-width:1700px){:root{--reading-size-auto:17px}}@media(min-width:2200px){:root{--reading-size-auto:22px;--code-size-auto:16px;--reading-col-auto:1200px;--track:max(var(--rc), 1440px);--caption-size:16px;--sidebar-w:300px;--toc-w:clamp(260px, 14vw, 360px)}}:root{color-scheme:dark;--bg:#000000;--surface:#000000;--fill:#141414;--fill-2:#1c1c1e;--border:#262626;--border-strong:#3a3a3c;--text:#f5f5f7;--text-2:#d1d1d6;--muted:#a1a1a6;--faint:#8e8e93;--accent:#6ea8ff;--accent-ink:#000000;--accent-soft:#0d1a30;--accent-rule:#38bdf8;--crimson:#ff5a6a;--success:#3ddc97;--success-soft:#08231a;--danger:#ff5a6a;--danger-soft:#2a0e12;--warning:#f5b84d;--warning-soft:#261b06;--info:#7cc4ff;--scrim:#000000b3;--shadow-pop:0 12px 32px #000000;--surface-figure:#000000;--selection:#1f3a66;--head:#7fb2ff;--head-no:#9aa7c7;--code-bg:#000000;--code-border:#262626;--inline-code-bg:#16161a;--term-bg:#000000;--term-border:#2a2f3a;--term-text:#e6e9ef;--bx-key:#a78bfa;--bx-key-ink:#000000;--bx-key-bg:#0e0a1a;--bx-key-border:#5b43b0;--bx-worked:#3b4cb8;--bx-worked-ink:#ffffff;--bx-worked-bg:#090b18;--bx-worked-border:#3b4cb8;--bx-turn:#40c057;--bx-turn-ink:#000000;--bx-turn-bg:#06130a;--bx-turn-border:#2b8a3e;--bx-trap:#ff922b;--bx-trap-title:#ffa94d;--bx-trap-bg:#180e04;--bx-try:#22b8cf;--bx-try-ink:#000000;--bx-try-bg:#03141a;--bx-try-border:#15798a;--bx-recipe:#38d5c1;--bx-recipe-ink:#000000;--bx-recipe-bg:#03130f;--bx-recipe-border:#1f8577;--bx-ink:#e8e8e8;--bx-ink-ink:#000000;--bx-ink-bg:#000000;--bx-ink-border:#4a4a4f;--bx-slate:#a3acb9;--bx-slate-ink:#000000;--bx-slate-bg:#000000;--bx-slate-border:#3a3f47;--hl-yellow:#4a3c00;--hl-green:#0f3d24;--hl-blue:#0f2f57;--hl-pink:#4f1836;--hl-yellow-dot:#ffd43b;--hl-green-dot:#51cf66;--hl-blue-dot:#74b0ff;--hl-pink-dot:#ff8cc6;--q-bg:#050c18;--q-border:#16304f;--ans-bg:#000000;--ans-border:#2a3350;--ans-text:#f5f5f7;--ans-muted:#9aa4b8;--ans-no:#ff6b6b}*,*:before,*:after{box-sizing:border-box}html{height:100%;-webkit-text-size-adjust:100%}body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow:hidden}app-root{display:block;height:100%}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}@media(min-width:2200px){body{font-size:17px}}</style><link rel="stylesheet" href="styles-7PGQ7YWR.css" media="print" data-beasties-media="all"><noscript><link rel="stylesheet" href="styles-7PGQ7YWR.css"></noscript></head>
+<body>
+  <app-root></app-root>
+<script src="main-LQEFXACZ.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+</html>
