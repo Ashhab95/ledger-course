@@ -71,7 +71,7 @@ try {
     await page.getByRole('button', { name: 'Mark as read' }).first().click();
     await page.getByText('You have read this lesson').waitFor({ timeout: 5000 }).catch(() => problems.push(`${theme}: mark as read did nothing`));
     const state = await page.evaluate(() => localStorage.getItem('ledger-course.static.state'));
-    if (!state?.includes('"17":true')) problems.push(`${theme}: read mark not stored (${state})`);
+    if (!state?.includes('"20":true')) problems.push(`${theme}: read mark not stored (${state})`);
 
     await page.goto(`${origin}${BASE}settings`);
     await page.getByRole('heading', { name: /settings/i }).first().waitFor({ timeout: 10000 });
