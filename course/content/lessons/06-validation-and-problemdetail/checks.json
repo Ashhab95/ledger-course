@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "id": "junit-lesson-06", "title": "ApiErrorsTest passes (400 validation problem, 404 problem, malformed JSON)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-06 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
-    { "id": "problem-shape", "title": "Validation starter, @Valid, ProblemDetail switch and a @RestControllerAdvice extending ResponseEntityExceptionHandler", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/problem-shape.mjs\" \"$PWD\"", "timeoutSec": 30 }
-  ]
-}

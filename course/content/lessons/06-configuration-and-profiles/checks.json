@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "id": "junit-lesson-06",
+      "title": "LedgerPropertiesTest and BankControllerTest pass (binding, defaults, dev profile)",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B test -Dgroups=lesson-06 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1",
+      "timeoutSec": 900
+    },
+    {
+      "id": "config-shape",
+      "title": "Type-safe properties record, profile file, and dev profile default for spring-boot:run",
+      "cwd": "apps/ledger-api",
+      "cmd": "node \"$LESSON_DIR/checks/config-shape.mjs\" \"$PWD\"",
+      "timeoutSec": 30
+    }
+  ]
+}

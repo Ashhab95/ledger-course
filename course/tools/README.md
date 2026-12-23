@@ -12,7 +12,7 @@ applies the **same parsing rules** as the server's Markdown pipeline (`course/se
 ```bash
 source scripts/env.sh                                   # Node 24 first on PATH
 node course/tools/validate-content.mjs                  # every lesson in curriculum.json that has a lesson.md
-node course/tools/validate-content.mjs --lesson 09      # one lesson (also --lesson 9, --lesson 01,02,43)
+node course/tools/validate-content.mjs --lesson 11      # one lesson (also --lesson 11, --lesson 01,02,10)
 node course/tools/validate-content.mjs --sample         # course/content/_sample (dev fixture; expected to fail, see below)
 node course/tools/validate-content.mjs --skip-links     # no network
 node course/tools/validate-content.mjs --json > out.json
@@ -78,7 +78,7 @@ with status and the lessons that use the URL), then a one-line summary. Rules ar
    `legend` is present whenever any element uses a non-`neutral` role or an accent, at most ONE accent in a single figure
    (in `panels`/`compare` the kit allows one per panel/side plus one accent link), node/layer/row/segment/tree/actor
    labels ≤ 40 chars, no placeholder text inside the spec; `renderDiagram` must not throw. **Figure numbers are per
-   lesson** (CLAUDE.md "FIGURE AND BOX NUMBERING"): they start with the lesson number (`17.3`; lesson 43 → `43.M`; the
+   lesson** (CLAUDE.md "FIGURE AND BOX NUMBERING"): they start with the lesson number (`17.3`; lesson 10 → `43.M`; the
    sample → `0.M`), are unique and increase in reading order — errors in new-style lessons, warnings in old-style ones.
    The step badges, curved edges, self-loops, panel links, `sub` labels and `size: "compact"` documented in
    `course/diagrams/README.md` are all accepted.
@@ -141,8 +141,8 @@ they are rewritten.
 
 ```yaml
 deferred:
-  - { what: "the `<relativePath/>` line of the parent block", where: "lesson 07" }
-  - { what: "what `-pl` and `-am` select", where: "lesson 07" }
+  - { what: "the `<relativePath/>` line of the parent block", where: "lesson 08" }
+  - { what: "what `-pl` and `-am` select", where: "lesson 08" }
 
   - { what: "the generator's option list", where: "lookup" }
 ```

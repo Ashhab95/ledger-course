@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "id": "junit-lesson-12", "title": "TransferServiceTest and TransferControllerTest pass (two ledger rows, 422/400 problems)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-12 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
-    { "id": "transfer-shape", "title": "@Transactional TransferService with a fresh ReferenceGenerator per transfer, domain exceptions mapped to 422/400 problems, validated request", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/transfer-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
-  ]
-}

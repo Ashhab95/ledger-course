@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "id": "junit-lesson-31", "title": "OwnershipTest (bob sees only his account, alice's is a 404 for him, his transfer from it is a 403 problem, /api/admin/accounts is 403 for bob and 200 for alice) and AdminAccountsControllerTest (jwt() post-processor) pass; every earlier backend lesson still passes with owners", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-31,lesson-03,lesson-04,lesson-06,lesson-08,lesson-09,lesson-10,lesson-11,lesson-50,lesson-12,lesson-13,lesson-14,lesson-25,lesson-27,lesson-28,lesson-29 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 12", "timeoutSec": 1200 },
-    { "id": "authorization-shape", "title": "V7 owner_user_id FK (backfilled, NOT NULL), Account.ownerUserId, services scoped by username, CurrentUser helper, roles claim → ROLE_* via JwtGrantedAuthoritiesConverter, @EnableMethodSecurity + @PreAuthorize on AdminAccountsController implements AdminApi, 403 problems, contract Admin tag", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/authorization-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
-  ]
-}

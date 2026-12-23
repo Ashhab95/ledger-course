@@ -763,9 +763,9 @@ The course keeps one map of Ledger and shows it again and again with a different
   "type": "map",
   "view": "click-path",
   "highlight": "controller",
-  "builtThrough": "04",
+  "builtThrough": "05",
   "figure": "0.13",
-  "caption": "The path of a click as it stands after lesson 04: the dashed parts are not built yet.",
+  "caption": "The path of a click as it stands after lesson 05: the dashed parts are not built yet.",
   "look": "Look at the dashed boxes: the request stops at the service, because nothing below it exists so far."
 }
 ```

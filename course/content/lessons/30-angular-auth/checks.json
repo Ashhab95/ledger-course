@@ -1,7 +1,0 @@
-{
-  "checks": [
-    { "id": "vitest-lesson-30", "title": "Lesson 30 specs pass (auth-interceptor: Bearer header + global 401 handling; auth-guard: redirect with returnUrl; login-page: Signal Form → AuthService.login → store + navigation)", "cwd": ".", "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 30", "timeoutSec": 300 },
-    { "id": "vitest-workspace", "title": "Every web project's tests still pass (npx nx run-many -t test) — the routing spec now logs in first", "cwd": ".", "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static", "timeoutSec": 600 },
-    { "id": "auth-shape", "title": "auth/{login-page,auth-store,auth-interceptor,auth-guard}: functional interceptor registered with withInterceptors, CanActivateFn on every route but /login, sessionStorage-backed signal store, Signal Form login over the generated AuthService, nav shows user + logout", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/auth-shape.mjs\" \"$PWD/apps/ledger-web\"", "timeoutSec": 30 }
-  ]
-}

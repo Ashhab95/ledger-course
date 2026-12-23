@@ -1,0 +1,137 @@
+[
+  {
+    "id": "46-q1",
+    "question": "Ledger's `.mvn/settings.xml` declares a mirror with `<mirrorOf>central</mirrorOf>`. No POM was changed. What does the mirror do?",
+    "options": [
+      {
+        "text": "Every request Maven would send to the repository with id central goes to the mirror's URL instead",
+        "correct": true,
+        "explanation": "A mirror stands in for a repository id. Companies point it at their own repository manager; Ledger points it at Central's own address, so the mechanism is real and the detour is not."
+      },
+      {
+        "text": "It copies the whole of Maven Central onto the local shelf",
+        "correct": false,
+        "explanation": "Nothing is copied in advance; the shelf is still filled jar by jar on a miss."
+      },
+      {
+        "text": "It adds a second repository that Maven tries after Central fails",
+        "correct": false,
+        "explanation": "A mirror replaces; it does not add. And with two mirrors of the same id, Maven picks the first match."
+      },
+      {
+        "text": "It changes the coordinates of every dependency to the company's groupId",
+        "correct": false,
+        "explanation": "Coordinates come from the POMs, which are untouched."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "46-q3",
+    "question": "`.mvn/maven.config` contains `-s .mvn/settings.xml` on ONE line. What happens?",
+    "options": [
+      {
+        "text": "Maven reads the line as one argument and fails: the user settings file ' .mvn/settings.xml' (with a leading space) does not exist",
+        "correct": true,
+        "explanation": "Maven 3.9 treats each line as a single argument, so -s and its value must be on separate lines. The real error shows the space in the path."
+      },
+      {
+        "text": "It works the same as two lines",
+        "correct": false,
+        "explanation": "Observed: 'The specified user settings file does not exist: …/apps/ledger-api/ .mvn/settings.xml'."
+      },
+      {
+        "text": "Maven ignores the line silently and uses ~/.m2/settings.xml",
+        "correct": false,
+        "explanation": "It stops with an error, at once."
+      },
+      {
+        "text": "The wrapper splits it correctly because it is a shell script",
+        "correct": false,
+        "explanation": "The wrapper passes the lines to Maven unchanged."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "46-q4",
+    "question": "Ledger's parent POM sets `maven.install.skip` to true. Why is that needed for a deploy?",
+    "options": [
+      {
+        "text": "Asking for deploy runs every earlier phase, including install, which would put Ledger's jars on your shelf where a later -pl build could pick up a stale copy",
+        "correct": true,
+        "explanation": "With the switch, the install step logs 'Skipping artifact installation' and writes no jar; only small index files remain in ~/.m2/repository/dev/ledger."
+      },
+      {
+        "text": "deploy cannot run at all while install is enabled",
+        "correct": false,
+        "explanation": "It can; the first version of the course's check did exactly that and installed jars by accident."
+      },
+      {
+        "text": "install uploads to Maven Central",
+        "correct": false,
+        "explanation": "install copies to your own local repository; deploy uploads to a remote one."
+      },
+      {
+        "text": "It makes the build faster by skipping the tests",
+        "correct": false,
+        "explanation": "Tests are skipped by -DskipTests; the switch only affects the install step."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "46-q5",
+    "question": "After two deploys of `1.1.0-SNAPSHOT` and one of `1.0.0` into the folder warehouse, which files hold ledger-app?",
+    "options": [
+      {
+        "text": "1.0.0/ledger-app-1.0.0.jar once, and in 1.1.0-SNAPSHOT/ two timestamped jars (…-1.jar and …-2.jar) with an index pointing at the newest; no file named ledger-app-1.1.0-SNAPSHOT.jar",
+        "correct": true,
+        "explanation": "A SNAPSHOT is a name the index turns into the newest timestamped build; a release is one file written once."
+      },
+      {
+        "text": "ledger-app-1.0.0.jar and ledger-app-1.1.0-SNAPSHOT.jar, the second overwritten by the second deploy",
+        "correct": false,
+        "explanation": "Each SNAPSHOT deploy gets its own file name with the time and a build number."
+      },
+      {
+        "text": "Only the newest jar: deploy deletes older versions",
+        "correct": false,
+        "explanation": "Nothing is deleted; the 1.0.0 folder is untouched."
+      },
+      {
+        "text": "Nothing: deploy needs a server, not a folder",
+        "correct": false,
+        "explanation": "A file: URL is a valid repository URL, which is how the rehearsal works."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "46-q6",
+    "question": "A colleague's service depends on `ledger-core` `1.1.0-SNAPSHOT`. You deploy a fix at 10:00; their build at 11:00 still uses the old code. What is going on, and what is the everyday fix?",
+    "options": [
+      {
+        "text": "Maven re-checks a SNAPSHOT against the remote repository at most once a day by default and uses the shelf copy in between; -U forces the check now",
+        "correct": true,
+        "explanation": "The settings reference gives the update policy's default as daily. Releases never need re-checking, which is why reproducible builds depend on releases."
+      },
+      {
+        "text": "The deploy failed silently",
+        "correct": false,
+        "explanation": "The warehouse has the fix; the colleague's shelf has not asked for it yet."
+      },
+      {
+        "text": "SNAPSHOTs are never downloaded again once on the shelf",
+        "correct": false,
+        "explanation": "They are, once the update interval has passed, or with -U."
+      },
+      {
+        "text": "They must delete ~/.m2 entirely",
+        "correct": false,
+        "explanation": "Never needed: -U makes Maven ask again."
+      }
+    ],
+    "multiple": false
+  }
+]

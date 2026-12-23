@@ -16,20 +16,20 @@ files:
 prereqs: ["01"]
 figures: 8
 deferred:
-  - { what: "the `<parent>` block, `<relativePath>`, and why the server has two POM files", where: "lesson 49" }
-  - { what: "the standard opening lines of every POM (`<project xmlns=…>`, `<modelVersion>`)", where: "lesson 49" }
-  - { what: "what `SNAPSHOT` in a version promises", where: "lesson 49" }
-  - { what: "which plugin does which phase's job, and how a job is attached to a phase", where: "lesson 49" }
-  - { what: "the lifecycle's other phases (`validate`, `verify`, `install`, …)", where: "lesson 49" }
-  - { what: "`./mvnw` and the Maven version it pins", where: "lesson 49" }
-  - { what: "modules, and the `Reactor Summary` / `Reactor Build Order` lines", where: "lesson 07" }
-  - { what: "`-pl ledger-app` in commands", where: "lesson 07" }
-  - { what: "`<scope>test</scope>`: libraries for tests only, and the last word of a dependency-tree line", where: "lesson 08" }
-  - { what: "reading the whole dependency tree: transitive dependencies, conflicts, and the list of versions behind the parent (a BOM)", where: "lesson 08" }
-  - { what: "the inside of the runnable jar (`BOOT-INF`, the launcher)", where: "lesson 08" }
-  - { what: "`@SpringBootTest` and how the given test checks what it checks", where: "lesson 03" }
-  - { what: "`application.yaml` and the settings in it (`spring.application.name`, `server.port`)", where: "lesson 05" }
-  - { what: "where else jars can come from: other repositories and `settings.xml`", where: "lesson 42" }
+  - { what: "the `<parent>` block, `<relativePath>`, and why the server has two POM files", where: "lesson 03" }
+  - { what: "the standard opening lines of every POM (`<project xmlns=…>`, `<modelVersion>`)", where: "lesson 03" }
+  - { what: "what `SNAPSHOT` in a version promises", where: "lesson 03" }
+  - { what: "which plugin does which phase's job, and how a job is attached to a phase", where: "lesson 03" }
+  - { what: "the lifecycle's other phases (`validate`, `verify`, `install`, …)", where: "lesson 03" }
+  - { what: "`./mvnw` and the Maven version it pins", where: "lesson 03" }
+  - { what: "modules, and the `Reactor Summary` / `Reactor Build Order` lines", where: "lesson 08" }
+  - { what: "`-pl ledger-app` in commands", where: "lesson 08" }
+  - { what: "`<scope>test</scope>`: libraries for tests only, and the last word of a dependency-tree line", where: "lesson 09" }
+  - { what: "reading the whole dependency tree: transitive dependencies, conflicts, and the list of versions behind the parent (a BOM)", where: "lesson 09" }
+  - { what: "the inside of the runnable jar (`BOOT-INF`, the launcher)", where: "lesson 09" }
+  - { what: "`@SpringBootTest` and how the given test checks what it checks", where: "lesson 04" }
+  - { what: "`application.yaml` and the settings in it (`spring.application.name`, `server.port`)", where: "lesson 06" }
+  - { what: "where else jars can come from: other repositories and `settings.xml`", where: "lesson 46" }
 ---
 
 After lesson 01, Ledger's server runs, but only when Maven starts it, and Maven was a black box: you typed one line, and a few seconds later a web server was listening. This lesson opens the box. It explains what a build tool is, what Maven read, where the 34 libraries came from and where they are now, and what the steps scrolling past in Maven's half of the log were. By the end you will use Maven on purpose: to run the test the course gives you, and to produce one file, a jar, that starts Ledger's server with plain Java and no Maven at all.
@@ -145,9 +145,9 @@ Here is the POM of `ledger-app` as lesson 01 left it. You added the last block; 
 
 Do not read it line by line. Read it in three bands, top to bottom.
 
-The first five lines are the standard opening of every POM: they say "this is a Maven project file, in format 4.0.0". Treat them as you treated `public static void main` on your first day of Java. You will copy them, never write them, and lesson 49 says what they are for.
+The first five lines are the standard opening of every POM: they say "this is a Maven project file, in format 4.0.0". Treat them as you treated `public static void main` on your first day of Java. You will copy them, never write them, and lesson 03 says what they are for.
 
-The middle band says **who this project is**. Its name is `ledger-app`, the module from lesson 01, and the `<parent>` block says this plan builds on another plan, the POM one folder up that describes the whole server. A child POM takes everything its parent says and adds to it, the way a branch's plan is head office's standard plan with a few lines changed; that is why this file is so short, and what the comments mean by "inherited". Lesson 49 reads the parent chain properly.
+The middle band says **who this project is**. Its name is `ledger-app`, the module from lesson 01, and the `<parent>` block says this plan builds on another plan, the POM one folder up that describes the whole server. A child POM takes everything its parent says and adds to it, the way a branch's plan is head office's standard plan with a few lines changed; that is why this file is so short, and what the comments mean by "inherited". Lesson 03 reads the parent chain properly.
 
 The last band says **what this project needs**: one dependency, the web starter from lesson 01. That is the part of a POM you will change most often, and it is the part that sends Maven to fetch jars.
 
@@ -157,14 +157,14 @@ Each dependency, and each project, is named the same way, by three parts that to
 
 - `groupId`, who publishes it: the Spring Boot project for the starter, us for Ledger;
 - `artifactId`, what it is called: `spring-boot-starter-webmvc`, or `ledger-app`;
-- `version`, which edition: `4.1.2`, or `0.1.0-SNAPSHOT` for Ledger (SNAPSHOT means "a version still being worked on"; lesson 49 says what that promises).
+- `version`, which edition: `4.1.2`, or `0.1.0-SNAPSHOT` for Ledger (SNAPSHOT means "a version still being worked on"; lesson 03 says what that promises).
 
 Written in one line with colons, `org.springframework.boot:spring-boot-starter-webmvc:4.1.2` names exactly one jar in the world, the way a supplier, a product and an edition name exactly one part. You will see coordinates written like that in logs and error messages.
 
-You may notice that the dependency in your POM has no version. That is the parent's work: somewhere up the parent chain sits a list of versions for hundreds of libraries that Spring Boot has tested together, and any dependency without a version gets its version from that list. It is why the whole of Ledger moves to a new Spring Boot release by changing one number in one file. Lesson 08 opens that list, and lesson 49 shows the chain it comes through.
+You may notice that the dependency in your POM has no version. That is the parent's work: somewhere up the parent chain sits a list of versions for hundreds of libraries that Spring Boot has tested together, and any dependency without a version gets its version from that list. It is why the whole of Ledger moves to a new Spring Boot release by changing one number in one file. Lesson 09 opens that list, and lesson 03 shows the chain it comes through.
 
 :::trap A version you add is not a version you control
-Ask an assistant to add a library and it often writes a `<version>` line, out of habit. For Spring Boot's own libraries in this project that is the wrong move: it overrides the tested list the parent provides, and the next Spring Boot upgrade leaves that one library behind. When you review such an answer, check that any `org.springframework.boot` dependency has no version line. (Libraries that are not on Spring Boot's list do need one; lesson 08 shows how to tell.)
+Ask an assistant to add a library and it often writes a `<version>` line, out of habit. For Spring Boot's own libraries in this project that is the wrong move: it overrides the tested list the parent provides, and the next Spring Boot upgrade leaves that one library behind. When you review such an answer, check that any `org.springframework.boot` dependency has no version line. (Libraries that are not on Spring Boot's list do need one; lesson 09 shows how to tell.)
 :::
 
 ## Where jars come from, and where they live
@@ -247,7 +247,7 @@ Lesson 01 promised a look inside the starter. Its jar is 4,749 bytes, and it hol
 :::tryit Print the tree yourself
 **Predict first.** In the server folder, run `./mvnw -pl ledger-app dependency:tree` (a name, a colon and a job: it asks one Maven tool for one job directly, as the lifecycle section below explains). Before it prints, guess: which line will be the first one indented under your project, and under which starter will Tomcat appear?
 
-**Where to look.** The lines after the first one, which names your own project. The first indented line is the one dependency you wrote, `org.springframework.boot:spring-boot-starter-webmvc:jar:4.1.2:compile`; Tomcat appears two levels further in, under `spring-boot-starter-tomcat`. Each line is a set of coordinates with two extra words: the file type, jar, after the artifactId, and at the end a word saying when the library is needed, which is lesson 08's subject.
+**Where to look.** The lines after the first one, which names your own project. The first indented line is the one dependency you wrote, `org.springframework.boot:spring-boot-starter-webmvc:jar:4.1.2:compile`; Tomcat appears two levels further in, under `spring-boot-starter-tomcat`. Each line is a set of coordinates with two extra words: the file type, jar, after the artifactId, and at the end a word saying when the library is needed, which is lesson 09's subject.
 :::
 
 :::yourturn Where does it live?
@@ -298,13 +298,13 @@ So you never ask Maven for "a step". You ask it how far to go, and it runs every
 }
 ```
 
-The full lifecycle has more phases than these three, small ones between them and larger ones before and after (one of them, between compile and test, compiles the tests). Lesson 49 reads the list. Compile, test and package are the ones you will ask for nearly every day, and "phase" is the word Maven's documentation, its error messages and your assistant will use.
+The full lifecycle has more phases than these three, small ones between them and larger ones before and after (one of them, between compile and test, compiles the tests). Lesson 03 reads the list. Compile, test and package are the ones you will ask for nearly every day, and "phase" is the word Maven's documentation, its error messages and your assistant will use.
 
 Every phase leaves its output in `target`: compiled classes in `target/classes`, test reports, and at the end the packed jar. Nothing in `target` is precious. It is the workshop floor: rebuilt from your sources on every run, ignored by git, and swept by `./mvnw clean`, which is a separate command, not a phase on this line. If a build ever behaves strangely, deleting `target` is always safe. (The IDE hides `target` from its file list; the terminal shows it.)
 
 ### Phases are slots; plugins are the workers
 
-Maven itself does none of the work in a phase. Think of each phase as a slot on the contractor's schedule, and of **plugins** as the tradespeople the contractor sends to fill each slot: a compiler for compile, a test runner for test, a packer for package. A plugin is itself a jar, fetched from Maven Central to your shelf like any library. A POM can hire an extra tradesperson for a slot, and you will do exactly that at the end of this lesson. Which plugin fills which slot by default is lesson 49's subject.
+Maven itself does none of the work in a phase. Think of each phase as a slot on the contractor's schedule, and of **plugins** as the tradespeople the contractor sends to fill each slot: a compiler for compile, a test runner for test, a packer for package. A plugin is itself a jar, fetched from Maven Central to your shelf like any library. A POM can hire an extra tradesperson for a slot, and you will do exactly that at the end of this lesson. Which plugin fills which slot by default is lesson 03's subject.
 
 ```diagram
 {
@@ -366,7 +366,7 @@ The two lines that mention resources are small preparations (copying settings fi
 - `BUILD SUCCESS` means every phase you asked for ran and passed.
 - `BUILD FAILURE` means a job failed. The last `---` line above the first `[ERROR]` names that job, and the job tells you what kind of problem it is: a failing `compile` or `testCompile` is code that does not compile (often a missing dependency), a failing `test` is behaviour.
 
-The `Reactor Summary` lines further down, which list the two parts of the server project, belong to lesson 07.
+The `Reactor Summary` lines further down, which list the two parts of the server project, belong to lesson 08.
 
 :::trap A job name is not a phase
 The `---` lines name jobs, and Maven's commands take phases. Typing a job name as a command fails: `./mvnw testCompile` answers `Unknown lifecycle phase "testCompile"`.
@@ -397,12 +397,12 @@ Which job failed, what does that say about the kind of problem, and what is the 
 | Which libraries? | JUnit (`org.junit.jupiter`), Java's equivalent of pytest; AssertJ (`org.assertj`), which gives it readable `assertThat(…)` checks; and Spring's test support. |
 | Fix | Name them in the POM. Spring Boot has one starter for all of them, `spring-boot-starter-test`. |
 
-It is the same shape as lesson 01's "Which half is missing?": code mentions a library, and no dependency names it. Only the job differs, so only the code that mentions the library differs. Your task adds the test starter, marked as needed for tests only; what that marking does is lesson 08's subject.
+It is the same shape as lesson 01's "Which half is missing?": code mentions a library, and no dependency names it. Only the job differs, so only the code that mentions the library differs. Your task adds the test starter, marked as needed for tests only; what that marking does is lesson 09's subject.
 :::
 
-The test itself starts the whole application the way `main` would, except that it opens no port, and then checks two things: that Spring started, and that the application is named ledger. Lesson 03 reads how.
+The test itself starts the whole application the way `main` would, except that it opens no port, and then checks two things: that Spring started, and that the application is named ledger. Lesson 04 reads how.
 
-The name comes from a settings file Spring Boot reads at start-up, `src/main/resources/application.yaml`, which does not exist yet. With the test starter added but no settings file, the second check fails with `expected: "ledger" but was: null`. Creating that file is the second step of your task, and lesson 05 is about the settings that go in it.
+The name comes from a settings file Spring Boot reads at start-up, `src/main/resources/application.yaml`, which does not exist yet. With the test starter added but no settings file, the second check fails with `expected: "ledger" but was: null`. Creating that file is the second step of your task, and lesson 06 is about the settings that go in it.
 
 ## The jar: the packed result
 

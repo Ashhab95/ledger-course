@@ -1,0 +1,11 @@
+{
+  "name": "course-bridge",
+  "displayName": "Ledger course bridge",
+  "description": "Applies the course app's theme and font size to the embedded editor while it is open.",
+  "publisher": "ledger",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.90.0" },
+  "extensionKind": ["workspace"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js"
+}

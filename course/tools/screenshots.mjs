@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : def; };
 const BASE = arg('base', 'http://localhost:4300');
-const REAL = arg('real', '17');
+const REAL = arg('real', '20');
 const COMPARE = arg('compare', '01');
 const QUICK = process.argv.includes('--quick');
 const READING = arg('reading', '00');
@@ -43,16 +43,16 @@ for (const f of readdirSync(OUT)) if (/^lesson-\d+-answers-takeaways-/.test(f)) 
 const markerFiles = ['exists.txt', 'also-exists.txt'].map((f) => path.join(PRACTICE, f));
 const setMarkers = (present) => { for (const f of markerFiles) { if (present) writeFileSync(f, 'created by the screenshot pass\n'); else if (existsSync(f)) unlinkSync(f); } };
 
-// seeded progress: 01–08 passed (two after revealing the solution), 09 in progress; the compare lesson has a failing last check
+// seeded progress: 01–09 passed (two after revealing the solution), 10 in progress; the compare lesson has a failing last check
 const realProgress = existsSync(PROGRESS) ? readFileSync(PROGRESS, 'utf8') : undefined;
 function seed() {
   const at = '2026-12-01T10:00:00.000Z';
   const lessons = {};
-  for (const id of ['02', '03', '04', '05', '06', '07', '08']) lessons[id] = { status: 'passed', hintsUsed: 0, startedAt: at, passedAt: at, lastCheck: { at, passed: 3, total: 3 }, ...(id === '04' || id === '07' ? { revealedAt: at } : {}) };
-  lessons['43'] = { status: 'started', hintsUsed: 1, startedAt: at };
+  for (const id of ['02', '03', '04', '05', '06', '07', '08', '09']) lessons[id] = { status: 'passed', hintsUsed: 0, startedAt: at, passedAt: at, lastCheck: { at, passed: 3, total: 3 }, ...(id === '04' || id === '07' ? { revealedAt: at } : {}) };
+  lessons['10'] = { status: 'started', hintsUsed: 1, startedAt: at };
   lessons[COMPARE] = { status: 'started', hintsUsed: 0, startedAt: at, lastCheck: { at, passed: 1, total: 3 } };
   mkdirSync(path.dirname(PROGRESS), { recursive: true });
-  writeFileSync(PROGRESS, JSON.stringify({ currentLesson: '43', firstRunDone: true, lessons }, null, 2));
+  writeFileSync(PROGRESS, JSON.stringify({ currentLesson: '10', firstRunDone: true, lessons }, null, 2));
 }
 
 const browser = await chromium.launch();

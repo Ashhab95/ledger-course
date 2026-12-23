@@ -147,7 +147,7 @@ async function compareInternal(nn: string, repos: Repos, opts: CompareOptions = 
 
   // Never generated or git-ignored files. A test/spec file is left out only when the COURSE delivers it for this lesson
   // (it arrives with the start delta) and the lesson does not list it among the files the learner works on: tests the
-  // learner is told to write (lesson 22's specs, a test application.yaml, a check file "you finish yourself") ARE compared.
+  // learner is told to write (lesson 25's specs, a test application.yaml, a check file "you finish yourself") ARE compared.
   const owned = await courseOwned(nn, repos, opts.startBase);
   const comparable = (p: string) => !GENERATED.test(p) && (!isCheckFile(p) || listed.has(p) || !owned.has(p));
   let paths = [...change.keys()].filter(comparable);

@@ -13,7 +13,7 @@ Maven is named, used and explicitly parked: "Maven fetched the libraries and sta
 - `pom.xml` (parent POM: inherits `spring-boot-starter-parent` 4.1.2, coordinates `dev.ledger:ledger-api:0.1.0-SNAPSHOT`, `<packaging>pom</packaging>`, `java.version` 21, `<modules><module>ledger-app</module></modules>`)
 - `ledger-app/pom.xml` (points at the parent, `artifactId` `ledger-app`; NO dependencies yet)
 - `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties` (the Maven wrapper, pinned to 3.9.15), `.mvn/maven.config` (`--no-transfer-progress`)
-- `project.json` (Nx targets; ignore until lesson 17/32)
+- `project.json` (Nx targets; ignore until lesson 20/35)
 - there is NO `src/` folder and no Java file.
 **Task (the only lines the learner writes):**
 1. In `ledger-app/pom.xml`, before `</project>`:
@@ -142,7 +142,7 @@ Spring Boot reference pages NOT fetched in this pass (getting started; the `spri
 - **Smaller fixes:**
   - Headers are defined before first use (with the status code, as stamps on the slip).
   - The `-v` / Accept passage is cut. The browser difference is now one sentence ("a browser asks for a web page, curl does not"), and Fig 1.6's subtitles say the same in plain words.
-  - "Servlet engine" is parked with `DispatcherServlet` (lesson 04).
+  - "Servlet engine" is parked with `DispatcherServlet` (lesson 05).
   - Module is named once (parked to 07).
   - `[3,32]` is explained as line 3, column 32.
   - "If you have used FastAPI" replaces the assumption that the reader has.

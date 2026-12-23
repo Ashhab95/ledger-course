@@ -15,9 +15,9 @@
 ## Deviations / decisions
 - Figure order in the lesson: stack (1.4), timeline (1.5), Boot 3→4 boxes (1.6); CURRICULUM's diagram plan lists the timeline first. Numbering follows appearance.
 - The enforcer's `enforce` goal binds to `validate` by default (enforce-mojo page: "Binds by default to the lifecycle phase: validate"); the answer key states the phase explicitly, and the lesson says so in a `←` comment.
-- Boot 3→4 table, "HTTP service clients" row: Boot 4 release notes confirm auto-configuration for HTTP Service Clients, but Ledger never uses `@HttpExchange` (L38 uses an openapi-generator `RestClient` client), so the "Lesson" cell says "not used". Security-starter row points to L29 (CURRICULUM L29 adds `spring-boot-starter-security-oauth2-resource-server`).
+- Boot 3→4 table, "HTTP service clients" row: Boot 4 release notes confirm auto-configuration for HTTP Service Clients, but Ledger never uses `@HttpExchange` (L41 uses an openapi-generator `RestClient` client), so the "Lesson" cell says "not used". Security-starter row points to L32 (CURRICULUM L32 adds `spring-boot-starter-security-oauth2-resource-server`).
 - The docs quote from the migration guide keeps its typo "Serveral" and marks it (sic).
-- `-am` and `-Dgroups` appear in the check command, so the JARGON box defines them here (lesson 07 deepens `-pl/-am`).
+- `-am` and `-Dgroups` appear in the check command, so the JARGON box defines them here (lesson 08 deepens `-pl/-am`).
 
 ## Unverified
 - Nothing load-bearing. "Boot 3's spring-boot-starter-test covered every slice" is from general Boot 3 knowledge (slices lived in `spring-boot-test-autoconfigure`, a transitive of the test starter), consistent with the migration guide's per-technology test starters; not quoted from a Boot 3 page.

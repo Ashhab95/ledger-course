@@ -27,7 +27,7 @@ if (mode === 'jar') {
   args = ['-jar', jar, `--server.port=${port}`];
   console.log(`  > java -jar ${path.relative(apiDir, jar)} --server.port=${port}`);
 } else {
-  // From lesson 07 on the application has sibling modules it depends on: -am builds them first.
+  // From lesson 08 on the application has sibling modules it depends on: -am builds them first.
   const alsoMake = existsSync(path.join(apiDir, 'ledger-core')) ? ['-am'] : [];
   command = './mvnw';
   args = ['-q', '-B', '-ntp', '-pl', 'ledger-app', ...alsoMake, 'spring-boot:run', `-Dspring-boot.run.arguments=--server.port=${port}`];

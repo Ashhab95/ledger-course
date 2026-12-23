@@ -1,5 +1,5 @@
 {
-  "title": "Ledger \u2014 full-stack web development by building one bank",
+  "title": "Ledger — full-stack web development by building one bank",
   "phases": [
     {
       "id": 1,
@@ -9,14 +9,14 @@
         "00",
         "01",
         "02",
-        "49",
         "03",
         "04",
         "05",
         "06",
         "07",
         "08",
-        "43"
+        "09",
+        "10"
       ]
     },
     {
@@ -24,13 +24,13 @@
       "slug": "persistence",
       "title": "Persistence: JPA, Flyway, transactions, locking and money",
       "lessons": [
-        "09",
-        "10",
         "11",
-        "50",
         "12",
         "13",
-        "14"
+        "14",
+        "15",
+        "16",
+        "17"
       ]
     },
     {
@@ -38,14 +38,14 @@
       "slug": "angular-frontend",
       "title": "The Angular frontend",
       "lessons": [
-        "15",
-        "16",
-        "17",
         "18",
         "19",
         "20",
         "21",
-        "22"
+        "22",
+        "23",
+        "24",
+        "25"
       ]
     },
     {
@@ -53,11 +53,11 @@
       "slug": "openapi-contract-first",
       "title": "OpenAPI contract-first",
       "lessons": [
-        "23",
-        "24",
-        "25",
         "26",
-        "27"
+        "27",
+        "28",
+        "29",
+        "30"
       ]
     },
     {
@@ -65,10 +65,10 @@
       "slug": "security",
       "title": "Security: Spring Security, JWT and Angular auth",
       "lessons": [
-        "28",
-        "29",
-        "30",
-        "31"
+        "31",
+        "32",
+        "33",
+        "34"
       ]
     },
     {
@@ -76,11 +76,11 @@
       "slug": "nx-deep-dive",
       "title": "Nx deep-dive: tasks, caching, libraries and boundaries",
       "lessons": [
-        "32",
-        "33",
-        "34",
         "35",
-        "36"
+        "36",
+        "37",
+        "38",
+        "39"
       ]
     },
     {
@@ -88,10 +88,10 @@
       "slug": "node-express",
       "title": "Node.js, Express and microservices: the notifications service",
       "lessons": [
-        "37",
-        "38",
-        "39",
-        "44"
+        "40",
+        "41",
+        "42",
+        "43"
       ]
     },
     {
@@ -99,18 +99,186 @@
       "slug": "ship-it",
       "title": "Ship it: end-to-end tests, profiles, packaging and release",
       "lessons": [
-        "40",
-        "41",
-        "42",
+        "44",
         "45",
         "46",
-        "51",
         "47",
-        "48"
+        "48",
+        "49",
+        "50",
+        "51"
       ]
     }
   ],
   "lessons": {
+    "10": {
+      "slug": "10-maven-troubleshooting-lab",
+      "title": "Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh"
+    },
+    "11": {
+      "slug": "11-jpa-and-h2",
+      "title": "Spring Data JPA and H2"
+    },
+    "12": {
+      "slug": "12-flyway-migrations",
+      "title": "Schema migrations with Flyway"
+    },
+    "13": {
+      "slug": "13-deposits-transactions-money",
+      "title": "A deposit is two writes: the journal, a transaction, @Transactional and the proxy"
+    },
+    "14": {
+      "slug": "14-exact-money-and-the-deposit-endpoint",
+      "title": "Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint"
+    },
+    "15": {
+      "slug": "15-transfers",
+      "title": "Transfers"
+    },
+    "16": {
+      "slug": "16-locking",
+      "title": "Locking: making transfers safe under concurrency"
+    },
+    "17": {
+      "slug": "17-transaction-history-paging",
+      "title": "Transaction history with paging and queries"
+    },
+    "18": {
+      "slug": "18-components-and-templates",
+      "title": "Standalone components and templates"
+    },
+    "19": {
+      "slug": "19-signals-services-di",
+      "title": "Signals, services, DI — and events"
+    },
+    "20": {
+      "slug": "20-httpclient-and-proxy",
+      "title": "HttpClient, the dev proxy, and your first project.json edit"
+    },
+    "21": {
+      "slug": "21-routing",
+      "title": "Routing"
+    },
+    "22": {
+      "slug": "22-reactive-forms-deposit",
+      "title": "Reactive forms: the deposit form"
+    },
+    "23": {
+      "slug": "23-signal-forms-transfer",
+      "title": "Signal Forms: the transfer form"
+    },
+    "24": {
+      "slug": "24-httpresource-history",
+      "title": "httpResource and the transaction history view"
+    },
+    "25": {
+      "slug": "25-angular-testing",
+      "title": "Testing Angular: TestBed, fixtures, harnesses"
+    },
+    "26": {
+      "slug": "26-openapi-contract",
+      "title": "Writing the OpenAPI contract"
+    },
+    "27": {
+      "slug": "27-generate-spring-interfaces",
+      "title": "Plugins and executions: generating Spring interfaces"
+    },
+    "28": {
+      "slug": "28-implement-the-contract",
+      "title": "Implementing the contract"
+    },
+    "29": {
+      "slug": "29-generate-angular-client",
+      "title": "Generating the Angular client as a cached Nx target"
+    },
+    "30": {
+      "slug": "30-swagger-ui-springdoc",
+      "title": "Swagger UI with springdoc and drift detection"
+    },
+    "31": {
+      "slug": "31-spring-security-users",
+      "title": "Spring Security fundamentals and users"
+    },
+    "32": {
+      "slug": "32-jwt-login-resource-server",
+      "title": "Issuing and validating JWTs"
+    },
+    "33": {
+      "slug": "33-angular-auth",
+      "title": "Angular authentication: login, interceptor, guard"
+    },
+    "34": {
+      "slug": "34-authorization-ownership",
+      "title": "Authorization: ownership and method security"
+    },
+    "35": {
+      "slug": "35-nx-graph-cache-affected",
+      "title": "The project graph, caching and affected"
+    },
+    "36": {
+      "slug": "36-nx-libraries-ui-data-access",
+      "title": "Libraries and generators I: ui and data-access"
+    },
+    "37": {
+      "slug": "37-nx-feature-libraries",
+      "title": "Libraries and generators II: feature libraries and the thin shell"
+    },
+    "38": {
+      "slug": "38-nx-module-boundaries",
+      "title": "Module boundaries"
+    },
+    "39": {
+      "slug": "39-nx-plugins-inferred-tasks",
+      "title": "Plugins and inferred tasks (incl. the experimental @nx/maven)"
+    },
+    "40": {
+      "slug": "40-express-notifications",
+      "title": "A contract-first Express 5 microservice (generated TypeScript models)"
+    },
+    "41": {
+      "slug": "41-http-interface-clients-events",
+      "title": "Calling the microservice from Spring with a generated Java client, after the commit"
+    },
+    "42": {
+      "slug": "42-statements-notifications-panel",
+      "title": "Statements and a notifications panel through a second generated Angular client"
+    },
+    "43": {
+      "slug": "43-one-transfer-end-to-end",
+      "title": "One transfer end to end: generated models in three tiers and a correlation id"
+    },
+    "44": {
+      "slug": "44-playwright-e2e",
+      "title": "End-to-end tests with Playwright"
+    },
+    "45": {
+      "slug": "45-profiles-filtering-spa-jar",
+      "title": "Profiles and resource filtering: one jar that serves the SPA"
+    },
+    "46": {
+      "slug": "46-repositories-settings-release",
+      "title": "Repositories, settings.xml, and SNAPSHOT vs release"
+    },
+    "47": {
+      "slug": "47-shared-parent-pom",
+      "title": "A shared parent POM: published, inherited, overridden, bumped"
+    },
+    "48": {
+      "slug": "48-presentation-service-over-microservices",
+      "title": "A second microservice: its own contract, a generated server on its side and a generated client on the caller's"
+    },
+    "49": {
+      "slug": "49-composing-one-reply-from-several-services",
+      "title": "Composing one reply from several services: the overview, parallel calls, timeouts and partial answers"
+    },
+    "50": {
+      "slug": "50-security-across-services",
+      "title": "Security across services: token relay, and every microservice checks the token itself"
+    },
+    "51": {
+      "slug": "51-one-feature-through-the-whole-workspace",
+      "title": "One feature through the whole workspace: a transfer memo from the contract to the browser"
+    },
     "00": {
       "slug": "00-the-map",
       "title": "The map: what you are going to build and what sits on what",
@@ -125,200 +293,32 @@
       "title": "What Maven did: the POM, where jars come from, the lifecycle and a jar you can run"
     },
     "03": {
-      "slug": "03-beans-and-di",
-      "title": "Inversion of Control: beans, the ApplicationContext and DI"
-    },
-    "04": {
-      "slug": "04-rest-controllers",
-      "title": "REST controllers: exposing accounts over HTTP"
-    },
-    "05": {
-      "slug": "05-configuration-and-profiles",
-      "title": "Configuration, profiles and conditional beans"
-    },
-    "06": {
-      "slug": "06-validation-and-problemdetail",
-      "title": "Validation and error handling with ProblemDetail"
-    },
-    "07": {
-      "slug": "07-maven-reactor",
-      "title": "The reactor: multi-module builds and module selection"
-    },
-    "08": {
-      "slug": "08-dependency-mechanism",
-      "title": "The dependency mechanism: scopes, transitives, conflicts and BOMs"
-    },
-    "09": {
-      "slug": "09-jpa-and-h2",
-      "title": "Spring Data JPA and H2"
-    },
-    "10": {
-      "slug": "10-flyway-migrations",
-      "title": "Schema migrations with Flyway"
-    },
-    "11": {
-      "slug": "11-deposits-transactions-money",
-      "title": "A deposit is two writes: the journal, a transaction, @Transactional and the proxy"
-    },
-    "12": {
-      "slug": "12-transfers",
-      "title": "Transfers"
-    },
-    "13": {
-      "slug": "13-locking",
-      "title": "Locking: making transfers safe under concurrency"
-    },
-    "14": {
-      "slug": "14-transaction-history-paging",
-      "title": "Transaction history with paging and queries"
-    },
-    "15": {
-      "slug": "15-components-and-templates",
-      "title": "Standalone components and templates"
-    },
-    "16": {
-      "slug": "16-signals-services-di",
-      "title": "Signals, services, DI \u2014 and events"
-    },
-    "17": {
-      "slug": "17-httpclient-and-proxy",
-      "title": "HttpClient, the dev proxy, and your first project.json edit"
-    },
-    "18": {
-      "slug": "18-routing",
-      "title": "Routing"
-    },
-    "19": {
-      "slug": "19-reactive-forms-deposit",
-      "title": "Reactive forms: the deposit form"
-    },
-    "20": {
-      "slug": "20-signal-forms-transfer",
-      "title": "Signal Forms: the transfer form"
-    },
-    "21": {
-      "slug": "21-httpresource-history",
-      "title": "httpResource and the transaction history view"
-    },
-    "22": {
-      "slug": "22-angular-testing",
-      "title": "Testing Angular: TestBed, fixtures, harnesses"
-    },
-    "23": {
-      "slug": "23-openapi-contract",
-      "title": "Writing the OpenAPI contract"
-    },
-    "24": {
-      "slug": "24-generate-spring-interfaces",
-      "title": "Plugins and executions: generating Spring interfaces"
-    },
-    "25": {
-      "slug": "25-implement-the-contract",
-      "title": "Implementing the contract"
-    },
-    "26": {
-      "slug": "26-generate-angular-client",
-      "title": "Generating the Angular client as a cached Nx target"
-    },
-    "27": {
-      "slug": "27-swagger-ui-springdoc",
-      "title": "Swagger UI with springdoc and drift detection"
-    },
-    "28": {
-      "slug": "28-spring-security-users",
-      "title": "Spring Security fundamentals and users"
-    },
-    "29": {
-      "slug": "29-jwt-login-resource-server",
-      "title": "Issuing and validating JWTs"
-    },
-    "30": {
-      "slug": "30-angular-auth",
-      "title": "Angular authentication: login, interceptor, guard"
-    },
-    "31": {
-      "slug": "31-authorization-ownership",
-      "title": "Authorization: ownership and method security"
-    },
-    "32": {
-      "slug": "32-nx-graph-cache-affected",
-      "title": "The project graph, caching and affected"
-    },
-    "33": {
-      "slug": "33-nx-libraries-ui-data-access",
-      "title": "Libraries and generators I: ui and data-access"
-    },
-    "34": {
-      "slug": "34-nx-feature-libraries",
-      "title": "Libraries and generators II: feature libraries and the thin shell"
-    },
-    "35": {
-      "slug": "35-nx-module-boundaries",
-      "title": "Module boundaries"
-    },
-    "36": {
-      "slug": "36-nx-plugins-inferred-tasks",
-      "title": "Plugins and inferred tasks (incl. the experimental @nx/maven)"
-    },
-    "37": {
-      "slug": "37-express-notifications",
-      "title": "A contract-first Express 5 microservice (generated TypeScript models)"
-    },
-    "38": {
-      "slug": "38-http-interface-clients-events",
-      "title": "Calling the microservice from Spring with a generated Java client, after the commit"
-    },
-    "39": {
-      "slug": "39-statements-notifications-panel",
-      "title": "Statements and a notifications panel through a second generated Angular client"
-    },
-    "40": {
-      "slug": "40-playwright-e2e",
-      "title": "End-to-end tests with Playwright"
-    },
-    "41": {
-      "slug": "41-profiles-filtering-spa-jar",
-      "title": "Profiles and resource filtering: one jar that serves the SPA"
-    },
-    "42": {
-      "slug": "42-repositories-settings-release",
-      "title": "Repositories, settings.xml, and SNAPSHOT vs release"
-    },
-    "43": {
-      "slug": "43-maven-troubleshooting-lab",
-      "title": "Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh"
-    },
-    "44": {
-      "slug": "44-one-transfer-end-to-end",
-      "title": "One transfer end to end: generated models in three tiers and a correlation id"
-    },
-    "45": {
-      "slug": "45-shared-parent-pom",
-      "title": "A shared parent POM: published, inherited, overridden, bumped"
-    },
-    "46": {
-      "slug": "46-presentation-service-over-microservices",
-      "title": "A second microservice: its own contract, a generated server on its side and a generated client on the caller's"
-    },
-    "47": {
-      "slug": "47-security-across-services",
-      "title": "Security across services: token relay, and every microservice checks the token itself"
-    },
-    "48": {
-      "slug": "48-one-feature-through-the-whole-workspace",
-      "title": "One feature through the whole workspace: a transfer memo from the contract to the browser"
-    },
-    "49": {
-      "slug": "49-the-pom-properly",
+      "slug": "03-the-pom-properly",
       "title": "The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases"
     },
-    "50": {
-      "slug": "50-exact-money-and-the-deposit-endpoint",
-      "title": "Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint"
+    "04": {
+      "slug": "04-beans-and-di",
+      "title": "Inversion of Control: beans, the ApplicationContext and DI"
     },
-    "51": {
-      "slug": "51-composing-one-reply-from-several-services",
-      "title": "Composing one reply from several services: the overview, parallel calls, timeouts and partial answers"
+    "05": {
+      "slug": "05-rest-controllers",
+      "title": "REST controllers: exposing accounts over HTTP"
+    },
+    "06": {
+      "slug": "06-configuration-and-profiles",
+      "title": "Configuration, profiles and conditional beans"
+    },
+    "07": {
+      "slug": "07-validation-and-problemdetail",
+      "title": "Validation and error handling with ProblemDetail"
+    },
+    "08": {
+      "slug": "08-maven-reactor",
+      "title": "The reactor: multi-module builds and module selection"
+    },
+    "09": {
+      "slug": "09-dependency-mechanism",
+      "title": "The dependency mechanism: scopes, transitives, conflicts and BOMs"
     }
   }
 }

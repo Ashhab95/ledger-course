@@ -1,7 +1,0 @@
-{
-  "checks": [
-    { "id": "feature-shape", "title": "Four libraries under libs/web; feature-accounts and feature-auth own the pages and export their routes; app.routes.ts mounts them with loadChildren; the app holds only the shell; dynamic edges in the project graph", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/feature-shape.mjs\" \"$PWD\"", "timeoutSec": 120 },
-    { "id": "vitest-workspace", "title": "Every web project's tests pass (npx nx run-many -t test) — page and form specs now run inside the feature libraries", "cwd": ".", "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static && node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 18 >/dev/null && node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 21 >/dev/null && node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 30 >/dev/null", "timeoutSec": 600 },
-    { "id": "build-lazy-chunks", "title": "nx build ledger-web passes and the pages are in lazy chunks, not in main.js; the feature libraries build on their own (nx run-many -t build)", "cwd": ".", "cmd": "npx nx build ledger-web --output-style=static >/dev/null && node \"$LESSON_DIR/checks/feature-shape.mjs\" \"$PWD\" --dist | grep -E 'bundle|problem' && npx nx run-many -t build -p web-feature-accounts,web-feature-auth --output-style=static >/dev/null && node \"$LESSON_DIR/checks/feature-shape.mjs\" \"$PWD\" --dist >/dev/null", "timeoutSec": 900 }
-  ]
-}

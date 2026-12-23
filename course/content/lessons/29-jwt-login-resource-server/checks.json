@@ -1,7 +1,0 @@
-{
-  "checks": [
-    { "id": "junit-lesson-29", "title": "AuthFlowTest (login → token, bad password → 401 problem, bearer → 200, tampered → 401) and the updated SecurityBaselineTest (WWW-Authenticate: Bearer) pass", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-29,lesson-28,lesson-27 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 10", "timeoutSec": 900 },
-    { "id": "jwt-shape", "title": "Contract: Auth tag, POST /api/auth/login, bearerAuth scheme applied globally with public overrides; resource-server starter; jwt-secret + token-ttl properties; JwtConfig (Nimbus withSecretKey), TokenService (JwtClaimsSet), AuthController implements AuthApi; SecurityConfig uses the JWT resource server instead of httpBasic", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/jwt-shape.mjs\" \"$PWD\"", "timeoutSec": 60 },
-    { "id": "client-gains-auth", "title": "The regenerated Angular client has an AuthService (nothing hand-written)", "cwd": ".", "cmd": "npx nx run api-client:generate --output-style=static >/dev/null && test -f libs/api-client/src/generated/api/auth.service.ts && grep -q 'login(' libs/api-client/src/generated/api/auth.service.ts && test -f libs/api-client/src/generated/model/token-response.ts", "timeoutSec": 600 }
-  ]
-}

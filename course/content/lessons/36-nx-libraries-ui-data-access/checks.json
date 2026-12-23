@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "libs-shape", "title": "libs/web/ui and libs/web/data-access: generated (buildable, vitest-angular), own the moved files, export them from index.ts, aliases in tsconfig.base.json, no cross-project relative imports, layered project graph", "cwd": ".", "cmd": "node \"$LESSON_DIR/checks/libs-shape.mjs\" \"$PWD\"", "timeoutSec": 120 },
+    { "id": "vitest-workspace", "title": "Every web project's tests pass (npx nx run-many -t test) — the moved specs now run inside web-ui and web-data-access", "cwd": ".", "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static && node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 18 >/dev/null && node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 33 >/dev/null", "timeoutSec": 600 },
+    { "id": "builds", "title": "nx build ledger-web passes, and nx build web-ui builds its dependency chain first (api-client:generate → api-client:build → web-data-access:build → web-ui:build)", "cwd": ".", "cmd": "npx nx build ledger-web --output-style=static >/dev/null && npx nx run-many -t build -p web-ui,web-data-access --output-style=static >/dev/null && test -f dist/libs/web/ui/package.json && test -f dist/libs/web/data-access/package.json", "timeoutSec": 900 }
+  ]
+}

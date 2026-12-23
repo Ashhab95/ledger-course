@@ -1,0 +1,14 @@
+[
+  {
+    "level": 1,
+    "text": "The YAML goes into three places in ledger-api.yaml. Your deposit operation replaces the comment line that begins `# ---- Everything below this line is written in lesson 26`; the history and transfer paths from step 2 go directly below it; the schemas from step 3 go directly after `OpenAccountRequest`. Indentation decides what belongs to what: a path starts two spaces in (like `/api/accounts/{id}:`), a schema four spaces in (like `OpenAccountRequest:`). Then create the two JSON files and run the validate target."
+  },
+  {
+    "level": 2,
+    "text": "Read validator errors as paths through the file. `… #/components/schemas/Transaction is missing` means a `$ref` points at a schema that is not there: either step 3 is not done yet, or the name is misspelled, or the schema landed at the wrong indentation (for example inside the previous schema). `Unused model: X` means a schema nobody points at, usually the other half of a misspelled pointer. If Nx prints only a one-line summary, add `--output-style=static` to see what the validator said. If the shape check fails instead, its ✘ line names the operation or field: every operation needs exactly one tag and the operationId from the lesson (deposit, listTransactions, transfer), and every money field must be `$ref: '#/components/schemas/Money'`."
+  },
+  {
+    "level": 3,
+    "text": "The two JSON files, exactly.\n\nlibs/api-contract/project.json:\n\n{\n  \"name\": \"api-contract\",\n  \"$schema\": \"../../node_modules/nx/schemas/project-schema.json\",\n  \"projectType\": \"library\",\n  \"sourceRoot\": \"libs/api-contract/openapi\",\n  \"tags\": [],\n  \"targets\": {\n    \"validate\": {\n      \"executor\": \"nx:run-commands\",\n      \"options\": {\n        \"command\": \"npx openapi-generator-cli validate -i libs/api-contract/openapi/ledger-api.yaml\"\n      }\n    }\n  }\n}\n\nopenapitools.json (workspace root, next to package.json):\n\n{\n  \"$schema\": \"./node_modules/@openapitools/openapi-generator-cli/config.schema.json\",\n  \"spaces\": 2,\n  \"generator-cli\": {\n    \"version\": \"7.27.0\"\n  }\n}\n\nThen, from the workspace root: npx nx run api-contract:validate --output-style=static → `No validation issues detected.` The YAML itself is given in full in the lesson's Your turn \"Write the deposit operation\" and in task steps 2 and 3; copy those blocks rather than retyping them."
+  }
+]

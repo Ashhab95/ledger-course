@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "junit-lesson-09", "title": "AccountServiceNormalisationTest passes (commons-text + Guava in use)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-09 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
+    { "id": "dependency-mechanism", "title": "dependency:tree -Dverbose shows the BOM managing commons-lang3, Guava from the imported BOM, the exclusion applied; only compile/runtime jars in BOOT-INF/lib", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/dependency-mechanism.mjs\" \"$PWD\"", "timeoutSec": 900 }
+  ]
+}

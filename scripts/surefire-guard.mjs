@@ -4,7 +4,7 @@
 // Surefire fails the WHOLE build with "groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 … on project test
 // classpath" when it runs in a module that has no JUnit dependency — and it does run there as soon as the module has a
 // target/test-classes folder, which IDEs (the embedded one included) create on their own. A module without tests must
-// therefore switch Surefire off in its own POM (lesson 24 does this for ledger-contract). This guard turns the cryptic
+// therefore switch Surefire off in its own POM (lesson 27 does this for ledger-contract). This guard turns the cryptic
 // Maven error into an instruction; it changes nothing and deletes nothing.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -29,7 +29,7 @@ for (const module of problems) {
   console.log(`  ✘ ${module}/pom.xml has no test dependency and does not switch Surefire off. As soon as ${module}/target/test-classes exists
     (your IDE creates it), this check's "./mvnw test -Dgroups=…" fails in ${module} with
     "groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 … on project test classpath".
-    Add this to <build><plugins> in ${module}/pom.xml (lesson 24, Common trap "No test classes is not the same as no tests to run"):
+    Add this to <build><plugins> in ${module}/pom.xml (lesson 27, Common trap "No test classes is not the same as no tests to run"):
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

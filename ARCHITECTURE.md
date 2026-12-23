@@ -1,17 +1,17 @@
 # ARCHITECTURE — Ledger (the app) and the course platform that teaches it
 
-Final state as built. Part 1 describes the application at `reference@lesson-42-solution` (the answer key); part 2
+Final state as built. Part 1 describes the application at `reference@lesson-46-solution` (the answer key); part 2
 describes the course platform in this repository.
 
-> **Part 1 stops at lesson 42.** The lessons read after it (45 to <!--n:lastTask-->48<!--/n--> in reading order) add to the application and are
+> **Part 1 stops at lesson 46.** The lessons read after it (47 to <!--n:lastTask-->51<!--/n-->) add to the application and are
 > not folded into part 1 yet: a shared parent POM published from `platform/ledger-parent` into the file repository
-> `platform/repo` (lesson 45); a fourth program, `apps/rates-service` (Spring, port 8081), with its own contract in
-> `libs/rates-contract` (lesson 46); the overview endpoint that composes the server's own data with the rates and
-> notifications services (lesson 51); token relay, with every service checking the token itself (lesson 47); and one
-> feature carried from the contract to the browser (lesson 48). Until part 1 is extended, those lessons' `NOTES.md`
-> and the answer key at `lesson-<!--n:lastTask-->48<!--/n-->-solution` are the reference for them. The `services` view of the standing map
+> `platform/repo` (lesson 47); a fourth program, `apps/rates-service` (Spring, port 8081), with its own contract in
+> `libs/rates-contract` (lesson 48); the overview endpoint that composes the server's own data with the rates and
+> notifications services (lesson 49); token relay, with every service checking the token itself (lesson 50); and one
+> feature carried from the contract to the browser (lesson 51). Until part 1 is extended, those lessons' `NOTES.md`
+> and the answer key at `lesson-<!--n:lastTask-->51<!--/n-->-solution` are the reference for them. The `services` view of the standing map
 > (`course/content/_shared/map.json`) shows the programs and their contracts. Sources: the answer key itself, the lessons' `NOTES.md`
-(`course/content/lessons/NN-*/NOTES.md`), DECISIONS.md (D-P2M-01…06 for lessons 37–44) and `course/P3-NOTES.md`.
+(`course/content/lessons/NN-*/NOTES.md`), DECISIONS.md (D-P2M-01…06 for lessons 40–43) and `course/P3-NOTES.md`.
 
 ## 1. Ledger: the application the learner builds
 
@@ -32,7 +32,7 @@ Development (three processes, `npx nx serve notifications | ledger-api | ledger-
               └── X-Request-Id on every request (correlationInterceptor), echoed by Spring and Express
 ```
 
-Packaged (two processes, lesson 41):
+Packaged (two processes, lesson 45):
 
 ```
  Browser ──► java -jar ledger-app-1.1.0-SNAPSHOT.jar (:8080, Spring profile "prod", file H2 under ./data)
@@ -46,43 +46,43 @@ is produced from them and never committed:
 
 ```
 libs/api-contract/openapi/ledger-api.yaml                   (browser ↔ Spring)
-   ├─ Maven execution generate-ledger-api      → Spring server interfaces + models  (dev.ledger.api.*)          L24
-   └─ nx run api-client:generate               → Angular client (typescript-angular, libs/api-client)           L26
+   ├─ Maven execution generate-ledger-api      → Spring server interfaces + models  (dev.ledger.api.*)          L27
+   └─ nx run api-client:generate               → Angular client (typescript-angular, libs/api-client)           L29
 libs/notifications-contract/openapi/notifications-api.yaml  (Spring ↔ Express, browser ↔ Express)
-   ├─ nx run notifications-contract:generate-ts → TypeScript model interfaces for Express (typescript-fetch)     L37
-   ├─ Maven execution generate-notifications-client → Java client (java + restclient, dev.ledger.notifications.*) L38
-   └─ nx run notifications-client:generate      → second Angular client (typescript-angular)                    L39
+   ├─ nx run notifications-contract:generate-ts → TypeScript model interfaces for Express (typescript-fetch)     L40
+   ├─ Maven execution generate-notifications-client → Java client (java + restclient, dev.ledger.notifications.*) L41
+   └─ nx run notifications-client:generate      → second Angular client (typescript-angular)                    L42
 ```
 
 ### 1.1 Nx workspace layout (final state)
 ```
 ledger/                               Nx 24.0.5 workspace (project.json per project, tsconfig.base.json path aliases)
-├── nx.json                           plugins: @nx/eslint/plugin (lint), @nx/maven (targetNamePrefix "mvn-", L36),
-│                                     @nx/playwright/plugin (e2e, L40); namedInputs incl. "maven"
+├── nx.json                           plugins: @nx/eslint/plugin (lint), @nx/maven (targetNamePrefix "mvn-", L39),
+│                                     @nx/playwright/plugin (e2e, L44); namedInputs incl. "maven"
 ├── package.json · tsconfig.base.json · eslint.config.mjs (depConstraints) · openapitools.json · .nvmrc (24)
-├── pom.xml                           root aggregator "ledger-workspace" (module apps/ledger-api) so @nx/maven sees the reactor (L36)
-├── README.md                         run / test / package / release manual (L42)
+├── pom.xml                           root aggregator "ledger-workspace" (module apps/ledger-api) so @nx/maven sees the reactor (L39)
+├── README.md                         run / test / package / release manual (L46)
 ├── apps/
 │   ├── ledger-web/                   Angular 22 shell: routes, app.config, proxy.conf.json, proxy.e2e.conf.json
-│   ├── ledger-web-e2e/               Playwright: playwright.config.mts, src/transfer.spec.ts, src/pages/*.page.ts (L40)
-│   ├── notifications/                Express 5 + TypeScript (ESM), hand-written run-commands targets (L37–L39, L44)
+│   ├── ledger-web-e2e/               Playwright: playwright.config.mts, src/transfer.spec.ts, src/pages/*.page.ts (L44)
+│   ├── notifications/                Express 5 + TypeScript (ESM), hand-written run-commands targets (L40–L42, L43)
 │   └── ledger-api/                   Maven reactor + run-commands targets in project.json
 │       ├── pom.xml                   parent: spring-boot-starter-parent 4.1.2, java.version 21, version 1.1.0-SNAPSHOT,
-│       │                             maven.install.skip=true (L42)
+│       │                             maven.install.skip=true (L46)
 │       ├── .mvn/                     wrapper (Maven 3.9.15), maven.config (--no-transfer-progress, -s .mvn/settings.xml),
-│       │                             settings.xml (mirror "ledger-central-mirror" of central, L42)
-│       ├── ledger-contract/          openapi-generator-maven-plugin, TWO executions (L24, L38)
+│       │                             settings.xml (mirror "ledger-central-mirror" of central, L46)
+│       ├── ledger-contract/          openapi-generator-maven-plugin, TWO executions (L27, L41)
 │       ├── ledger-core/              domain, JPA entities, repositories, services, events, Flyway migrations, properties
 │       └── ledger-app/               LedgerApplication, controllers, security, notifications wiring, SPA + gateway, config
 └── libs/
-    ├── api-contract/                 ledger-api.yaml + validate target (L23)
-    ├── api-client/                   generated Angular client for the Ledger API, buildable (L26, L33)
-    ├── notifications-contract/       notifications-api.yaml + validate, generate-ts (L37)
-    ├── notifications-client/         generated Angular client for the notifications service, buildable (L39)
-    └── web/                          ui · data-access · feature-accounts · feature-auth (L33–L34)
+    ├── api-contract/                 ledger-api.yaml + validate target (L26)
+    ├── api-client/                   generated Angular client for the Ledger API, buildable (L29, L36)
+    ├── notifications-contract/       notifications-api.yaml + validate, generate-ts (L40)
+    ├── notifications-client/         generated Angular client for the notifications service, buildable (L42)
+    └── web/                          ui · data-access · feature-accounts · feature-auth (L36–L37)
 ```
 
-**Projects and tags** (lesson 35's boundaries; `nx lint` enforces them):
+**Projects and tags** (lesson 38's boundaries; `nx lint` enforces them):
 
 | Project | Tags | May depend on (type rule) |
 |---|---|---|
@@ -127,7 +127,7 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
   - `transactions(id, account_id FK, type [DEPOSIT, TRANSFER_IN, TRANSFER_OUT], amount NUMERIC(19,4),
     balance_after NUMERIC(19,4), occurred_at, reference)` + index `(account_id, occurred_at DESC)`.
 - **Money:** `BigDecimal`, scale 4, `HALF_EVEN`; on the wire a JSON **string** (`"100.00"`) written by a Jackson 3
-  `@JacksonComponent` `MoneySerializer` (L11); both contracts declare `type: string, format: number`, so the
+  `@JacksonComponent` `MoneySerializer` (L13); both contracts declare `type: string, format: number`, so the
   generators emit `BigDecimal` (Java) and `string` (TypeScript).
 - **Transactions & locking:** service methods are `@Transactional`; transfers lock both accounts `PESSIMISTIC_WRITE`
   in ascending id order; `@Version` on accounts.
@@ -135,18 +135,18 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
 
   | Method & path | Lesson | Auth |
   |---|---|---|
-  | `GET /api/bank` | L05 | public |
-  | `POST /api/auth/login` | L29 | public |
-  | `GET /api/accounts` · `POST /api/accounts` · `GET /api/accounts/{id}` | L04 (L31 scopes to owner) | bearer |
-  | `POST /api/accounts/{id}/deposits` | L11 | bearer, owner |
-  | `GET /api/accounts/{id}/transactions?page&size&from&to` | L14 | bearer, owner |
-  | `POST /api/transfers` | L12 (L13 locking) | bearer, owner of source; 422 on insufficient funds |
-  | `GET /api/admin/accounts` | L31 | `ROLE_ADMIN` |
-  | `GET /swagger-ui.html`, `/v3/api-docs`, `/openapi/ledger-api.yaml` | L27 | public |
-  | `GET /notify/**` (gateway to the notifications service) | L41 | public, GET only |
-  | `GET /`, `/login`, `/accounts/**`, `/transfer` + bundle files | L41 | public, forwarded to the SPA |
+  | `GET /api/bank` | L06 | public |
+  | `POST /api/auth/login` | L32 | public |
+  | `GET /api/accounts` · `POST /api/accounts` · `GET /api/accounts/{id}` | L05 (L34 scopes to owner) | bearer |
+  | `POST /api/accounts/{id}/deposits` | L13 | bearer, owner |
+  | `GET /api/accounts/{id}/transactions?page&size&from&to` | L17 | bearer, owner |
+  | `POST /api/transfers` | L15 (L16 locking) | bearer, owner of source; 422 on insufficient funds |
+  | `GET /api/admin/accounts` | L34 | `ROLE_ADMIN` |
+  | `GET /swagger-ui.html`, `/v3/api-docs`, `/openapi/ledger-api.yaml` | L30 | public |
+  | `GET /notify/**` (gateway to the notifications service) | L45 | public, GET only |
+  | `GET /`, `/login`, `/accounts/**`, `/transfer` + bundle files | L45 | public, forwarded to the SPA |
 
-  Everything else falls through to `anyRequest().authenticated()` (deny by default, L28), so an unknown URL answers 401
+  Everything else falls through to `anyRequest().authenticated()` (deny by default, L31), so an unknown URL answers 401
   rather than Angular's NotFound page.
 - **Errors:** `spring.mvc.problemdetails.enabled=true`; `ApiExceptionHandler extends ResponseEntityExceptionHandler`;
   problem `type` URIs under `https://ledger.dev/problems/<slug>`; validation problems carry `errors: [{field, message}]`.
@@ -155,13 +155,13 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
   `NimbusJwtDecoder.withSecretKey`; `roles` claim → `ROLE_*` authorities; `@EnableMethodSecurity` for ownership checks.
   The dev secret is in `application.yaml`; `application-prod.yaml` reads `${LEDGER_SECURITY_JWT_SECRET}` with no
   default, so the prod jar refuses to start without it.
-- **Profiles and packaging (L41):** `application.yaml` sets `spring.profiles.default: '@activated.profile@'`, filled
+- **Profiles and packaging (L45):** `application.yaml` sets `spring.profiles.default: '@activated.profile@'`, filled
   by Maven resource filtering (`@…@` delimiters from the Boot parent). The `ledger-app` property `activated.profile` is
   `default`; the Maven profile `-Pprod` sets it to `prod` and copies `dist/apps/ledger-web/browser` into
   `target/classes/static` (`maven-resources-plugin` execution `copy-spa`, phase `prepare-package`). Result: tests run in
   `default`, `spring-boot:run` in `dev` (`application-dev.yaml`: bank name "(dev)", DEBUG logging), the `-Pprod` jar in
   `prod` with no flag.
-- **Outbound to the notifications service (L38, L41, L44):**
+- **Outbound to the notifications service (L41, L45, L43):**
   - `TransferService` (ledger-core) calls `events.publishEvent(new TransferCompletedEvent(reference, from, to, amount,
     occurredAt))` inside the transaction; it imports nothing from the client.
   - `TransferNotifier` (`@TransactionalEventListener(phase = AFTER_COMMIT)`) logs one INFO line and sends two
@@ -180,11 +180,11 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
     `http://localhost:3001`), and `NotificationsApi` wraps the `ApiClient`. Building from the Boot builder is what makes
     Ledger's `MoneySerializer` write `"amount": "40.00"`, applies `spring.http.clients.connect-timeout: 1s` /
     `read-timeout: 2s`, and lets `MockRestServiceServer` bind in tests. (An `@HttpExchange` interface is discussed in
-    lesson 38's prose only; it is not part of the build.)
+    lesson 41's prose only; it is not part of the build.)
   - `NotifyGatewayController` (`@Hidden`, `GET /notify/**`) uses the same `RestClient`: strips `/notify`, keeps the
     query string, passes status, `Content-Type`, `Content-Disposition` and body through, answers 502 when the service is
     unreachable. It is the packaged jar's twin of the dev-server proxy rule.
-- **Correlation id (L44):** `CorrelationIdFilter` (`@Order(HIGHEST_PRECEDENCE)`, `OncePerRequestFilter`, so it runs
+- **Correlation id (L43):** `CorrelationIdFilter` (`@Order(HIGHEST_PRECEDENCE)`, `OncePerRequestFilter`, so it runs
   before Spring Security and even a 401 carries the id) accepts `X-Request-Id` if it matches `[A-Za-z0-9._-]{1,64}`,
   otherwise generates a UUID, puts it in the MDC as `requestId`, sets the response header, and removes the MDC entry in
   `finally`. `logging.pattern.correlation: "[%X{requestId:-}] "` prints it on every log line of the request. The
@@ -202,7 +202,7 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
   `provideHttpClient(withInterceptors([correlationInterceptor, authInterceptor]))`, `provideApi('')` (Ledger API client,
   relative URLs through the proxy) and `provideNotificationsApi('/notify')` (the second client; each generated library
   has its own `BASE_PATH` token, so the two base paths cannot collide).
-- **Routes (thin shell, L34):** `''` → `accounts`; `login` (lazy `feature-auth`, unguarded); `accounts` and
+- **Routes (thin shell, L37):** `''` → `accounts`; `login` (lazy `feature-auth`, unguarded); `accounts` and
   `transfer` (lazy `feature-accounts`, `canActivate: [authGuard]` on the mount); `**` NotFoundPage (guarded).
   Inside `feature-accounts`: `/accounts`, `/accounts/:id` (detail + deposit form + notifications panel),
   `/accounts/:id/transactions`, `/transfer`.
@@ -233,7 +233,7 @@ carry `maven:*` tags, are exempt from the tag rule, and are never run by the cou
 "notifications-contract"]` so caching and `nx affected` follow the contracts into the Maven build; its cacheable
 targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HOME`) plus `^production`.
 
-### 1.5 Notifications service (Express 5, TypeScript, L37–L39, L44)
+### 1.5 Notifications service (Express 5, TypeScript, L40–L42, L43)
 - **Contract-first:** `libs/notifications-contract/openapi/notifications-api.yaml` (OpenAPI 3.0.3): `GET /health`,
   `POST /notifications` (201 `Notification`, 400 problem), `GET /notifications?accountId=`, `GET
   /statements/{accountId}?month=YYYY-MM` (`text/plain` + `Content-Disposition`). Express imports the generated model
@@ -257,7 +257,7 @@ targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HO
   - `test` (cached): `vitest run --config apps/notifications/vitest.config.mts` (supertest against `createApp()`).
   - `lint`: inferred by `@nx/eslint/plugin`.
 
-### 1.6 End-to-end tests (Playwright, L40)
+### 1.6 End-to-end tests (Playwright, L44)
 - `apps/ledger-web-e2e` has a `project.json` with tags and `implicitDependencies` on `ledger-web`, `ledger-api`,
   `notifications`, and **no targets**: `@nx/playwright/plugin` infers a cached `e2e` target (`playwright test`) from
   `playwright.config.mts`. The config must be `.mts` (with `.ts`, Nx 24 loads it as ESM under type stripping and fails
@@ -270,7 +270,7 @@ targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HO
   redirect, wrong password, alice sends 40.00 to bob (201, same `X-Request-Id` on request and response, receipt),
   balances and notifications on both sides, and a 5000 transfer bob cannot afford that shows an alert and changes nothing. Real run: `5 passed (12.8s)`.
 
-### 1.7 Maven-side settings and release (L36, L42)
+### 1.7 Maven-side settings and release (L39, L46)
 - `apps/ledger-api/.mvn/maven.config` (one argument per line): `--no-transfer-progress`, `-s`, `.mvn/settings.xml`.
   Paths resolve against the directory Maven is started in; every course command runs from `apps/ledger-api` (Nx
   targets set `cwd`).
@@ -282,7 +282,7 @@ targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HO
   `maven.install.skip=true`, so `deploy` never installs Ledger into `~/.m2`; Maven still writes 24 small bookkeeping
   files (`maven-metadata-local.xml`, `.sha1`, `resolver-status.properties`) under `~/.m2/repository/dev/ledger`, with no
   jar or POM.
-- `@nx/maven` (experimental) stays registered after L36 with `targetNamePrefix: "mvn-"`. Its analyzer uses the system
+- `@nx/maven` (experimental) stays registered after L39 with `targetNamePrefix: "mvn-"`. Its analyzer uses the system
   `mvn` (no wrapper at the workspace root) and does not read `apps/ledger-api/.mvn/`. Its inferred phase targets depend
   on `mvn-install`, which would install Ledger into `~/.m2`, so the course never runs them (B-P2N-01).
 
@@ -323,11 +323,10 @@ targets hash the `maven` named input (POMs, sources, `.mvn/**`, `mvnw`, `JAVA_HO
 
 ### 2.1 Repos and state
 - `reference/` — the answer key, an independent git repo (git-ignored by the course repo); tags `lesson-NN-start` /
-  `lesson-NN-solution` for all <!--n:tasks-->51<!--/n--> lessons with a task (<!--n:tags-->102<!--/n--> tags; reading-only lessons have none); lesson 43's tags on branch `maven-lab` (from `lesson-08-solution`).
+  `lesson-NN-solution` for all <!--n:tasks-->51<!--/n--> lessons with a task (<!--n:tags-->102<!--/n--> tags; reading-only lessons have none); lesson 10's tags on branch `maven-lab` (from `lesson-09-solution`).
   `scripts/verify-all.sh` walks the tags in git worktrees under `.course-state/verify/` and asserts fail@start /
   pass@solution / earlier lessons still pass. Lesson order (and so the "previous lesson" of every start delta) comes
-  from `course/content/curriculum.json`, never from the lesson number (<!--n:lessons-->52<!--/n--> lessons in <!--n:phases-->8<!--/n--> phases;
-  out of numeric order: <!--n:outOfOrder-->lesson 49 after 02, lesson 43 after 08, lesson 50 after 11, lesson 44 after 39 and lesson 51 after 46<!--/n-->). `startBaseRef()` in `course/server/src/curriculum.ts` skips
+  from `course/content/curriculum.json` (<!--n:lessons-->52<!--/n--> lessons in <!--n:phases-->8<!--/n--> phases; since the 2026-12-22 renumbering the lesson numbers follow that order). `startBaseRef()` in `course/server/src/curriculum.ts` skips
   reading-only lessons when it looks for the previous solution.
 - `practice/` — the learner's repo: a copy of `reference@lesson-01-start` with fresh history. The helper server never
   rewrites learner commits; it commits (author "Ledger Course") only on start-lesson and apply-solution, and tags
@@ -379,7 +378,7 @@ UI, text output, uses the last recorded check result). Env overrides: `LEDGER_PO
   right-pane modes as pill tabs (`?pane=toc|build|ide`): *On this page* (wide column + scroll-tracking contents +
   Highlights & notes), *Build* (build drawer docked: Task / Hints / Checks / Solution), *IDE* (resizable split, width
   remembered; build tools as a sheet over the editor; the lesson list folds away below 1800px so the lesson keeps
-  ~700px on a 14-inch screen). The code-server iframe stays mounted when hidden.
+  ~700px on a 14-inch screen). The code-server iframe stays mounted when hidden. Theme and font size reach a running editor through the `course/ide-bridge` extension (the web workbench does not re-read `settings.json` from disk).
 - **Check my work → Reveal solution:** streamed checks, then the file-by-file comparison with no solution code; a
   separate confirmed **Reveal solution…** shows per-file diffs with *Apply solution to this file*, *Apply whole
   solution*, *Reset to lesson start*. Revealed lessons are marked on the dashboard.

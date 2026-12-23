@@ -430,7 +430,7 @@ function checkFrontmatter(data, ctx, curriculum, rep, diagramCount, noTask = fal
 }
 
 /**
- * The deferral ledger: `deferred: [{ what: "the <relativePath/> line", where: "lesson 07" }]`. Everything a lesson names
+ * The deferral ledger: `deferred: [{ what: "the <relativePath/> line", where: "lesson 08" }]`. Everything a lesson names
  * and parks must be picked up by a real lesson that comes LATER in reading order — or be marked `where: "lookup"`, a
  * detail the reader looks up when needed and no lesson promises to explain.
  */
@@ -442,7 +442,7 @@ function checkDeferred(deferred, ctx, curriculum, rep) {
   deferred.forEach((d, i) => {
     const w = `deferred[${i}]`;
     if (!isObj(d) || !isStr(d.what)) { rep.error(R, `${w}: needs what (the thing that was named but not explained) and where ("lesson NN" or "lookup")`); return; }
-    if (!isStr(d.where) && typeof d.where !== 'number') { rep.error(R, `${w} ("${short(d.what, 40)}"): where is required, e.g. where: "lesson 07" (or "lookup")`); return; }
+    if (!isStr(d.where) && typeof d.where !== 'number') { rep.error(R, `${w} ("${short(d.what, 40)}"): where is required, e.g. where: "lesson 08" (or "lookup")`); return; }
     // "lookup" = named here, never drilled: the reader asks or looks it up when needed (no lesson owes an explanation)
     if (LOOKUP_RE.test(String(d.where).trim())) { rep.stats.deferredLookup = (rep.stats.deferredLookup ?? 0) + 1; return; }
     const m = /^(?:lessons?\s+)?(\d{1,2})$/i.exec(String(d.where).trim());

@@ -3,8 +3,8 @@
 //
 //   node $LEDGER_ROOT/scripts/nx-lesson-specs.mjs NN        (cwd = the workspace: reference/ or practice/)
 //
-// Until lesson 32 every spec sits in apps/ledger-web, so this is `npx nx test ledger-web --include='**/*.lesson-NN.spec.ts'`.
-// From lesson 33 the specs move with their code into libs/web/*; the script finds the projects that own them and runs
+// Until lesson 35 every spec sits in apps/ledger-web, so this is `npx nx test ledger-web --include='**/*.lesson-NN.spec.ts'`.
+// From lesson 36 the specs move with their code into libs/web/*; the script finds the projects that own them and runs
 // `npx nx run-many -t test --projects=<those> --include='**/*.lesson-NN.spec.ts'`. It fails when no spec file exists or
 // when a spec file is not inside any Nx project (so a spec can never be skipped silently).
 import { spawnSync } from 'node:child_process';

@@ -1,4 +1,4 @@
-// Lesson 45 moves build conventions from apps/ledger-api/pom.xml into a published platform parent
+// Lesson 47 moves build conventions from apps/ledger-api/pom.xml into a published platform parent
 // (dev.ledger-platform:ledger-parent, source in platform/ledger-parent/pom.xml). Structural checks of earlier lessons
 // that look for such a convention "in the parent POM" use this helper so they keep grading the same fact after the move.
 import { existsSync, readFileSync } from 'node:fs';

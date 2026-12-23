@@ -18,6 +18,9 @@ const KEY = 'ledger-course.sidebar.phases';
       <div class="side__head">
         <span class="side__title">Lessons</span>
         <span class="side__count">{{ store.passedCount() }} of {{ store.totalCount() }} {{ readOnly ? 'read' : 'passed' }}</span>
+        <button class="side__hide" type="button" (click)="store.toggleSidebar()" title="Hide the lesson list (⌘⇧S). The Lessons button on the left brings it back." aria-label="Hide the lesson list">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 3.5-4.5 4.5 4.5 4.5M12.5 3.5 8 8l4.5 4.5"/></svg>
+        </button>
       </div>
       <div class="progress side__bar"><span [style.--p]="store.percent() / 100"></span></div>
       @if (store.curriculum(); as cur) {
@@ -75,7 +78,12 @@ const KEY = 'ledger-course.sidebar.phases';
   styles: `
     :host { display: block; height: 100%; }
     .side { width: var(--sidebar-w); height: 100%; padding: 22px 14px 28px 16px; border-right: 1px solid var(--border); background: var(--bg); }
-    .side__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 10px; }
+    .side__head { display: flex; align-items: center; gap: 8px; padding: 0 0 10px 4px; }
+    .side__count { margin-left: auto; }
+    .side__hide { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+    .side__hide:hover { background: var(--fill); color: var(--text); }
+    .side__hide:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .side__hide svg { width: 14px; height: 14px; }
     .side__title { font-size: 15px; font-weight: 650; color: var(--text); }
     .side__count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .side__bar { margin: 0 4px 16px; }

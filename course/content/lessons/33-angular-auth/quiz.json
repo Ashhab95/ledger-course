@@ -1,0 +1,57 @@
+[
+  {
+    "id": "33-q1",
+    "question": "Logged out, Alice types `/accounts` into the address bar. The route guard finds no card and returns a `UrlTree` for `/login?returnUrl=%2Faccounts`. What happens next?",
+    "options": [
+      { "text": "The navigation to /accounts is cancelled and a new one to the login page starts; the accounts page is never created and no request to /api is sent", "correct": true, "explanation": "Returning a UrlTree cancels the current navigation and starts a new one to that address. When we ran it, the request log stayed empty." },
+      { "text": "The accounts page is created, its GET /api/accounts fails with 401, and the interceptor then redirects", "correct": false, "explanation": "That is what would happen without the guard. The guard decides before any page is created, which is the whole point of the signage." },
+      { "text": "The navigation is cancelled and Alice stays where she was", "correct": false, "explanation": "That is the effect of returning false. A UrlTree is a redirect, not a plain refusal." },
+      { "text": "The server checks Alice's card and answers 401", "correct": false, "explanation": "The guard runs in the browser and asks nothing of the server; it only checks whether the store holds a card at all." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q2",
+    "question": "Why does the interceptor send a copy of the request (`req.clone(...)`) with the header added, instead of adding the header to `req` itself?",
+    "options": [
+      { "text": "Angular requests are sealed: interceptors cannot modify them and apply changes by cloning, so the original is never scribbled on", "correct": true, "explanation": "The interceptors guide says requests are immutable and interceptors \"apply mutations by cloning these objects using the .clone() operation\"." },
+      { "text": "Because the dev-server proxy strips headers that were set on the original request", "correct": false, "explanation": "The proxy forwards headers untouched; Figure 33.4 shows the card passing through it." },
+      { "text": "Because the generated AccountsService would otherwise overwrite the header", "correct": false, "explanation": "The generated service builds the request before the interceptor sees it; it adds no header because it was given no credential." },
+      { "text": "Cloning is optional; it only makes the code easier to test", "correct": false, "explanation": "It is not optional: the request object cannot be changed in place." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q3",
+    "question": "Ledger keeps the card in `sessionStorage`. Alice is logged in in one tab. Which of these leaves her logged in?",
+    "options": [
+      { "text": "Reloading the page", "correct": true, "explanation": "A reload wipes the signal, but the store reads the copy back from sessionStorage when it is created; MDN: a page session \"survives over page reloads and restores\"." },
+      { "text": "Opening /accounts in a new tab of the same browser", "correct": false, "explanation": "A new tab starts a new session with an empty sessionStorage, so the guard sends her to the login form." },
+      { "text": "Changing four characters of the stored card's stamp, then reloading", "correct": false, "explanation": "The signage lets her through (a card exists), the server refuses the forged stamp with 401, and the interceptor throws the card away." },
+      { "text": "Closing the tab and opening the app again in a new one", "correct": false, "explanation": "sessionStorage dies with the tab, which is the reason Ledger chose it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q4",
+    "question": "Why does the interceptor skip its logout-and-redirect branch when the 401 comes from `/api/auth/login`?",
+    "options": [
+      { "text": "There a 401 means a wrong password; logging out and redirecting would send Alice to the login page again and lose the message \"Username or password is incorrect.\"", "correct": true, "explanation": "That is the trap in the lesson, and one of the course specs checks it." },
+      { "text": "Because the login endpoint never answers 401", "correct": false, "explanation": "It does: a wrong password is a 401 with a problem document, as the worked example showed." },
+      { "text": "Because Spring answers the login endpoint with 403 instead", "correct": false, "explanation": "It is a 401. A 403 means \"known, and not allowed\", which lesson 34 introduces." },
+      { "text": "Because a request without a card never reaches the interceptor", "correct": false, "explanation": "Every HttpClient request passes the interceptor, the login request included; the worked example logged it." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "33-q5",
+    "question": "A teammate says: \"With authGuard on every route, the API endpoints no longer need to be protected on the server.\" What is wrong with that?",
+    "options": [
+      { "text": "The guard runs in the user's browser, which the user controls; anyone can call the API with curl and never meet it. Only the server's check on every request protects the data", "correct": true, "explanation": "Angular's guide: \"Never rely on client-side guards as the sole source of access control.\" Figure 33.7 shows curl walking around the signage." },
+      { "text": "Nothing; Angular sends the guard's decision to the server with every request", "correct": false, "explanation": "The guard's decision never leaves the browser." },
+      { "text": "The guard is fine, but it should verify the token's stamp in the browser", "correct": false, "explanation": "The browser holds no key and Alice controls the code anyway; checking the stamp is the server's job." },
+      { "text": "Guards only work on lazily loaded routes", "correct": false, "explanation": "Ledger's guard is on eagerly and lazily loaded routes alike." }
+    ],
+    "multiple": false
+  }
+]

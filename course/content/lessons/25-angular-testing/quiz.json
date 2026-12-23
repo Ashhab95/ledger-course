@@ -1,0 +1,137 @@
+[
+  {
+    "id": "25-q1",
+    "question": "In a zoneless Angular 22 spec you write `const fixture = TestBed.createComponent(AccountCard); fixture.componentRef.setInput('account', alice);` and immediately assert `expect(fixture.nativeElement.textContent).toContain('Alice')`. What happens, and why?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "It passes: setInput renders the template synchronously.",
+        "correct": false,
+        "explanation": "setInput only schedules change detection. Nothing is rendered until Angular runs it."
+      },
+      {
+        "text": "It fails with \"expected '' to contain 'Alice'\": the template has not rendered yet; `await fixture.whenStable()` after setInput waits for the render.",
+        "correct": true,
+        "explanation": "Correct. createComponent does not trigger change detection synchronously, and in a zoneless app whenStable() is the way to wait for it. The traced run without await produced exactly this message."
+      },
+      {
+        "text": "It throws NG0203 because setInput must run inside an injection context.",
+        "correct": false,
+        "explanation": "componentRef.setInput works anywhere; it's the documented way to set inputs in tests."
+      },
+      {
+        "text": "It fails because required inputs cannot be set from a test; you must wrap the component in a host component.",
+        "correct": false,
+        "explanation": "setInput sets required signal inputs exactly as a parent binding would; no host component is needed."
+      }
+    ]
+  },
+  {
+    "id": "25-q2",
+    "question": "The deposit-form spec provides `provideHttpClient()` and `provideHttpClientTesting()` and calls `http.verify()` in `afterEach`. What does `verify()` protect you from?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "From requests that were sent but never matched and answered by the test, such as an unexpected extra call.",
+        "correct": true,
+        "explanation": "Correct. verify() fails if any request is still outstanding, so a component that sends a surprise second request (or a test that forgets to flush) is caught."
+      },
+      {
+        "text": "From real network calls: without verify(), HttpClient would contact localhost:8080.",
+        "correct": false,
+        "explanation": "provideHttpClientTesting() already replaces the backend; nothing reaches the network with or without verify()."
+      },
+      {
+        "text": "From flushing a response with the wrong status code.",
+        "correct": false,
+        "explanation": "verify() does not inspect what you flushed; it only checks that nothing is left pending."
+      },
+      {
+        "text": "From the provider order being wrong.",
+        "correct": false,
+        "explanation": "Provider order matters (testing after real), but verify() does not check it."
+      }
+    ]
+  },
+  {
+    "id": "25-q3",
+    "question": "The sabotage check flips `< 10` to `> 10` in account-card.ts and runs your account-card.spec.ts. Your \"below 10\" test renders a 5.00 account and asserts `expect(el.textContent).toContain('$5.00')`. What does the check report?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "Pass: your spec failed against the mutant.",
+        "correct": false,
+        "explanation": "Against the mutant the card still renders $5.00, so this assertion still holds. The spec passes, which is the problem."
+      },
+      {
+        "text": "Fail: \"your account-card.spec.ts still PASSES with the threshold flipped\", because the test never looks at the .badge, the only thing the mutation changes.",
+        "correct": true,
+        "explanation": "Correct. A test that cannot fail when the behaviour it names breaks has no teeth. Query .badge and assert its text."
+      },
+      {
+        "text": "Fail with a compile error, because the mutant no longer type-checks.",
+        "correct": false,
+        "explanation": "`> 10` compiles fine; the check also treats compile errors as failures of the check, not passes."
+      },
+      {
+        "text": "Pass, because the lesson-18 spec also fails against the mutant.",
+        "correct": false,
+        "explanation": "The check runs only your file (--include=**/accounts/account-card.spec.ts) precisely so the course's own spec cannot cover for a weak one."
+      }
+    ]
+  },
+  {
+    "id": "25-q4",
+    "question": "Which waiting technique fits each situation: (a) after `setInput` or a click, (b) before the first response of lesson 24's httpResource, (c) after submitting lesson 23's Signal Forms form, whose action awaits a promise?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "(a) await whenStable(); (b) TestBed.tick() — whenStable() would wait forever on the loading resource; (c) one setTimeout pause and then whenStable().",
+        "correct": true,
+        "explanation": "Correct. whenStable waits for Angular's pending work; a loading resource is pending until the test flushes, and your own promise chain is invisible to it, hence lesson 23's settle()."
+      },
+      {
+        "text": "fixture.detectChanges() in all three cases.",
+        "correct": false,
+        "explanation": "The zoneless guide advises avoiding detectChanges, and it does not wait for promise chains or fire resource requests the way the specs need."
+      },
+      {
+        "text": "(a) TestBed.tick(); (b) await whenStable(); (c) await whenStable().",
+        "correct": false,
+        "explanation": "(b) is the trap: awaiting whenStable before flushing a loading resource never resolves (the trace printed 'still pending after 2000 ms')."
+      },
+      {
+        "text": "Never wait: Vitest waits for Angular automatically after every line.",
+        "correct": false,
+        "explanation": "Nothing waits for you. In a zoneless app the drawing happens after your line runs, so a check made without a wait reads the old page."
+      }
+    ]
+  },
+  {
+    "id": "25-q5",
+    "question": "An assistant's DepositForm test sets the form value through `componentInstance as any`, calls the protected `submit()`, and ends with `expect(fixture.componentInstance).toBeTruthy()`. It passes. What is the strongest objection?",
+    "multiple": false,
+    "options": [
+      {
+        "text": "It cannot fail: its only check is that the component exists, so no bug in the deposit (a wrong URL, a number instead of a money string, a store that is not updated) turns it red.",
+        "correct": true,
+        "explanation": "Correct. In the lesson it passed with the correct URL and again with the one-letter URL bug. A test is evidence only if some mutant of the code makes it fail."
+      },
+      {
+        "text": "It is too slow, because it builds a whole TestBed for one test.",
+        "correct": false,
+        "explanation": "TestBed is built for every test anyway and takes milliseconds. Speed is not the problem; the test checks nothing about the deposit."
+      },
+      {
+        "text": "It should use fixture.detectChanges() instead of whenStable().",
+        "correct": false,
+        "explanation": "The zoneless guide advises against detectChanges(). The waiting is not what is wrong here."
+      },
+      {
+        "text": "It should replace AccountsApi with a fake so that no request is sent.",
+        "correct": false,
+        "explanation": "Faking your own AccountsApi would hide URL bugs. The request already goes to the testing backend; the test simply never checks or answers it."
+      }
+    ]
+  }
+]

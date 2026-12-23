@@ -45,9 +45,9 @@ try {
     if (await map.count()) { await map.evaluate((el) => el.scrollIntoView({ block: 'start' })); await page.waitForTimeout(500); await shot('dashboard-map'); }
 
     // a deep link, served through 404.html as on GitHub Pages
-    await page.goto(`${origin}${BASE}lesson/17`);
+    await page.goto(`${origin}${BASE}lesson/20`);
     await page.locator('.lesson-body h2').first().waitFor({ timeout: 15000 });
-    if (!page.url().endsWith(`${BASE}lesson/17`)) problems.push(`${theme}: deep link ended at ${page.url()}`);
+    if (!page.url().endsWith(`${BASE}lesson/20`)) problems.push(`${theme}: deep link ended at ${page.url()}`);
     const tabs = await page.locator('[role="tab"], .seg button').allTextContents();
     if (tabs.some((t) => /Build|IDE/.test(t))) problems.push(`${theme}: Build/IDE tabs are shown: ${tabs.join(' | ')}`);
     await page.waitForTimeout(500);

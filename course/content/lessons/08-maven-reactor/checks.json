@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "reactor-structure", "title": "Reactor has ledger-core then ledger-app; app depends on core; core skips spring-boot:run; serve uses -pl ledger-app -am", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/reactor-structure.mjs\" \"$PWD\"", "timeoutSec": 300 },
+    { "id": "junit-lesson-08", "title": "./mvnw -pl ledger-app -am test runs core before app and ReactorSmokeTest passes", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -pl ledger-app -am test -Dgroups=lesson-08 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
+    { "id": "single-module-single-test", "title": "./mvnw -pl ledger-core test -Dtest=AccountServiceTest runs just that class in just that module", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -pl ledger-core test -Dtest=AccountServiceTest -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" ledger-core 3", "timeoutSec": 900 }
+  ]
+}

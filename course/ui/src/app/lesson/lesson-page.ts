@@ -129,8 +129,11 @@ export class LessonPage implements OnDestroy {
       untracked(() => void this.load(id));
     });
     // the Settings default decides the pane until the reader picks one on this page
+    // (read through a computed: the effect must run when THIS setting changes, not on every settings change; switching
+    // the theme used to re-run it and pop the IDE open)
+    const ideByDefault = computed(() => this.settings.settings().ideOpenByDefault);
     effect(() => {
-      const open = this.settings.settings().ideOpenByDefault;
+      const open = ideByDefault();
       untracked(() => { if (!this.modeTouched && !READ_ONLY) this.mode.set(open ? 'ide' : 'toc'); });
     });
     // with the IDE open on a laptop-sized window, fold the lesson list away so the lesson column stays wide

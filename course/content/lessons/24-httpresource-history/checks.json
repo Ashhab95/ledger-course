@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-24",
+      "title": "Lesson 24 spec passes (transactions-page.lesson-24.spec.ts: loading/rows/empty/error states, prev/next paging, id change refetch, back to page 0 for a new id)",
+      "cwd": ".",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 24",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every web project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "resource-shape",
+      "title": "httpResource shape: request object with url + params from signals, page linkedSignal, isLoading/error/hasValue in the template, date pipe, Page<T> type, lazy /accounts/:id/transactions route",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/resource-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

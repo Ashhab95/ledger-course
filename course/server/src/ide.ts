@@ -1,6 +1,7 @@
 /** code-server process management: spawn on practice/, write default settings, health-check, restart on crash (max 3). */
 import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, type WriteStream, writeFileSync } from 'node:fs';
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, type WriteStream, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { IDE, PATHS, PORTS, childEnv, pickJavaHome } from './config.js';
 
@@ -234,6 +235,45 @@ function ideArgs(dir: string): string[] {
   ];
 }
 
+const BRIDGE_SRC = path.join(PATHS.root, 'course', 'ide-bridge');
+
+/**
+ * Install the course-bridge extension (course/ide-bridge) once per version. The web workbench does not notice a change to
+ * settings.json on disk, so a theme or font-size change made in the course app reached the editor only after a reload;
+ * the extension applies it through VS Code's configuration API instead. code-server deletes extension folders it did not
+ * install itself, so the folder is packed as a VSIX and installed with --install-extension. Best effort: without it the
+ * editor still works and picks the settings up on its next load.
+ */
+export function ensureBridge(): void {
+  try {
+    const version = (JSON.parse(readFileSync(path.join(BRIDGE_SRC, 'package.json'), 'utf8')) as { version: string }).version;
+    if (existsSync(path.join(IDE.extensionsDir, `ledger.course-bridge-${version}`, 'extension.js'))) return;
+    const stage = mkdtempSync(path.join(tmpdir(), 'ledger-bridge-'));
+    try {
+      mkdirSync(path.join(stage, 'extension'));
+      for (const f of ['package.json', 'extension.js']) copyFileSync(path.join(BRIDGE_SRC, f), path.join(stage, 'extension', f));
+      for (const f of ['[Content_Types].xml', 'extension.vsixmanifest']) copyFileSync(path.join(BRIDGE_SRC, f), path.join(stage, f));
+      const vsix = path.join(stage, 'course-bridge.vsix');
+      execFileSync('zip', ['-qr', vsix, 'extension', '[Content_Types].xml', 'extension.vsixmanifest'], { cwd: stage });
+      execFileSync(IDE.bin, ['--user-data-dir', IDE.userDataDir, '--extensions-dir', IDE.extensionsDir, '--install-extension', vsix], { env: childEnv(), timeout: 60_000, stdio: 'ignore' });
+    } finally { rmSync(stage, { recursive: true, force: true }); }
+  } catch (e) {
+    logStream?.write(`[course] course-bridge extension not installed: ${e instanceof Error ? e.message : String(e)}\n`);
+  }
+}
+
+let lastBridge: { at: number; patch: Record<string, unknown> } | undefined;
+/** Hand settings to the running editor (the bridge extension applies them); writes made in quick succession are merged. */
+function writeBridge(patch: Record<string, unknown>): void {
+  try {
+    const at = Date.now();
+    const merged = lastBridge && at - lastBridge.at < 1500 ? { ...lastBridge.patch, ...patch } : patch;
+    lastBridge = { at, patch: merged };
+    mkdirSync(path.dirname(IDE.bridgeFile), { recursive: true });
+    writeFileSync(IDE.bridgeFile, JSON.stringify({ _at: at, ...merged }));
+  } catch { /* best effort: settings.json has the value for the next load */ }
+}
+
 export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
   folder = existsSync(dir) ? dir : PATHS.root;
   if (!child) writeIdePid(undefined); // a pid file left by a crashed run must never be acted on
@@ -250,10 +290,12 @@ export async function startIde(dir = PATHS.practice): Promise<IdeStatus> {
   clearIdeBackups();
   mkdirSync(PATHS.logs, { recursive: true });
   logStream ??= createWriteStream(path.join(PATHS.logs, 'code-server.log'), { flags: 'a' });
+  ensureBridge();
+  writeBridge({}); // nothing left over from an earlier run: settings.json is what the editor starts from
   stopping = false;
   ready = false;
   // its own process group, so the whole tree (extension host, file watcher, language servers) can be signalled at once
-  child = spawn(IDE.bin, ideArgs(folder), { env: childEnv({ JAVA_HOME }), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  child = spawn(IDE.bin, ideArgs(folder), { env: childEnv({ JAVA_HOME, LEDGER_IDE_BRIDGE_FILE: IDE.bridgeFile }), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   writeIdePid(child.pid);
   child.stdout?.on('data', (d: Buffer) => logStream?.write(d));
   child.stderr?.on('data', (d: Buffer) => logStream?.write(d));
@@ -380,12 +422,13 @@ export function setOpenMethod(m: IdeStatus['openMethod']): void {
   if (m !== 'none') openMethod = m;
 }
 
-/** Keep the embedded editor's colour theme in step with the course UI (VS Code reloads settings.json live). */
+/** Keep the embedded editor's colour theme in step with the course UI: settings.json for the next load, the bridge for the editor that is open now. */
 export function setIdeTheme(theme: 'dark' | 'light'): boolean {
   ensureSettings();
   try {
     const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
     const want = theme === 'light' ? 'Light Modern' : 'Dark Modern';
+    writeBridge({ 'workbench.colorTheme': want });
     if (current['workbench.colorTheme'] === want) return true;
     current['workbench.colorTheme'] = want;
     writeFileSync(IDE.settingsFile, JSON.stringify(current, null, 2));
@@ -395,12 +438,13 @@ export function setIdeTheme(theme: 'dark' | 'light'): boolean {
   }
 }
 
-/** Apply the Settings page's IDE font size (editor + terminal). VS Code reloads settings.json live. */
+/** Apply the Settings page's IDE font size (editor + terminal): settings.json for the next load, the bridge for the open editor. */
 export function setIdeFontSize(px: number): boolean {
   ensureSettings();
   try {
     const current = JSON.parse(readFileSync(IDE.settingsFile, 'utf8')) as Record<string, unknown>;
     const term = Math.max(11, px - 1);
+    writeBridge({ 'editor.fontSize': px, 'terminal.integrated.fontSize': term });
     if (current['editor.fontSize'] === px && current['terminal.integrated.fontSize'] === term) return true;
     current['editor.fontSize'] = px;
     current['terminal.integrated.fontSize'] = term;

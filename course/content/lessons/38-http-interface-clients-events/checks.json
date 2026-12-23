@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "id": "junit-lesson-38", "title": "NotificationsClientTest (the generated client posts the contract's JSON to ledger.notifications.base-url) and TransferNotificationTest (two notifications after a commit, none after a rollback, a 500 or an unreachable service still yields 201 and moved balances) pass; the transfer lessons still pass", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-38,lesson-12,lesson-13 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 8", "timeoutSec": 1200 },
-    { "id": "client-shape", "title": "Second plugin execution (java + restclient, useSpringBoot4 + useJackson3) generates dev.ledger.notifications.api.NotificationsApi and model.NewNotification under target/; ApiClient built from the auto-configured RestClient.Builder with ledger.notifications.base-url; TransferCompletedEvent published by TransferService; TransferNotifier listens AFTER_COMMIT and isolates failures", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B -pl ledger-contract generate-sources >/dev/null && node \"$LESSON_DIR/checks/client-shape.mjs\" \"$PWD\"", "timeoutSec": 600 }
-  ]
-}

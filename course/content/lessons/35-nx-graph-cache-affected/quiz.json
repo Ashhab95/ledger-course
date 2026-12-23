@@ -1,0 +1,57 @@
+[
+  {
+    "id": "35-q1",
+    "question": "Where does Nx sit relative to Maven and Angular's build tools?",
+    "options": [
+      { "text": "Above them: Nx keeps every project's job sheet and starts Maven, Angular's builder or the generator to do each job; it compiles and tests nothing itself", "correct": true, "explanation": "Figure 35.2: every arrow out of Nx ends at another tool. `nx test ledger-api` starts `./mvnw test`, and Maven's reactor then orders the modules inside the server." },
+      { "text": "It replaces them: Nx compiles Java and TypeScript with its own compiler", "correct": false, "explanation": "Nx builds nothing itself. The server's targets are plain commands (`./mvnw -B -ntp test`) that Nx starts." },
+      { "text": "Inside the running application, between Angular and Spring", "correct": false, "explanation": "Like Maven, Nx stands beside what runs. When Alice uses the bank, Nx is nowhere." },
+      { "text": "Below Maven: Maven calls Nx to find out the order of its modules", "correct": false, "explanation": "The reactor orders the modules inside the server on its own (lesson 08). Nx works one floor up, with whole projects." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q2",
+    "question": "At the start of the lesson, `nx show projects --affected --files=libs/api-contract/openapi/ledger-api.yaml` printed `[\"api-contract\",\"api-client\",\"ledger-web\"]`. Why was `ledger-api` missing, although the Java build reads that file?",
+    "options": [
+      { "text": "Nx finds arrows in TypeScript imports and project.json files; the server reaches the YAML through a path in a POM, which Nx does not read, so there was no arrow to follow", "correct": true, "explanation": "The graph file printed `ledger-api ->` with nothing after it. Declaring `\"implicitDependencies\": [\"api-contract\"]` in the server's project.json draws the arrow." },
+      { "text": "Nx ignores Maven projects entirely", "correct": false, "explanation": "`ledger-api` is a project in the graph, and a change to one of its own files affects it. It only lacked an arrow to the contract." },
+      { "text": "The contract file is ignored by Git", "correct": false, "explanation": "The contract is committed. Only the generated client folder is ignored." },
+      { "text": "Affected only follows arrows in the forward direction, from the user to the used", "correct": false, "explanation": "Affected follows arrows backwards, from the changed project to everyone who uses it. That is exactly why a missing arrow hides the server." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q3",
+    "question": "With this lesson's settings, you edit only `apps/ledger-web/src/app/accounts/account-card.spec.ts` and run `npx nx run-many -t build test`. Which tasks actually run?",
+    "options": [
+      { "text": "Only ledger-web:test", "correct": true, "explanation": "The spec is in the test task's inputs (`default`) but not in the build's (`production` subtracts `*.spec.ts`), and in none of the server's or the generator's. We saw 4 of 5 hits." },
+      { "text": "ledger-web:build and ledger-web:test", "correct": false, "explanation": "That was the behaviour at the start of the lesson, before `production` subtracted test files." },
+      { "text": "All five, because a file in the workspace changed", "correct": false, "explanation": "Each task's fingerprint covers only its own inputs; the server's inputs never contain web files." },
+      { "text": "None: a comment does not change a fingerprint", "correct": false, "explanation": "The fingerprint is computed from file contents, comments included. Nx compares bytes, not meaning." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q4",
+    "question": "The second `nx run ledger-api:test` took 23 ms and printed Maven's `BUILD SUCCESS` with the first run's timestamps. When is it safe to trust that result?",
+    "options": [
+      { "text": "When the task's inputs list everything the command reads: then an unchanged fingerprint means unchanged ingredients, and replaying the stored result loses nothing", "correct": true, "explanation": "A hit restores the stored outputs and prints the stored log; nothing runs. If a file Maven reads is missing from the inputs (say a new config/ folder), it can change without changing the fingerprint, and the hit is stale." },
+      { "text": "Always: Nx reruns the tests quietly in the background to confirm them", "correct": false, "explanation": "On a hit nothing runs at all. That is the point, and the risk." },
+      { "text": "Only when the Nx daemon is running", "correct": false, "explanation": "The daemon only speeds up how Nx reads the workspace; it has nothing to do with whether a cached result is correct." },
+      { "text": "Never: a cached test result should always be rerun before use", "correct": false, "explanation": "A deterministic task whose inputs are complete gives the same result for the same inputs, so replaying it is safe. Use `--skip-nx-cache` or `nx reset` when you suspect the inputs are incomplete." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "35-q5",
+    "question": "After adding only `implicitDependencies`, `nx show projects --affected -t test --files=…/ledger-api.yaml` still left out `ledger-api`. What was missing, and what does `dependsOn` have to do with it?",
+    "options": [
+      { "text": "The test target's inputs did not reach the contract; `\"^production\"` adds the files of the projects it depends on. `dependsOn` only orders tasks that are already chosen and cannot make one affected", "correct": true, "explanation": "The docs: \"Nx selects a task when your change touches one of its inputs\" and \"dependsOn alone doesn't make a task affected.\"" },
+      { "text": "The test target needed `\"dependsOn\": [\"^build\"]`", "correct": false, "explanation": "dependsOn sets the order of chosen tasks; it never chooses one." },
+      { "text": "Nx had cached the old graph", "correct": false, "explanation": "The listing of affected projects in the same state already included ledger-api. The graph was current; the task's inputs were not." },
+      { "text": "The server has no test target", "correct": false, "explanation": "It has one, `./mvnw -B -ntp test`. The question is which files are its inputs." }
+    ],
+    "multiple": false
+  }
+]

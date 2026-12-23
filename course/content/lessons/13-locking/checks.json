@@ -1,6 +1,0 @@
-{
-  "checks": [
-    { "id": "locking-shape", "title": "V4 adds a version column, Account has @Version, repository locks with PESSIMISTIC_WRITE, transfers lock in id order, LOCK_TIMEOUT set", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/locking-shape.mjs\" \"$PWD\"", "timeoutSec": 60 },
-    { "id": "junit-lesson-13", "title": "ConcurrentTransferTest: 40 concurrent transfers keep the total intact and never go negative", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-13 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 }
-  ]
-}

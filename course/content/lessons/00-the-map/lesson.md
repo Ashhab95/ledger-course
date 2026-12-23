@@ -17,14 +17,14 @@ deferred:
   - { what: "what a web server, a port, a request and a response are, in detail", where: "lesson 01" }
   - { what: "what Spring Boot does when the application starts", where: "lesson 01" }
   - { what: "how Maven fetches libraries, compiles, tests and packs (the POM, the lifecycle, the jar)", where: "lesson 02" }
-  - { what: "the Spring container: how Spring creates your objects and connects them", where: "lesson 03" }
-  - { what: "controllers: how an HTTP request becomes a method call", where: "lesson 04" }
-  - { what: "repositories and the database (H2)", where: "lesson 09" }
-  - { what: "Angular components", where: "lesson 15" }
-  - { what: "the contract file and the code generated from it", where: "lesson 23" }
-  - { what: "the security layer, and the token that proves who is asking", where: "lesson 28" }
-  - { what: "Nx: which projects a change affects, and its cache", where: "lesson 32" }
-  - { what: "the notifications server", where: "lesson 37" }
+  - { what: "the Spring container: how Spring creates your objects and connects them", where: "lesson 04" }
+  - { what: "controllers: how an HTTP request becomes a method call", where: "lesson 05" }
+  - { what: "repositories and the database (H2)", where: "lesson 11" }
+  - { what: "Angular components", where: "lesson 18" }
+  - { what: "the contract file and the code generated from it", where: "lesson 26" }
+  - { what: "the security layer, and the token that proves who is asking", where: "lesson 31" }
+  - { what: "Nx: which projects a change affects, and its cache", where: "lesson 35" }
+  - { what: "the notifications server", where: "lesson 40" }
 ---
 
 Over this course you build one application: **Ledger**, a small online bank in which Alice can open an account, deposit money and send 40.00 to Bob. Nothing of it exists yet. This lesson builds nothing either; it draws the map you will carry through the other lessons, so that whenever a lesson adds a piece you can say what the piece is, what it stands on, and what will stand on it. You will meet a handful of names here (Java, the JVM, Maven, Spring, Angular). None of them needs to be understood in detail today. Each one needs a place on the map.
@@ -92,7 +92,7 @@ The browser runs on Alice's computer, and Alice controls her computer. Anything 
 
 There are many browsers and one bank. Alice and Bob each have their own copy of the frontend, but there must be exactly one place that decides what Alice's balance is. That is the backend, and behind it the database.
 
-A running program forgets everything when it stops. The backend holds data in its memory while it runs, but a restart, a crash or a new version wipes that memory. The database writes data to disk and is built to survive exactly those events. Ledger's database (H2, lesson 09) is small, but the division of labour is the same as in a real bank.
+A running program forgets everything when it stops. The backend holds data in its memory while it runs, but a restart, a crash or a new version wipes that memory. The database writes data to disk and is built to survive exactly those events. Ledger's database (H2, lesson 11) is small, but the division of labour is the same as in a real bank.
 
 ## What a Java program is, physically
 
@@ -172,7 +172,7 @@ Two kinds of ready-made code exist for this, and the difference matters for the 
 }
 ```
 
-**Spring Framework** is a framework for Java servers, and at the level of this map it does two things. First, it creates your objects and connects them. It is the branch manager who hires the staff: the officer who moves money says "I need someone who can fetch accounts from the ledger book", and the manager hires an archivist and hands them over, so nobody hires their own colleagues. The part of Spring that does this is called the container; lesson 03 is about it. Second, Spring answers HTTP for you: it receives each request, works out which of your methods is meant, calls it, and turns what the method returns into the response. Lesson 04 is about that.
+**Spring Framework** is a framework for Java servers, and at the level of this map it does two things. First, it creates your objects and connects them. It is the branch manager who hires the staff: the officer who moves money says "I need someone who can fetch accounts from the ledger book", and the manager hires an archivist and hands them over, so nobody hires their own colleagues. The part of Spring that does this is called the container; lesson 04 is about it. Second, Spring answers HTTP for you: it receives each request, works out which of your methods is meant, calls it, and turns what the method returns into the response. Lesson 05 is about that.
 
 Spring Framework is a large box of parts, and for years assembling a working server from them meant pages of setup. **Spring Boot** is the franchise kit. Head office looks at what you ordered, fits out a standard branch for it (the windows, the slip trays, the procedures, each with sensible settings), and you bring only the bank's own rules. In software terms, Spring Boot looks at which libraries your program contains, sets each one up with sensible defaults, and puts a web server inside your program, so that the whole server starts from one ordinary `main` method. Ledger is "a Spring Boot application", and lesson 01 shows how little code that takes.
 
@@ -224,7 +224,7 @@ Step 2 is the one to remember. Your `main` does almost nothing itself; it hands 
 
 ## The browser side: Angular
 
-Alice does not type HTTP requests. She clicks. The page she clicks on is itself a program, written in JavaScript, the one language every browser can run. **Angular** is a framework for writing such browser programs, a framework in the sense of Figure 0.4: you write **components**, each one a piece of the screen with its code (the account list, the transfer form, the history table), and Angular puts them on the page, updates them when their data changes, and calls their code when Alice clicks. Ledger's frontend is written in TypeScript, which is JavaScript with types added and is compiled to plain JavaScript before the browser sees it. Angular arrives in lesson 15.
+Alice does not type HTTP requests. She clicks. The page she clicks on is itself a program, written in JavaScript, the one language every browser can run. **Angular** is a framework for writing such browser programs, a framework in the sense of Figure 0.4: you write **components**, each one a piece of the screen with its code (the account list, the transfer form, the history table), and Angular puts them on the page, updates them when their data changes, and calls their code when Alice clicks. Ledger's frontend is written in TypeScript, which is JavaScript with types added and is compiled to plain JavaScript before the browser sees it. Angular arrives in lesson 18.
 
 ```diagram
 {
@@ -254,9 +254,9 @@ The tools beside this stack play Maven's role for the frontend: **npm** fetches 
 
 Two more names belong on the map now, even though you will not use them for a while.
 
-**Nx** looks after the course's folder as a whole. Ledger is several programs kept in one folder: the Angular frontend, the Java server, and later a small second server for notifications. When you change one file, something has to decide which of those programs must be rebuilt and retested. Think of a building under renovation: after you redo the kitchen you re-inspect the kitchen and the rooms that share its plumbing, not the whole building. Nx keeps the list of which program depends on which and runs only the builds and tests a change can affect. It does not replace Maven; it tells Maven, and the frontend's tools, when to run. You first use it in lesson 15 and study it in lessons 32 to 36.
+**Nx** looks after the course's folder as a whole. Ledger is several programs kept in one folder: the Angular frontend, the Java server, and later a small second server for notifications. When you change one file, something has to decide which of those programs must be rebuilt and retested. Think of a building under renovation: after you redo the kitchen you re-inspect the kitchen and the rooms that share its plumbing, not the whole building. Nx keeps the list of which program depends on which and runs only the builds and tests a change can affect. It does not replace Maven; it tells Maven, and the frontend's tools, when to run. You first use it in lesson 18 and study it in lessons 35 to 39.
 
-**The contract** is one file that lists every request the server accepts and every answer it gives, field by field: the bank's printed slip form, printed from one master template so that the counter and the clerk behind the glass read and write exactly the same fields. Without it, the frontend (TypeScript) and the backend (Java) are written by hand and drift apart: someone renames a field on the server, and nothing complains until Alice presses Send. From lesson 23 on, both sides' code is generated from the one file, so a mismatch stops the build instead of stopping Alice. You will write both sides by hand first and see the drift for yourself.
+**The contract** is one file that lists every request the server accepts and every answer it gives, field by field: the bank's printed slip form, printed from one master template so that the counter and the clerk behind the glass read and write exactly the same fields. Without it, the frontend (TypeScript) and the backend (Java) are written by hand and drift apart: someone renames a field on the server, and nothing complains until Alice presses Send. From lesson 26 on, both sides' code is generated from the one file, so a mismatch stops the build instead of stopping Alice. You will write both sides by hand first and see the drift for yourself.
 
 ## The path of one click
 
@@ -283,15 +283,15 @@ Go back behind the glass of the branch. "The staff" turns out to be four jobs, d
 
 | Hop | Who it is in the branch | What it does with Alice's 40.00 | Built in lesson |
 |---|---|---|---|
-| Browser and Angular app | the counter and the slip | the transfer form reads "from 1, to 2, 40.00" | 15–20 |
-| HTTP request | the slip travelling to the window | carries the three values and proof of who Alice is | 17, 26, 30 |
-| Security | the guard at the door | checks who is asking before anything else runs | 28, 29, 31 |
-| Controller | the window clerk | turns the HTTP message into an ordinary Java method call | 04, 12, 25 |
-| Service | the officer | applies the rules: do both accounts exist, does Alice own account 1, has she 40.00, both changes or neither | 03, 11, 12, 13, 31 |
-| Repository | the archivist | reads the two accounts from the database and saves their new balances | 09 |
-| Database | the ledger book | stores the rows: Alice 60.00, Bob 90.00, and two lines of history | 09, 10 |
+| Browser and Angular app | the counter and the slip | the transfer form reads "from 1, to 2, 40.00" | 18–23 |
+| HTTP request | the slip travelling to the window | carries the three values and proof of who Alice is | 20, 29, 33 |
+| Security | the guard at the door | checks who is asking before anything else runs | 31, 32, 34 |
+| Controller | the window clerk | turns the HTTP message into an ordinary Java method call | 05, 15, 28 |
+| Service | the officer | applies the rules: do both accounts exist, does Alice own account 1, has she 40.00, both changes or neither | 04, 13, 15, 16, 34 |
+| Repository | the archivist | reads the two accounts from the database and saves their new balances | 11 |
+| Database | the ledger book | stores the rows: Alice 60.00, Bob 90.00, and two lines of history | 11, 12 |
 
-A small second server for notifications is told about the transfer afterwards (lessons 37 to 39). It sits off to the side in Figure 0.7 because the transfer does not wait for it.
+A small second server for notifications is told about the transfer afterwards (lessons 40 to 42). It sits off to the side in Figure 0.7 because the transfer does not wait for it.
 
 The answer then travels back up the same boxes. The service returns the result to the controller, the controller turns it into an HTTP response that says "created" and carries the new balances, and the Angular form shows Alice her 60.00. Figure 0.8 draws the same trip as messages in time order, the form later lessons use when they zoom in on one hop.
 
@@ -330,7 +330,7 @@ The answer then travels back up the same boxes. The service returns the result t
 }
 ```
 
-Figure 0.8 leaves out one step to stay readable: before checking "enough money?" the officer asks the archivist to fetch both accounts, which is another round trip to the database. Lesson 12 draws the full version.
+Figure 0.8 leaves out one step to stay readable: before checking "enough money?" the officer asks the archivist to fetch both accounts, which is another round trip to the database. Lesson 15 draws the full version.
 
 :::worked Where does "you cannot send more than you have" go?
 A new rule arrives: a transfer larger than the sender's balance must be refused. Which box of Figure 0.7 should enforce it?
@@ -345,7 +345,7 @@ A new rule arrives: a transfer larger than the sender's balance must be refused.
 | Service (the officer) | yes: it has the account fetched by the repository | no | **here** |
 | Database (the ledger book) | yes | no | possible as a last line of defence, but it cannot explain itself in the bank's words |
 
-The service is the only box that both has the facts and cannot be bypassed. That is why Figure 0.7 has it in crimson: it is where Ledger's rules live, and lesson 12 puts this exact rule there. The answer comes back to Alice as an error response that says "insufficient funds", and the form shows it.
+The service is the only box that both has the facts and cannot be bypassed. That is why Figure 0.7 has it in crimson: it is where Ledger's rules live, and lesson 15 puts this exact rule there. The answer comes back to Alice as an error response that says "insufficient funds", and the form shows it.
 :::
 
 :::yourturn Which layer lied?
@@ -373,7 +373,7 @@ You build Ledger in 49 lessons grouped in eight phases. Each lesson adds one pie
 | 7. The notifications server | a second server that is told about every transfer and keeps statements |
 | 8. Ship it | end-to-end tests in a real browser, one packaged release, and a backend split into cooperating servers |
 
-Lesson numbers are labels, not the reading order. A few lessons were added after the numbering was fixed, so lesson 49 comes right after lesson 02, and lesson 43 after lesson 08. The order is the one in the course's sidebar and in the "next lesson" button, and it is always the right one to follow.
+The lessons are numbered in the order you read them, from this one (00) to lesson 51. The course's sidebar and the "next lesson" button follow the same order.
 
 ### Where your code is, and how a lesson starts
 
@@ -404,7 +404,7 @@ You will work with an AI assistant beside you, and the course is designed for th
 :::tryit Check an assistant's answer against the map
 **Predict first.** Ask your assistant, in the course folder: "Where in Ledger would the rule go that refuses a transfer larger than the balance?" Before reading the answer, write down which box of Figure 0.7 you expect it to name.
 
-**Where to look.** The answer should point at the service layer on the server, the box in crimson, with a reason close to the Worked example's. It should not say "only in the Angular form", and it should not add a new library for it. Until lesson 12 the code it points at does not exist yet, so a good answer says that too. If it names a different box, ask it why; judging that answer is exactly what the map is for.
+**Where to look.** The answer should point at the service layer on the server, the box in crimson, with a reason close to the Worked example's. It should not say "only in the Angular form", and it should not add a new library for it. Until lesson 15 the code it points at does not exist yet, so a good answer says that too. If it names a different box, ask it why; judging that answer is exactly what the map is for.
 :::
 
 ### Is your machine ready?

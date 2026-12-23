@@ -13,25 +13,25 @@
 |---|---|---|
 | Browser page | what Alice sees and clicks | 15 (components), 18 (pages/routes) |
 | Angular form + component | collects "from, to, amount", shows the result | 19, 20 (forms), 16 (state) |
-| Generated Angular client | a function per server operation, made from the contract | 26 (23 writes the contract) |
+| Generated Angular client | a function per server operation, made from the contract | 29 (26 writes the contract) |
 | HTTP request `POST /api/transfers` + token | the message that crosses the network; the token says who is asking | 17 (HTTP, proxy), 30 (token in the browser) |
-| Security filter chain | the doorman: checks the token before anything else runs | 28, 29, 31 |
+| Security filter chain | the doorman: checks the token before anything else runs | 31, 32, 34 |
 | Controller | the front counter: turns the HTTP message into a method call | 04, 25 (from the contract), 12 |
 | Service | the rules: enough money? both accounts exist? all or nothing | 03 (objects wired together), 11–13 |
-| Repository | the filing clerk: reads and writes rows | 09 |
-| Database (H2) | where balances and the ledger lines live; migrations keep its shape | 09, 10 |
-| After the money moved: notification | Ledger tells a second service; the browser shows it | 37, 38, 39, 44 |
+| Repository | the filing clerk: reads and writes rows | 11 |
+| Database (H2) | where balances and the ledger lines live; migrations keep its shape | 11, 12 |
+| After the money moved: notification | Ledger tells a second service; the browser shows it | 40, 41, 42, 43 |
 | Account overview | Ledger asks two services and composes one answer | 46 (rates service), 51 (composition), 47 (who may call whom) |
-| One change through every hop | a memo on a transfer, from contract to database to browser | 48 (planned) |
+| One change through every hop | a memo on a transfer, from contract to database to browser | 51 (planned) |
 **Beside the path — the tools that build and check it (not part of the running program):**
 | Tool | One plain sentence | Lessons |
 |---|---|---|
 | Maven | fetches libraries, compiles, tests, packs the server into one file | 01 (uses it), 02 (what it did), 49 (the POM properly), 07, 08, 43, 41, 42, 45 |
-| The OpenAPI contract | one file that says exactly which messages may cross the network; code on both sides is generated from it | 23–27, 37–39, 46 |
+| The OpenAPI contract | one file that says exactly which messages may cross the network; code on both sides is generated from it | 26–30, 40–42, 48 |
 | Nx + npm | builds and tests the browser side, knows which project depends on which | 15 onward (used), 32–36 (explained) |
 | Tests | programs that check the program | every lesson's checks; 22, 40 |
 **The stack (bottom → top), server side:** JVM → libraries (jars from Maven Central) → Spring Framework → Spring Boot → Ledger's code. Lessons: 01 runs the whole stack once; 02 says where the jars come from; 03 opens Spring Framework's main idea (the container); 04 onward add Ledger's code layer by layer.
-The app builder has a `course/content/_shared/map.json` in progress (not mine): the two tables above are the content it should carry; lesson numbers above are checked against the answer key as of lesson 47 plus the plan for 48.
+The app builder has a `course/content/_shared/map.json` in progress (not mine): the two tables above are the content it should carry; lesson numbers above are checked against the answer key as of lesson 50 plus the plan for 48.
 
 ## Start / solution state
 None. The learner's `practice/` repo is created from `lesson-01-start` as before; lesson 00 changes nothing in it.
@@ -89,8 +89,8 @@ No external facts beyond tool versions (CLAUDE.md's verified toolchain table). S
 ## Pilot fixes after the cold-reader review (2026-12-20, second pass)
 
 Review: `.course-state/pilot/COLD-READER.md`. Changes:
-- **One picture family.** The bank branch is now the standing picture for all three lessons, written up as a mapping table in `course/content/_shared/pictures.md` for the writers of lessons 03+. Lobby counter + slips = frontend; everyone behind the glass = backend; the four people behind the glass = security (guard), controller (window clerk), service (officer), repository (archivist); ledger book = database; branch manager = Spring container; franchise kit = Spring Boot; calculator vs queue system = library vs framework; building = JVM; contractor = Maven. The kitchen-manager, flat-pack and restaurant order-slip pictures are gone. The contract is now the bank's printed slip form. The house renovation (Nx) stays as the one second picture, in one sentence.
-- **Second half trimmed.** The Nx and contract sections became one short section, "Two tools you will meet later", with no figures. Old Figures 0.7 (workspace map) and 0.8 (contract drift vs generation) were moved out; their specs are below for the writers of lessons 07/15/32 (workspace) and 23 (contract). The click-path table now uses the branch roles consistently. The trap box "the frontend is not where the rules live" was cut (the Worked example proves it). Hibernate, Express and the Maven module names are gone. The phase table no longer carries lesson numbers, and one plain paragraph says that lesson numbers are labels and the sidebar order is the reading order.
+- **One picture family.** The bank branch is now the standing picture for all three lessons, written up as a mapping table in `course/content/_shared/pictures.md` for the writers of lessons 04+. Lobby counter + slips = frontend; everyone behind the glass = backend; the four people behind the glass = security (guard), controller (window clerk), service (officer), repository (archivist); ledger book = database; branch manager = Spring container; franchise kit = Spring Boot; calculator vs queue system = library vs framework; building = JVM; contractor = Maven. The kitchen-manager, flat-pack and restaurant order-slip pictures are gone. The contract is now the bank's printed slip form. The house renovation (Nx) stays as the one second picture, in one sentence.
+- **Second half trimmed.** The Nx and contract sections became one short section, "Two tools you will meet later", with no figures. Old Figures 0.7 (workspace map) and 0.8 (contract drift vs generation) were moved out; their specs are below for the writers of lessons 08/18/35 (workspace) and 23 (contract). The click-path table now uses the branch roles consistently. The trap box "the frontend is not where the rules live" was cut (the Worked example proves it). Hibernate, Express and the Maven module names are gone. The phase table no longer carries lesson numbers, and one plain paragraph says that lesson numbers are labels and the sidebar order is the reading order.
 - **Fixes.**
   - "Which layer lied?" now uses Alice's screen: 60.00 shown optimistically, then 100.00 after a reload.
   - Quiz Q5 is replaced with a stack question (a missing Tomcat class: the libraries layer, Maven's job).

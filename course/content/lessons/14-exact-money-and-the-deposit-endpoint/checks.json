@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "id": "junit-lesson-14",
+      "title": "MoneyTest (scale 4, half-even rounding, two-decimal plain format), DepositControllerTest (POST /api/accounts/{id}/deposits: 201 with string money, 400 for a bad amount, 404) and MoneyWireFormatTest (every BigDecimal leaves as a JSON string) pass — and lesson 13's DepositServiceTest still passes",
+      "cwd": "apps/ledger-api",
+      "cmd": "./mvnw -q -B test -Dgroups=lesson-14,lesson-13 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 9",
+      "timeoutSec": 900
+    },
+    {
+      "id": "money-shape",
+      "title": "Money helper (setScale(4, HALF_EVEN)); Account and AccountService do their arithmetic through it; @JacksonComponent MoneySerializer writes BigDecimal as a string; validated DepositRequest; POST /{id}/deposits",
+      "cwd": "apps/ledger-api",
+      "cmd": "node \"$LESSON_DIR/checks/money-shape.mjs\" \"$PWD\"",
+      "timeoutSec": 60
+    }
+  ]
+}

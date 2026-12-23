@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "junit-lesson-30", "title": "SwaggerUiTest (UI, contract file and /v3/api-docs served) and ContractDriftTest (every contract path is implemented) pass", "cwd": "apps/ledger-api", "cmd": "node \"$LEDGER_ROOT/scripts/surefire-guard.mjs\" . && ./mvnw -q -B test -Dgroups=lesson-30 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 4", "timeoutSec": 900 },
+    { "id": "springdoc-shape", "title": "springdoc starter pinned through a parent property, the contract copied into static/openapi by a maven-resources-plugin execution bound to a phase, Swagger UI pointed at the contract", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/springdoc-shape.mjs\" \"$PWD\"", "timeoutSec": 60 }
+  ]
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "30-q1",
+    "question": "springdoc's `/v3/api-docs` says a deposit answers `200`; the contract and the running server say `201`. Why is the derived document wrong?",
+    "options": [
+      { "text": "springdoc reads controllers' signatures and annotations, and the 201 is chosen inside the method body with ResponseEntity.status(HttpStatus.CREATED), where it cannot look", "correct": true, "explanation": "The derived document is exact about which paths exist and incomplete about statuses, error replies and summaries." },
+      { "text": "Because the contract has not been copied into the jar yet", "correct": false, "explanation": "springdoc never reads the contract; it derives its document from the running controllers." },
+      { "text": "Because the server really answers 200 and the contract is out of date", "correct": false, "explanation": "A real deposit answers HTTP/1.1 201; the contract is right." },
+      { "text": "Because OpenAPI 3.1 has no 201 status", "correct": false, "explanation": "Any status can be documented; springdoc simply cannot see this one." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q2",
+    "question": "Why does Ledger point Swagger UI at the contract with `springdoc.swagger-ui.url` but keep `/v3/api-docs` switched on?",
+    "options": [
+      { "text": "People should read the promise, with its summaries, statuses and errors; the derived document is kept because it is the exact list of paths the running server answers, which the drift test needs", "correct": true, "explanation": "Show the promise, measure the reality." },
+      { "text": "Because Swagger UI cannot display a document derived from code", "correct": false, "explanation": "It can: pressing Explore with /v3/api-docs shows it, with -controller groups and no summaries." },
+      { "text": "Because /v3/api-docs is needed by the Angular client at runtime", "correct": false, "explanation": "The client is printed from the contract at build time; it never reads /v3/api-docs." },
+      { "text": "Switching it off would also switch off Swagger UI", "correct": false, "explanation": "The reason is the drift test, which compares the two documents." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q3",
+    "question": "Why does the build copy the contract into `target/classes/static/openapi` instead of you committing a copy under `src/main/resources/static/openapi`?",
+    "options": [
+      { "text": "A committed copy is a second source of truth that can drift from the file the print shops read; a copy made on every build is always the same file", "correct": true, "explanation": "The lesson's check fails if a hand-made copy exists under src/main/resources." },
+      { "text": "Spring Boot cannot serve files from src/main/resources", "correct": false, "explanation": "src/main/resources is copied to the classpath on every build too; the problem is the duplicate, not serving." },
+      { "text": "Because the jar would be too large with two copies", "correct": false, "explanation": "Size is irrelevant; there would still be only one copy in the jar. The issue is two copies in the repository." },
+      { "text": "Because the copy must be filtered by Maven", "correct": false, "explanation": "Filtering must stay off for the contract: it would treat text between @ signs as placeholders." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q4",
+    "question": "You add `GET /api/statements` to the contract under a new `Statements` group and build. Why is the build green, and what catches the problem?",
+    "options": [
+      { "text": "The print shop writes a new StatementsApi interface that no controller implements, which is legal Java; ContractDriftTest fails because /api/statements is in the contract but not among the server's paths", "correct": true, "explanation": "Checked: BUILD SUCCESS, then the drift test reported could not find the following element(s): [\"/api/statements\"]." },
+      { "text": "The print shop skips groups that have no controller", "correct": false, "explanation": "It prints StatementsApi.java; nothing is obliged to implement it." },
+      { "text": "The Angular build fails because StatementsService has no server", "correct": false, "explanation": "The printed StatementsService compiles; its calls would only meet a 404 at runtime." },
+      { "text": "SwaggerUiTest fails because the page cannot show the new group", "correct": false, "explanation": "SwaggerUiTest passed 3 of 3 in that run; only the drift test failed." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "30-q5",
+    "question": "In `ContractDriftTest`, why is `assertThat(contractPaths).isNotEmpty()` there before the `containsAll` check?",
+    "options": [
+      { "text": "If the contract had no paths, 'every contract path is among the server's paths' would be true of nothing, and the test would pass without checking anything", "correct": true, "explanation": "A subset check on an empty set always passes; the guard keeps the test honest." },
+      { "text": "Because containsAll throws on an empty set", "correct": false, "explanation": "containsAll with an empty set simply succeeds; that is the problem the guard prevents." },
+      { "text": "To check that springdoc is running", "correct": false, "explanation": "contractPaths come from the YAML; springdoc's paths are the other set." },
+      { "text": "It is required by @SpringBootTest", "correct": false, "explanation": "It is an ordinary assertion chosen for the test's own honesty." }
+    ],
+    "multiple": false
+  }
+]

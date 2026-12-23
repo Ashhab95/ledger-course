@@ -1,6 +1,6 @@
 // Shared by the Angular lessons' structural checks (course/content/lessons/NN-*/checks/*.mjs).
 //
-// Lessons 15–31 keep every frontend file under apps/ledger-web/src/app/<feature>/. From lesson 33 the same files
+// Lessons 18–34 keep every frontend file under apps/ledger-web/src/app/<feature>/. From lesson 36 the same files
 // move, name unchanged, into libraries under libs/web/*/src/lib/. Check scripts are global across lesson states,
 // so they ask for a file by its ORIGINAL app path and this helper finds it wherever it lives now:
 //   1. the app path itself, if it (still) exists, plus
@@ -38,7 +38,7 @@ export function webLayout(webDir) {
   return {
     workspaceRoot,
     app,
-    /** true from lesson 33 on: at least one library exists under libs/web */
+    /** true from lesson 36 on: at least one library exists under libs/web */
     libMode: libRoots.length > 0,
     /** names of the libs/web/* folders that are Nx projects, e.g. ['data-access', 'ui'] */
     libs: libRoots.map((d) => path.basename(d)),
@@ -61,7 +61,7 @@ export function webLayout(webDir) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Route tables. Lessons 18–33 declare every route in apps/ledger-web/src/app/app.routes.ts. From lesson 34 the
+// Route tables. Lessons 21–36 declare every route in apps/ledger-web/src/app/app.routes.ts. From lesson 37 the
 // shell only mounts feature libraries (`{ path: 'accounts', loadChildren: () => import('@ledger/web/feature-accounts')
 // .then((m) => m.accountsRoutes) }`) and the leaf routes live in the library's `*.routes.ts`. `routeTable()` flattens
 // both shapes into one list of leaf routes, so a check can ask "is /accounts/:id lazy and guarded?" in either world.

@@ -3,14 +3,14 @@
 //
 //   npm run pdf                         regenerate the PDFs of lessons whose content or layout changed (both themes)
 //   npm run pdf -- --all                regenerate everything
-//   npm run pdf -- --lesson 13,41       only these lessons            --theme light|dark|both (default both)
+//   npm run pdf -- --lesson 16,45       only these lessons            --theme light|dark|both (default both)
 //   npm run pdf -- --solutions end|inline|none   where "Your turn" solutions go (default: a Solutions section at the end)
 //   npm run pdf -- --combined           also build pdf/<theme>/ledger-course.pdf (cover, contents, every lesson, bookmarks)
 //   npm run pdf -- --check              verify only: every lesson has a PDF per theme, pages > 0, nothing wider than the
 //                                       page, dark corners are rgb(0,0,0), and no PDF is older than its lesson's content
 //   npm run pdf -- --preview DIR [--lesson NN] [--pages 1,2,5]   also write PNGs of those pages (to look at the layout)
 //
-// Output: pdf/light/OO-lesson-NN-slug.pdf and pdf/dark/… where OO is the READING order (lesson 43 comes 9th, after 08),
+// Output: pdf/light/lesson-NN-slug.pdf and pdf/dark/… (lesson numbers follow the reading order, so the files sort the way the course is read),
 // pdf/manifest.json (what each PDF was built from) and pdf/README.md. The tool starts its own helper server on a spare
 // port with a scratch state folder (default settings, no highlights, no progress, no IDE) and stops it at the end.
 import { chromium } from 'playwright';
@@ -40,7 +40,7 @@ if (!['light', 'dark'].includes(THEMES[0]) || !['end', 'inline', 'none'].include
 const PDF_OPTIONS = { printBackground: true, preferCSSPageSize: true, outline: true, tagged: true };
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 const kb = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
-const fileName = (l) => `${String(l.order).padStart(2, '0')}-lesson-${l.id}-${l.slug.replace(new RegExp(`^${l.id}-`), '')}.pdf`;
+const fileName = (l) => `lesson-${l.id}-${l.slug.replace(new RegExp(`^${l.id}-`), '')}.pdf`;
 
 // ------------------------------------------------------------------ own helper server
 async function freePort() { return new Promise((res, rej) => { const s = createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); }); }
@@ -271,7 +271,7 @@ Every lesson of the Ledger course as a PDF, in two editions: \`light/\` (white p
 
 Generated ${manifest.generated} from course commit \`${manifest.commit ?? 'unknown'}\` by \`npm run pdf\` (do not edit by hand).
 
-- **File names** are \`OO-lesson-NN-slug.pdf\`: \`OO\` is the place in the READING order, \`NN\` the lesson number. They differ where the course reads out of numeric order (lesson 43 is 9th, after lesson 08; lesson 44 follows 39), so the files sort the way the course is read.
+- **File names** are \`lesson-NN-slug.pdf\`; lesson numbers follow the reading order, so the files sort the way the course is read.
 - **Layout:** A4, text is real text (selectable, searchable), figures are vector. Each lesson has the lesson itself, then *Solutions* (every "Your turn" solution; the exercise says which page), then the quiz, then the quiz's answer key on a new page. Hints are not printed.
 ${book.length ? `- **Whole course in one file:** ${book.map((t) => `[${t}/ledger-course.pdf](${t}/ledger-course.pdf) (${manifest.book.pages} pages, ${kb(manifest.book.bytes[t])})`).join(' · ')}, with a cover, contents by phase and PDF bookmarks.\n` : ''}
 ## Regenerating
@@ -279,7 +279,7 @@ ${book.length ? `- **Whole course in one file:** ${book.map((t) => `[${t}/ledger
 \`\`\`
 npm run pdf                    # only lessons whose content or layout changed, both themes
 npm run pdf -- --all           # everything
-npm run pdf -- --lesson 13     # one lesson          --theme light|dark|both
+npm run pdf -- --lesson 16     # one lesson          --theme light|dark|both
 npm run pdf -- --combined      # also the whole-course PDFs
 npm run pdf -- --solutions inline|end|none   # where the Your-turn solutions go (default: end)
 npm run pdf -- --check         # verify: a PDF per lesson and theme, nothing wider than the page, dark pages black to the edge, nothing stale

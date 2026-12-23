@@ -1,0 +1,57 @@
+[
+  {
+    "id": "29-q1",
+    "question": "After `nx reset`, `npx nx run api-client:generate` takes about a second; the same command again takes a few milliseconds and prints `[local cache]`. Where did the printed files come from the second time?",
+    "options": [
+      { "text": "From Nx's cache: the fingerprint of the target's inputs and command matched a stored one, so Nx restored the outputs folder and replayed the log without running the generator", "correct": true, "explanation": "Checked: Cache: 1/1 hit (100%), Run duration 7 ms. The generator, a Java program, never started." },
+      { "text": "The generator noticed the files already existed and skipped writing them", "correct": false, "explanation": "The generator never started at all; Nx decided before running the command." },
+      { "text": "From git, because the printed folder is committed", "correct": false, "explanation": "The printed folder is git-ignored and never committed; the cache is Nx's own store." },
+      { "text": "From the Maven build of ledger-contract", "correct": false, "explanation": "Maven prints Java into ledger-contract; the TypeScript client is a separate print run started by Nx." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "29-q2",
+    "question": "Why must `openapitools.json` be listed in the generate target's `inputs`?",
+    "options": [
+      { "text": "Because it pins the generator's version; without it, a version change would leave the fingerprint unchanged and Nx would restore the old version's output as a cache hit", "correct": true, "explanation": "Every file that can change the result belongs in inputs, or a cache hit is a confident lie." },
+      { "text": "Because Nx reads the generator options from it", "correct": false, "explanation": "The options are in the command in project.json; openapitools.json only pins the version." },
+      { "text": "Because outputs must name every file the target reads", "correct": false, "explanation": "outputs names what the target writes (src/generated); inputs names what it reads." },
+      { "text": "It does not need to be; only the YAML matters", "correct": false, "explanation": "A different generator version prints different code from the same YAML." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "29-q3",
+    "question": "What does `dependsOn: [{ \"projects\": [\"api-client\"], \"target\": \"generate\" }]` on `ledger-web`'s build target do?",
+    "options": [
+      { "text": "Runs api-client:generate before building the app, so a fresh clone without the git-ignored printed folder still builds; with the cache it costs nothing when the contract is unchanged", "correct": true, "explanation": "The test run printed 'nx run api-client:generate [local cache]' first, then 'Successfully ran target test for project ledger-web and 1 task it depends on'." },
+      { "text": "Makes Nx regenerate the client after every build", "correct": false, "explanation": "dependsOn runs the other target before this one, not after." },
+      { "text": "Tells Nx that the client depends on the contract file", "correct": false, "explanation": "That is implicitDependencies on the api-client project; no TypeScript file imports the YAML, so Nx cannot see that link by itself." },
+      { "text": "Copies the printed files into the app's own src folder", "correct": false, "explanation": "The app imports them through the path alias @ledger/api-client; nothing is copied." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "29-q4",
+    "question": "You rename the deposit's `amount` to `value` in the contract. Which files fail to compile across the whole workspace?",
+    "options": [
+      { "text": "AccountController.java on the server and the adapter accounts-api.ts in the browser, the two places where printed DepositRequest is used by hand-written code", "correct": true, "explanation": "Checked: AccountController.java:[49,109] cannot find symbol, and TS2769 at accounts-api.ts line 26 ('amount' does not exist in type 'DepositRequest')." },
+      { "text": "deposit-form.ts, because it owns the amount the customer typed", "correct": false, "explanation": "The form calls AccountsApi.deposit(id, amount), whose signature did not change; the adapter absorbs the rename." },
+      { "text": "Only the Java side; TypeScript interfaces are not checked", "correct": false, "explanation": "The TypeScript compiler checks the object literal against the reprinted interface at build time." },
+      { "text": "AccountService.java and the accounts store", "correct": false, "explanation": "Neither ever sees a printed class; they keep compiling." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "29-q5",
+    "question": "Without `provideApi('')` in `app.config.ts`, what goes wrong when the app runs on the dev server?",
+    "options": [
+      { "text": "The printed services use the contract's servers address, http://localhost:8080, as base path, so requests skip the proxy and the browser blocks the replies (CORS)", "correct": true, "explanation": "provideApi('') makes every request relative (/api/...), so the dev-server proxy from lesson 20 forwards it." },
+      { "text": "The printed services cannot be injected at all", "correct": false, "explanation": "They are providedIn root and inject fine; only the address is wrong." },
+      { "text": "Requests go to port 4200 and get 404", "correct": false, "explanation": "Without the empty base path they go to port 8080 directly, not to 4200." },
+      { "text": "Nothing; it only matters in tests", "correct": false, "explanation": "It matters in tests (relative expectOne addresses) and in the running app (the proxy)." }
+    ],
+    "multiple": false
+  }
+]

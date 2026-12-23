@@ -47,6 +47,8 @@ export const IDE = {
   userDataDir: path.join(ideHome, 'user'),
   extensionsDir: path.join(ideHome, 'ext'),
   settingsFile: path.join(ideHome, 'user', 'User', 'settings.json'),
+  /** Settings the course wants applied to a RUNNING editor; the course-bridge extension watches this file (see course/ide-bridge). */
+  bridgeFile: path.join(ideHome, 'user', 'course-bridge.json'),
   url: `http://${HOST}:${PORTS.ide}`,
   disabled: process.env['LEDGER_NO_IDE'] === '1',
 };

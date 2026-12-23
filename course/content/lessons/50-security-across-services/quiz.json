@@ -1,0 +1,57 @@
+[
+  {
+    "id": "50-q1",
+    "question": "After this lesson, Alice opens her account page. How many programs check the stamp on her card for that one overview request, and does any of them ask another program whether the card is genuine?",
+    "multiple": false,
+    "options": [
+      { "text": "One: the front desk checks it and tells the offices that Alice is genuine.", "correct": false, "explanation": "That was the arrangement before this lesson, and it is the trust boundary the lesson removes. The front desk now passes the card itself, not a promise about it." },
+      { "text": "Three: the front desk, the rates office and the notifications office each recompute the stamp themselves; none of them phones another.", "correct": true, "explanation": "Correct. Token relay forwards Alice's own card, and each office is a resource server that checks the stamp with the shared secret, as lesson 32's guard does." },
+      { "text": "Three, but the offices call the front desk's login endpoint to validate the card.", "correct": false, "explanation": "No program phones anyone: a stamp can be checked with the secret and a clock alone (lesson 32). Calling back for every request is the cost the JWT design avoids." },
+      { "text": "Two: the rates office trusts the front desk, only the notifications office checks.", "correct": false, "explanation": "Both offices check; the rates office's RatesSecurityConfig rejects requests without a valid Ledger card (RatesSecurityTest)." }
+    ]
+  },
+  {
+    "id": "50-q2",
+    "question": "With all three programs holding one shared HS256 secret, what can the rates office do that it never needs to do?",
+    "multiple": false,
+    "options": [
+      { "text": "Nothing: holding the secret only lets it check cards.", "correct": false, "explanation": "With HS256 checking and stamping are the same HMAC with the same secret, so a holder of the secret can stamp too." },
+      { "text": "Make a valid card for any user with any roles, which every other program would accept.", "correct": true, "explanation": "Correct: whoever can verify can forge. Public-key signing (a private key at the issuer, public keys at the offices) removes that, which is why it is the usual choice when several services check one issuer's cards." },
+      { "text": "Read the claims of Alice's card, which nobody else can.", "correct": false, "explanation": "Anyone can read the claims: the payload is Base64url, not encrypted (lesson 32's trap). The secret matters only for the stamp." },
+      { "text": "Revoke Alice's card before it expires.", "correct": false, "explanation": "Nothing revokes a JWT early except changing the secret everywhere (lesson 32); the rates office has no list of cards to delete." }
+    ]
+  },
+  {
+    "id": "50-q3",
+    "question": "In the finished code someone removes the line that puts the security context on the pool's worker in AccountOverviewService.guarded(...). Overviews are still requested in parallel. What does Alice get?",
+    "multiple": false,
+    "options": [
+      { "text": "A 401, and the counter sends her to the login page.", "correct": false, "explanation": "The front desk's own guard accepted her card on the request thread. The offices' 401s go to the front desk's code, which turns each failure into 'no answer'." },
+      { "text": "A 200 whose `unavailable` names both RATES and NOTIFICATIONS, with both parts missing; the front desk logs two WARN lines with 401.", "correct": true, "explanation": "Correct, and that is what our run printed. The interceptor on the pool's workers found no note, sent no card, and both offices refused." },
+      { "text": "A complete overview: the interceptor reads the card from the HTTP request, not from the security context.", "correct": false, "explanation": "The interceptor reads the security context of the current thread; on a pool worker that is empty unless it is carried over. With parallel=false the overview is complete, because then the calls run on the request's thread." },
+      { "text": "A 500, because the security context is null.", "correct": false, "explanation": "An empty context is not an error; the interceptor simply adds no header. The failures happen at the offices and are handled by lesson 49's policy." }
+    ]
+  },
+  {
+    "id": "50-q4",
+    "question": "Bob logs in and sends his own valid card straight to the notifications office, asking for account 1 (Alice's). What happens, and why?",
+    "multiple": false,
+    "options": [
+      { "text": "401: the office sees that the card belongs to bob, not alice.", "correct": false, "explanation": "The office checks that the card is genuine, unexpired, issued by Ledger and carries a role. Bob's card passes all of that; nothing in it mentions accounts." },
+      { "text": "404: the office looks account 1's owner up in Ledger's database.", "correct": false, "explanation": "The office has no access to Ledger's database. That 404 is what Bob gets through the front desk's /notify gateway, which can look the owner up." },
+      { "text": "200 with Alice's notices: the card says who Bob is, not which accounts are his, so only the front desk can decide ownership.", "correct": true, "explanation": "Correct, and the lesson ran it. Ownership is enforced before the runner leaves (overview, gateway); closing the direct path needs a network rule, an accounts claim or a call back to Ledger, each with a cost." },
+      { "text": "403: Bob has the USER role but not ADMIN.", "correct": false, "explanation": "The office accepts USER or ADMIN; a 403 there means a card with neither role." }
+    ]
+  },
+  {
+    "id": "50-q5",
+    "question": "In the packaged app Alice is thrown to the login page whenever she opens an account page, yet logging in again and sending money both work. The browser's failing request is GET /notify/notifications?accountId=1, a 401 with a problem body whose detail is \"The token signature is not valid.\" Where do you look first?",
+    "multiple": false,
+    "options": [
+      { "text": "The front desk's JWT secret: its guard rejected Alice's card.", "correct": false, "explanation": "If the front desk rejected her card, every /api request would fail too, and Spring's 401 has an empty body. A problem document with that detail sentence is written by the Express office." },
+      { "text": "The secret given to the notifications office (JWT_SECRET): it differs from Ledger's, so the office rejects every card, and the gateway hands its 401 back to the browser.", "correct": true, "explanation": "Correct. The interceptor deletes the card on any 401, hence the logout. Transfers work because the notifier logs and swallows the same 401; the office's log shows -> 401 lines with the same request ids." },
+      { "text": "The Angular interceptor: it stopped attaching the card to /notify requests.", "correct": false, "explanation": "A missing card would give the detail \"A bearer token is required.\" from the office (or a 401 from the front desk's guard in the jar), not a signature error." },
+      { "text": "The rates office: it is down.", "correct": false, "explanation": "A down rates office shows up as `unavailable: [\"RATES\"]` in the overview, never as a 401 on /notify." }
+    ]
+  }
+]

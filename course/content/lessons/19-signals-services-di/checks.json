@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vitest-lesson-19",
+      "title": "Lesson 19 specs pass (accounts-store, money-pipe, accounts-page .lesson-19.spec.ts)",
+      "cwd": ".",
+      "cmd": "node \"$LEDGER_ROOT/scripts/nx-lesson-specs.mjs\" 19",
+      "timeoutSec": 300
+    },
+    {
+      "id": "vitest-workspace",
+      "title": "Every web project's tests still pass (npx nx run-many -t test)",
+      "cwd": ".",
+      "cmd": "npx nx run-many -t test --exclude=ledger-api --output-style=static",
+      "timeoutSec": 600
+    },
+    {
+      "id": "signals-shape",
+      "title": "Signals & DI shape: providedIn root store with signal/computed, inject() not constructor params, output() on the card, money pipe",
+      "cwd": ".",
+      "cmd": "node \"$LESSON_DIR/checks/signals-shape.mjs\" \"$PWD/apps/ledger-web\"",
+      "timeoutSec": 30
+    }
+  ]
+}

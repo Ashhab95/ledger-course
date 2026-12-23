@@ -6,7 +6,7 @@ import { orderedLessons } from './curriculum.js';
 
 const base = { figure: '2.1', caption: 'Where this lesson sits.', look: 'Look at the crimson box.' };
 let data: MapData;
-const order = ['00', '01', '02', '03', '04', '09', '15', '17', '28', '37'];
+const order = ['00', '01', '02', '04', '05', '11', '18', '20', '31', '40'];
 
 describe('the standing map (course/content/_shared/map.json)', () => {
   beforeAll(() => { data = JSON.parse(readFileSync(PATHS.map, 'utf8')) as MapData; registerMap(data, order); });
@@ -33,19 +33,19 @@ describe('the standing map (course/content/_shared/map.json)', () => {
     expect(html).toContain('Figure 2.1');
   });
   it('builtThrough draws later parts dashed and pale, with dashed arrows, in READING order', () => {
-    const boxes = expandMap({ ...base, type: 'map', view: 'click-path', highlight: 'controller', builtThrough: '04' } as MapSpec);
+    const boxes = expandMap({ ...base, type: 'map', view: 'click-path', highlight: 'controller', builtThrough: '05' } as MapSpec);
     const by = Object.fromEntries(boxes.nodes.map((n) => [n.id, n]));
     expect(by['controller']).toMatchObject({ accent: true });
-    expect(by['service']!.dashed).toBeUndefined(); // lesson 03: built
+    expect(by['service']!.dashed).toBeUndefined(); // lesson 04: built
     expect(by['browser']!.dashed).toBeUndefined(); // no lessons: always there
     for (const id of ['angular', 'http', 'security', 'repository', 'database', 'notifications']) expect(by[id], id).toMatchObject({ dashed: true, state: 'muted' });
     expect(boxes.edges!.find((e) => e.from === 'repository' && e.to === 'database')!.style).toBe('dashed');
     expect(boxes.edges!.find((e) => e.from === 'controller' && e.to === 'service')!.style).not.toBe('dashed');
     expect(boxes.legend?.some((l) => l.box === 'dashed')).toBe(true);
-    expect(validateDiagram({ ...base, type: 'map', view: 'click-path', highlight: 'controller', builtThrough: '04' })).toMatchObject({ ok: true });
+    expect(validateDiagram({ ...base, type: 'map', view: 'click-path', highlight: 'controller', builtThrough: '05' })).toMatchObject({ ok: true });
     // order, not number: with 43 read before 09, a part built in 09 is not built yet at 43
-    registerMap(data, ['08', '43', '09']);
-    expect(expandMap({ ...base, type: 'map', view: 'click-path', builtThrough: '43' } as MapSpec).nodes.find((n) => n.id === 'repository')!.dashed).toBe(true);
+    registerMap(data, ['09', '10', '11']);
+    expect(expandMap({ ...base, type: 'map', view: 'click-path', builtThrough: '10' } as MapSpec).nodes.find((n) => n.id === 'repository')!.dashed).toBe(true);
     registerMap(data, order);
   });
   it('part ids that lessons already use are still there (additions never rename a part)', () => {
@@ -60,22 +60,22 @@ describe('the standing map (course/content/_shared/map.json)', () => {
     const ids = (b: { nodes: Array<{ id: string }> }) => b.nodes.map((n) => n.id);
     // lesson 00 draws the click path with no builtThrough: exactly the nine original parts
     expect(ids(draw({ view: 'click-path', highlight: 'service' }))).toEqual(['browser', 'angular', 'http', 'security', 'controller', 'service', 'repository', 'database', 'notifications']);
-    expect(ids(draw({ view: 'click-path', builtThrough: '16' }))).not.toContain('dev-server');
-    const at17 = draw({ view: 'click-path', highlight: 'http', builtThrough: '17' });
+    expect(ids(draw({ view: 'click-path', builtThrough: '19' }))).not.toContain('dev-server');
+    const at17 = draw({ view: 'click-path', highlight: 'http', builtThrough: '20' });
     expect(ids(at17)).toContain('dev-server');
     expect(ids(at17)).not.toContain('rates');
     expect(at17.nodes.find((n) => n.id === 'dev-server')).not.toHaveProperty('optional'); // a kit-internal flag, not part of the boxes spec
-    expect(at17.edges!.some((e) => e.from === 'dev-server' && e.to === 'notifications')).toBe(false); // that arrow is lesson 39's
-    expect(draw({ view: 'click-path', builtThrough: '39' }).edges!.some((e) => e.from === 'dev-server' && e.to === 'notifications')).toBe(true);
-    expect(ids(draw({ view: 'click-path', builtThrough: '46' }))).toContain('rates');
+    expect(at17.edges!.some((e) => e.from === 'dev-server' && e.to === 'notifications')).toBe(false); // that arrow is lesson 42's
+    expect(draw({ view: 'click-path', builtThrough: '42' }).edges!.some((e) => e.from === 'dev-server' && e.to === 'notifications')).toBe(true);
+    expect(ids(draw({ view: 'click-path', builtThrough: '48' }))).toContain('rates');
     // the legend entry for a gated part comes and goes with it
-    expect(draw({ view: 'click-path', builtThrough: '16' }).legend!.some((l) => l.label === 'development tooling')).toBe(false);
+    expect(draw({ view: 'click-path', builtThrough: '19' }).legend!.some((l) => l.label === 'development tooling')).toBe(false);
     expect(at17.legend!.some((l) => l.label === 'development tooling')).toBe(true);
     expect(at17.legend!.every((l) => !('part' in l))).toBe(true);
     // highlighting or `show` draws an optional part before it is built (dashed when builtThrough says so)
     expect(ids(draw({ view: 'stack', builtThrough: '02' }))).not.toContain('platform-parent');
     expect(draw({ view: 'stack', builtThrough: '02', show: ['platform-parent'] }).nodes.find((n) => n.id === 'platform-parent')).toMatchObject({ dashed: true, state: 'muted' });
-    expect(draw({ view: 'stack', highlight: 'platform-parent', builtThrough: '45' }).nodes.find((n) => n.id === 'platform-parent')).toMatchObject({ accent: true });
+    expect(draw({ view: 'stack', highlight: 'platform-parent', builtThrough: '47' }).nodes.find((n) => n.id === 'platform-parent')).toMatchObject({ accent: true });
     expect(validateDiagram({ ...base, type: 'map', view: 'stack', show: ['tomcat'] }).errors.join(' ')).toMatch(/show "tomcat" is not a part/);
     registerMap(data, order);
   });
@@ -83,20 +83,20 @@ describe('the standing map (course/content/_shared/map.json)', () => {
     registerMap(data, orderedLessons().map((l) => l.id));
     const draw = (through: string) => expandMap({ ...base, type: 'map', view: 'workspace', builtThrough: through } as MapSpec);
     const has = (b: ReturnType<typeof draw>, from: string, to: string) => b.edges!.some((e) => e.from === from && e.to === to);
-    const before = draw('32'), after = draw('33');
+    const before = draw('35'), after = draw('36');
     expect(has(before, 'web', 'api-client')).toBe(true);
     expect(has(before, 'web', 'web-libs')).toBe(false);
     expect(has(after, 'web', 'api-client')).toBe(false); // the app now imports the libraries, which import the client
     expect(has(after, 'web', 'web-libs') && has(after, 'web-libs', 'api-client')).toBe(true);
     expect(after.edges!.every((e) => !('unless' in e) && !('lessons' in e))).toBe(true);
-    expect(has(draw('40'), 'web', 'api')).toBe(false);
-    expect(has(draw('41'), 'web', 'api')).toBe(true); // "built pages copied in"
-    expect(draw('31').groups![0]!.nodes).not.toContain('nx');
-    expect(draw('32').groups![0]!.nodes).toContain('nx');
+    expect(has(draw('44'), 'web', 'api')).toBe(false);
+    expect(has(draw('45'), 'web', 'api')).toBe(true); // "built pages copied in"
+    expect(draw('34').groups![0]!.nodes).not.toContain('nx');
+    expect(draw('35').groups![0]!.nodes).toContain('nx');
     // the three Maven modules are one group inside the workspace group
     expect(before.groups!.find((g) => g.label === 'modules')!.nodes).toEqual(['contract', 'app', 'core']);
-    for (const through of ['07', '31', '32', '33', '41', '48']) expect(validateDiagram({ ...base, type: 'map', view: 'workspace', builtThrough: through }), through).toMatchObject({ ok: true });
-    for (const through of ['37', '38', '46', '48']) expect(validateDiagram({ ...base, type: 'map', view: 'services', builtThrough: through }), through).toMatchObject({ ok: true });
+    for (const through of ['08', '34', '35', '36', '45', '51']) expect(validateDiagram({ ...base, type: 'map', view: 'workspace', builtThrough: through }), through).toMatchObject({ ok: true });
+    for (const through of ['40', '41', '48', '51']) expect(validateDiagram({ ...base, type: 'map', view: 'services', builtThrough: through }), through).toMatchObject({ ok: true });
     registerMap(data, order);
   });
   it('nested groups do not share a border, and a group label that does not fit is reported', () => {

@@ -72,7 +72,7 @@ export function lessonAvailable(meta: LessonMeta): boolean {
   return existsSync(path.join(meta.dir, 'lesson.md'));
 }
 
-/** Lesson order is the flattened phase order of curriculum.json (e.g. 08 → 43 → 09), never the lesson number. */
+/** Lesson order is the flattened phase order of curriculum.json (the numbers follow it since the 2026-12-22 renumbering). */
 export function previousInOrder(id: string): LessonMeta | undefined {
   const all = orderedLessons();
   const i = all.findIndex((l) => l.id === normalizeId(id));

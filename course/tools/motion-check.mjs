@@ -28,7 +28,7 @@ const REFERENCE = `Headed reference (Chromium on the 2560×1440 display, GPU com
     lesson ↔ Settings: one frame of 35–49 ms at the DOM swap; course ↔ lesson: one frame of 28–89 ms; no visible jank.
   learner test (2026-12-16, before the pane switch became a view transition): 7 pane switches at 2560: median 4.2 ms,
     p95 4.6–5.0 ms, one frame of 21–38 ms per switch, never more than one frame over 33 ms.
-  this script with --headed (2026-12-16, pane switch as one view transition, lesson 17): at 2560×1440 and 1512×982 every
+  this script with --headed (2026-12-16, pane switch as one view transition, lesson 20): at 2560×1440 and 1512×982 every
     transition had avg 4.2–5.7 ms and p95 ≤ 5.1 ms; 9 of 16 transitions had no frame over 32 ms, 7 had one or two
     (33–63 ms; once 155 ms on the first IDE reveal while code-server was still loading); exit 0.`;
 if (OUT) mkdirSync(OUT, { recursive: true });

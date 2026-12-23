@@ -88,7 +88,7 @@
       {
         "text": "A controller: the window clerk who takes a request for a path and turns it into a call to your code.",
         "correct": true,
-        "explanation": "Correct. Today no controller exists, so every path gets Spring's standard 404. A class that claims `GET /` is a controller, lesson 04's piece of the map."
+        "explanation": "Correct. Today no controller exists, so every path gets Spring's standard 404. A class that claims `GET /` is a controller, lesson 05's piece of the map."
       },
       {
         "text": "A second web server on port 8080.",
@@ -103,7 +103,7 @@
       {
         "text": "Security: the 404 meant the request was not allowed.",
         "correct": false,
-        "explanation": "404 means nothing lives at that path, not \"not allowed\". There is no security layer yet; it arrives in lesson 28."
+        "explanation": "404 means nothing lives at that path, not \"not allowed\". There is no security layer yet; it arrives in lesson 31."
       }
     ]
   },

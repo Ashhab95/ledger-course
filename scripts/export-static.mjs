@@ -87,6 +87,6 @@ let index = readFileSync(indexFile, 'utf8');
 if (!index.includes('<head>')) throw new Error('index.html has no <head>');
 index = index.replace('<head>', '<head>\n  <script>window.LEDGER_READ_ONLY = true;</script>');
 writeFileSync(indexFile, index);
-writeFileSync(path.join(OUT, '404.html'), index);   // GitHub Pages serves this for /lesson/17: the app then routes it
+writeFileSync(path.join(OUT, '404.html'), index);   // GitHub Pages serves this for /lesson/20: the app then routes it
 writeFileSync(path.join(OUT, '.nojekyll'), '');
 console.log(`✔ site: ${path.relative(ROOT, OUT)}/ (base ${BASE})`);

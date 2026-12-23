@@ -1,0 +1,137 @@
+[
+  {
+    "id": "07-q1",
+    "question": "A client sends `POST /api/accounts` with `{\"ownerName\":\"   \",\"openingBalance\":10.00}` to Ledger after this lesson. What happens?",
+    "options": [
+      {
+        "text": "open() runs, calls the service, and the service rejects the blank name",
+        "correct": false,
+        "explanation": "The service never sees this request. Validation happens before the controller method is invoked."
+      },
+      {
+        "text": "Spring checks the record while it prepares the call to open(), @NotBlank fails, Spring throws MethodArgumentNotValidException, and open() never runs",
+        "correct": true,
+        "explanation": "@Valid on the parameter makes Spring check the record's rules after Jackson builds it and before the controller method is called. The advice's overridden method turns the exception into a 400 problem document whose errors list names ownerName."
+      },
+      {
+        "text": "Jackson refuses to parse a string that contains only spaces, so the client gets a malformed-JSON error",
+        "correct": false,
+        "explanation": "\"   \" is valid JSON and Jackson binds it happily. Rejecting it is the job of @NotBlank, which checks for at least one non-whitespace character."
+      },
+      {
+        "text": "The OpenAccountRequest constructor throws because the record validates itself",
+        "correct": false,
+        "explanation": "An annotation is a label that does nothing on its own (lesson 01). Nothing checks the rules unless something asks, which is what @Valid does."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q2",
+    "question": "A teammate deletes `@Valid` from `open(@Valid @RequestBody OpenAccountRequest request)` but leaves every constraint on the record and the validation starter in the POM. What does the blank-owner request now return?",
+    "options": [
+      {
+        "text": "400 with the same validation problem document",
+        "correct": false,
+        "explanation": "Nothing triggers validation any more. The constraints are still there but no one reads them for this parameter."
+      },
+      {
+        "text": "201 Created: the account is opened with a blank owner",
+        "correct": true,
+        "explanation": "Without @Valid (or @Validated) on the parameter, Spring MVC does not validate the body, so the request reaches open() and the account is saved. This is exactly what the problem-shape check guards against."
+      },
+      {
+        "text": "500 Internal Server Error",
+        "correct": false,
+        "explanation": "No exception is thrown anywhere; the request succeeds."
+      },
+      {
+        "text": "The application fails to start because the constraints are no longer used",
+        "correct": false,
+        "explanation": "Unused constraint annotations are legal and silent."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q3",
+    "question": "Suppose `openingBalance` had only `@DecimalMin(\"0.00\")` (no `@NotNull`) and a client omitted the field entirely. What would validation do?",
+    "options": [
+      {
+        "text": "Reject it, because null is below 0.00",
+        "correct": false,
+        "explanation": "Jakarta Validation does not compare null against the bound. Each constraint other than @NotNull/@NotBlank-style ones treats null as valid."
+      },
+      {
+        "text": "Accept it: the @DecimalMin javadoc says \"null elements are considered valid\", so the request reaches open() with a null amount",
+        "correct": true,
+        "explanation": "That is why the answer key pairs @NotNull with @DecimalMin: one rule for \"present\", one for \"large enough\"."
+      },
+      {
+        "text": "Throw a NullPointerException inside Hibernate Validator",
+        "correct": false,
+        "explanation": "Validators are written to handle null; the spec defines null as valid for @DecimalMin."
+      },
+      {
+        "text": "Fill in 0.00 as a default value",
+        "correct": false,
+        "explanation": "Bean Validation only checks values; it never changes them."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q4",
+    "question": "Ledger sets `spring.mvc.problemdetails.enabled: true` and also has `ApiExceptionHandler`. What does the setting change while the advice exists?",
+    "options": [
+      {
+        "text": "It is what switches ApiExceptionHandler on; without it the advice is ignored",
+        "correct": false,
+        "explanation": "A class marked @RestControllerAdvice is used whether or not the setting is there."
+      },
+      {
+        "text": "Nothing visible: it asks Spring Boot to fit its own ready-made rejection desk, and Spring Boot skips it because the application already has one",
+        "correct": true,
+        "explanation": "This is lesson 06's \"head office fits a standard part only if you did not bring your own\". Delete the advice and Spring Boot's desk appears, which keeps Spring's own refusals on the standard slip."
+      },
+      {
+        "text": "It is required before any code can return a ProblemDetail",
+        "correct": false,
+        "explanation": "Any handler method can return a ProblemDetail; Spring writes it as application/problem+json without any setting."
+      },
+      {
+        "text": "It makes every response, including successful ones, use application/problem+json",
+        "correct": false,
+        "explanation": "Successful answers stay application/json. The problem content type is used only for a problem document."
+      }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "07-q5",
+    "question": "A new rule arrives: an account may not be opened with an owner name longer than 100 characters. Where does the check belong?",
+    "options": [
+      {
+        "text": "As an annotation on OpenAccountRequest's ownerName, relying on the @Valid that is already on open()",
+        "correct": true,
+        "explanation": "The rule can be checked from the slip alone, so it belongs on the form. The existing validation handler already turns any failed rule into the 400 slip with an errors list; no new handler is needed."
+      },
+      {
+        "text": "As an if statement at the top of AccountController.open that returns a 400",
+        "correct": false,
+        "explanation": "That scatters slip rules across controller methods and produces a refusal in its own private layout, the problem this lesson removes."
+      },
+      {
+        "text": "In AccountService, because the service holds the bank's rules",
+        "correct": false,
+        "explanation": "The service is for rules that need the bank's data, such as \"enough money\". A length limit needs only the slip, so the window refuses it before the service is involved."
+      },
+      {
+        "text": "As a new @ExceptionHandler method in ApiExceptionHandler",
+        "correct": false,
+        "explanation": "The desk writes slips for refusals; it does not decide them. A failed annotation already reaches the desk through the existing validation handler."
+      }
+    ],
+    "multiple": false
+  }
+]

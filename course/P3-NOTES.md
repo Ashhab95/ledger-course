@@ -77,7 +77,7 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 ## Verified by running (2026-12-12)
 - `tsc` clean for `course/diagrams` and `course/server`; `ng build` clean; `npm test` → 84 tests in 5 files (kit,
   kit features/README examples, markdown directives, compare + endpoints + settings on temp git fixtures, curriculum).
-- `render-check`: sample (11 figures), lessons 02, 17, 25 pass. Lesson 01 fails on a real overlap in the writer's
+- `render-check`: sample (11 figures), lessons 02, 20, 28 pass. Lesson 01 fails on a real overlap in the writer's
   figure 1.6 (two pills, "<parent>: inherit" × "<modules>: build too") — a spec fix for the lesson owner.
 - `screenshots.mjs`: 48 OLED/theme assertions pass, no console errors from the course app.
 - Token contrast (text/background pairs in both palettes): minimum 5.9:1 dark, 4.5:1 light.
@@ -85,7 +85,7 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 ## Design review round 4 → fixes (2026-12-12, report in `.course-state/review4/REPORT.md`)
 - **M1 27-inch layout:** viewport-aware type and measure (above); in "On this page" mode the column and the contents
   list are centred as one group (`--free` in `lesson-page.css`, container query units); dashboard `max-width: 1900px`.
-  Measured at 2560×1440, lesson 17: text 22px in a 1200px measure, code 16px in a 1440px track, TOC 358px directly
+  Measured at 2560×1440, lesson 20: text 22px in a 1200px measure, code 16px in a 1440px track, TOC 358px directly
   beside the track; empty width 618px (24%) beside prose and 378px (15%) beside wide blocks (was 768px, 30%);
   dashboard 276px empty of 2176px (was 688px). 1512×982 unchanged (17px, 804px text).
 - **M2:** seven `one-light` token colours are darkened on the server (`LIGHT_TOKEN_FIXES`); comments 2.42:1 → 5.44:1;
@@ -138,7 +138,7 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 ## Verified 2026-12-16
 - `npm test`: 105 tests in 6 files. `tsc` clean (kit, server). `ng build` clean.
 - render-check: all 41 written lessons (01–39, 43, 44) pass at 2560×1440 and 1512×982, IDE closed and open, both themes,
-  and at the 640/1600px column settings. Lessons 15, 23, 28, 32 (map node "Parent POM + mvnw") and 13 (timeline label
+  and at the 640/1600px column settings. Lessons 18, 26, 31, 35 (map node "Parent POM + mvnw") and 13 (timeline label
   on a neighbouring segment) failed after the text-metrics change and pass again after two kit fixes; no lesson spec
   was edited.
 - screenshots: 52 OLED/theme assertions pass; highlight popover, note editor, list and the Settings group are in the set.
@@ -179,7 +179,7 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
   solution"; when practice/ has already started a later lesson the result carries a note saying the comparison is
   against today's files. Course-owned test files are still not listed (by design).
 - **Start lesson** (UI toast and CLI) lists files it replaced (`.orig` kept) and files it removed.
-- **Check output:** `spawnSync … ENOENT` dumps become "… was not found: it does not exist yet …"; lesson 03's
+- **Check output:** `spawnSync … ENOENT` dumps become "… was not found: it does not exist yet …"; lesson 04's
   `di-style` check no longer says "replaced by Spring Data / Flyway" when the files are simply not written yet
   (wording only; what it grades is unchanged).
 - **`npm start -- --no-open`** no longer claims to be opening a lesson.
@@ -202,7 +202,7 @@ The glass-era history is in git (`git log -- course/P3-NOTES.md`).
 - Compare leaves out a test/spec file only when the course delivers it with the lesson's START delta and the lesson's
   `files` does not list it (`courseOwned()` in `compare.ts`, base = `startBaseRef`); tests the learner writes are
   compared and can be applied one by one. With nothing comparable the summary says the lesson is judged by its checks.
-- Lesson 43's `lab-shape` check names the symptom of each break, not the edit. Other lessons' check messages state
+- Lesson 10's `lab-shape` check names the symptom of each break, not the edit. Other lessons' check messages state
   requirements their recipes already give; none was changed.
 - Not done: `npm run check` still does not record its result (so `compare` without `--run-checks` may say "no recorded
   run"); compare does not ignore member order.

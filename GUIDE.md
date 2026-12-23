@@ -24,12 +24,12 @@ Everything below is already installed on this Mac; this list is what the course 
 | Node.js | 24.22.2 (via nvm) | Homebrew's Node 23 is first on `PATH` in a fresh terminal. Angular 22 does not support Node 23, so `npm start` re-runs itself under nvm's Node 24 automatically. |
 | npm | 10.9.2 | |
 | JDK | OpenJDK 25.0.2 (Homebrew, `/opt/homebrew/opt/openjdk@25`) | The code targets Java 21. `/usr/bin/java` is an Oracle JDK 23; the course scripts set `JAVA_HOME` to the Homebrew JDK 25 instead. |
-| Maven | 3.9.15 | The Ledger backend uses its own Maven Wrapper (`apps/ledger-api/mvnw`, also 3.9.15). The system `mvn` is only needed by the experimental `@nx/maven` plugin from lesson 36 on. |
+| Maven | 3.9.15 | The Ledger backend uses its own Maven Wrapper (`apps/ledger-api/mvnw`, also 3.9.15). The system `mvn` is only needed by the experimental `@nx/maven` plugin from lesson 39 on. |
 | git | 2.39 | |
 | code-server | 4.145.2 | The embedded editor (VS Code in the browser), installed in `~/.local/share/ledger-course/ide/` with the Java, Maven, Angular and ESLint extensions. |
 
-Network access is needed for Maven Central and the npm registry (first builds, lesson 33's library generator, lesson 36's
-analyzer download, lesson 42's mirror check). There is no Docker, no cloud account and no paid API.
+Network access is needed for Maven Central and the npm registry (first builds, lesson 36's library generator, lesson 39's
+analyzer download, lesson 46's mirror check). There is no Docker, no cloud account and no paid API.
 
 `scripts/env.sh` is the shared environment for every course script: it puts nvm's Node 24 first on `PATH`, points
 `JAVA_HOME` at JDK 25 (falling back to JDK 21 or `/usr/libexec/java_home`), and sets `CI=true` and `NX_DAEMON=false`
@@ -67,8 +67,8 @@ skips opening the browser; `LEDGER_VERBOSE=1 npm start` prints the helper server
 | 4310 | Embedded IDE (code-server) |
 | 4200 | Your Angular dev server (`npx nx serve ledger-web`) |
 | 8080 | Your Spring Boot API (`npx nx serve ledger-api`) |
-| 3001 | Your Express notifications service (`npx nx serve notifications`, from lesson 37) |
-| 14200, 18080, 13001 | The same three processes started by the Playwright tests (lesson 40) |
+| 3001 | Your Express notifications service (`npx nx serve notifications`, from lesson 40) |
+| 14200, 18080, 13001 | The same three processes started by the Playwright tests (lesson 44) |
 
 ## A tour of the course app
 
@@ -86,7 +86,7 @@ and the main **Check my work** button. The lesson text opens with a lead paragra
 of Ledger throughout the course, with the part this lesson teaches in crimson and the parts not built yet dashed), and
 ends with three takeaways, suggested reading and a "Parked for later" list: what the lesson named without explaining,
 each with a link to the lesson that comes back to it, or the note "look it up when needed" for details no lesson
-drills. "Your turn" exercises have a collapsed "Show solution"; figures are numbered per lesson (Figure 17.3 is lesson
+drills. "Your turn" exercises have a collapsed "Show solution"; figures are numbered per lesson (Figure 20.3 is lesson
 17's third figure). The quiz is at the bottom; every option has an explanation. A reading-only lesson (lesson
 <!--n:first-->00<!--/n-->) has no task, checks or solution: its page shows the text and the quiz, and it counts as done
 once read.
@@ -161,21 +161,21 @@ not need to be running.
 
 ```sh
 npm run lesson -- init                       # create practice/ (the course app does this on its first start)
-npm run lesson -- start 17                   # bring lesson 17's check files into practice/, tag lesson-17-start
-npm run check -- 17                          # run lesson 17's checks against YOUR code (practice/)
-npm run check -- 17 --only <checkId>         # one check (ids are in the lesson's checks.json)
-npm run check -- 17 --json                   # machine-readable result
-npm run compare -- 17                        # file-by-file verdicts against lesson-17-solution, no solution code shown
-npm run compare -- 17 --run-checks           # run the checks first, then compare
-npm run lesson -- hint 17                    # the next hint you have not seen (or: hint 17 2)
-npm run lesson -- diff 17                    # the answer key's diff for the lesson (marks the solution as revealed)
-npm run lesson -- apply 17 --yes             # copy the whole solution into practice/ and commit
-npm run lesson -- apply 17 <file> --yes      # copy one solution file into practice/ (not committed)
-npm run lesson -- apply 33 --yes --install   # ... and run npm install when the step changed package.json
+npm run lesson -- start 20                   # bring lesson 20's check files into practice/, tag lesson-20-start
+npm run check -- 20                          # run lesson 20's checks against YOUR code (practice/)
+npm run check -- 20 --only <checkId>         # one check (ids are in the lesson's checks.json)
+npm run check -- 20 --json                   # machine-readable result
+npm run compare -- 20                        # file-by-file verdicts against lesson-20-solution, no solution code shown
+npm run compare -- 20 --run-checks           # run the checks first, then compare
+npm run lesson -- hint 20                    # the next hint you have not seen (or: hint 20 2)
+npm run lesson -- diff 20                    # the answer key's diff for the lesson (marks the solution as revealed)
+npm run lesson -- apply 20 --yes             # copy the whole solution into practice/ and commit
+npm run lesson -- apply 20 <file> --yes      # copy one solution file into practice/ (not committed)
+npm run lesson -- apply 36 --yes --install   # ... and run npm install when the step changed package.json
 npm run terms -- --lesson 01                 # every code token, flag and bold term with the line of its first use (review aid)
 npm run pdf                                  # lesson PDFs in pdf/light and pdf/dark (only what changed; see pdf/README.md)
 npm run pane-check                           # drag test of the Build sheet and the lesson | IDE divider (app must be running)
-npm run lesson -- reset 17 --yes             # discard everything since lesson-17-start
+npm run lesson -- reset 20 --yes             # discard everything since lesson-20-start
 ```
 
 `npm run lesson -- --help` lists the commands, and each one explains itself with `--help`
@@ -218,8 +218,8 @@ sb-angular/                 the course repo: course app, lesson content, scripts
 
 - **`reference/`** holds two tags per lesson: `lesson-NN-start` (the previous lesson's solution plus this lesson's
   check files and stubs) and `lesson-NN-solution` (the completed step), for each of the <!--n:tasks-->51<!--/n--> lessons that have something to build:
-  <!--n:tags-->102<!--/n--> tags in all. Lesson 43's tags are on the
-  side branch `maven-lab`, which starts from `lesson-08-solution`. `lesson-<!--n:lastTask-->48<!--/n-->-solution` is the finished application;
+  <!--n:tags-->102<!--/n--> tags in all. Lesson 10's tags are on the
+  side branch `maven-lab`, which starts from `lesson-09-solution`. `lesson-<!--n:lastTask-->51<!--/n-->-solution` is the finished application;
   its own `README.md` explains how to run, test, package and release it. Read the answer key freely, but do not commit
   to it: the course app computes every lesson start and solution from it.
 - **`practice/`** is where you work. The course app commits there only when you start a lesson or apply a solution
@@ -227,7 +227,7 @@ sb-angular/                 the course repo: course app, lesson content, scripts
 
 ## Running the finished application
 
-The finished Ledger is the answer key at `lesson-<!--n:lastTask-->48<!--/n-->-solution` (or your `practice/` once lesson <!--n:lastTask-->48<!--/n--> passes). Its own
+The finished Ledger is the answer key at `lesson-<!--n:lastTask-->51<!--/n-->-solution` (or your `practice/` once lesson <!--n:lastTask-->51<!--/n--> passes). Its own
 `README.md` has the full instructions; in short, from the workspace root, with `source scripts/env.sh` done first:
 
 ```sh
@@ -236,7 +236,7 @@ npx nx serve ledger-api        # Spring Boot on :8080, profile "dev", in-memory 
 npx nx serve ledger-web        # Angular on :4200, proxies /api and /notify
 ```
 
-From lesson 46 on there is a fourth program, the rates service: `npx nx serve rates-service` (Spring Boot on :8081).
+From lesson 48 on there is a fourth program, the rates service: `npx nx serve rates-service` (Spring Boot on :8081).
 
 Open <http://localhost:4200> and log in with a demo user. Both are seeded by the Flyway migrations
 `V6__create_users.sql` and `V7__accounts_owner_user.sql` in `ledger-core`; the password is `password` for both.
@@ -246,12 +246,12 @@ Open <http://localhost:4200> and log in with a demo user. Both are seeded by the
 | `alice` | `password` | account 1 (Alice, opening balance 100.00) | `USER`, `ADMIN` (sees `/api/admin/accounts`) |
 | `bob` | `password` | account 2 (Bob, opening balance 50.00) | `USER` |
 
-The packaged jar (`npx nx run ledger-api:package-prod`, lesson 41) uses the same two users, on a file database.
+The packaged jar (`npx nx run ledger-api:package-prod`, lesson 45) uses the same two users, on a file database.
 
 ## Lesson order
 
-Lesson order comes from `course/content/curriculum.json`, not from the numbers. Lessons that were added or split off
-later keep the number they were given and sit where they belong in the reading order: <!--n:outOfOrder-->lesson 49 after 02, lesson 43 after 08, lesson 50 after 11, lesson 44 after 39 and lesson 51 after 46<!--/n-->.
+Lesson order comes from `course/content/curriculum.json`, and the lesson numbers follow it: lesson 00 is read first
+and lesson 51 last.
 Previous/next, the sidebar, the start deltas ("Start this lesson" applies the difference from the previous lesson *in
 this order*) and "earlier lessons" all follow this order.
 
@@ -266,90 +266,90 @@ generated from the curriculum by `node scripts/sync-docs.mjs`; do not edit them 
 | 00 | The map: what you are going to build and what sits on what *(reading only: nothing to build)* | 45 |
 | 01 | A running web server: your first Spring Boot application | 60 |
 | 02 | What Maven did: the POM, where jars come from, the lifecycle and a jar you can run | 70 |
-| 49 | The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases | 75 |
-| 03 | Inversion of Control: beans, the ApplicationContext and DI | 90 |
-| 04 | REST controllers: exposing accounts over HTTP | 90 |
-| 05 | Configuration, profiles and conditional beans | 95 |
-| 06 | Validation and error handling with ProblemDetail | 85 |
-| 07 | The reactor: multi-module builds and module selection | 90 |
-| 08 | The dependency mechanism: scopes, transitives, conflicts and BOMs | 85 |
-| 43 | Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh | 90 |
+| 03 | The POM, properly: parents and inheritance, the wrapper, and plugins bound to phases | 75 |
+| 04 | Inversion of Control: beans, the ApplicationContext and DI | 90 |
+| 05 | REST controllers: exposing accounts over HTTP | 90 |
+| 06 | Configuration, profiles and conditional beans | 95 |
+| 07 | Validation and error handling with ProblemDetail | 85 |
+| 08 | The reactor: multi-module builds and module selection | 90 |
+| 09 | The dependency mechanism: scopes, transitives, conflicts and BOMs | 85 |
+| 10 | Maven troubleshooting lab: reading errors, -X/-e/-U/-o, effective POM, resume, IDE refresh | 90 |
 
 **Phase 2. Persistence: JPA, Flyway, transactions, locking and money**
 
 | # | Lesson | Min |
 |---|---|---|
-| 09 | Spring Data JPA and H2 | 90 |
-| 10 | Schema migrations with Flyway | 80 |
-| 11 | A deposit is two writes: the journal, a transaction, @Transactional and the proxy | 75 |
-| 50 | Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint | 75 |
-| 12 | Transfers | 90 |
-| 13 | Locking: making transfers safe under concurrency | 95 |
-| 14 | Transaction history with paging and queries | 90 |
+| 11 | Spring Data JPA and H2 | 90 |
+| 12 | Schema migrations with Flyway | 80 |
+| 13 | A deposit is two writes: the journal, a transaction, @Transactional and the proxy | 75 |
+| 14 | Exact money: BigDecimal, NUMERIC(19,4), money as a JSON string, and the deposit endpoint | 75 |
+| 15 | Transfers | 90 |
+| 16 | Locking: making transfers safe under concurrency | 95 |
+| 17 | Transaction history with paging and queries | 90 |
 
 **Phase 3. The Angular frontend**
 
 | # | Lesson | Min |
 |---|---|---|
-| 15 | Standalone components and templates | 110 |
-| 16 | Signals, services, DI — and events | 120 |
-| 17 | HttpClient, the dev proxy, and your first project.json edit | 90 |
-| 18 | Routing | 90 |
-| 19 | Reactive forms: the deposit form | 90 |
-| 20 | Signal Forms: the transfer form | 90 |
-| 21 | httpResource and the transaction history view | 90 |
-| 22 | Testing Angular: TestBed, fixtures, harnesses | 95 |
+| 18 | Standalone components and templates | 110 |
+| 19 | Signals, services, DI — and events | 120 |
+| 20 | HttpClient, the dev proxy, and your first project.json edit | 90 |
+| 21 | Routing | 90 |
+| 22 | Reactive forms: the deposit form | 90 |
+| 23 | Signal Forms: the transfer form | 90 |
+| 24 | httpResource and the transaction history view | 90 |
+| 25 | Testing Angular: TestBed, fixtures, harnesses | 95 |
 
 **Phase 4. OpenAPI contract-first**
 
 | # | Lesson | Min |
 |---|---|---|
-| 23 | Writing the OpenAPI contract | 95 |
-| 24 | Plugins and executions: generating Spring interfaces | 85 |
-| 25 | Implementing the contract | 95 |
-| 26 | Generating the Angular client as a cached Nx target | 95 |
-| 27 | Swagger UI with springdoc and drift detection | 80 |
+| 26 | Writing the OpenAPI contract | 95 |
+| 27 | Plugins and executions: generating Spring interfaces | 85 |
+| 28 | Implementing the contract | 95 |
+| 29 | Generating the Angular client as a cached Nx target | 95 |
+| 30 | Swagger UI with springdoc and drift detection | 80 |
 
 **Phase 5. Security: Spring Security, JWT and Angular auth**
 
 | # | Lesson | Min |
 |---|---|---|
-| 28 | Spring Security fundamentals and users | 110 |
-| 29 | Issuing and validating JWTs | 110 |
-| 30 | Angular authentication: login, interceptor, guard | 100 |
-| 31 | Authorization: ownership and method security | 110 |
+| 31 | Spring Security fundamentals and users | 110 |
+| 32 | Issuing and validating JWTs | 110 |
+| 33 | Angular authentication: login, interceptor, guard | 100 |
+| 34 | Authorization: ownership and method security | 110 |
 
 **Phase 6. Nx deep-dive: tasks, caching, libraries and boundaries**
 
 | # | Lesson | Min |
 |---|---|---|
-| 32 | The project graph, caching and affected | 90 |
-| 33 | Libraries and generators I: ui and data-access | 100 |
-| 34 | Libraries and generators II: feature libraries and the thin shell | 90 |
-| 35 | Module boundaries | 85 |
-| 36 | Plugins and inferred tasks (incl. the experimental @nx/maven) | 85 |
+| 35 | The project graph, caching and affected | 90 |
+| 36 | Libraries and generators I: ui and data-access | 100 |
+| 37 | Libraries and generators II: feature libraries and the thin shell | 90 |
+| 38 | Module boundaries | 85 |
+| 39 | Plugins and inferred tasks (incl. the experimental @nx/maven) | 85 |
 
 **Phase 7. Node.js, Express and microservices: the notifications service**
 
 | # | Lesson | Min |
 |---|---|---|
-| 37 | A contract-first Express 5 microservice (generated TypeScript models) | 120 |
-| 38 | Calling the microservice from Spring with a generated Java client, after the commit | 120 |
-| 39 | Statements and a notifications panel through a second generated Angular client | 110 |
-| 44 | One transfer end to end: generated models in three tiers and a correlation id | 120 |
+| 40 | A contract-first Express 5 microservice (generated TypeScript models) | 120 |
+| 41 | Calling the microservice from Spring with a generated Java client, after the commit | 120 |
+| 42 | Statements and a notifications panel through a second generated Angular client | 110 |
+| 43 | One transfer end to end: generated models in three tiers and a correlation id | 120 |
 
 **Phase 8. Ship it: end-to-end tests, profiles, packaging and release**
 
 | # | Lesson | Min |
 |---|---|---|
-| 40 | End-to-end tests with Playwright | 110 |
-| 41 | Profiles and resource filtering: one jar that serves the SPA | 120 |
-| 42 | Repositories, settings.xml, and SNAPSHOT vs release | 110 |
-| 45 | A shared parent POM: published, inherited, overridden, bumped | 110 |
-| 46 | A second microservice: its own contract, a generated server on its side and a generated client on the caller's | 80 |
-| 51 | Composing one reply from several services: the overview, parallel calls, timeouts and partial answers | 110 |
-| 47 | Security across services: token relay, and every microservice checks the token itself | 120 |
-| 48 | One feature through the whole workspace: a transfer memo from the contract to the browser | 120 |
+| 44 | End-to-end tests with Playwright | 110 |
+| 45 | Profiles and resource filtering: one jar that serves the SPA | 120 |
+| 46 | Repositories, settings.xml, and SNAPSHOT vs release | 110 |
+| 47 | A shared parent POM: published, inherited, overridden, bumped | 110 |
+| 48 | A second microservice: its own contract, a generated server on its side and a generated client on the caller's | 80 |
+| 49 | Composing one reply from several services: the overview, parallel calls, timeouts and partial answers | 110 |
+| 50 | Security across services: token relay, and every microservice checks the token itself | 120 |
+| 51 | One feature through the whole workspace: a transfer memo from the contract to the browser | 120 |
 <!-- lessons:end -->
 
 The <!--n:lessons-->52<!--/n--> lessons add up to <!--n:minutes-->4,925<!--/n--> minutes, about <!--n:hours-->82<!--/n--> hours.
@@ -365,7 +365,7 @@ lsof -nP -iTCP:4300 -sTCP:LISTEN      # likewise 4310, 4200, 8080, 3001
 kill <PID>
 ```
 
-`LEDGER_PORT` and `LEDGER_IDE_PORT` move the course to other ports if you need to. Lesson 40's end-to-end check refuses
+`LEDGER_PORT` and `LEDGER_IDE_PORT` move the course to other ports if you need to. Lesson 44's end-to-end check refuses
 to start while 14200, 18080 or 13001 is taken, and checks that it left them free afterwards.
 
 **"Node 23 is not supported", or Angular/Nx errors in a fresh terminal.** Homebrew's Node 23 comes first on `PATH`.
@@ -379,27 +379,27 @@ but it is not the verified toolchain. `source scripts/env.sh` sets JDK 25.
 
 **System `mvn` versus the wrapper.** Always build Ledger with the wrapper from `apps/ledger-api`
 (`./mvnw ...`, or the Nx targets such as `npx nx test ledger-api`, which do exactly that). Running from that
-directory matters: `.mvn/maven.config` and, from lesson 42, `.mvn/settings.xml` are found relative to it, and
+directory matters: `.mvn/maven.config` and, from lesson 46, `.mvn/settings.xml` are found relative to it, and
 `./mvnw -f apps/ledger-api/pom.xml` from the workspace root would not pick them up. The system `mvn` (Homebrew 3.9.15)
 is used only by the `@nx/maven` analyzer (see below).
 
 **Never `install` Ledger into `~/.m2`.** Do not run `./mvnw install` (or the `mvn-install` Nx targets) on Ledger. The
 reactor resolves its own modules without it, and a stale installed `ledger-core` jar is the classic "it works on my
-machine" trap taught in lessons 07 and 43. Lesson 36's check fails if a Ledger `.jar` or `.pom` exists under
+machine" trap taught in lessons 08 and 10. Lesson 39's check fails if a Ledger `.jar` or `.pom` exists under
 `~/.m2/repository/dev/ledger`. If you installed by accident:
 
 ```sh
 rm -rf ~/.m2/repository/dev/ledger
 ```
 
-**`~/.m2/repository/dev/ledger` exists after lesson 42.** That is expected. Lesson 42's `deploy` passes through the
+**`~/.m2/repository/dev/ledger` exists after lesson 46.** That is expected. Lesson 46's `deploy` passes through the
 install phase, which the parent POM skips (`maven.install.skip`), but Maven's resolver still writes bookkeeping there:
 for each of the four modules (`ledger-api`, `ledger-app`, `ledger-contract`, `ledger-core`) a `maven-metadata-local.xml`
 (+ `.sha1`) and a `resolver-status.properties`, at module level and again under `1.1.0-SNAPSHOT/`. That is 24 small
 files and no `.jar` or `.pom`, so nothing can resolve them as Ledger modules, and every lesson's checks still pass. The
 folder exists on this Mac now, from building the answer key. Deleting it with the command above is safe.
 
-**The experimental `@nx/maven` plugin (from lesson 36).** Lesson 36 registers `@nx/maven` 24.0.5, which Nx marks
+**The experimental `@nx/maven` plugin (from lesson 39).** Lesson 39 registers `@nx/maven` 24.0.5, which Nx marks
 experimental, with a root `pom.xml` aggregator so it can see the reactor. Two consequences remain for the rest of the
 course:
 
@@ -434,13 +434,13 @@ npm start` disables the embedded IDE.
 **"groups/excludedGroups require TestNG, JUnit48+ or JUnit 5 … on project test classpath".** A backend check
 (`./mvnw test -Dgroups=lesson-NN`) stopped in `ledger-contract`. That module has no tests and no JUnit; Surefire
 normally does nothing there, but once an IDE has created `ledger-contract/target/test-classes` it starts, and the tag
-filter fails the build. The fix is lesson 24's Surefire block, the first plugin in `ledger-contract/pom.xml`:
+filter fails the build. The fix is lesson 27's Surefire block, the first plugin in `ledger-contract/pom.xml`:
 `maven-surefire-plugin` with `<configuration><skipTests>true</skipTests></configuration>`. The checks that run the
 reactor with `-Dgroups` start with `scripts/surefire-guard.mjs`, which names any module missing the block and prints
 it ready to paste (`node scripts/surefire-guard.mjs practice/apps/ledger-api` runs it by hand).
 
-**Lesson 33 adds npm packages.** The Nx library generator runs `npm install` in `practice/` and adds `ng-packagr` and
-three small tools (network needed once). If you used "Apply whole solution" for lesson 33, run `npm install` in
+**Lesson 36 adds npm packages.** The Nx library generator runs `npm install` in `practice/` and adds `ng-packagr` and
+three small tools (network needed once). If you used "Apply whole solution" for lesson 36, run `npm install` in
 `practice/` afterwards.
 
 ## Where state lives

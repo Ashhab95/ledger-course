@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "junit-lesson-11", "title": "AccountRepositoryTest (@DataJpaTest) passes", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-11 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 },
+    { "id": "jpa-shape", "title": "Entity mapping, JpaRepository, H2 at runtime scope, PostgreSQL mode URL, test application class", "cwd": "apps/ledger-api", "cmd": "node \"$LESSON_DIR/checks/jpa-shape.mjs\" \"$PWD\"", "timeoutSec": 600 },
+    { "id": "earlier-context-still-boots", "title": "The full application context still starts (lesson 02/04 tests)", "cwd": "apps/ledger-api", "cmd": "./mvnw -q -B test -Dgroups=lesson-02,lesson-04 -Dsurefire.failIfNoSpecifiedTests=false && node \"$LEDGER_ROOT/scripts/surefire-ran.mjs\" . 1", "timeoutSec": 900 }
+  ]
+}

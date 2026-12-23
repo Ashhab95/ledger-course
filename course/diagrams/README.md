@@ -203,7 +203,7 @@ paragraph, then the map), and again wherever the reader needs "you are here".
 
 | Field | Meaning |
 |---|---|
-| `view` | Which picture: `stack` (your code → Spring Boot → Spring Framework → libraries → the JVM, Maven beside it), `click-path` (browser → Angular → HTTP → security → controller → service → repository → database, plus the other servers), `workspace` (the folders and what is generated from what), `services` (the programs that run, who calls whom, and the contract between each pair; for lessons 37 on). `architecture` is the dashboard's wide map and does not fit a lesson column. |
+| `view` | Which picture: `stack` (your code → Spring Boot → Spring Framework → libraries → the JVM, Maven beside it), `click-path` (browser → Angular → HTTP → security → controller → service → repository → database, plus the other servers), `workspace` (the folders and what is generated from what), `services` (the programs that run, who calls whom, and the contract between each pair; for lessons 40 on). `architecture` is the dashboard's wide map and does not fit a lesson column. |
 | `highlight` | The id of ONE part of that view: the piece this lesson teaches. It becomes the figure's accent and "this lesson" is added to the legend. More than one is an error. |
 | `dim` | Optional list of part ids to draw pale (present, but not today's subject). |
 | `builtThrough` | Optional lesson id. Every part first built by a LATER lesson in reading order is drawn dashed and pale, its arrows dashed, and "not built yet" is added to the legend. Normally the lesson's own id (the map as it stands after this lesson) or the previous lesson's (before it). It also decides which *optional* parts are in the figure at all (below): give it in every lesson figure. |
@@ -239,7 +239,7 @@ Adding to the map without changing earlier lessons' figures:
 | In `map.json` | Effect |
 |---|---|
 | node `"optional": true` (with `lessons`) | The part is left out until the first of its lessons in reading order; without `builtThrough` it is left out too. Arrows to or from it, and its place in a group, go with it. |
-| edge `"lessons": ["41"]` | The arrow is left out until that lesson. |
+| edge `"lessons": ["45"]` | The arrow is left out until that lesson. |
 | edge `"unless": "<part id>"` | The arrow is drawn only while that part is NOT in the figure: a direct arrow that a later part replaces (`web → api-client` until `web-libs` stands between them). |
 | legend item `"part": "<part id>"` | Listed only when that part is in the figure. |
 | group `"align": "right"` | The group's label sits at the right end of its top strip (when an arrow enters at the top left). Works in any `boxes` figure. |

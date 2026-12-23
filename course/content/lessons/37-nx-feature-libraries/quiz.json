@@ -1,0 +1,57 @@
+[
+  {
+    "id": "37-q1",
+    "question": "What does a feature library's door, its `src/index.ts`, export in this lesson, and why?",
+    "options": [
+      { "text": "Only its routes (`export * from './lib/lib.routes'`), so the shell can mount the library with loadChildren and no project can import a page directly", "correct": true, "explanation": "A feature library's public face is the list of addresses it answers. Nothing else needs to leave the room, and an ordinary import of a page would pull the whole library into the initial bundle." },
+      { "text": "Every page component, so the shell can list them in its route table", "correct": false, "explanation": "That is the lesson-36 table this lesson replaces: the shell no longer names pages, only rooms." },
+      { "text": "Nothing: loadChildren reads lib.routes.ts by its file path", "correct": false, "explanation": "loadChildren imports the alias '@ledger/web/feature-accounts', which leads to index.ts. A route list that index.ts does not export cannot be picked out." },
+      { "text": "The routes and AccountsStore, so the shell can count accounts", "correct": false, "explanation": "State lives in web-data-access, which the shell may import directly. Features use the store; they do not hand it on." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q2",
+    "question": "`accountsRoutes` contains `{ path: ':id', component: AccountDetailPage }` and the shell mounts it with `{ path: 'accounts', loadChildren: … }`. Which address shows AccountDetailPage?",
+    "options": [
+      { "text": "/accounts/2: the room's paths are relative to where the shell mounts it", "correct": true, "explanation": "The mount uses up 'accounts'; ':id' then matches the next segment, '2'." },
+      { "text": "/2: the room's paths are absolute", "correct": false, "explanation": "A feature library does not know where it will be mounted; its paths are added after the mount's path." },
+      { "text": "/accounts/:id literally, with the colon typed in the address bar", "correct": false, "explanation": "':id' is a placeholder that matches any one segment, as in lesson 21." },
+      { "text": "None until the route is also listed in the shell's table", "correct": false, "explanation": "The shell lists only the mount. The pages behind it are listed once, in the room's own route file." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q3",
+    "question": "Why does `nx graph` record the arrow from `ledger-web` to `web-feature-accounts` as dynamic?",
+    "options": [
+      { "text": "The shell reaches the library only through the load-later `import('@ledger/web/feature-accounts')` call inside loadChildren", "correct": true, "explanation": "Nx reads that call while it draws the graph and marks the arrow dynamic; the build turns the same call into a separate chunk. The arrow still counts for affected." },
+      { "text": "Because the library was generated with --lazy, which Nx writes into project.json", "correct": false, "explanation": "The generator's options shape the files it writes; the graph comes from the imports in your code." },
+      { "text": "Because the accounts mount has a guard", "correct": false, "explanation": "Guards play no part in the project graph." },
+      { "text": "Because feature libraries are not affected by changes elsewhere", "correct": false, "explanation": "The opposite: an edit to account-card.html affects web-feature-accounts and, through the dynamic arrow, ledger-web." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q4",
+    "question": "A logged-out visitor types /accounts. The mount has `canActivate: [authGuard]`. What happens, according to the router test in this lesson?",
+    "options": [
+      { "text": "The accounts room's directory is fetched while the route is matched, then the guard refuses and the visitor is sent to /login", "correct": true, "explanation": "canActivate is asked after matching, and matching a lazy room needs its routes. In the test, the canActivate route's loader ran; the canMatch route's did not." },
+      { "text": "The guard refuses before anything is fetched", "correct": false, "explanation": "That is what canMatch does. canActivate is asked later, after the room has been fetched." },
+      { "text": "The accounts page is shown, because a guard on the mount does not cover its children", "correct": false, "explanation": "A child cannot be shown unless its parent may be; the lesson-33 test still sends anonymous /transfer to /login." },
+      { "text": "The server refuses the chunk with 401", "correct": false, "explanation": "The chunk is a static file; the dev server or the production server hands it to anyone. Money is protected by the server's API guard, not by who downloads JavaScript." }
+    ],
+    "multiple": false
+  },
+  {
+    "id": "37-q5",
+    "question": "The initial download shrank from 404.51 kB to 303.10 kB. What cost does the lesson name?",
+    "options": [
+      { "text": "The landing page /accounts is now lazy, so Alice's first visit needs extra downloads before her cards appear; Angular recommends eager loading for primary landing pages", "correct": true, "explanation": "A smaller first download is traded for one more round trip on the first visit to /accounts. Behind a login page the trade is reasonable." },
+      { "text": "The page tests no longer run, because tests cannot live in lazy libraries", "correct": false, "explanation": "All 63 tests pass, now spread over five projects." },
+      { "text": "Every navigation between accounts pages downloads the room again", "correct": false, "explanation": "The room is one chunk, downloaded once; moving between its pages downloads nothing new." },
+      { "text": "The app can no longer be served with nx serve", "correct": false, "explanation": "nx serve ledger-web works as before; only the file names in the Network tab differ." }
+    ],
+    "multiple": false
+  }
+]

@@ -21,16 +21,16 @@ deferred:
   - { what: "Maven's own lines before the banner (`compiler:…:compile` and the rest)", where: "lesson 02" }
   - { what: "why the code goes under `src/main/java`", where: "lesson 02" }
   - { what: "why the dependency has no version", where: "lesson 02" }
-  - { what: "the two POM files, the parent and `<relativePath>`", where: "lesson 49" }
-  - { what: "`./mvnw` and the `.mvn` folder: the project's own Maven launcher", where: "lesson 49" }
-  - { what: "modules: why the server is split into parts, each with its own POM", where: "lesson 07" }
-  - { what: "`@SpringBootApplication`: what Spring Boot does when it finds it, and what happens inside `SpringApplication.run`", where: "lesson 03" }
-  - { what: "`Root WebApplicationContext` in the log: Spring's container", where: "lesson 03" }
-  - { what: "\"Servlet engine\" and the `DispatcherServlet` lines logged on the first request, and what MVC means", where: "lesson 04" }
-  - { what: "`No active profile set` in the log", where: "lesson 05" }
-  - { what: "the fields of Spring's JSON error body", where: "lesson 06" }
-  - { what: "`-pl ledger-app` in the run command", where: "lesson 07" }
-  - { what: "`project.json` in the folder (Nx's file)", where: "lesson 17" }
+  - { what: "the two POM files, the parent and `<relativePath>`", where: "lesson 03" }
+  - { what: "`./mvnw` and the `.mvn` folder: the project's own Maven launcher", where: "lesson 03" }
+  - { what: "modules: why the server is split into parts, each with its own POM", where: "lesson 08" }
+  - { what: "`@SpringBootApplication`: what Spring Boot does when it finds it, and what happens inside `SpringApplication.run`", where: "lesson 04" }
+  - { what: "`Root WebApplicationContext` in the log: Spring's container", where: "lesson 04" }
+  - { what: "\"Servlet engine\" and the `DispatcherServlet` lines logged on the first request, and what MVC means", where: "lesson 05" }
+  - { what: "`No active profile set` in the log", where: "lesson 06" }
+  - { what: "the fields of Spring's JSON error body", where: "lesson 07" }
+  - { what: "`-pl ledger-app` in the run command", where: "lesson 08" }
+  - { what: "`project.json` in the folder (Nx's file)", where: "lesson 20" }
 ---
 
 After lesson 00, Ledger is a map and your copy of the project, the `practice/` folder. Its server part, `apps/ledger-api`, holds two short description files for Maven and a launcher script, and not one line of Java. By the end of this lesson the same folder holds a real web server: a program that runs on your machine, waits for requests, and answers them. It will not know anything about accounts yet, so its only answer is "there is nothing here", but it will say that correctly, in the language every browser speaks. You write two things to get there: one short Java class and one entry on a list.
@@ -136,11 +136,11 @@ public class LedgerApplication {
 
 Read it as three parts. The first line names the package, and the two imports name the Spring classes the file uses; there is nothing new in that for a Java programmer. The `main` method is the usual entry point that the JVM calls first, and its one line hands control to Spring Boot. This is step 2 of the start-up table in lesson 00: your `main` does almost nothing itself, and from this line on the framework runs the program.
 
-The argument written `LedgerApplication.class` inside that line is Java's way of naming a class as a value, so that Spring Boot knows which class to start from. It is not the compiled file from lesson 00, even though it is spelled the same. Treat the whole line as "start Spring Boot from this class"; what happens inside `run` is lesson 03.
+The argument written `LedgerApplication.class` inside that line is Java's way of naming a class as a value, so that Spring Boot knows which class to start from. It is not the compiled file from lesson 00, even though it is spelled the same. Treat the whole line as "start Spring Boot from this class"; what happens inside `run` is lesson 04.
 
 The line above the class, `@SpringBootApplication`, is an **annotation**: a label attached to the class. It looks like a Python decorator, but it behaves differently. A decorator is a function that runs and wraps what it decorates; an annotation does nothing on its own. It sits on the class until some other code, here Spring Boot, looks for it and acts on it.
 
-Treat `@SpringBootApplication` the way you treated `public static void main(String[] args)` on your first day of Java: the standard opening of every Spring Boot application, written exactly like this every time. Lesson 03 shows what Spring Boot does when it finds it.
+Treat `@SpringBootApplication` the way you treated `public static void main(String[] args)` on your first day of Java: the standard opening of every Spring Boot application, written exactly like this every time. Lesson 04 shows what Spring Boot does when it finds it.
 
 Where the file lives matters, because Java and Maven both look for it in a fixed place. Maven expects your Java code under `src/main/java` inside the `ledger-app` folder.
 
@@ -172,11 +172,11 @@ Below that, Java's convention, which every editor, tool and reader relies on, is
 }
 ```
 
-The other names in Figure 1.3 came with the project, and you do not need to open them today. The two `pom.xml` files are Maven's description of the project: the outer one describes the whole server, and the inner one describes its one part, `ledger-app`, which is where your code goes. Maven calls such a part a **module**; lesson 07 explains why a server is split into modules, lesson 02 reads what a POM says, and lesson 49 explains why there are two.
+The other names in Figure 1.3 came with the project, and you do not need to open them today. The two `pom.xml` files are Maven's description of the project: the outer one describes the whole server, and the inner one describes its one part, `ledger-app`, which is where your code goes. Maven calls such a part a **module**; lesson 08 explains why a server is split into modules, lesson 02 reads what a POM says, and lesson 03 explains why there are two.
 
-`mvnw` is the project's own copy of the Maven launcher, so everyone runs the same Maven version; lesson 49 opens it.
+`mvnw` is the project's own copy of the Maven launcher, so everyone runs the same Maven version; lesson 03 opens it.
 
-The folder also holds a `project.json`, which belongs to Nx and waits until lesson 17.
+The folder also holds a `project.json`, which belongs to Nx and waits until lesson 20.
 
 ### The list of libraries, and the starter
 
@@ -240,7 +240,7 @@ Then start the server:
 ./mvnw -pl ledger-app spring-boot:run
 ```
 
-Treat the whole line as "start Ledger's server", the way you treat `python main.py`. It asks Maven to compile your code and start the application in the `ledger-app` module. Lesson 02 explains how Maven does that, and lesson 07 what `-pl` selects. You will type this line many times, and you never need to take it apart to use it.
+Treat the whole line as "start Ledger's server", the way you treat `python main.py`. It asks Maven to compile your code and start the application in the `ledger-app` module. Lesson 02 explains how Maven does that, and lesson 08 what `-pl` selects. You will type this line many times, and you never need to take it apart to use it.
 
 :::tryit Run it before writing anything
 **Predict first.** At the start of this lesson the folder has the Maven files but no Java class. If you run the command now, before writing anything, what do you expect: a server with nothing in it, a Java error, or a Maven error?
@@ -278,7 +278,7 @@ Read it against lesson 00's start-up table, because it is that table happening. 
 
 Two lines settle almost every question about whether a start worked: `Tomcat started on port 8080`, which says which port to send requests to, and `Started LedgerApplication`, which says the program finished starting. If you see both, the server is up.
 
-The other lines are parked. `No active profile set` belongs to lesson 05, the container behind `Root WebApplicationContext` is lesson 03, and "Servlet engine" is Tomcat's name for its own machinery, whose story is lesson 04. (Java 25 is the version installed on this machine; Ledger is built to run on Java 21 or newer.)
+The other lines are parked. `No active profile set` belongs to lesson 06, the container behind `Root WebApplicationContext` is lesson 04, and "Servlet engine" is Tomcat's name for its own machinery, whose story is lesson 05. (Java 25 is the version installed on this machine; Ledger is built to run on Java 21 or newer.)
 
 ```diagram
 {
@@ -344,9 +344,9 @@ Date: Sun, 20 Dec 2026 21:32:40 GMT
 
 Read it top to bottom. The first line is the status: 404, Not Found (`HTTP/1.1` is the version of the language, which you can ignore). The next three lines are headers; the one that matters here is `Content-Type: application/json`, which says the body is JSON, and the other two you can ignore.
 
-After a blank line comes the body itself: a small JSON object in which Spring says, in its standard form, that nothing lives at the path you asked for. What each field is for is lesson 06's subject.
+After a blank line comes the body itself: a small JSON object in which Spring says, in its standard form, that nothing lives at the path you asked for. What each field is for is lesson 07's subject.
 
-So the server is alive, it understood the request, and it answered correctly that there is nothing at `/`. In the branch picture, the window is open but nobody stands behind it to read slips yet: there is no window clerk, the controller from lesson 00's table. So every slip gets the same printed reply, "nothing here". Lesson 04 puts the first clerk behind the window. Until then every path gets this same polite 404.
+So the server is alive, it understood the request, and it answered correctly that there is nothing at `/`. In the branch picture, the window is open but nobody stands behind it to read slips yet: there is no window clerk, the controller from lesson 00's table. So every slip gets the same printed reply, "nothing here". Lesson 05 puts the first clerk behind the window. Until then every path gets this same polite 404.
 
 :::trap A 404 is not a broken server
 A 404 looks like failure, and it is the best news this lesson can give: a 404 needs a running server that received your request, read the path, and decided there was nothing there. A server that is not running cannot say 404; it cannot say anything. When something "does not work", the first question is always "did I get an answer at all?", and only then "which answer?".
@@ -361,7 +361,7 @@ curl -i -X POST localhost:8080/api/transfers -H 'Content-Type: application/json'
 
 (a) Before running it, predict the status code. (b) Predict the value of `path` in the body. (c) Which box of lesson 00's click path (Figure 0.7) would have to exist for the answer to be different?
 ---
-(a) 404. The server has no code for any path yet, so the method and the body do not matter. (b) `"/api/transfers"`: the error body repeats the path that was asked for. On our machine the body was `{"timestamp":"…","status":404,"error":"Not Found","path":"/api/transfers"}`. (c) The controller, the window clerk who turns an HTTP request into a method call. Lesson 04 builds the first controller (for accounts), lesson 12 the one for transfers. Until a controller claims a path, Spring answers 404 for it.
+(a) 404. The server has no code for any path yet, so the method and the body do not matter. (b) `"/api/transfers"`: the error body repeats the path that was asked for. On our machine the body was `{"timestamp":"…","status":404,"error":"Not Found","path":"/api/transfers"}`. (c) The controller, the window clerk who turns an HTTP request into a method call. Lesson 05 builds the first controller (for accounts), lesson 15 the one for transfers. Until a controller claims a path, Spring answers 404 for it.
 :::
 
 ### The same answer in a browser
@@ -391,7 +391,7 @@ Open `http://localhost:8080/` in a browser and you see something different: an H
 }
 ```
 
-You may also notice three new lines in the server's log the first time it answers anything, mentioning `DispatcherServlet`. That is the part of Spring that routes requests to your code getting ready, once, on first use; lesson 04 is about it.
+You may also notice three new lines in the server's log the first time it answers anything, mentioning `DispatcherServlet`. That is the part of Spring that routes requests to your code getting ready, once, on first use; lesson 05 is about it.
 
 ### Stopping it, and the difference between no answer and a "no"
 
@@ -452,7 +452,7 @@ Someone follows this lesson but writes only one of the two things. Running the c
 :::yourturn Read an assistant's answer
 You ask an assistant to "create a minimal Spring Boot application class for package dev.ledger", and it answers with a file at `ledger-app/src/main/java/LedgerApplication.java` containing the same class as this lesson, plus a second class `HelloController` that answers `GET /` with the text "Hello". Name two things you would change before accepting it, and say what each would cause if you did not.
 ---
-First, the path: the file must be in `src/main/java/dev/ledger/` because its package is `dev.ledger`. In the wrong folder the file breaks the convention every Java tool and reader relies on (your editor flags it), and the lesson's check, which looks at exactly that path, will not find it. Second, the extra controller: you asked for the minimal class, and the answer added a feature nobody asked for. With it, `GET /` would answer 200 "Hello" instead of the 404 this lesson expects, and a controller is lesson 04's piece of the map, which will be built there deliberately. An assistant that pads an answer is a common failure; the habit to build is to check what came back against what you asked for, file by file.
+First, the path: the file must be in `src/main/java/dev/ledger/` because its package is `dev.ledger`. In the wrong folder the file breaks the convention every Java tool and reader relies on (your editor flags it), and the lesson's check, which looks at exactly that path, will not find it. Second, the extra controller: you asked for the minimal class, and the answer added a feature nobody asked for. With it, `GET /` would answer 200 "Hello" instead of the 404 this lesson expects, and a controller is lesson 05's piece of the map, which will be built there deliberately. An assistant that pads an answer is a common failure; the habit to build is to check what came back against what you asked for, file by file.
 :::
 
 :::tryit With your assistant: is it up?

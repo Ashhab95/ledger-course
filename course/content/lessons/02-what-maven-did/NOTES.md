@@ -77,7 +77,7 @@
   [INFO] |  \- org.springframework.boot:spring-boot-webmvc:jar:4.1.2:compile
   [INFO] \- org.springframework.boot:spring-boot-starter-test:jar:4.1.2:test
   ```
-  (use it as a picture of "a starter stands for a set"; the full reading of this tree is lesson 08).
+  (use it as a picture of "a starter stands for a set"; the full reading of this tree is lesson 09).
 - First-run download size/time on a cold `~/.m2`: not measured here; the older notes file has figures from the original build of this lesson — reuse only what is still the same command.
 
 ## Deferral ledger
@@ -105,7 +105,7 @@ At `lesson-02-start` all three fail (test compilation; a 2.4 kB jar with no laun
 
 ## With your assistant
 1. "Ask: 'Why does `java -jar` say no main manifest attribute?'" — a correct answer names the Spring Boot Maven plugin's repackage (or an executable-jar manifest); check it does NOT tell you to hand-write a `MANIFEST.MF` or add a shade plugin (plausible, wrong for this project).
-2. "Ask it to add JUnit so `./mvnw test` runs." — check the answer adds `spring-boot-starter-test` with `<scope>test</scope>` and NO `<version>`; an assistant that pins a version here is fighting the parent (lesson 08 says why).
+2. "Ask it to add JUnit so `./mvnw test` runs." — check the answer adds `spring-boot-starter-test` with `<scope>test</scope>` and NO `<version>`; an assistant that pins a version here is fighting the parent (lesson 09 says why).
 
 ## Sources / unverified
 Maven docs (Introduction to the Build Lifecycle; POM reference) and Boot's Maven plugin page (repackage) NOT fetched in this pass; quotes in the older notes file were fetched when the original lesson was built — re-fetch before quoting. All output above is real (Maven 3.9.15, Boot 4.1.2, JDK 25.0.2).
@@ -114,7 +114,7 @@ Maven docs (Introduction to the Build Lifecycle; POM reference) and Boot's Maven
 
 ## Writer's notes — intuition-first pilot (2026-12-20)
 
-The old `lesson.md` (prof-notes style, rejected) is replaced; facts reused from it and from `NOTES.before-intuition-first.md`: 34 jars, 19,963,355 / 2,750 bytes, the repackage log line, the manifest's `Main-Class`/`Start-Class`, `expected: "ledger"` failure shape. Nothing of its structure or sentences is kept. The old Boot 3→4 table, the enforcer material and the conditions report (`--debug`) have no home here: the enforcer is lesson 49's task, auto-configuration is lessons 03/05.
+The old `lesson.md` (prof-notes style, rejected) is replaced; facts reused from it and from `NOTES.before-intuition-first.md`: 34 jars, 19,963,355 / 2,750 bytes, the repackage log line, the manifest's `Main-Class`/`Start-Class`, `expected: "ledger"` failure shape. Nothing of its structure or sentences is kept. The old Boot 3→4 table, the enforcer material and the conditions report (`--debug`) have no home here: the enforcer is lesson 03's task, auto-configuration is lessons 04/06.
 
 **Idea list, in order.** (1) What a build tool is: the by-hand build of today's server (34 jars, javac with all of them, tests, pack), the general contractor picture (the POM says what, Maven knows how), Maven's fixed folder layout (picks up lesson 01's `src/main/java` promise). (2) What the POM says, read in three bands (standard opening → parked to 49; who this project is → parent parked to 49; what it needs), coordinates as publisher/title/edition, why no version (the parent's tested list → 08/49; picks up lesson 01's promise), a trap for assistants that pin versions. (3) Where jars come from and live: warehouse (Maven Central) and shelf (`~/.m2/repository`), once per machine, folder path = coordinates, the starter opened (4,749 bytes, no code, a POM naming five dependencies), transitive dependencies. (4) The lifecycle as a set menu: asking for a stage runs the ones before it; `target` is disposable; reading Maven's half of the log (each `---` line = tool:version:job; plugins named and parked to 49); `spring-boot:run` explained as a plugin job that first runs the stages up to compiling (picks up lesson 01's promise). (5) The jar: the plain jar (2,650 bytes, `no main manifest attribute`), the manifest as the box's label, why the plain shape is right for libraries, Spring Boot's repackage step, the executable jar, Maven gone at run time; wheel vs PyInstaller bridge. Ideas 4 and 5 are one idea in the brief (the lifecycle's last stage is the jar); I kept them as two sections because the jar needs its own picture. No split recommended.
 
@@ -131,7 +131,7 @@ The old `lesson.md` (prof-notes style, rejected) is replaced; facts reused from 
 
 **Validator / terms / render:** 0 errors, 0 warnings, ≈3,700 prose words, 7 figures, quiz 5 (rewritten: stages, the shelf, the manifest, locating an error by stage, why 20 MB), hints 3 (rewritten for the new task: no enforcer, no main class); terms list reviewed; render-check ✔ (both viewports, IDE open/closed, both themes, 640/1600 columns).
 
-**Unsure:** the POM listing in "What the POM says" shows the learner's file as lesson 01 left it (without the answer key's comment `No <version>: the parent's BOM manages it.`); the Check flow's "differs but checks pass" verdict will show that comment as a difference. Harmless, but the comment says "BOM" before lesson 08.
+**Unsure:** the POM listing in "What the POM says" shows the learner's file as lesson 01 left it (without the answer key's comment `No <version>: the parent's BOM manages it.`); the Check flow's "differs but checks pass" verdict will show that comment as a difference. Harmless, but the comment says "BOM" before lesson 09.
 
 ---
 

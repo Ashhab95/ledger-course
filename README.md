@@ -15,7 +15,7 @@ A project-based course in <!--n:lessons-->52<!--/n--> lessons. You build one app
 
 | A lesson | A figure |
 |---|---|
-| ![A lesson page](docs/screenshots/lesson-dark.png) | ![A figure from lesson 17](docs/screenshots/lesson-figure-dark.png) |
+| ![A lesson page](docs/screenshots/lesson-dark.png) | ![A figure from lesson 20](docs/screenshots/lesson-figure-dark.png) |
 
 | Quiz, with an explanation for every option | Light theme |
 |---|---|
@@ -63,10 +63,10 @@ npm start
 From the command line:
 
 ```sh
-npm run lesson -- start 05     # bring lesson 05's tests and starting files into practice/
-npm run check -- 05 --repo practice
-npm run lesson -- hint 05      # next hint
-npm run compare -- 05          # your files against the solution
+npm run lesson -- start 06     # bring lesson 06's tests and starting files into practice/
+npm run check -- 06 --repo practice
+npm run lesson -- hint 06      # next hint
+npm run compare -- 06          # your files against the solution
 ```
 
 [GUIDE.md](GUIDE.md) has the full tour of the app, every command, where state is kept and troubleshooting. [ARCHITECTURE.md](ARCHITECTURE.md) describes how Ledger and the course app are put together.

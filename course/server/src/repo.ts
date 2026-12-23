@@ -373,7 +373,7 @@ async function prewarm(): Promise<void> {
     plog('Installing Playwright Chromium (one-time, cached in ~/Library/Caches/ms-playwright)');
     const code = await streamed('npx', ['--no-install', 'playwright', 'install', 'chromium'], PATHS.root);
     if (code === 0) { prewarmStatus.items.push('playwright-chromium'); plog('✔ Playwright Chromium ready'); }
-    else plog(`! playwright install exited with ${code} (lesson 40 will install it on demand)`);
+    else plog(`! playwright install exited with ${code} (lesson 44 will install it on demand)`);
     prewarmStatus.state = 'done';
   } catch (e) {
     prewarmStatus.state = 'error';
